@@ -159,29 +159,31 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
    <p id="leadMessage" class="message"></p>
   </section>
 
-  <section class="card">
-   <h2>Customer enquiries</h2>
-   <div style="overflow-x:auto">
-    <table>
- <thead>
-  <tr>
-    <th>Customer</th>
-    <th>Service</th>
-    <th>Status</th>
-    <th>Priority</th>
-    <th>AI Summary</th>
-    <th>Suggested Reply</th>
-    <th>Action</th>
-  </tr>
-</thead>
-     <tbody id="leads">
-      <tr><td colspan="3">Loading...</td></tr>
-     </tbody>
-    </table>
-      </div>
-  </section>
+ </div>
+     <section id="requestsView" class="view-section hidden">
+  <div class="card">
+    <h2>Customer enquiries</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Service</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>AI Summary</th>
+            <th>Suggested Reply</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="leads">
+          <tr><td colspan="7">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
-     <section id="customersView" class="view-section hidden">
+</section>
+      <section id="customersView" class="view-section hidden">
   <div class="card">
     <h2>Customer CRM</h2>
     <p class="sub">Manage all your customers in one place.</p>
@@ -445,8 +447,12 @@ async function loadCustomers() {
     button.classList.add('active');
 
     if (view === 'customersView') {
-      await loadCustomers();
-    }
+  await loadCustomers();
+}
+
+if (view === 'requestsView') {
+  await loadLeads();
+}
   });
 }); 
   $('authForm').addEventListener('submit', async event => {
