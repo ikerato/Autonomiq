@@ -387,7 +387,69 @@ action.append(analyzeButton, editButton, copyButton);
     table.appendChild(row);
   });
 }
-$('authForm').addEventListener('submit', async event => {
+async function loadCustomers() {
+  const { data, error } = await supabase
+    .from('customers')
+    .select('name, email, phone')
+    .eq('company_id', currentCompany.id)
+    .order('created_at', { ascending: false });
+
+  const table = $('customersTable');
+  table.replaceChildren();
+
+  if (error) {
+    table.innerHTML = '<tr><td colspan="3">Could not load customers.</td></tr>';
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    table.innerHTML = '<tr><td colspan="3">No customers registered yet.</td></tr>';
+    return;
+  }
+
+  data.forEach(customer => {
+    const row = document.createElement('tr');
+
+    const name = document.createElement('td');
+    const email = document.createElement('td');
+    const phone = document.createElement('td');
+
+    name.textContent = customer.name || '—';
+    email.textContent = customer.email || '—';
+    phone.textContent = customer.phone || '—';
+
+    row.append(name, email, phone);
+    table.appendChild(row);
+  });
+}
+ document.querySelectorAll('.nav-button').forEach(button => {
+  button.addEventListener('click', async () => {
+    const view = button.dataset.view;
+    const target = $(view);
+
+    if (!target) {
+      message('leadMessage', 'This section is coming soon.');
+      return;
+    }
+
+    document.querySelectorAll('.view-section').forEach(section => {
+      section.classList.add('hidden');
+    });
+
+    target.classList.remove('hidden');
+
+    document.querySelectorAll('.nav-button').forEach(item => {
+      item.classList.remove('active');
+    });
+
+    button.classList.add('active');
+
+    if (view === 'customersView') {
+      await loadCustomers();
+    }
+  });
+}); 
+  $('authForm').addEventListener('submit', async event => {
   event.preventDefault();
   message('authMessage', 'Signing in...');
 
