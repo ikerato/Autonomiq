@@ -335,7 +335,23 @@ $('logoutButton').addEventListener('click', async () => {
 supabase.auth.onAuthStateChange(() => {
   loadDashboard();
 });
+window.testAutonomiqAI = async (requestId) => {
+  const { data, error } = await supabase.functions.invoke(
+    'autonomiq-ai',
+    {
+      body: { request_id: requestId }
+    }
+  );
 
+  if (error) {
+    console.error('AUTONOMIQ AI error:', error);
+    alert('Error al conectar con AUTONOMIQ AI. Revisa la consola.');
+    return;
+  }
+
+  console.log('AUTONOMIQ AI response:', data);
+  alert('¡Conexión con AUTONOMIQ AI correcta!');
+};
 loadDashboard();
 </script>
 </body>
