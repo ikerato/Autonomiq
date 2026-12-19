@@ -189,17 +189,18 @@ async function loadDashboard() {
 async function loadLeads() {
   const { data, error } = await supabase
     .from('service_requests')
-    .select(`
-      id,
-      service_type,
-      status,
-      created_at,
-      ai_priority,
-      ai_summary,
-      ai_reply,
-      ai_processed_at,
-      customers(name)
-    `)
+   .select(`
+  id,
+  service_type,
+  ai_category,
+  status,
+  created_at,
+  ai_priority,
+  ai_summary,
+  ai_reply,
+  ai_processed_at,
+  customers(name)
+`)
     .eq('company_id', currentCompany.id)
     .order('created_at', { ascending: false });
 
@@ -234,7 +235,7 @@ async function loadLeads() {
     const action = document.createElement('td');
 
     name.textContent = lead.customers?.name || 'Customer';
-    service.textContent = lead.service_type || '—';
+    service.textContent = lead.ai_category || lead.service_type || '—';
     status.textContent = lead.status || '—';
     priority.textContent = lead.ai_priority || 'Not analyzed';
     summary.textContent = lead.ai_summary || 'Not analyzed';
