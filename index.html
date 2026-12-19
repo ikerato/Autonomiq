@@ -247,6 +247,9 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
         </div>
       </div>
 
+      <button id="refreshFollowUps" type="button">
+  Refresh follow-ups
+</button>
       <div id="followUpRequests" class="sub">
         Loading follow-up requests...
       </div>
@@ -743,6 +746,17 @@ if (view === 'requestsView') {
 }
   });
 }); 
+  $('refreshFollowUps').addEventListener('click', async () => {
+  const button = $('refreshFollowUps');
+
+  button.disabled = true;
+  button.textContent = 'Refreshing...';
+
+  await loadFollowUps();
+
+  button.disabled = false;
+  button.textContent = 'Refresh follow-ups';
+});
   $('companySettingsForm').addEventListener('submit', async event => {
   event.preventDefault();
 
