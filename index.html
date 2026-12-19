@@ -304,6 +304,29 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
     </div>
   </div>
 </section>
+      <section id="settingsView" class="view-section hidden">
+  <div class="card">
+    <h2>Settings</h2>
+    <p class="sub">Manage your company information and preferences.</p>
+
+    <div class="card">
+      <h3>Company information</h3>
+
+      <form id="companySettingsForm">
+        <label for="settingsCompanyName">Company name</label>
+        <input
+          type="text"
+          id="settingsCompanyName"
+          placeholder="Enter your company name"
+          required
+        >
+
+        <button type="submit">Save changes</button>
+        <p id="settingsMessage" class="sub"></p>
+      </form>
+    </div>
+  </div>
+</section>
       <section id="customersView" class="view-section hidden">
   <div class="card">
     <h2>Customer CRM</h2>
@@ -656,8 +679,40 @@ if (view === 'requestsView') {
   if (view === 'analyticsView') {
   await loadAnalytics();
 }
+    if (view === 'settingsView') {
+  $('settingsCompanyName').value = currentCompany.name;
+}
   });
 }); 
+  $('companySettingsForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  if (!currentCompany) return;
+
+  const newName = $('settingsCompanyName').value.trim();
+
+  if (!newName) {
+    message('settingsMessage', 'Company name cannot be empty.');
+    return;
+  }
+
+  message('settingsMessage', 'Saving changes...');
+
+  const { error } = await supabase
+    .from('companies')
+    .update({ name: newName })
+    .eq('id', currentCompany.id);
+
+  if (error) {
+    message('settingsMessage', 'Could not save changes: ' + error.message);
+    return;
+  }
+
+  currentCompany.name = newName;
+  $('companyLabel').textContent = 'Company: ' + newName;
+
+  message('settingsMessage', 'Company name updated successfully.');
+});
   $('authForm').addEventListener('submit', async event => {
   event.preventDefault();
   message('authMessage', 'Signing in...');
