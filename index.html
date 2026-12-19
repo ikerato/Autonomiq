@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AUTONOMIQ | AI Business Platform</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#f1f5f9;font-family:Arial,sans-serif}
+header{padding:25px 7%;border-bottom:1px solid #263047;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:bold;letter-spacing:2px}
+.logo span{color:#60a5fa}
+.status{color:#86efac;font-size:12px}
+main{max-width:1100px;margin:45px auto;padding:0 22px}
+h1{font-size:34px;margin-bottom:8px}
+.sub{color:#94a3b8;margin-bottom:30px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.card{background:#151e32;border:1px solid #293650;border-radius:12px;padding:22px}
+.card small{color:#94a3b8}
+.number{font-size:30px;font-weight:bold;margin-top:12px}
+section{margin-top:30px}
+h2{font-size:19px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #34425e;background:#10192b;color:white;border-radius:7px}
+textarea{grid-column:1/-1;min-height:90px}
+button{background:#3b82f6;color:white;border:0;padding:13px 20px;border-radius:7px;cursor:pointer;font-weight:bold}
+form button{grid-column:1/-1}
+button:hover{background:#2563eb}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{text-align:left;padding:13px;border-bottom:1px solid #293650;font-size:13px}
+th{color:#94a3b8}
+.empty{color:#94a3b8;padding:20px 0}
+footer{padding:35px;text-align:center;color:#64748b;font-size:12px}
+@media(max-width:650px){.stats{grid-template-columns:1fr}form{grid-template-columns:1fr}textarea,form button{grid-column:1}main{margin:25px auto}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">AUTO<span>NOMIQ</span></div>
+ <div class="status">● SYSTEM ONLINE · DEMO</div>
+</header>
+<main>
+ <h1>Business Dashboard</h1>
+ <p class="sub">Your intelligent business management platform.</p>
+
+ <div class="stats">
+  <div class="card">
+   <small>Total leads</small>
+   <div class="number" id="total">0</div>
+  </div>
+  <div class="card">
+   <small>Pending requests</small>
+   <div class="number" id="pending">0</div>
+  </div>
+  <div class="card">
+   <small>Registered revenue</small>
+   <div class="number">€0</div>
+  </div>
+ </div>
+
+ <section class="card">
+  <h2>New customer request</h2>
+  <p class="sub">Test how a business could collect customer enquiries.</p>
+  <form id="leadForm">
+   <input id="name" placeholder="Customer name" required>
+   <input id="email" type="email" placeholder="Email address" required>
+   <select id="service" required>
+    <option value="">Select a service</option>
+    <option>Cleaning</option>
+    <option>Home renovation</option>
+    <option>Maintenance</option>
+    <option>Other</option>
+   </select>
+   <input id="phone" placeholder="Phone (optional)">
+   <textarea id="details" placeholder="Describe the requested service"></textarea>
+   <button type="submit">Register request</button>
+  </form>
+ </section>
+
+ <section class="card">
+  <h2>Customer enquiries</h2>
+  <div style="overflow-x:auto">
+   <table>
+    <thead><tr><th>Customer</th><th>Service</th><th>Status</th></tr></thead>
+    <tbody id="leads">
+     <tr><td colspan="3" class="empty">No requests registered yet.</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </section>
+</main>
+<footer>AUTONOMIQ © 2026 · Initial prototype</footer>
+
+<script>
+const storageKey="autonomiq_demo_leads";
+let leads=JSON.parse(localStorage.getItem(storageKey)||"[]");
+
+function render(){
+ document.getElementById("total").textContent=leads.length;
+ document.getElementById("pending").textContent=leads.length;
+ const table=document.getElementById("leads");
+ if(!leads.length){
+  table.innerHTML='<tr><td colspan="3" class="empty">No requests registered yet.</td></tr>';
+  return;
+ }
+ table.innerHTML=leads.map(lead=>`
+ <tr>
+  <td>${escapeText(lead.name)}</td>
+  <td>${escapeText(lead.service)}</td>
+  <td>Pending</td>
+ </tr>`).join("");
+}
+
+function escapeText(value){
+ return String(value).replace(/[&<>"']/g,char=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[char]));
+}
+
+document.getElementById("leadForm").addEventListener("submit",event=>{
+ event.preventDefault();
+ const lead={
+  name:document.getElementById("name").value,
+  email:document.getElementById("email").value,
+  service:document.getElementById("service").value,
+  phone:document.getElementById("phone").value,
+  details:document.getElementById("details").value
+ };
+ leads.push(lead);
+ localStorage.setItem(storageKey,JSON.stringify(leads));
+ event.target.reset();
+ render();
+ alert("Demo request registered successfully!");
+});
+render();
+</script>
+</body>
+</html>
