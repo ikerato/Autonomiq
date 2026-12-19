@@ -437,7 +437,28 @@ async function loadDashboard() {
   await loadLeads();
 }
 
-async function loadLeads() {
+async function toggleCustomerWaiting(requestId, waiting) {
+  const { error } = await supabase
+    .from('service_requests')
+    .update({ waiting_for_customer: waiting })
+    .eq('id', requestId)
+    .eq('company_id', currentCompany.id);
+
+  if (error) {
+    message('leadMessage', 'Could not update customer response status: ' + error.message);
+    return;
+  }
+
+  message(
+    'leadMessage',
+    waiting
+      ? 'Request marked as waiting for customer.'
+      : 'Customer response reminder removed.'
+  );
+
+  await loadLeads();
+}
+  async function loadLeads() {
   const { data, error } = await supabase
     .from('service_requests')
    .select(`
@@ -450,7 +471,8 @@ async function loadLeads() {
   ai_summary,
   ai_reply,
   ai_processed_at,
-  customers(name)
+waiting_for_customer,
+customers(name)
 `)
     .eq('company_id', currentCompany.id)
     .order('created_at', { ascending: false });
@@ -554,7 +576,25 @@ copyButton.addEventListener('click', async () => {
   message('leadMessage', 'Reply copied successfully.');
 });
 
-action.append(analyzeButton, editButton, copyButton);
+const customerWaitingButton = document.createElement('button');
+
+customerWaitingButton.textContent = lead.waiting_for_customer
+  ? 'Remove customer reminder'
+  : 'Waiting for customer';
+
+customerWaitingButton.addEventListener('click', async () => {
+  await toggleCustomerWaiting(
+    lead.id,
+    !lead.waiting_for_customer
+  );
+});
+
+action.append(
+  analyzeButton,
+  editButton,
+  copyButton,
+  customerWaitingButton
+);
     row.append(name, service, status, priority, summary, reply, action);
     table.appendChild(row);
   });
