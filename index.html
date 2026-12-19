@@ -463,7 +463,50 @@ action.append(analyzeButton, editButton, copyButton);
     table.appendChild(row);
   });
 }
-async function loadCustomers() {
+async function loadAnalytics() {
+  const { data, error } = await supabase
+    .from('service_requests')
+    .select('status, ai_priority, ai_category, service_type')
+    .eq('company_id', currentCompany.id);
+
+  if (error) {
+    $('analyticsPriority').textContent = 'Could not load analytics.';
+    $('analyticsServices').textContent = 'Could not load analytics.';
+    return;
+  }
+
+  const requests = data || [];
+
+  $('analyticsTotal').textContent = requests.length;
+
+  $('analyticsPending').textContent =
+    requests.filter(item => item.status === 'pending').length;
+
+  $('analyticsCompleted').textContent =
+    requests.filter(item => item.status === 'completed').length;
+
+  const priorities = {};
+  const services = {};
+
+  requests.forEach(item => {
+    const priority = item.ai_priority || 'Not analyzed';
+    const service = item.ai_category || item.service_type || 'Other';
+
+    priorities[priority] = (priorities[priority] || 0) + 1;
+    services[service] = (services[service] || 0) + 1;
+  });
+
+  $('analyticsPriority').textContent =
+    Object.entries(priorities)
+      .map(([name, count]) => `${name}: ${count}`)
+      .join(' | ') || 'No data';
+
+  $('analyticsServices').textContent =
+    Object.entries(services)
+      .map(([name, count]) => `${name}: ${count}`)
+      .join(' | ') || 'No data';
+}
+  async function loadCustomers() {
   const { data, error } = await supabase
     .from('customers')
     .select('name, email, phone')
@@ -526,6 +569,9 @@ async function loadCustomers() {
 
 if (view === 'requestsView') {
   await loadLeads();
+}
+  if (view === 'analyticsView') {
+  await loadAnalytics();
 }
   });
 }); 
