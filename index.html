@@ -253,6 +253,27 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
       <div id="followUpRequests" class="sub">
         Loading follow-up requests...
       </div>
+      <div class="card">
+  <h3>Customer response reminders</h3>
+  <p class="sub">
+    Requests currently waiting for a customer response.
+  </p>
+
+  <div class="stats">
+    <div class="stat">
+      <span>Waiting for customer</span>
+      <h2 id="customerResponseCount">0</h2>
+    </div>
+  </div>
+
+  <button id="refreshCustomerResponses" type="button">
+    Refresh reminders
+  </button>
+
+  <div id="customerResponseRequests" class="sub">
+    Loading customer reminders...
+  </div>
+</div>
     </div>
   </div>
 </section>
@@ -671,6 +692,55 @@ async function loadAnalytics() {
     listElement.appendChild(item);
   });
 }
+  async function loadCustomerResponses() {
+  if (!currentCompany) return;
+
+  const { data, error } = await supabase
+    .from('service_requests')
+    .select('id, service_type, description, created_at, customers(name)')
+    .eq('company_id', currentCompany.id)
+    .eq('waiting_for_customer', true)
+    .order('created_at', { ascending: true });
+
+  const countElement = $('customerResponseCount');
+  const listElement = $('customerResponseRequests');
+
+  if (error) {
+    countElement.textContent = '—';
+    listElement.textContent = 'Could not load reminders: ' + error.message;
+    return;
+  }
+
+  countElement.textContent = data.length;
+  listElement.replaceChildren();
+
+  if (data.length === 0) {
+    listElement.textContent = 'No requests waiting for a customer response.';
+    return;
+  }
+
+  data.forEach(request => {
+    const item = document.createElement('div');
+    item.className = 'card';
+
+    const customer = document.createElement('h3');
+    customer.textContent = request.customers?.name || 'Unknown customer';
+
+    const service = document.createElement('p');
+    service.textContent = 'Service: ' + request.service_type;
+
+    const description = document.createElement('p');
+    description.textContent = request.description;
+
+    const date = document.createElement('p');
+    date.className = 'sub';
+    date.textContent = 'Created: ' +
+      new Date(request.created_at).toLocaleString();
+
+    item.append(customer, service, description, date);
+    listElement.appendChild(item);
+  });
+}
   async function loadCustomers() {
   const { data, error } = await supabase
     .from('customers')
@@ -737,6 +807,7 @@ if (view === 'requestsView') {
 }
     if (view === 'automationsView') {
   await loadFollowUps();
+  await loadCustomerResponses();
 }
   if (view === 'analyticsView') {
   await loadAnalytics();
@@ -756,6 +827,17 @@ if (view === 'requestsView') {
 
   button.disabled = false;
   button.textContent = 'Refresh follow-ups';
+});
+  $('refreshCustomerResponses').addEventListener('click', async () => {
+  const button = $('refreshCustomerResponses');
+
+  button.disabled = true;
+  button.textContent = 'Refreshing...';
+
+  await loadCustomerResponses();
+
+  button.disabled = false;
+  button.textContent = 'Refresh reminders';
 });
   $('companySettingsForm').addEventListener('submit', async event => {
   event.preventDefault();
