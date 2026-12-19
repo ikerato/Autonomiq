@@ -8,132 +8,335 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1020;color:#f1f5f9;font-family:Arial,sans-serif}
-header{padding:25px 7%;border-bottom:1px solid #263047;display:flex;justify-content:space-between;align-items:center}
+header{padding:22px 7%;border-bottom:1px solid #263047;display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:23px;font-weight:bold;letter-spacing:2px}
 .logo span{color:#60a5fa}
 .status{color:#86efac;font-size:12px}
-main{max-width:1100px;margin:45px auto;padding:0 22px}
-h1{font-size:34px;margin-bottom:8px}
-.sub{color:#94a3b8;margin-bottom:30px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
-.card{background:#151e32;border:1px solid #293650;border-radius:12px;padding:22px}
-.card small{color:#94a3b8}
-.number{font-size:30px;font-weight:bold;margin-top:12px}
-section{margin-top:30px}
-h2{font-size:19px}
-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-input,select,textarea{width:100%;padding:13px;border:1px solid #34425e;background:#10192b;color:white;border-radius:7px}
-textarea{grid-column:1/-1;min-height:90px}
-button{background:#3b82f6;color:white;border:0;padding:13px 20px;border-radius:7px;cursor:pointer;font-weight:bold}
-form button{grid-column:1/-1}
+main{max-width:1100px;margin:40px auto;padding:0 22px}
+h1{font-size:32px;margin-bottom:8px}
+.sub{color:#94a3b8}
+.card{background:#151e32;border:1px solid #293650;border-radius:12px;padding:22px;margin-top:22px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #34425e;background:#10192b;color:white;border-radius:7px;margin:6px 0}
+textarea{min-height:90px}
+button{background:#3b82f6;color:white;border:0;padding:13px 20px;border-radius:7px;cursor:pointer;font-weight:bold;margin:6px 4px 6px 0}
 button:hover{background:#2563eb}
+.secondary{background:#475569}
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+form button,form textarea{grid-column:1/-1}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;margin-top:20px}
+.number{font-size:30px;font-weight:bold;margin-top:10px}
+small{color:#94a3b8}
 table{width:100%;border-collapse:collapse;margin-top:15px}
 th,td{text-align:left;padding:13px;border-bottom:1px solid #293650;font-size:13px}
 th{color:#94a3b8}
-.empty{color:#94a3b8;padding:20px 0}
-footer{padding:35px;text-align:center;color:#64748b;font-size:12px}
-@media(max-width:650px){.stats{grid-template-columns:1fr}form{grid-template-columns:1fr}textarea,form button{grid-column:1}main{margin:25px auto}h1{font-size:27px}}
+.message{color:#93c5fd;white-space:pre-wrap;margin-top:12px}
+.hidden{display:none}
+footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
+@media(max-width:650px){form,.stats{grid-template-columns:1fr}form button,form textarea{grid-column:1}main{margin:25px auto}h1{font-size:27px}}
 </style>
 </head>
 <body>
 <header>
  <div class="logo">AUTO<span>NOMIQ</span></div>
- <div class="status">● SYSTEM ONLINE · DEMO</div>
+ <div class="status">● AUTONOMIQ</div>
 </header>
+
 <main>
  <h1>Business Dashboard</h1>
  <p class="sub">Your intelligent business management platform.</p>
 
- <div class="stats">
-  <div class="card">
-   <small>Total leads</small>
-   <div class="number" id="total">0</div>
-  </div>
-  <div class="card">
-   <small>Pending requests</small>
-   <div class="number" id="pending">0</div>
-  </div>
-  <div class="card">
-   <small>Registered revenue</small>
-   <div class="number">€0</div>
-  </div>
- </div>
-
- <section class="card">
-  <h2>New customer request</h2>
-  <p class="sub">Test how a business could collect customer enquiries.</p>
-  <form id="leadForm">
-   <input id="name" placeholder="Customer name" required>
+ <section id="authSection" class="card">
+  <h2>Access your account</h2>
+  <form id="authForm">
    <input id="email" type="email" placeholder="Email address" required>
-   <select id="service" required>
-    <option value="">Select a service</option>
-    <option>Cleaning</option>
-    <option>Home renovation</option>
-    <option>Maintenance</option>
-    <option>Other</option>
-   </select>
-   <input id="phone" placeholder="Phone (optional)">
-   <textarea id="details" placeholder="Describe the requested service"></textarea>
-   <button type="submit">Register request</button>
+   <input id="password" type="password" placeholder="Password" required minlength="6">
+   <button type="submit">Log in</button>
+   <button type="button" class="secondary" id="signupButton">Create account</button>
   </form>
+  <p id="authMessage" class="message"></p>
  </section>
 
- <section class="card">
-  <h2>Customer enquiries</h2>
-  <div style="overflow-x:auto">
-   <table>
-    <thead><tr><th>Customer</th><th>Service</th><th>Status</th></tr></thead>
-    <tbody id="leads">
-     <tr><td colspan="3" class="empty">No requests registered yet.</td></tr>
-    </tbody>
-   </table>
+ <section id="companySection" class="card hidden">
+  <h2>Create your company profile</h2>
+  <form id="companyForm">
+   <input id="companyName" placeholder="Company name" required>
+   <button type="submit">Create company</button>
+  </form>
+  <p id="companyMessage" class="message"></p>
+ </section>
+
+ <section id="dashboard" class="hidden">
+  <div class="card">
+   <div id="companyLabel"></div>
+   <button id="logoutButton" class="secondary">Log out</button>
   </div>
+
+  <div class="stats">
+   <div class="card">
+    <small>Total requests</small>
+    <div class="number" id="total">0</div>
+   </div>
+   <div class="card">
+    <small>Pending requests</small>
+    <div class="number" id="pending">0</div>
+   </div>
+  </div>
+
+  <section class="card">
+   <h2>New customer request</h2>
+   <form id="leadForm">
+    <input id="customerName" placeholder="Customer name" required>
+    <input id="customerEmail" type="email" placeholder="Customer email">
+    <select id="service" required>
+     <option value="">Select a service</option>
+     <option>Cleaning</option>
+     <option>Home renovation</option>
+     <option>Maintenance</option>
+     <option>Plumbing</option>
+     <option>Electrical work</option>
+     <option>Air conditioning</option>
+     <option>Other</option>
+    </select>
+    <input id="phone" placeholder="Phone (optional)">
+    <textarea id="details" placeholder="Describe the requested service"></textarea>
+    <button type="submit">Register request</button>
+   </form>
+   <p id="leadMessage" class="message"></p>
+  </section>
+
+  <section class="card">
+   <h2>Customer enquiries</h2>
+   <div style="overflow-x:auto">
+    <table>
+     <thead><tr><th>Customer</th><th>Service</th><th>Status</th></tr></thead>
+     <tbody id="leads">
+      <tr><td colspan="3">Loading...</td></tr>
+     </tbody>
+    </table>
+   </div>
+  </section>
  </section>
 </main>
-<footer>AUTONOMIQ © 2026 · Initial prototype</footer>
 
-<script>
-const storageKey="autonomiq_demo_leads";
-let leads=JSON.parse(localStorage.getItem(storageKey)||"[]");
+<footer>AUTONOMIQ © 2026</footer>
 
-function render(){
- document.getElementById("total").textContent=leads.length;
- document.getElementById("pending").textContent=leads.length;
- const table=document.getElementById("leads");
- if(!leads.length){
-  table.innerHTML='<tr><td colspan="3" class="empty">No requests registered yet.</td></tr>';
-  return;
- }
- table.innerHTML=leads.map(lead=>`
- <tr>
-  <td>${escapeText(lead.name)}</td>
-  <td>${escapeText(lead.service)}</td>
-  <td>Pending</td>
- </tr>`).join("");
+<script type="module">
+import { createClient } from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// INTRODUCE AQUÍ TUS DATOS DE SUPABASE
+const SUPABASE_URL = 'https://avnedfegdiswigsnoyie.supabase.co/rest/v1/';
+const SUPABASE_KEY = 'sb_publishable_zF1sysjHS5VFL-f-GLP0CA_O7zhJV6C';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentCompany = null;
+
+const $ = id => document.getElementById(id);
+
+function show(id) {
+  ['authSection','companySection','dashboard'].forEach(section => {
+    $(section).classList.toggle('hidden', section !== id);
+  });
 }
 
-function escapeText(value){
- return String(value).replace(/[&<>"']/g,char=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[char]));
+function message(id, text) {
+  $(id).textContent = text;
 }
 
-document.getElementById("leadForm").addEventListener("submit",event=>{
- event.preventDefault();
- const lead={
-  name:document.getElementById("name").value,
-  email:document.getElementById("email").value,
-  service:document.getElementById("service").value,
-  phone:document.getElementById("phone").value,
-  details:document.getElementById("details").value
- };
- leads.push(lead);
- localStorage.setItem(storageKey,JSON.stringify(leads));
- event.target.reset();
- render();
- alert("Demo request registered successfully!");
+async function loadDashboard() {
+  const { data: { session } } = await supabase.auth.getSession();
+
+  if (!session) {
+    currentCompany = null;
+    show('authSection');
+    return;
+  }
+
+  const { data: company, error } = await supabase
+    .from('companies')
+    .select('id,name')
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    message('authMessage', 'Could not load company: ' + error.message);
+    show('authSection');
+    return;
+  }
+
+  if (!company) {
+    show('companySection');
+    return;
+  }
+
+  currentCompany = company;
+  $('companyLabel').textContent = 'Company: ' + company.name;
+  show('dashboard');
+  await loadLeads();
+}
+
+async function loadLeads() {
+  const { data, error } = await supabase
+    .from('service_requests')
+    .select('id,service_type,status,created_at,customers(name)')
+    .eq('company_id', currentCompany.id)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    message('leadMessage', 'Could not load requests: ' + error.message);
+    return;
+  }
+
+  const leads = data || [];
+  $('total').textContent = leads.length;
+  $('pending').textContent =
+    leads.filter(item => item.status === 'pending').length;
+
+  const table = $('leads');
+
+  if (!leads.length) {
+    table.innerHTML = '<tr><td colspan="3">No requests registered yet.</td></tr>';
+    return;
+  }
+
+  table.replaceChildren();
+
+  leads.forEach(lead => {
+    const row = document.createElement('tr');
+    const name = document.createElement('td');
+    const service = document.createElement('td');
+    const status = document.createElement('td');
+
+    name.textContent = lead.customers?.name || 'Customer';
+    service.textContent = lead.service_type;
+    status.textContent = lead.status;
+
+    row.append(name, service, status);
+    table.appendChild(row);
+  });
+}
+
+$('authForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  message('authMessage', 'Signing in...');
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email: $('email').value.trim(),
+    password: $('password').value
+  });
+
+  if (error) {
+    message('authMessage', error.message);
+    return;
+  }
+
+  message('authMessage', '');
+  await loadDashboard();
 });
-render();
+
+$('signupButton').addEventListener('click', async () => {
+  message('authMessage', 'Creating account...');
+
+  const { data, error } = await supabase.auth.signUp({
+    email: $('email').value.trim(),
+    password: $('password').value
+  });
+
+  if (error) {
+    message('authMessage', error.message);
+    return;
+  }
+
+  if (!data.session) {
+    message('authMessage', 'Check your email to confirm your account, then log in.');
+    return;
+  }
+
+  message('authMessage', 'Account created.');
+  await loadDashboard();
+});
+
+$('companyForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  message('companyMessage', 'Creating company...');
+
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    message('companyMessage', 'Please log in again.');
+    return;
+  }
+
+  const { error } = await supabase
+    .from('companies')
+    .insert({
+      name: $('companyName').value.trim(),
+      owner_id: user.id
+    });
+
+  if (error) {
+    message('companyMessage', error.message);
+    return;
+  }
+
+  message('companyMessage', '');
+  await loadDashboard();
+});
+
+$('leadForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  if (!currentCompany) return;
+
+  message('leadMessage', 'Saving request...');
+
+  const { data: customer, error: customerError } = await supabase
+    .from('customers')
+    .insert({
+      company_id: currentCompany.id,
+      name: $('customerName').value.trim(),
+      email: $('customerEmail').value.trim() || null,
+      phone: $('phone').value.trim() || null
+    })
+    .select('id')
+    .single();
+
+  if (customerError) {
+    message('leadMessage', customerError.message);
+    return;
+  }
+
+  const { error } = await supabase
+    .from('service_requests')
+    .insert({
+      company_id: currentCompany.id,
+      customer_id: customer.id,
+      service_type: $('service').value,
+      description: $('details').value.trim()
+    });
+
+  if (error) {
+    message('leadMessage', error.message);
+    return;
+  }
+
+  $('leadForm').reset();
+  message('leadMessage', 'Request saved successfully.');
+  await loadLeads();
+});
+
+$('logoutButton').addEventListener('click', async () => {
+  await supabase.auth.signOut();
+  currentCompany = null;
+  show('authSection');
+});
+
+supabase.auth.onAuthStateChange(() => {
+  loadDashboard();
+});
+
+loadDashboard();
 </script>
 </body>
 </html>
