@@ -108,7 +108,17 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
    <h2>Customer enquiries</h2>
    <div style="overflow-x:auto">
     <table>
-     <thead><tr><th>Customer</th><th>Service</th><th>Status</th></tr></thead>
+ <thead>
+  <tr>
+    <th>Customer</th>
+    <th>Service</th>
+    <th>Status</th>
+    <th>Priority</th>
+    <th>AI Summary</th>
+    <th>Suggested Reply</th>
+    <th>Action</th>
+  </tr>
+</thead>
      <tbody id="leads">
       <tr><td colspan="3">Loading...</td></tr>
      </tbody>
@@ -179,7 +189,17 @@ async function loadDashboard() {
 async function loadLeads() {
   const { data, error } = await supabase
     .from('service_requests')
-    .select('id,service_type,status,created_at,customers(name)')
+    .select(`
+      id,
+      service_type,
+      status,
+      created_at,
+      ai_priority,
+      ai_summary,
+      ai_reply,
+      ai_processed_at,
+      customers(name)
+    `)
     .eq('company_id', currentCompany.id)
     .order('created_at', { ascending: false });
 
@@ -196,7 +216,7 @@ async function loadLeads() {
   const table = $('leads');
 
   if (!leads.length) {
-    table.innerHTML = '<tr><td colspan="3">No requests registered yet.</td></tr>';
+    table.innerHTML = '<tr><td colspan="7">No requests registered yet.</td></tr>';
     return;
   }
 
@@ -204,19 +224,52 @@ async function loadLeads() {
 
   leads.forEach(lead => {
     const row = document.createElement('tr');
+
     const name = document.createElement('td');
     const service = document.createElement('td');
     const status = document.createElement('td');
+    const priority = document.createElement('td');
+    const summary = document.createElement('td');
+    const reply = document.createElement('td');
+    const action = document.createElement('td');
 
     name.textContent = lead.customers?.name || 'Customer';
-    service.textContent = lead.service_type;
-    status.textContent = lead.status;
+    service.textContent = lead.service_type || '—';
+    status.textContent = lead.status || '—';
+    priority.textContent = lead.ai_priority || 'Not analyzed';
+    summary.textContent = lead.ai_summary || 'Not analyzed';
+    reply.textContent = lead.ai_reply || 'Not analyzed';
 
-    row.append(name, service, status);
+    const analyzeButton = document.createElement('button');
+    analyzeButton.textContent = lead.ai_processed_at
+      ? 'Analyze again'
+      : 'Analyze with AI';
+
+    analyzeButton.addEventListener('click', async () => {
+      analyzeButton.disabled = true;
+      analyzeButton.textContent = 'Analyzing...';
+
+      const { data: result, error: aiError } =
+        await supabase.functions.invoke('autonomiq-ai', {
+          body: { request_id: lead.id }
+        });
+
+      if (aiError || !result?.success) {
+        message('leadMessage', 'Analysis failed. Please try again.');
+        analyzeButton.disabled = false;
+        analyzeButton.textContent = 'Retry analysis';
+        return;
+      }
+
+      message('leadMessage', 'Request analyzed successfully.');
+      await loadLeads();
+    });
+
+    action.appendChild(analyzeButton);
+    row.append(name, service, status, priority, summary, reply, action);
     table.appendChild(row);
   });
 }
-
 $('authForm').addEventListener('submit', async event => {
   event.preventDefault();
   message('authMessage', 'Signing in...');
