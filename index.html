@@ -398,23 +398,45 @@ $('leadForm').addEventListener('submit', async event => {
     return;
   }
 
-  const { error } = await supabase
-    .from('service_requests')
-    .insert({
-      company_id: currentCompany.id,
-      customer_id: customer.id,
-      service_type: $('service').value,
-      description: $('details').value.trim()
-    });
+  
+const { data: newRequest, error } = await supabase
+  .from('service_requests')
+  .insert({
+    company_id: currentCompany.id,
+    customer_id: customer.id,
+    service_type: $('service').value,
+    description: $('details').value.trim()
+  })
+  .select('id')
+  .single();
 
-  if (error) {
-    message('leadMessage', error.message);
-    return;
+if (error) {
+  message('leadMessage', error.message);
+  return;
+}
+
+$('leadForm').reset();
+message('leadMessage', 'Request saved. Analyzing automatically...');
+
+const { error: analysisError } = await supabase.functions.invoke(
+  'autonomiq-ai',
+  {
+    body: {
+      request_id: newRequest.id
+    }
   }
+);
 
-  $('leadForm').reset();
-  message('leadMessage', 'Request saved successfully.');
-  await loadLeads();
+if (analysisError) {
+  message(
+    'leadMessage',
+    'Request saved, but automatic analysis failed. You can analyze it manually.'
+  );
+} else {
+  message('leadMessage', 'Request saved and analyzed successfully.');
+}
+
+await loadLeads();
 });
 
 $('logoutButton').addEventListener('click', async () => {
