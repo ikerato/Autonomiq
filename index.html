@@ -13,6 +13,46 @@ header{padding:22px 7%;border-bottom:1px solid #263047;display:flex;justify-cont
 .logo span{color:#60a5fa}
 .status{color:#86efac;font-size:12px}
 main{max-width:1100px;margin:40px auto;padding:0 22px}
+.app-layout{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  gap:25px;
+  max-width:1400px;
+  margin:35px auto;
+  padding:0 22px;
+}
+.sidebar{
+  background:#151e32;
+  border:1px solid #293650;
+  border-radius:12px;
+  padding:20px 12px;
+  min-height:600px;
+}
+.sidebar h3{
+  color:#60a5fa;
+  font-size:13px;
+  letter-spacing:2px;
+  padding:0 12px;
+  margin-bottom:25px;
+}
+.nav-button{
+  display:block;
+  width:100%;
+  text-align:left;
+  background:transparent;
+  color:#94a3b8;
+  margin:5px 0;
+  padding:13px;
+}
+.nav-button:hover,.nav-button.active{
+  background:#263650;
+  color:white;
+}
+.app-content{min-width:0}
+@media(max-width:750px){
+  .app-layout{grid-template-columns:1fr}
+  .sidebar{min-height:auto}
+} 
 h1{font-size:32px;margin-bottom:8px}
 .sub{color:#94a3b8}
 .card{background:#151e32;border:1px solid #293650;border-radius:12px;padding:22px;margin-top:22px}
@@ -66,11 +106,26 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
  </section>
 
  <section id="dashboard" class="hidden">
-  <div class="card">
+  <div class="app-layout">
+
+    <aside class="sidebar">
+      <h3>AUTONOMIQ</h3>
+
+      <button class="nav-button active" data-view="dashboardView">Dashboard</button>
+      <button class="nav-button" data-view="customersView">Customers</button>
+      <button class="nav-button" data-view="requestsView">Requests</button>
+      <button class="nav-button" data-view="automationsView">Automations</button>
+      <button class="nav-button" data-view="calendarView">Calendar</button>
+      <button class="nav-button" data-view="analyticsView">Analytics</button>
+      <button class="nav-button" data-view="settingsView">Settings</button>
+    </aside>
+
+    <div class="app-content">
+      <div class="card">
    <div id="companyLabel"></div>
    <button id="logoutButton" class="secondary">Log out</button>
   </div>
-
+  <div id="dashboardView" class="view-section">
   <div class="stats">
    <div class="card">
     <small>Total requests</small>
@@ -123,8 +178,32 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
       <tr><td colspan="3">Loading...</td></tr>
      </tbody>
     </table>
-   </div>
+      </div>
   </section>
+  </div>
+     <section id="customersView" class="view-section hidden">
+  <div class="card">
+    <h2>Customer CRM</h2>
+    <p class="sub">Manage all your customers in one place.</p>
+
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Email</th>
+            <th>Phone</th>
+          </tr>
+        </thead>
+        <tbody id="customersTable">
+          <tr><td colspan="3">Loading customers...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+     </div>
+   </div>
  </section>
 </main>
 
