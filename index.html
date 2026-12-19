@@ -231,23 +231,25 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
       <section id="automationsView" class="view-section hidden">
   <div class="card">
     <h2>Automations</h2>
-    <p class="sub">Manage automated workflows for your business.</p>
+    <p class="sub">Automate and monitor your business workflows.</p>
 
     <div class="card">
       <h3>Pending request follow-up</h3>
       <p class="sub">
-        Automatically identify pending customer requests
-        that need follow-up.
+        Automatically identify pending requests that have been waiting
+        for more than 48 hours.
       </p>
-      <span class="badge">Coming soon</span>
-    </div>
 
-    <div class="card">
-      <h3>Customer response reminders</h3>
-      <p class="sub">
-        Keep track of requests waiting for a customer response.
-      </p>
-      <span class="badge">Coming soon</span>
+      <div class="stats">
+        <div class="stat">
+          <span>Requests needing follow-up</span>
+          <h2 id="followUpCount">0</h2>
+        </div>
+      </div>
+
+      <div id="followUpRequests" class="sub">
+        Loading follow-up requests...
+      </div>
     </div>
   </div>
 </section>
@@ -612,6 +614,60 @@ async function loadAnalytics() {
   createChart('servicesChart', services);
 }
 
+  async function loadFollowUps() {
+  if (!currentCompany) return;
+
+  const cutoff = new Date(
+    Date.now() - 48 * 60 * 60 * 1000
+  ).toISOString();
+
+  const { data, error } = await supabase
+    .from('service_requests')
+    .select('id, service_type, description, created_at, customers(name)')
+    .eq('company_id', currentCompany.id)
+    .eq('status', 'pending')
+    .lt('created_at', cutoff)
+    .order('created_at', { ascending: true });
+
+  const countElement = $('followUpCount');
+  const listElement = $('followUpRequests');
+
+  if (error) {
+    countElement.textContent = '—';
+    listElement.textContent = 'Could not load follow-up requests: ' + error.message;
+    return;
+  }
+
+  countElement.textContent = data.length;
+  listElement.replaceChildren();
+
+  if (data.length === 0) {
+    listElement.textContent = 'No pending requests older than 48 hours.';
+    return;
+  }
+
+  data.forEach(request => {
+    const item = document.createElement('div');
+    item.className = 'card';
+
+    const customer = document.createElement('h3');
+    customer.textContent = request.customers?.name || 'Unknown customer';
+
+    const service = document.createElement('p');
+    service.textContent = 'Service: ' + request.service_type;
+
+    const description = document.createElement('p');
+    description.textContent = request.description;
+
+    const date = document.createElement('p');
+    date.className = 'sub';
+    date.textContent = 'Created: ' +
+      new Date(request.created_at).toLocaleString();
+
+    item.append(customer, service, description, date);
+    listElement.appendChild(item);
+  });
+}
   async function loadCustomers() {
   const { data, error } = await supabase
     .from('customers')
@@ -675,6 +731,9 @@ async function loadAnalytics() {
 
 if (view === 'requestsView') {
   await loadLeads();
+}
+    if (view === 'automationsView') {
+  await loadFollowUps();
 }
   if (view === 'analyticsView') {
   await loadAnalytics();
