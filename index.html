@@ -246,6 +246,7 @@ table {
       <button class="nav-button active" data-view="dashboardView">Dashboard</button>
       <button class="nav-button" data-view="customersView">Customers</button>
       <button class="nav-button" data-view="requestsView">Requests</button>
+      <button class="nav-button" data-view="aiManagerView">AI Manager</button>
       <button class="nav-button" data-view="automationsView">Automations</button>
       <button class="nav-button" data-view="calendarView">Calendar</button>
       <button class="nav-button" data-view="analyticsView">Analytics</button>
@@ -344,6 +345,24 @@ table {
     </section>
 
   </div>
+
+  <section id="aiManagerView" class="view-section hidden">
+    <div class="card">
+      <h2>AI Manager</h2>
+      <p class="sub">A practical overview of requests that may need attention. Recommendations are decision-support signals; review each request before acting.</p>
+      <div class="stats">
+        <div class="card"><small>High-priority requests</small><div class="number" id="aiHighPriorityCount">0</div></div>
+        <div class="card"><small>Follow-ups overdue (48h+)</small><div class="number" id="aiOverdueCount">0</div></div>
+        <div class="card"><small>Not analyzed</small><div class="number" id="aiUnanalyzedCount">0</div></div>
+        <div class="card"><small>Open requests</small><div class="number" id="aiOpenCount">0</div></div>
+      </div>
+      <div class="card"><h3>Priority attention</h3><p class="sub">Requests marked high priority by the AI. Check the original details before deciding what to do.</p><div id="aiPriorityList" class="sub">Loading...</div></div>
+      <div class="card"><h3>Follow-up recommendations</h3><p class="sub">Pending requests older than 48 hours that have not been marked as followed up.</p><div id="aiFollowUpList" class="sub">Loading...</div></div>
+      <div class="card"><h3>Requests to review</h3><p class="sub">Open requests are possible commercial opportunities, not confirmed leads or sales.</p><div id="aiOpportunityList" class="sub">Loading...</div></div>
+      <p id="aiManagerMessage" class="message" aria-live="polite"></p>
+      <button id="refreshAiManager" type="button">Refresh insights</button>
+    </div>
+  </section>
 
   <section id="requestsView" class="view-section hidden">
   <div class="card">
@@ -697,6 +716,66 @@ async function loadDashboard() {
   await loadNotifications();
 }
 
+
+async function loadAiManager() {
+  if (!currentCompany) return;
+  const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await supabase
+    .from('service_requests')
+    .select('id, service_type, status, ai_category, ai_priority, ai_summary, ai_processed_at, created_at, follow_up_completed, waiting_for_customer, customers(name)')
+    .eq('company_id', currentCompany.id)
+    .order('created_at', { ascending: false });
+
+  const priorityList = $('aiPriorityList');
+  const followUpList = $('aiFollowUpList');
+  const opportunityList = $('aiOpportunityList');
+  if (error) {
+    $('aiManagerMessage').textContent = 'Could not load AI insights: ' + error.message;
+    [priorityList, followUpList, opportunityList].forEach(el => el.textContent = 'Data unavailable.');
+    return;
+  }
+
+  const requests = data || [];
+  const openRequests = requests.filter(r => ['pending', 'in_progress'].includes(r.status));
+  const highPriority = requests.filter(r => r.ai_priority === 'high' && !['completed', 'cancelled'].includes(r.status));
+  const overdue = requests.filter(r => r.status === 'pending' && !r.follow_up_completed && new Date(r.created_at) < new Date(cutoff));
+  const unanalyzed = requests.filter(r => !r.ai_processed_at);
+  const reviewCandidates = openRequests.filter(r => r.status === 'pending' && r.ai_priority !== 'high');
+
+  $('aiHighPriorityCount').textContent = highPriority.length;
+  $('aiOverdueCount').textContent = overdue.length;
+  $('aiUnanalyzedCount').textContent = unanalyzed.length;
+  $('aiOpenCount').textContent = openRequests.length;
+  $('aiManagerMessage').textContent = requests.length
+    ? 'Updated just now. These are recommendations based on the current request records.'
+    : 'No requests available yet.';
+
+  const renderList = (container, items, emptyText, getReason) => {
+    container.replaceChildren();
+    if (!items.length) { container.textContent = emptyText; return; }
+    items.slice(0, 8).forEach(request => {
+      const item = document.createElement('div');
+      item.className = 'card';
+      const title = document.createElement('strong');
+      title.textContent = request.customers?.name || 'Customer';
+      const detail = document.createElement('p');
+      detail.textContent = (request.ai_category || request.service_type || 'Service') +
+        ' · ' + (request.ai_summary || 'No AI summary available');
+      const reason = document.createElement('p');
+      reason.className = 'sub';
+      reason.textContent = getReason(request);
+      item.append(title, detail, reason);
+      container.appendChild(item);
+    });
+  };
+
+  renderList(priorityList, highPriority, 'No open high-priority requests.', r =>
+    'Priority: High · Status: ' + (r.status || 'unknown'));
+  renderList(followUpList, overdue, 'No pending follow-ups older than 48 hours.', r =>
+    'Waiting since ' + new Date(r.created_at).toLocaleString());
+  renderList(opportunityList, reviewCandidates, 'No open requests to review.', r =>
+    'Status: ' + r.status + ' · Priority: ' + (r.ai_priority || 'not analyzed'));
+}
 
 async function loadNotifications() {
   if (!currentCompany) return;
@@ -1701,6 +1780,10 @@ $('requestServiceFilter').addEventListener('change', () => {
 if (view === 'requestsView') {
   await loadLeads();
 }
+
+if (view === 'aiManagerView') {
+  await loadAiManager();
+}
     if (view === 'automationsView') {
   await loadFollowUps();
   await loadCustomerResponses();
@@ -1717,6 +1800,15 @@ if (view === 'requestsView') {
 }
   });
 }); 
+  $('refreshAiManager').addEventListener('click', async () => {
+  const button = $('refreshAiManager');
+  button.disabled = true;
+  button.textContent = 'Refreshing...';
+  await loadAiManager();
+  button.disabled = false;
+  button.textContent = 'Refresh insights';
+});
+
   $('refreshFollowUps').addEventListener('click', async () => {
   const button = $('refreshFollowUps');
 
