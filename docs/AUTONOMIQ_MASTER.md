@@ -89,7 +89,7 @@ No adelantar integraciones si el bloque anterior no está cerrado.
 - Repositorio: `ikerato/Autonomiq`.
 - Rama: `feature/complete-interface-i18n`.
 - Último commit de código comprobado: `fe7182ad06803bc361c4ddce86713e8fa7fcc551` — traduce los estados dinámicos de solicitudes y citas.
-- Comparación comprobada con `main` en esta auditoría: 135 commits ahead, 0 behind.
+- Comparación comprobada con `main` en esta auditoría: ahead of main, 0 behind; recalcular el recuento exacto antes de PR/merge.
 - Sin merge y sin despliegue a producción.
 
 ### Internacionalización — estado del código
@@ -228,7 +228,7 @@ Mantener este documento conciso pero suficiente para que otro chat pueda reanuda
 ### Estado de la rama
 - Rama: `feature/complete-interface-i18n`.
 - Último commit de código verificado: `fe7182ad06803bc361c4ddce86713e8fa7fcc551`.
-- En la comparación comprobada, 134 commits ahead, 0 behind.
+- En la comparación comprobada, ahead of main, 0 behind; recalcular el recuento exacto antes de PR/merge.
 - Sin merge, sin despliegue a producción, sin facturación ni generación Gemini.
 
 ### Siguiente intervención imprescindible
