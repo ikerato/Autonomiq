@@ -8,6 +8,7 @@ on:
       - feature/ai-manager-follow-up-actions
       - feature/ai-manager-test-hardening
       - feature/request-error-tests
+      - feature/complete-interface-i18n
   workflow_dispatch:
 
 permissions:
