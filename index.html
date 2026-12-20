@@ -118,6 +118,93 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
     gap: 8px;
   }
 }
+
+/* AUTONOMIQ responsive improvements */
+
+.app-layout,
+.app-content {
+  min-width: 0;
+}
+
+.sidebar {
+  min-width: 0;
+}
+
+table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.stats {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+@media (max-width: 900px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .nav-button {
+    flex: 1 1 130px;
+  }
+
+  .app-content {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  main {
+    width: 94%;
+    margin: 20px auto;
+  }
+
+  .card {
+    padding: 15px;
+    margin-top: 15px;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+
+  .number {
+    font-size: 26px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  form {
+    grid-template-columns: 1fr;
+  }
+
+  form button,
+  form textarea {
+    grid-column: 1;
+  }
+
+  button {
+    max-width: 100%;
+  }
+
+  th,
+  td {
+    padding: 10px;
+    font-size: 12px;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -174,22 +261,67 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
   <div class="stats">
    <div class="card">
     <small>Total requests</small>
-    <div class="number" id="total">0</div>
-   </div>
-   <div class="card">
-    <small>Pending requests</small>
-    <div class="number" id="pending">0</div>
-   </div>
+    
+<div class="card">
+  <small>Total requests</small>
+  <div class="number" id="total">0</div>
+</div>
+
+<div class="card">
+  <small>Pending requests</small>
+  <div class="number" id="pending">0</div>
+</div>
+
+<div class="card">
+  <small>In progress</small>
+  <div class="number" id="inProgress">0</div>
+</div>
+
+<div class="card">
+  <small>Completed</small>
+  <div class="number" id="completed">0</div>
+</div>
+
+<div class="card">
+  <small>Not analyzed</small>
+  <div class="number" id="notAnalyzed">0</div>
+</div>
+</div>
+
+
   
+<section class="card">
+  <h2>Notifications</h2>
+  <p class="sub">Important updates about your business.</p>
+
+  <div class="stats">
+    <div class="card">
+      <small>Follow-ups overdue</small>
+      <div class="number" id="notificationFollowUps">0</div>
+    </div>
+
+    <div class="card">
+      <small>Waiting for customer</small>
+      <div class="number" id="notificationCustomers">0</div>
+    </div>
+
+    <div class="card">
+      <small>Upcoming appointments</small>
+      <div class="number" id="notificationAppointments">0</div>
+    </div>
   </div>
 
-  <section class="card">
-    <h2>Upcoming appointments</h2>
-    <p class="sub">Your next scheduled customer visits.</p>
-    <div id="dashboardAppointments">
-      Loading upcoming appointments...
-    </div>
-  </section>
+  <div id="notificationList">
+    Loading notifications...
+  </div>
+
+  <h3>Upcoming appointments</h3>
+  <p class="sub">Your next scheduled customer visits.</p>
+  <div id="dashboardAppointments">
+    Loading upcoming appointments...
+  </div>
+</section>
+
 
   <section class="card">
    <h2>New customer request</h2>
@@ -562,10 +694,97 @@ async function loadDashboard() {
   $('companyLabel').textContent = 'Company: ' + company.name;
   show('dashboard');
 
-  await loadLeads();
+   await loadLeads();
   await loadDashboardAppointments();
-}
+  await loadNotifications();
+}}
 
+
+async function loadNotifications() {
+  if (!currentCompany) return;
+
+  const cutoff = new Date(
+    Date.now() - 48 * 60 * 60 * 1000
+  ).toISOString();
+
+  const now = new Date().toISOString();
+
+  const nextWeek = new Date(
+    Date.now() + 7 * 24 * 60 * 60 * 1000
+  ).toISOString();
+
+  const [followUps, customerResponses, appointments] =
+    await Promise.all([
+      supabase
+        .from('service_requests')
+        .select('id, created_at, service_type, customers(name)')
+        .eq('company_id', currentCompany.id)
+        .eq('status', 'pending')
+        .eq('follow_up_completed', false)
+        .lt('created_at', cutoff),
+
+      supabase
+        .from('service_requests')
+        .select('id, service_type, customers(name)')
+        .eq('company_id', currentCompany.id)
+        .eq('waiting_for_customer', true),
+
+      supabase
+        .from('appointments')
+        .select('id, title, appointment_date')
+        .eq('company_id', currentCompany.id)
+        .eq('status', 'scheduled')
+        .gte('appointment_date', now)
+        .lte('appointment_date', nextWeek)
+    ]);
+
+  const list = $('notificationList');
+  list.replaceChildren();
+
+  if (followUps.error || customerResponses.error || appointments.error) {
+    list.textContent = 'Could not load all notifications.';
+    return;
+  }
+
+  const followUpData = followUps.data || [];
+  const customerData = customerResponses.data || [];
+  const appointmentData = appointments.data || [];
+
+  $('notificationFollowUps').textContent = followUpData.length;
+  $('notificationCustomers').textContent = customerData.length;
+  $('notificationAppointments').textContent = appointmentData.length;
+
+  const notifications = [
+    ...followUpData.map(item => ({
+      text: 'Follow-up overdue: ' +
+        (item.customers?.name || 'Customer') +
+        ' — ' + item.service_type
+    })),
+
+    ...customerData.map(item => ({
+      text: 'Waiting for customer: ' +
+        (item.customers?.name || 'Customer') +
+        ' — ' + item.service_type
+    })),
+
+    ...appointmentData.map(item => ({
+      text: 'Upcoming appointment: ' +
+        item.title + ' — ' +
+        new Date(item.appointment_date).toLocaleString()
+    }))
+  ];
+
+  if (notifications.length === 0) {
+    list.textContent = 'You have no new notifications.';
+    return;
+  }
+
+  notifications.forEach(notification => {
+    const item = document.createElement('p');
+    item.textContent = '• ' + notification.text;
+    list.appendChild(item);
+  });
+}
 
 async function loadDashboardAppointments() {
   if (!currentCompany) return;
@@ -628,22 +847,25 @@ async function toggleCustomerWaiting(requestId, waiting) {
 
   await loadLeads();
 }
-  async function loadLeads() {
+  
+async function loadLeads() {
+  if (!currentCompany) return;
+
   const { data, error } = await supabase
     .from('service_requests')
-   .select(`
-  id,
-  service_type,
-  ai_category,
-  status,
-  created_at,
-  ai_priority,
-  ai_summary,
-  ai_reply,
-  ai_processed_at,
-waiting_for_customer,
-customers(name)
-`)
+    .select(`
+      id,
+      service_type,
+      ai_category,
+      status,
+      created_at,
+      ai_priority,
+      ai_summary,
+      ai_reply,
+      ai_processed_at,
+      waiting_for_customer,
+      customers(name)
+    `)
     .eq('company_id', currentCompany.id)
     .order('created_at', { ascending: false });
 
@@ -654,49 +876,58 @@ customers(name)
 
   const leads = data || [];
 
-const search = $('requestSearch').value.toLowerCase().trim();
-const statusFilter = $('requestStatusFilter').value;
-const priorityFilter = $('requestPriorityFilter').value;
-const serviceFilter = $('requestServiceFilter').value;
+  const search = $('requestSearch').value.toLowerCase().trim();
+  const statusFilter = $('requestStatusFilter').value;
+  const priorityFilter = $('requestPriorityFilter').value;
+  const serviceFilter = $('requestServiceFilter').value;
 
-const filteredLeads = leads.filter(lead => {
-  const customerName = (lead.customers?.name || '').toLowerCase();
-  const serviceName = lead.ai_category || lead.service_type || '';
-  const summaryText = (lead.ai_summary || '').toLowerCase();
-  const replyText = (lead.ai_reply || '').toLowerCase();
+  const filteredLeads = leads.filter(lead => {
+    const customerName = (lead.customers?.name || '').toLowerCase();
+    const serviceName = lead.ai_category || lead.service_type || '';
+    const summaryText = (lead.ai_summary || '').toLowerCase();
+    const replyText = (lead.ai_reply || '').toLowerCase();
 
-  const matchesSearch =
-    customerName.includes(search) ||
-    serviceName.toLowerCase().includes(search) ||
-    summaryText.includes(search) ||
-    replyText.includes(search);
+    const matchesSearch =
+      customerName.includes(search) ||
+      serviceName.toLowerCase().includes(search) ||
+      summaryText.includes(search) ||
+      replyText.includes(search);
 
-  const matchesStatus =
-    !statusFilter || lead.status === statusFilter;
+    const matchesStatus =
+      !statusFilter || lead.status === statusFilter;
 
-  const matchesPriority =
-    !priorityFilter || lead.ai_priority === priorityFilter;
+    const matchesPriority =
+      !priorityFilter || lead.ai_priority === priorityFilter;
 
-  const matchesService =
-    !serviceFilter || serviceName === serviceFilter;
+    const matchesService =
+      !serviceFilter || serviceName === serviceFilter;
 
-  return matchesSearch &&
-    matchesStatus &&
-    matchesPriority &&
-    matchesService;
-});
+    return matchesSearch &&
+      matchesStatus &&
+      matchesPriority &&
+      matchesService;
+  });
+
   $('total').textContent = leads.length;
   $('pending').textContent =
     leads.filter(item => item.status === 'pending').length;
+  $('inProgress').textContent =
+  leads.filter(item => item.status === 'in_progress').length;
+
+$('completed').textContent =
+  leads.filter(item => item.status === 'completed').length;
+
+$('notAnalyzed').textContent =
+  leads.filter(item => !item.ai_processed_at).length;
 
   const table = $('leads');
+  table.replaceChildren();
 
   if (!filteredLeads.length) {
-  table.innerHTML = '<tr><td colspan="7">No matching requests found.</td></tr>';
-  return;
-}
-
-  table.replaceChildren();
+    table.innerHTML =
+      '<tr><td colspan="7">No matching requests found.</td></tr>';
+    return;
+  }
 
   filteredLeads.forEach(lead => {
     const row = document.createElement('tr');
@@ -711,10 +942,51 @@ const filteredLeads = leads.filter(lead => {
 
     name.textContent = lead.customers?.name || 'Customer';
     service.textContent = lead.ai_category || lead.service_type || '—';
-    status.textContent = lead.status || '—';
     priority.textContent = lead.ai_priority || 'Not analyzed';
     summary.textContent = lead.ai_summary || 'Not analyzed';
     reply.textContent = lead.ai_reply || 'Not analyzed';
+
+    const statusSelect = document.createElement('select');
+
+    const statusOptions = [
+      ['pending', 'Pending'],
+      ['in_progress', 'In progress'],
+      ['completed', 'Completed'],
+      ['cancelled', 'Cancelled']
+    ];
+
+    statusOptions.forEach(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      statusSelect.appendChild(option);
+    });
+
+    statusSelect.value = lead.status || 'pending';
+
+    statusSelect.addEventListener('change', async () => {
+      const newStatus = statusSelect.value;
+      statusSelect.disabled = true;
+
+      const { error: updateError } = await supabase
+        .from('service_requests')
+        .update({ status: newStatus })
+        .eq('id', lead.id)
+        .eq('company_id', currentCompany.id);
+
+      if (updateError) {
+        message('leadMessage', 'Could not update request status.');
+        statusSelect.value = lead.status || 'pending';
+        statusSelect.disabled = false;
+        return;
+      }
+
+      message('leadMessage', 'Request status updated successfully.');
+      await loadLeads();
+      await loadAnalytics();
+    });
+
+    status.appendChild(statusSelect);
 
     const analyzeButton = document.createElement('button');
     analyzeButton.textContent = lead.ai_processed_at
@@ -742,65 +1014,67 @@ const filteredLeads = leads.filter(lead => {
     });
 
     const editButton = document.createElement('button');
-editButton.textContent = 'Edit reply';
+    editButton.textContent = 'Edit reply';
 
-editButton.addEventListener('click', async () => {
-  const currentReply = lead.ai_reply || '';
+    editButton.addEventListener('click', async () => {
+      const currentReply = lead.ai_reply || '';
+      const newReply = prompt('Edit suggested reply:', currentReply);
 
-  const newReply = prompt('Edit suggested reply:', currentReply);
+      if (newReply === null || !newReply.trim()) return;
 
-  if (newReply === null || !newReply.trim()) return;
+      const { error } = await supabase
+        .from('service_requests')
+        .update({ ai_reply: newReply.trim() })
+        .eq('id', lead.id)
+        .eq('company_id', currentCompany.id);
 
-  const { error } = await supabase
-    .from('service_requests')
-    .update({ ai_reply: newReply.trim() })
-    .eq('id', lead.id);
+      if (error) {
+        message('leadMessage', 'Could not save the reply.');
+        return;
+      }
 
-  if (error) {
-    message('leadMessage', 'Could not save the reply.');
-    return;
-  }
+      message('leadMessage', 'Reply updated successfully.');
+      await loadLeads();
+    });
 
-  message('leadMessage', 'Reply updated successfully.');
-  await loadLeads();
-});
+    const copyButton = document.createElement('button');
+    copyButton.textContent = 'Copy reply';
 
-const copyButton = document.createElement('button');
-copyButton.textContent = 'Copy reply';
+    copyButton.addEventListener('click', async () => {
+      if (!lead.ai_reply) {
+        message('leadMessage', 'There is no reply to copy.');
+        return;
+      }
 
-copyButton.addEventListener('click', async () => {
-  if (!lead.ai_reply) {
-    message('leadMessage', 'There is no reply to copy.');
-    return;
-  }
+      await navigator.clipboard.writeText(lead.ai_reply);
+      message('leadMessage', 'Reply copied successfully.');
+    });
 
-  await navigator.clipboard.writeText(lead.ai_reply);
-  message('leadMessage', 'Reply copied successfully.');
-});
+    const customerWaitingButton = document.createElement('button');
 
-const customerWaitingButton = document.createElement('button');
+    customerWaitingButton.textContent = lead.waiting_for_customer
+      ? 'Remove customer reminder'
+      : 'Waiting for customer';
 
-customerWaitingButton.textContent = lead.waiting_for_customer
-  ? 'Remove customer reminder'
-  : 'Waiting for customer';
+    customerWaitingButton.addEventListener('click', async () => {
+      await toggleCustomerWaiting(
+        lead.id,
+        !lead.waiting_for_customer
+      );
+    });
 
-customerWaitingButton.addEventListener('click', async () => {
-  await toggleCustomerWaiting(
-    lead.id,
-    !lead.waiting_for_customer
-  );
-});
+    action.append(
+      analyzeButton,
+      editButton,
+      copyButton,
+      customerWaitingButton
+    );
 
-action.append(
-  analyzeButton,
-  editButton,
-  copyButton,
-  customerWaitingButton
-);
     row.append(name, service, status, priority, summary, reply, action);
     table.appendChild(row);
   });
 }
+
 async function loadAnalytics() {
   const { data, error } = await supabase
     .from('service_requests')
