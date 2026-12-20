@@ -207,6 +207,8 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText('Panel');
   const savedPreference = await page.evaluate(() => globalThis.__autonomiqTestState.preferences);
   expect(savedPreference).toEqual({ user_id: 'test-user', interface_language: 'es' });
+  await page.locator('#interfaceLanguage').selectOption('en');
+  await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText('Dashboard');
 
   // Return to the Dashboard so the new-request form is visible and interactable.
   await page.locator('.nav-button[data-view="dashboardView"]').click();
