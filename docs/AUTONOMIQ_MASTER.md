@@ -83,42 +83,83 @@ Modelo IA actual declarado en Edge Function: `gemini-3.5-flash-lite`. Confirmar 
 
 No adelantar integraciones si el bloque anterior no está cerrado.
 
-## 6. Estado técnico verificado — 2026-12-20
+## 6. Estado técnico verificado — auditoría i18n y pruebas remotas (2026-12-20)
 
 ### Repositorio y rama
-- Repositorio: `ikerato/Autonomiq`.
-- Rama activa de trabajo: `feature/complete-interface-i18n`.
-- Último commit de código conocido: `6fd172a3b635260f2267081e46cd23acb10111d2` — `fix(ai): call the deployed autonomiq-ai function`.
-- Comparación comprobada con `main`: la rama feature está por delante y 0 commits por detrás. Recalcular el número exacto antes de cualquier PR/merge.
-- No se ha fusionado la rama ni se ha autorizado un despliegue a producción.
+- Repositorio: \`ikerato/Autonomiq\`.
+- Rama: \`feature/complete-interface-i18n\`.
+- Último commit de código comprobado: \`fe7182ad06803bc361c4ddce86713e8fa7fcc551\` — traduce los estados dinámicos de solicitudes y citas.
+- Comparación comprobada con \`main\` en esta auditoría: 134 commits ahead, 0 behind.
+- Sin merge y sin despliegue a producción.
 
-### Interfaz e internacionalización
-- Selector de idioma presente para inglés, español, francés, italiano y alemán.
-- Traducciones distribuidas en `interfaceTranslations`, `extendedInterfaceTranslations` y `finalViewTranslations` dentro de `index.html`.
-- Preferencia de idioma vinculada al usuario mediante tabla `user_preferences`, con fallback local y migración de la preferencia del navegador al iniciar sesión.
-- Guardado/carga de preferencia implementado en frontend.
-- La auditoría completa de cobertura de traducciones de toda la interfaz todavía está pendiente; las pruebas cubren navegación principal y AI Manager, no garantizan por sí solas que cada texto está traducido.
+### Internacionalización — estado del código
+- Idiomas soportados: EN, ES, FR, IT y DE.
+- Se han traducido mensajes dinámicos de autenticación/registro, creación y edición de empresa/cliente, solicitudes, respuestas, citas, recordatorios, notificaciones, análisis IA, errores, estados vacíos, botones de actualización y etiquetas de contacto.
+- Se han traducido los prefijos de notificaciones (seguimientos atrasados, espera de respuesta del cliente y próximas citas), los estados de solicitud/cita y el fallback de cliente no asignado.
+- Los textos de clientes, descripciones, títulos de citas y nombres de servicios siguen siendo datos de usuario y no se fuerzan a otro idioma.
+- La auditoría distingue textos propios de interfaz de datos de negocio. No traducir contenido escrito por clientes automáticamente sin una decisión de producto explícita.
+- Las traducciones se guardan en \`interfaceTranslations\`, \`extendedInterfaceTranslations\` y \`finalViewTranslations\`. La función \`translateStatus()\` resuelve estados controlados de solicitudes y citas.
 
-### Supabase y migraciones presentes en la rama
-- `supabase/migrations/202612200001_add_service_request_review_fields.sql`: añade `reviewed_at` y `reviewed_by` a solicitudes e índice parcial.
-- `supabase/migrations/202612200002_test_environment_baseline.sql`: esquema base de AUTONOMIQ-TEST (companies, customers, service_requests, appointments) y RLS con aislamiento por empresa. El comentario de la migración indica expresamente que solo debe aplicarse al proyecto AUTONOMIQ-TEST.
-- `supabase/migrations/202612200003_user_interface_preferences.sql`: tabla `user_preferences`, idiomas permitidos en/es/fr/it/de, RLS por usuario y grants para usuarios autenticados.
-- No asumir que todas estas migraciones están aplicadas en el proyecto remoto solo porque existan en Git. Confirmar estado de cada una en AUTONOMIQ-TEST antes de validar comportamiento real. No aplicarlas a producción sin autorización.
+### Pruebas automatizadas actuales
+- \`tests/i18n.spec.cjs\` comprueba:
+  1. Uniformidad de las claves declaradas entre los cinco idiomas.
+  2. Cobertura de todas las claves usadas por \`tr()\`.
+  3. Cobertura explícita de mensajes dinámicos.
+  4. Ausencia de literales sin traducir en llamadas directas a \`message()\`, \`alert()\` y \`confirm()\`.
+  5. Textos HTML iniciales, placeholders y \`aria-label\`.
+  6. Consistencia del nombre \`autonomiq-ai\` en frontend y tests.
+  7. Recuperación del idioma al cerrar sesión y volver a iniciar sesión (mock frontend).
+- \`tests/ai-manager.spec.cjs\` actualizado para reflejar el texto español real del botón «Actualizar análisis».
+- La suite estática y Playwright del run #113 pasó: seguridad Deno, estructura HTML, sintaxis JS, puntos de integración AI Manager y suite de navegador.
+- La prueba de persistencia frontend con mock no sustituye la prueba real en Supabase.
 
-### Gemini / Edge Function
-- Edge Function presente en `supabase/functions/autonomiq-ai/index.ts`.
-- Usa sesión autenticada del usuario, consulta la solicitud con RLS, limita texto, solicita JSON estructurado a Gemini y guarda categoría, prioridad, resumen, borrador de respuesta y fecha de análisis.
-- En la auditoría se detectó que `index.html` invocaba el nombre incorrecto `autonom-a-ai` en tres lugares. Corregidos los tres para invocar `autonomiq-ai` en commit `6fd172a3b635260f2267081e46cd23acb10111d2`.
-- Esta corrección ya pasó CI estática y pruebas de navegador simuladas, pero todavía no demuestra que la Edge Function esté desplegada/configurada ni que Gemini responda realmente en AUTONOMIQ-TEST.
-- La función exige variables de entorno de Supabase y `GEMINI_API_KEY`; comprobarlas en el entorno TEST sin mostrar ni copiar secretos. También revisar `APP_ALLOWED_ORIGINS` y que la función desplegada se llame exactamente `autonomiq-ai`.
+### Supabase — migración y persistencia real
+- Migración local existente: \`supabase/migrations/202612200003_user_interface_preferences.sql\`.
+- La migración define tabla por usuario, idiomas permitidos EN/ES/FR/IT/DE, RLS activado, políticas select/insert/update limitadas a \`auth.uid()\` y grants solo para \`authenticated\`.
+- Prueba live añadida: \`tests/deployed-user-preferences.spec.cjs\`. Inicia sesión con la cuenta de AUTONOMIQ-TEST, lee la preferencia, guarda español, cierra sesión, vuelve a iniciar sesión, verifica recuperación y restaura la preferencia previa.
+- Resultado real en AUTONOMIQ-TEST (run #106, repetido en runs posteriores): la consulta a \`public.user_preferences\` devuelve PostgREST \`PGRST205\`: «Could not find the table 'public.user_preferences' in the schema cache».
+- Conclusión precisa: la tabla no está disponible en el esquema API de AUTONOMIQ-TEST. La migración puede no estar aplicada o el caché de esquema de PostgREST no haberse actualizado. No afirmar que la persistencia real funciona hasta resolverlo y volver a ejecutar la prueba.
+- No se ha aplicado SQL remoto desde esta sesión. No se ha accedido ni modificado producción.
 
-### Pruebas y CI
-- Workflow: `AUTONOMIQ branch checks`.
-- Run #75: superado tras corregir el test de AI Manager (mock de Supabase con `gte()`/`lt()`) y devolver el selector a inglés antes de seleccionar una opción por etiqueta.
-- Run #76, commit `6fd172a...`: job `static-checks` completado con éxito. Pasos completados: tests de seguridad de Edge Function con Deno, estructura HTML, sintaxis JavaScript, comprobación de puntos de integración AI Manager, instalación Playwright/Chromium, servidor local y pruebas de navegador/AI Manager; captura de pantalla subida.
-- En run #76, job `deployed-test-smoke` quedó **skipped**. Por tanto, no hubo prueba de despliegue ni prueba contra el backend real.
-- `tests/ai-manager.spec.cjs` usa un mock de Supabase y simula respuestas de la función IA. Sus resultados verifican comportamiento de interfaz/flujo bajo simulación, no la integración real con Gemini.
-- El test incorpora checks de idioma persistido en mock, cinco idiomas, estados/seguimiento, reintentos y casos de error simulados.
+### Edge Function y Gemini
+- Nombre de función en el repositorio: \`supabase/functions/autonomiq-ai/index.ts\`.
+- Frontend: tres invocaciones usan \`autonomiq-ai\`.
+- Test autenticado: \`functions.invoke("autonomiq-ai")\`.
+- Smoke test: construye la URL con \`FUNCTION_NAME = "autonomiq-ai"\`.
+- \`tests/i18n.spec.cjs\` recorre los tests y falla si reaparece el slug antiguo.
+- La URL de AUTONOMIQ-TEST probada para \`/functions/v1/autonomiq-ai\` devuelve HTTP 404 tanto en OPTIONS como en POST sin sesión. Esto confirma que la función no está accesible en ese proyecto/URL con el nombre esperado; no permite distinguir por sí solo entre función no desplegada y URL de proyecto incorrecta.
+- El modelo declarado en código es \`gemini-3.5-flash-lite\`. Google lo documenta como modelo GA y válido para clasificación/extracción: https://docs.cloud.google.com/gemini/platform/models/guides/gemini-3-5-flash-lite
+- No se ha realizado ninguna llamada de generación a Gemini. El test de generación queda bloqueado salvo que exista una confirmación explícita de entorno sin facturación mediante \`AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true\`. No activar facturación ni usar opciones de pago.
+
+### Runs históricos de la auditoría inicial (IDs y conclusiones verificadas)
+| Run | Commit | static-checks | deployed-test-smoke |
+|---|---|---|---|
+| #81 | \`dd27cf7e1111cc38a351e3e022844248f94b1172\` | failure | skipped |
+| #82 | \`05826519843b9ee929cea07d92f1e63be14f61cc\` | failure | skipped |
+| #83 | \`9c2125fd5a19a9563ba8c44f37c2709c62ec3022\` | failure | skipped |
+| #84 | \`65531d50ec07ec3c0bbdd75254f8b4f0cf1adb48\` | success | skipped |
+| #85 | \`b387a5384a382abccf5c5ccb320c032194c2777e\` | success | skipped |
+| #86 | \`29b48949d35bcf5d67cb480eb0b95b79e99b5949\` | success | skipped |
+| #87 | \`91b86ee12be275b5ff1493102eb72376978ed856\` | success | skipped |
+| #88 | \`efa12dcb573c8c734cb724f59b1176cda5b2b942\` | success | skipped |
+| #89 | \`08222142e068414d2a1529997171db10bde231c1\` | success | skipped |
+
+Runs #81–#83 fallaron durante la incorporación inicial de la auditoría; #84–#89 superaron las comprobaciones estáticas correspondientes. En todos estos runs el smoke remoto fue omitido, por lo que ninguno probó Supabase o Gemini en vivo.
+
+### Runs de validación remota y estado actual
+- Runs #90–#110: iteraciones de corrección de pruebas; concluyeron en failure en al menos uno de sus jobs. No presentarlos como CI completamente superado.
+- Run #111 (commit \`ceee0393dc957aef32e8a24ced7bdf42192388a4\`): \`static-checks=success\`; \`deployed-test-smoke=failure\`.
+- Run #112 (commit \`ddcb72266c6e3ccd1fb70b5565ed81550bbdf273\`): \`static-checks=success\`; \`deployed-test-smoke=failure\`.
+- Run #113 (commit \`fe7182ad06803bc361c4ddce86713e8fa7fcc551\`): \`static-checks=success\`; \`deployed-test-smoke=failure\`.
+- En los runs #111–#113, el smoke falla porque el endpoint de Edge Function devuelve HTTP 404 y la prueba de preferencias falla por \`PGRST205\`. El paso de Gemini aparece \`skipped\`.
+- Por tanto, el CI de código estático/navegador está superado en #113, pero el workflow completo no está verde mientras falten la tabla y la función remota en AUTONOMIQ-TEST.
+
+### Seguridad y costes
+- No se ha habilitado facturación ni contratado servicios.
+- No se ha llamado a Gemini; no se ha generado consumo de API.
+- No se ha aplicado ninguna migración remota ni desplegado Edge Functions desde esta sesión.
+- No se ha tocado producción, no se ha hecho merge y no se ha modificado la rama main.
+
 
 ## 7. Historial reciente de cambios relevantes
 
@@ -135,20 +176,20 @@ No repetir las correcciones anteriores salvo que una nueva evidencia demuestre u
 
 ## 8. Pendientes y riesgos conocidos
 
-1. Completar auditoría de traducciones: localizar textos visibles sin `data-i18n`, placeholders y mensajes dinámicos no traducidos; comprobar cobertura en los cinco idiomas.
-2. Confirmar comportamiento de idioma al iniciar sesión, cerrar sesión, cambiar de usuario y usar otro dispositivo; verificar la migración `user_preferences` en AUTONOMIQ-TEST.
-3. Confirmar estado de aplicación de las migraciones 001/002/003 en AUTONOMIQ-TEST; no repetir la baseline ni los datos QA ya creados.
-4. Validar integración real de `autonomiq-ai` desde la app contra AUTONOMIQ-TEST: despliegue, variables de entorno, autenticación, permisos/RLS, solicitud de prueba y persistencia de resultados. No exponer secretos.
-5. Revisar la posible discrepancia del identificador de modelo Gemini `gemini-3.5-flash-lite` antes de una prueba real; no darlo por disponible sin confirmación.
-6. Revisar el estado final de la rama y comparar con `main`; no hacer merge ni desplegar automáticamente.
-7. La prueba `deployed-test-smoke` omitida necesita una estrategia segura para TEST, sin apuntar a producción.
-8. README es todavía una descripción mínima y no refleja la arquitectura/hoja de ruta completa; este documento maestro pasa a ser la referencia de continuidad.
+1. Aplicar \`supabase/migrations/202612200003_user_interface_preferences.sql\` únicamente en el proyecto AUTONOMIQ-TEST, o confirmar que ya se aplicó y recargar el esquema de PostgREST; después repetir \`tests/deployed-user-preferences.spec.cjs\`.
+2. Verificar el project URL de AUTONOMIQ-TEST y desplegar \`supabase/functions/autonomiq-ai\` en TEST si corresponde. El endpoint actual devuelve 404. No desplegar a producción.
+3. Comprobar que la función TEST tiene \`SUPABASE_URL\`, \`SUPABASE_ANON_KEY\`, \`GEMINI_API_KEY\` y \`APP_ALLOWED_ORIGINS\` configuradas como secretos de entorno, sin exponerlos.
+4. Confirmar en Google AI Studio que el proyecto tiene Free Tier habilitado y billing desactivado antes de autorizar una llamada real de Gemini. No establecer \`AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true\` sin esa verificación.
+5. Tras resolver los puntos 1–4, volver a ejecutar el workflow completo y documentar el resultado. No pasar a Resend hasta cerrar este bloque.
+6. Recalcular el ahead/behind antes de cualquier PR/merge. No fusionar ni desplegar sin autorización.
+
 
 ## 9. Siguiente paso exacto
 
-**Terminar la i18n de mensajes dinámicos que siguen escritos directamente en JavaScript.** Usar el inventario registrado en la actualización del 20-12-2026; convertir solo los textos propios de interfaz (no contenido escrito por clientes ni datos de servicio) a claves traducidas en los cinco idiomas y añadir pruebas de navegador.
+**Resolver primero la ausencia de \`public.user_preferences\` en AUTONOMIQ-TEST.** En el Dashboard de Supabase, confirmar que el proyecto seleccionado es AUTONOMIQ-TEST (no producción), abrir SQL Editor y ejecutar el contenido exacto de \`supabase/migrations/202612200003_user_interface_preferences.sql\`. Si ya se ejecutó, solicitar la recarga del esquema PostgREST y volver a ejecutar \`tests/deployed-user-preferences.spec.cjs\`.
 
-Después, verificar si la migración 202612200003_user_interface_preferences.sql está aplicada en AUTONOMIQ-TEST y probar lectura/escritura real con una cuenta de prueba, sin tocar producción. La prueba automatizada actual solo usa mock. A continuación, revisar la discrepancia detectada en los tests de despliegue (autonom-a-ai frente a autonomiq-ai) antes de validar Gemini en TEST. Solo cuando la rama esté completamente verificada, plantear revisión de PR/merge (con autorización) y pasar a Resend.
+Después, confirmar el project URL correcto y hacer accesible \`autonomiq-ai\` en AUTONOMIQ-TEST. Repetir smoke CORS/401. Mantener el test Gemini bloqueado hasta verificar explícitamente que la API está en Free Tier sin billing. Solo entonces valorar una llamada de generación de prueba.
+
 
 ## 10. Plantilla obligatoria para futuras actualizaciones
 
@@ -165,43 +206,30 @@ Mantener este documento conciso pero suficiente para que otro chat pueda reanuda
 
 
 
-## 11. Actualización de continuidad — auditoría i18n y preferencias (2026-12-20)
+## 11. Actualización de continuidad — auditoría dinámica, validación TEST y bloqueos (2026-12-20)
 
-### Resultado del inventario y correcciones
-- Inspección realizada sobre index.html, tests/ai-manager.spec.cjs, la migración 202612200003_user_interface_preferences.sql y el workflow CI.
-- Se identificaron y etiquetaron textos estáticos visibles que carecían de traducción: títulos de autenticación y perfil de empresa, notificaciones y estados de carga, nueva solicitud, filtros de servicios, etiquetas/acciones de perfil de cliente, textos de carga de tablas y placeholders de campos.
-- Se añadieron traducciones EN/ES/FR/IT/DE para esas claves y soporte para traducir aria-label mediante data-i18n-aria-label.
-- Se corrigió una clave usada por tr() que faltaba en los diccionarios: languageSaved.
-- El inventario también detectó textos dinámicos hardcoded en JavaScript aún pendientes de traducir: mensajes de autenticación/creación de empresa; estados de guardado/errores de solicitudes, respuestas y citas; errores/estados vacíos de notificaciones, citas y perfil de clientes; acciones View profile/Delete y el prefijo Company:. Mantener este punto abierto; no confundirlo con contenido del cliente o nombres de servicios que son datos y pueden conservar su idioma original.
+### Cambios del bloque
+- \`index.html\`: mensajes dinámicos de autenticación, empresa, clientes, solicitudes, respuestas, citas, notificaciones, seguimientos, AI Manager, fallos de análisis, refresco y estados vacíos traducidos en EN/ES/FR/IT/DE.
+- Se añadió \`translateStatus()\` para mostrar estados de solicitudes/citas en el idioma de la interfaz.
+- \`tests/i18n.spec.cjs\`: amplía cobertura de claves dinámicas, detecta llamadas directas a message/alert/confirm con literales sin traducir y verifica el slug de la Edge Function.
+- \`tests/ai-manager.spec.cjs\`: ajusta el texto esperado del botón en español.
+- \`tests/deployed-edge-function-smoke.spec.cjs\`: usa el slug correcto y comprueba el endpoint de TEST.
+- \`tests/deployed-edge-function-integration.spec.cjs\`: usa \`autonomiq-ai\` y bloquea generación salvo confirmación explícita de Free Tier sin billing.
+- \`tests/deployed-user-preferences.spec.cjs\`: nueva prueba de persistencia real de idioma tras re-login, con restauración del valor previo.
+- \`.github/workflows/autonomiq-checks.yml\`: activa smoke y persistencia TEST en esta rama; ejecuta la prueba Gemini solo bajo variable explícita de confirmación de gratuidad.
 
-### Código y pruebas
-- index.html: etiquetas data-i18n y data-i18n-placeholder para los textos estáticos, traducciones para los cinco idiomas y aplicación de data-i18n-aria-label.
-- tests/i18n.spec.cjs: prueba de cobertura uniforme de claves y referencias tr(), auditoría del HTML estático/atributos y flujo de cierre de sesión e inicio de sesión de nuevo.
-- La prueba de re-login selecciona español, guarda la preferencia en el mock, cierra sesión, elimina autonomiq-interface-language de localStorage, inicia sesión otra vez y verifica que se recupera español desde el registro simulado de cuenta.
-- .github/workflows/autonomiq-checks.yml: incorpora tests/i18n.spec.cjs a la ejecución Playwright.
-- Migración revisada: clave primaria user_id referenciada a auth.users, check de idiomas en/es/fr/it/de, RLS activado, políticas select/insert/update limitadas a auth.uid() y grants solo para authenticated.
-- Se añadió comprobación estática del contrato de RLS en tests/i18n.spec.cjs (commit b387a538...); Run #85, commit b387a538..., superó static-checks y Playwright: 7 tests pasaron, incluida esta comprobación de migración.
+### Resultado de validación
+- Run #113: \`static-checks=success\`, \`deployed-test-smoke=failure\`.
+- Smoke CORS y POST sin sesión: HTTP 404 en el endpoint configurado para \`autonomiq-ai\`.
+- Persistencia live: PostgREST \`PGRST205\`, tabla \`public.user_preferences\` ausente del schema cache.
+- Gemini: test \`skipped\`; no se ha llamado a la API.
+- El test de persistencia con mock frontend sigue pasando en CI; la persistencia real queda pendiente hasta aplicar/recargar la migración en AUTONOMIQ-TEST.
 
-### CI y límites de evidencia
-- Run #81: falló al introducir la auditoría; reveló la clave ausente languageSaved y dos estados de carga sin data-i18n.
-- Run #82: volvió a fallar porque todavía faltaba languageSaved y un elemento de marca AUTONOMIQ se detectaba como texto traducible.
-- Run #83: resolvió la clave ausente; falló solo por el falso positivo de la marca.
-- Run #84 (commit 65531d50...): static-checks success; los 6 tests Playwright ejecutados quedaron superados. deployed-test-smoke skipped.
-- Run #85 (commit b387a538...): static-checks success; 7 tests Playwright passed, incluida la prueba estática del contrato RLS de user_preferences. deployed-test-smoke skipped.
-- Run #86 (commit 29b48949...): static-checks success tras actualizar el documento maestro; deployed-test-smoke skipped.
-- La persistencia está probada en mock, no en Supabase remoto. No se ha confirmado que la migración esté aplicada en AUTONOMIQ-TEST ni se ha probado RLS real. No se ha tocado producción.
+### Estado de la rama
+- Rama: \`feature/complete-interface-i18n\`.
+- Último commit de código verificado: \`fe7182ad06803bc361c4ddce86713e8fa7fcc551\`.
+- En la comparación comprobada, 134 commits ahead, 0 behind.
+- Sin merge, sin despliegue a producción, sin facturación ni generación Gemini.
 
-### Hallazgo lateral para la siguiente validación Gemini
-- Los archivos tests/deployed-edge-function-integration.spec.cjs y tests/deployed-edge-function-smoke.spec.cjs aún apuntan a autonom-a-ai, mientras que el nombre de la función en el repositorio y las llamadas corregidas del frontend son autonomiq-ai. No se ha modificado en este bloque; corregirlo antes de intentar la prueba real de la Edge Function.
-
-### Rama, commits y seguridad
-- Rama: feature/complete-interface-i18n.
-- Commits de este bloque: eedd042... (traducción de textos estáticos), 3a6ce9d... (tests i18n), dd27cf7... (workflow), 0582651... (estados de carga AI Manager), 9c2125f... (clave languageSaved), 65531d5... (diagnósticos y exclusión de marca), b387a53... (contrato RLS en test).
-- Comparación comprobada con main: rama feature ahead, 0 behind; el recuento exacto varía con cada commit.
-- Sin merge, sin despliegue, sin llamadas a producción ni cambios en el backend remoto.
-
-### Próximas acciones
-1. Traducir los mensajes dinámicos pendientes y ampliar pruebas de navegador.
-2. Esperar CI del commit b387a538... y registrar resultado.
-3. Verificar aplicación de la migración y persistencia real en AUTONOMIQ-TEST, con cuenta de prueba y sin revelar secretos.
-4. Corregir el slug de la Edge Function en los tests de despliegue antes de validar Gemini en TEST.
+### Siguiente intervención imprescindible
+El acceso de esta sesión permite modificar y probar el repositorio, pero no dispone de una conexión administrativa a Supabase para aplicar migraciones o desplegar Edge Functions. Para desbloquearlo, debe ejecutarse la migración en el SQL Editor del proyecto AUTONOMIQ-TEST y confirmarse el project URL correcto. No copiar aquí claves secretas ni usar el proyecto de producción.
