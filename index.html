@@ -208,6 +208,43 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
      <section id="requestsView" class="view-section hidden">
   <div class="card">
     <h2>Customer enquiries</h2>
+    <div class="card">
+  <h3>Search and filter requests</h3>
+
+  <input
+    id="requestSearch"
+    type="search"
+    placeholder="Search customer or request..."
+    style="width:100%; margin-bottom:12px;"
+  >
+
+  <div class="stats">
+    <select id="requestStatusFilter">
+      <option value="">All statuses</option>
+      <option value="pending">Pending</option>
+      <option value="in_progress">In progress</option>
+      <option value="completed">Completed</option>
+      <option value="cancelled">Cancelled</option>
+    </select>
+
+    <select id="requestPriorityFilter">
+      <option value="">All priorities</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+    </select>
+
+    <select id="requestServiceFilter">
+      <option value="">All services</option>
+      <option value="Plumbing">Plumbing</option>
+      <option value="Electrical">Electrical</option>
+      <option value="Cleaning">Cleaning</option>
+      <option value="Air conditioning and heating">Air conditioning and heating</option>
+      <option value="Renovations">Renovations</option>
+      <option value="Maintenance">Maintenance</option>
+    </select>
+  </div>
+</div>
     <div style="overflow-x:auto">
       <table>
         <thead>
@@ -394,7 +431,17 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
   <h3>Contact information</h3>
   <p id="profileCustomerEmail"></p>
   <p id="profileCustomerPhone"></p>
+<div class="stats">
+  <div class="stat">
+    <span>Total requests</span>
+    <h2 id="profileRequestCount">0</h2>
+  </div>
 
+  <div class="stat">
+    <span>Total appointments</span>
+    <h2 id="profileAppointmentCount">0</h2>
+  </div>
+</div>
   <button id="editCustomerButton" type="button">
     Edit customer
   </button>
@@ -551,20 +598,52 @@ customers(name)
   }
 
   const leads = data || [];
+
+const search = $('requestSearch').value.toLowerCase().trim();
+const statusFilter = $('requestStatusFilter').value;
+const priorityFilter = $('requestPriorityFilter').value;
+const serviceFilter = $('requestServiceFilter').value;
+
+const filteredLeads = leads.filter(lead => {
+  const customerName = (lead.customers?.name || '').toLowerCase();
+  const serviceName = lead.ai_category || lead.service_type || '';
+  const summaryText = (lead.ai_summary || '').toLowerCase();
+  const replyText = (lead.ai_reply || '').toLowerCase();
+
+  const matchesSearch =
+    customerName.includes(search) ||
+    serviceName.toLowerCase().includes(search) ||
+    summaryText.includes(search) ||
+    replyText.includes(search);
+
+  const matchesStatus =
+    !statusFilter || lead.status === statusFilter;
+
+  const matchesPriority =
+    !priorityFilter || lead.ai_priority === priorityFilter;
+
+  const matchesService =
+    !serviceFilter || serviceName === serviceFilter;
+
+  return matchesSearch &&
+    matchesStatus &&
+    matchesPriority &&
+    matchesService;
+});
   $('total').textContent = leads.length;
   $('pending').textContent =
     leads.filter(item => item.status === 'pending').length;
 
   const table = $('leads');
 
-  if (!leads.length) {
-    table.innerHTML = '<tr><td colspan="7">No requests registered yet.</td></tr>';
-    return;
-  }
+  if (!filteredLeads.length) {
+  table.innerHTML = '<tr><td colspan="7">No matching requests found.</td></tr>';
+  return;
+}
 
   table.replaceChildren();
 
-  leads.forEach(lead => {
+  filteredLeads.forEach(lead => {
     const row = document.createElement('tr');
 
     const name = document.createElement('td');
@@ -994,6 +1073,8 @@ list.appendChild(item);
   }
 
   $('profileCustomerName').textContent = customer.name;
+    $('profileRequestCount').textContent = requests?.length || 0;
+$('profileAppointmentCount').textContent = appointments?.length || 0;
     $('editCustomerName').value = customer.name || '';
 $('editCustomerEmail').value = customer.email || '';
 $('editCustomerPhone').value = customer.phone || '';
@@ -1191,7 +1272,22 @@ row.append(name, email, phone, actions);
 table.appendChild(row);
   });
 }
- document.querySelectorAll('.nav-button').forEach(button => {
+ $('requestSearch').addEventListener('input', () => {
+  loadLeads();
+});
+
+$('requestStatusFilter').addEventListener('change', () => {
+  loadLeads();
+});
+
+$('requestPriorityFilter').addEventListener('change', () => {
+  loadLeads();
+});
+
+$('requestServiceFilter').addEventListener('change', () => {
+  loadLeads();
+});
+  document.querySelectorAll('.nav-button').forEach(button => {
   button.addEventListener('click', async () => {
     const view = button.dataset.view;
     const target = $(view);
