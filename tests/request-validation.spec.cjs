@@ -4,7 +4,7 @@ const path = require('node:path');
 
 test('new request requires a meaningful description before submission', async ({ page }) => {
   const html = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
-  const formMatch = html.match(/<form id="leadForm">[\\s\\S]*?<\\/form>/);
+  const formMatch = html.match(/<form id="leadForm">[\s\S]*?<\/form>/);
   expect(formMatch, 'The real request form should exist in index.html').toBeTruthy();
 
   await page.setContent(formMatch[0]);
