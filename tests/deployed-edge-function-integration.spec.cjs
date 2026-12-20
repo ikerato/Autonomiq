@@ -23,42 +23,45 @@ test("authenticated AUTONOMIQ-TEST request is analyzed by Gemini and saved", asy
   expect(signInError, "Test account must be able to sign in").toBeNull();
   expect(sessionData.session?.access_token).toBeTruthy();
 
-  let companyId;
+  let requestId;
   try {
+    // Reuse the existing AUTONOMIQ-TEST company and customer created during setup.
+    // This avoids recreating baseline data or changing the existing company.
     const { data: company, error: companyError } = await supabase
       .from("companies")
-      .insert({ name: `AUTONOMIQ integration test ${Date.now()}`, owner_id: sessionData.user.id })
-      .select("id")
+      .select("id, name")
+      .limit(1)
       .single();
-    expect(companyError, "AUTONOMIQ-TEST baseline migration must be applied and company RLS must allow the test owner").toBeNull();
-    companyId = company.id;
+    expect(companyError, "The existing AUTONOMIQ-TEST company must be visible to the test account").toBeNull();
 
     const { data: customer, error: customerError } = await supabase
       .from("customers")
-      .insert({ company_id: companyId, name: "AUTONOMIQ Automated Test Customer", email: "integration-test@example.invalid" })
       .select("id")
+      .eq("company_id", company.id)
+      .limit(1)
       .single();
-    expect(customerError, "Test customer should be created under the isolated test company").toBeNull();
+    expect(customerError, "The existing AUTONOMIQ-TEST company must have a customer").toBeNull();
 
     const description = "The kitchen tap has a slow leak and needs a repair.";
     const { data: request, error: requestError } = await supabase
       .from("service_requests")
       .insert({
-        company_id: companyId,
+        company_id: company.id,
         customer_id: customer.id,
         service_type: "Plumbing repair",
         description,
       })
       .select("id")
       .single();
-    expect(requestError, "Test service request should be created").toBeNull();
+    expect(requestError, "A temporary integration-test request should be created").toBeNull();
+    requestId = request.id;
 
     const { data: analysis, error: analysisError } = await supabase.functions.invoke("autonom-a-ai", {
-      body: { request_id: request.id },
+      body: { request_id: requestId },
     });
     expect(analysisError, "Deployed Edge Function should accept the authenticated test session").toBeNull();
     expect(analysis?.success).toBe(true);
-    expect(analysis?.analysis?.id).toBe(request.id);
+    expect(analysis?.analysis?.id).toBe(requestId);
     expect(analysis?.analysis?.ai_summary).toBeTruthy();
     expect(analysis?.analysis?.ai_reply).toBeTruthy();
     expect(["low", "medium", "high"]).toContain(analysis?.analysis?.ai_priority);
@@ -67,16 +70,19 @@ test("authenticated AUTONOMIQ-TEST request is analyzed by Gemini and saved", asy
     const { data: savedRequest, error: readError } = await supabase
       .from("service_requests")
       .select("ai_category, ai_priority, ai_summary, ai_reply, ai_processed_at")
-      .eq("id", request.id)
+      .eq("id", requestId)
       .single();
     expect(readError).toBeNull();
     expect(savedRequest.ai_processed_at).toBeTruthy();
     expect(savedRequest.ai_summary).toBe(analysis.analysis.ai_summary);
     expect(savedRequest.ai_reply).toBe(analysis.analysis.ai_reply);
   } finally {
-    if (companyId) {
-      const { error: cleanupError } = await supabase.from("companies").delete().eq("id", companyId);
-      expect(cleanupError, "Integration-test company and its synthetic data should be cleaned up").toBeNull();
+    if (requestId) {
+      const { error: cleanupError } = await supabase
+        .from("service_requests")
+        .delete()
+        .eq("id", requestId);
+      expect(cleanupError, "The temporary integration-test request should be removed").toBeNull();
     }
     await supabase.auth.signOut();
   }
