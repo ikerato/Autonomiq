@@ -176,6 +176,7 @@ jobs:
         run: npx playwright test tests/deployed-edge-function-smoke.spec.cjs
 
       - name: Verify live AUTONOMIQ-TEST preference persistence
+        if: always()
         env:
           AUTONOMIQ_TEST_SUPABASE_URL: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_URL }}
           AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY }}
