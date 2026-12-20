@@ -294,3 +294,16 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 
 > **Nota de continuidad:** las secciones 11 y 12 conservan parte de la auditoría histórica de los runs #113 y #121 inicial. Para el estado vigente de Gemini, CORS, persistencia y seguridad, prevalece la sección 13 y los resultados de la reejecución del job #121.
+
+
+## 14. Endurecimiento adicional de Gemini — 2026-12-20
+
+- Se amplió `tests/deployed-edge-function-integration.spec.cjs` para comprobar, con sesión autenticada y antes de la llamada válida a Gemini, dos rutas negativas que no deben consumir cuota del proveedor:
+  - Body sin `request_id` → espera HTTP 400.
+  - UUID válido pero inexistente/no accesible → espera HTTP 404.
+- La prueba válida de Gemini permanece como una sola solicitud de generación en AUTONOMIQ-TEST; los dos nuevos casos deben fallar antes de invocar Gemini.
+- Commit de código: `757cb1efe86f5072588cae0c25b1d1a393926f87`.
+- No se ha podido obtener un run de GitHub Actions asociado a este commit mediante la conexión disponible; por tanto, estos dos nuevos checks quedan **pendientes de ejecución**, no se marcan como superados.
+- El run #121 anterior sí sigue acreditando el flujo feliz de Gemini, CORS y persistencia de idioma.
+- Estado de rama comparado con `main`: 149 commits ahead, 0 behind. Sin merge ni producción.
+- Próximo paso: ejecutar manualmente `AUTONOMIQ branch checks` con `workflow_dispatch` en la rama `feature/complete-interface-i18n` y comprobar que pasan los nuevos casos, además del resto de la suite. No desplegar la Edge Function.
