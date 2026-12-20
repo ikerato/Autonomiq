@@ -49,7 +49,7 @@ test('every translation key is present in all five supported languages', async (
 test('dynamic interface message keys are translated in all five locales', async () => {
   const start = source.indexOf('const interfaceTranslations =');
   const end = source.indexOf('function tr(', start);
-  const dictionariesSource = source.slice(start, end) + '\\n' +
+  const dictionariesSource = source.slice(start, end) + '\n' +
     'globalThis.__i18nDictionaries = { interfaceTranslations, extendedInterfaceTranslations, finalViewTranslations };';
   const sandbox = {};
   vm.runInNewContext(dictionariesSource, sandbox);
@@ -100,7 +100,7 @@ test('Edge Function slug is consistent in frontend and every deployed test', asy
   const smokeTest = fs.readFileSync(
     path.join(process.cwd(), 'tests/deployed-edge-function-smoke.spec.cjs'), 'utf8'
   );
-  expect(smokeTest).toContain('/functions/v1/autonomiq-ai');
+  expect(smokeTest).toContain('const FUNCTION_NAME = "autonomiq-ai"');
 });
 
 test('static interface copy and user-facing attributes are translation-tagged', async ({ page }) => {
