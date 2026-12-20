@@ -13,6 +13,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
           { id: 'r2', service_type: 'Electrical', description: 'The outlet is not working.', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, customers: { name: 'Test Review Request' } },
           { id: 'r3', service_type: 'Heating', description: 'The completed heating repair.', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Completed Request' } }
         ];
+        globalThis.__autonomiqTestState = { requests, updates: [] };
         function createClient() {
           const auth = {
             getSession: async () => ({ data: { session: { access_token: 'test-token', user: { id: 'test-user' } } } }),
@@ -37,6 +38,10 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                 single: async () => ({ data: { id: 'test-row' }, error: null }),
                 then(resolve, reject) {
                   if (table === 'service_requests' && this.updateValues) {
+                    globalThis.__autonomiqTestState.updates.push({
+                      values: { ...this.updateValues },
+                      filters: { ...this.filters }
+                    });
                     const target = requests.find(item => item.id === this.filters.id);
                     if (target) Object.assign(target, this.updateValues);
                   }
@@ -67,8 +72,28 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('#aiOpportunityList')).toContainText('Test Review Request');
   await page.getByRole('button', { name: 'Mark as reviewed' }).click();
   await expect(page.locator('#aiOpportunityList')).not.toContainText('Test Review Request');
+  const reviewResult = await page.evaluate(() => {
+    const request = globalThis.__autonomiqTestState.requests.find(item => item.id === 'r2');
+    const update = globalThis.__autonomiqTestState.updates.find(item => item.filters.id === 'r2');
+    return { request, update };
+  });
+  expect(reviewResult.request.status).toBe('pending');
+  expect(reviewResult.request.reviewed_at).toBeTruthy();
+  expect(reviewResult.request.reviewed_by).toBe('test-user');
+  expect(reviewResult.update.filters.company_id).toBe('test-company');
+  expect(reviewResult.update.values.reviewed_by).toBe('test-user');
+
   await page.getByRole('button', { name: 'Mark follow-up as completed' }).click();
   await expect(page.locator('#aiOverdueCount')).toHaveText('0');
+  const followUpResult = await page.evaluate(() => {
+    const request = globalThis.__autonomiqTestState.requests.find(item => item.id === 'r1');
+    const update = globalThis.__autonomiqTestState.updates.find(item => item.filters.id === 'r1');
+    return { request, update };
+  });
+  expect(followUpResult.request.status).toBe('pending');
+  expect(followUpResult.request.follow_up_completed).toBe(true);
+  expect(followUpResult.request.follow_up_completed_at).toBeTruthy();
+  expect(followUpResult.update.filters.company_id).toBe('test-company');
   await expect(page.locator('#aiPriorityList')).toContainText('Original request: Water is leaking under the kitchen sink.');
   await page.getByRole('button', { name: 'Open in Requests' }).first().click();
   await expect(page.locator('#requestsView')).not.toHaveClass(/hidden/);
