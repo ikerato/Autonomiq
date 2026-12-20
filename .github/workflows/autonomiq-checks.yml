@@ -5,6 +5,7 @@ on:
     branches:
       - feature/ai-manager-v1
       - feature/ai-manager-request-navigation
+      - feature/ai-manager-follow-up-actions
   workflow_dispatch:
 
 permissions:
@@ -106,6 +107,8 @@ jobs:
               "Open in Requests",
               "row.dataset.requestId",
               "request-highlight",
+              "follow_up_completed",
+              "Mark follow-up as completed",
           ]
           missing = [item for item in required if item not in source]
           if missing:
