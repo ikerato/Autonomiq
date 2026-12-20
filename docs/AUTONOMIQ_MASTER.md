@@ -345,3 +345,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Commit correctivo: `4742470a61e2b1f5eafd279edd69e95d3f93688e`.
 - El workflow asociado al commit correctivo aún no aparece en la consulta de GitHub Actions; pendiente confirmar ejecución automática y resultado.
 - No se tocó Supabase, Gemini, producción ni facturación.
+
+
+## 18. Diagnóstico de CI #134 y corrección de aserción — 2026-12-20
+
+- Run #134 (commit `0666b0e`, workflow run ID `50686646704`): `deployed-test-smoke` pasó completo, incluyendo smoke de Edge Function, persistencia real de preferencias en AUTONOMIQ-TEST y prueba autenticada Gemini/base de datos (el job reportó éxito).
+- `static-checks`: sintaxis, HTML, seguridad de Edge Function y comprobaciones de integración AI Manager pasaron; falló un único test del navegador (9/10).
+- Causa: el mock de Supabase registra una escritura de preferencia por cada cambio del selector. El test recorría cinco idiomas y después volvía a seleccionar español, por lo que había seis escrituras legítimas, pero la aserción antigua esperaba solo una.
+- Corrección: se sustituyó el conteo incorrecto por la comprobación de la secuencia exacta de idiomas guardados: `en, es, fr, it, de, es`. No se cambió código de producto ni configuración remota.
+- Commit correctivo: `7d1a65f6170bae3d04f9c8a5cc77e10c9a620914`. La ejecución CI asociada queda pendiente de resultado; no declarar cerrado hasta verla verde.
+- Estado de seguridad: no se modificó producción, no se desplegó, no se activó facturación ni se alteraron credenciales.
