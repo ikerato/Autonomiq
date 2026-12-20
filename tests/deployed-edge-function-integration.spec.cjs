@@ -56,7 +56,7 @@ test("authenticated AUTONOMIQ-TEST request is analyzed by Gemini and saved", asy
     expect(requestError, "A temporary integration-test request should be created").toBeNull();
     requestId = request.id;
 
-    const { data: analysis, error: analysisError } = await supabase.functions.invoke("autonomiq-ai", {
+    const { data: analysis, error: analysisError } = await supabase.functions.invoke("autonom-a-ai", {
       body: { request_id: requestId },
     });
     expect(analysisError, "Deployed Edge Function should accept the authenticated test session").toBeNull();
