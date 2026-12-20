@@ -117,17 +117,16 @@ No adelantar integraciones si el bloque anterior no está cerrado.
 - Migración local existente: `supabase/migrations/202612200003_user_interface_preferences.sql`.
 - La migración define tabla por usuario, idiomas permitidos EN/ES/FR/IT/DE, RLS activado, políticas select/insert/update limitadas a `auth.uid()` y grants solo para `authenticated`.
 - Prueba live añadida: `tests/deployed-user-preferences.spec.cjs`. Inicia sesión con la cuenta de AUTONOMIQ-TEST, lee la preferencia, guarda español, cierra sesión, vuelve a iniciar sesión, verifica recuperación y restaura la preferencia previa.
-- Resultado real en AUTONOMIQ-TEST (run #106, repetido en runs posteriores): la consulta a `public.user_preferences` devuelve PostgREST `PGRST205`: «Could not find the table 'public.user_preferences' in the schema cache».
-- Conclusión precisa: la tabla no está disponible en el esquema API de AUTONOMIQ-TEST. La migración puede no estar aplicada o el caché de esquema de PostgREST no haberse actualizado. No afirmar que la persistencia real funciona hasta resolverlo y volver a ejecutar la prueba.
-- No se ha aplicado SQL remoto desde esta sesión. No se ha accedido ni modificado producción.
+- El usuario ejecutó manualmente `supabase/migrations/202612200003_user_interface_preferences.sql` en el SQL Editor de AUTONOMIQ-TEST y Supabase devolvió `Success`.
+- Run #116, intento 2: `tests/deployed-user-preferences.spec.cjs` pasó en vivo (1 passed, 5.1 s), verificando guardar idioma español, cerrar sesión, volver a iniciar sesión y recuperar el valor persistido. La prueba restaura el valor previo o elimina la fila de prueba.
+- Esta validación confirma la tabla y la persistencia en AUTONOMIQ-TEST. No implica cambios en producción.
 
 ### Edge Function y Gemini
-- Nombre de función en el repositorio: `supabase/functions/autonomiq-ai/index.ts`.
-- Frontend: tres invocaciones usan `autonomiq-ai`.
-- Test autenticado: `functions.invoke("autonomiq-ai")`.
-- Smoke test: construye la URL con `FUNCTION_NAME = "autonomiq-ai"`.
-- `tests/i18n.spec.cjs` recorre los tests y falla si reaparece el slug antiguo.
-- La URL de AUTONOMIQ-TEST probada para `/functions/v1/autonomiq-ai` devuelve HTTP 404 tanto en OPTIONS como en POST sin sesión. Esto confirma que la función no está accesible en ese proyecto/URL con el nombre esperado; no permite distinguir por sí solo entre función no desplegada y URL de proyecto incorrecta.
+- Código fuente de la función: `supabase/functions/autonomiq-ai/index.ts` (nombre de carpeta/código).
+- El Dashboard de AUTONOMIQ-TEST muestra el nombre visible `autonomiq-ai`, pero el usuario ha copiado la URL real `https://agizfwkfguahrkjxedrc.supabase.co/functions/v1/autonom-a-ai`; el slug desplegado es `autonom-a-ai`.
+- Causa identificada del HTTP 404 anterior: frontend y tests llamaban al slug distinto `autonomiq-ai`.
+- En el bloque actual se han corregido las tres invocaciones frontend, el test smoke, el test autenticado Gemini y las aserciones i18n para usar `autonom-a-ai`.
+- Pendiente: ejecutar CI y repetir smoke CORS/401 contra la URL exacta para confirmar el endpoint; aún no se afirma que la función ya responda correctamente.
 - El modelo declarado en código es `gemini-3.5-flash-lite`. Google lo documenta como modelo GA y válido para clasificación/extracción: https://docs.cloud.google.com/gemini/platform/models/guides/gemini-3-5-flash-lite
 - No se ha realizado ninguna llamada de generación a Gemini. El test de generación queda bloqueado salvo que exista una confirmación explícita de entorno sin facturación mediante `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`. No activar facturación ni usar opciones de pago.
 
@@ -151,7 +150,7 @@ Runs #81–#83 fallaron durante la incorporación inicial de la auditoría; #84�
 - Run #111 (commit `ceee0393dc957aef32e8a24ced7bdf42192388a4`): `static-checks=success`; `deployed-test-smoke=failure`.
 - Run #112 (commit `ddcb72266c6e3ccd1fb70b5565ed81550bbdf273`): `static-checks=success`; `deployed-test-smoke=failure`.
 - Run #113 (commit `fe7182ad06803bc361c4ddce86713e8fa7fcc551`): `static-checks=success`; `deployed-test-smoke=failure`.
-- En los runs #111–#113, el smoke falla porque el endpoint de Edge Function devuelve HTTP 404 y la prueba de preferencias falla por `PGRST205`. El paso de Gemini aparece `skipped`.
+- En los runs #111–#113, el smoke falló porque se llamaba al slug equivocado (`autonomiq-ai`) y la prueba de preferencias falló por `PGRST205`. El paso de Gemini apareció `skipped`.
 - Por tanto, el CI de código estático/navegador está superado en #113, pero el workflow completo no está verde mientras falten la tabla y la función remota en AUTONOMIQ-TEST.
 
 ### Seguridad y costes
@@ -176,19 +175,16 @@ No repetir las correcciones anteriores salvo que una nueva evidencia demuestre u
 
 ## 8. Pendientes y riesgos conocidos
 
-1. Aplicar `supabase/migrations/202612200003_user_interface_preferences.sql` únicamente en el proyecto AUTONOMIQ-TEST, o confirmar que ya se aplicó y recargar el esquema de PostgREST; después repetir `tests/deployed-user-preferences.spec.cjs`.
-2. Verificar el project URL de AUTONOMIQ-TEST y desplegar `supabase/functions/autonomiq-ai` en TEST si corresponde. El endpoint actual devuelve 404. No desplegar a producción.
-3. Comprobar que la función TEST tiene `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY` y `APP_ALLOWED_ORIGINS` configuradas como secretos de entorno, sin exponerlos.
-4. Confirmar en Google AI Studio que el proyecto tiene Free Tier habilitado y billing desactivado antes de autorizar una llamada real de Gemini. No establecer `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true` sin esa verificación.
-5. Tras resolver los puntos 1–4, volver a ejecutar el workflow completo y documentar el resultado. No pasar a Resend hasta cerrar este bloque.
+1. Confirmar mediante CI que el endpoint desplegado `autonom-a-ai` supera CORS y devuelve 401 sin sesión.
+2. Si el endpoint sigue fallando, revisar la configuración de la función y sus secretos en AUTONOMIQ-TEST; no desplegar ni cambiar configuración sin autorización explícita.
+3. Confirmar en Google AI Studio que el proyecto tiene Free Tier habilitado y billing desactivado antes de autorizar una llamada real de Gemini. No establecer `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true` sin esa verificación.
+4. Tras superar smoke y revisar la configuración segura de Gemini, volver a ejecutar el workflow completo y documentar el resultado. No pasar a Resend hasta cerrar este bloque.
 6. Recalcular el ahead/behind antes de cualquier PR/merge. No fusionar ni desplegar sin autorización.
 
 
 ## 9. Siguiente paso exacto
 
-**Resolver primero la ausencia de `public.user_preferences` en AUTONOMIQ-TEST.** En el Dashboard de Supabase, confirmar que el proyecto seleccionado es AUTONOMIQ-TEST (no producción), abrir SQL Editor y ejecutar el contenido exacto de `supabase/migrations/202612200003_user_interface_preferences.sql`. Si ya se ejecutó, solicitar la recarga del esquema PostgREST y volver a ejecutar `tests/deployed-user-preferences.spec.cjs`.
-
-Después, confirmar el project URL correcto y hacer accesible `autonomiq-ai` en AUTONOMIQ-TEST. Repetir smoke CORS/401. Mantener el test Gemini bloqueado hasta verificar explícitamente que la API está en Free Tier sin billing. Solo entonces valorar una llamada de generación de prueba.
+**Repetir smoke CORS/401 usando el slug real `autonom-a-ai`.** La migración de preferencias ya fue ejecutada por el usuario en AUTONOMIQ-TEST y la prueba live de persistencia pasó en el run #116, intento 2. El código frontend y los tests ya se han actualizado para usar la URL copiada del Dashboard. Mantener el test Gemini bloqueado hasta verificar explícitamente que la API está en Free Tier sin billing.
 
 
 ## 10. Plantilla obligatoria para futuras actualizaciones
@@ -233,3 +229,13 @@ Mantener este documento conciso pero suficiente para que otro chat pueda reanuda
 
 ### Siguiente intervención imprescindible
 El acceso de esta sesión permite modificar y probar el repositorio, pero no dispone de una conexión administrativa a Supabase para aplicar migraciones o desplegar Edge Functions. Para desbloquearlo, debe ejecutarse la migración en el SQL Editor del proyecto AUTONOMIQ-TEST y confirmarse el project URL correcto. No copiar aquí claves secretas ni usar el proyecto de producción.
+
+
+## 12. Corrección del slug Edge Function y validación posterior (2026-12-20)
+
+- El usuario confirmó desde Supabase Dashboard la URL exacta de AUTONOMIQ-TEST: `https://agizfwkfguahrkjxedrc.supabase.co/functions/v1/autonom-a-ai`.
+- El nombre visible de la función en la lista es `autonomiq-ai`, pero el slug de la URL es `autonom-a-ai`. Para invocaciones HTTP/Supabase Functions prevalece el slug de la URL copiada.
+- Archivos actualizados en `feature/complete-interface-i18n`: `index.html`, `tests/deployed-edge-function-smoke.spec.cjs`, `tests/deployed-edge-function-integration.spec.cjs` y `tests/i18n.spec.cjs`.
+- La carpeta del código fuente sigue llamándose `supabase/functions/autonomiq-ai/`; no se ha renombrado ni redeplegado la función.
+- No se ha desplegado nada, no se ha tocado producción, no se ha llamado a Gemini y no se ha activado facturación.
+- Siguiente paso: ejecutar CI y comprobar que el smoke test recibe CORS válido y HTTP 401 sin sesión desde el endpoint real. Si falla, inspeccionar configuración antes de cualquier despliegue.
