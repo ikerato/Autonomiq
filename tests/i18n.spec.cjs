@@ -46,6 +46,62 @@ test('every translation key is present in all five supported languages', async (
   }
 });
 
+test('dynamic interface message keys are translated in all five locales', async () => {
+  const start = source.indexOf('const interfaceTranslations =');
+  const end = source.indexOf('function tr(', start);
+  const dictionariesSource = source.slice(start, end) + '\\n' +
+    'globalThis.__i18nDictionaries = { interfaceTranslations, extendedInterfaceTranslations, finalViewTranslations };';
+  const sandbox = {};
+  vm.runInNewContext(dictionariesSource, sandbox);
+  const dictionaries = sandbox.__i18nDictionaries;
+  const requiredKeys = [
+    'companyLoadFailedPrefix','responseWaitFailedPrefix','requestsLoadFailedPrefix',
+    'requestStatusUpdateFailed','requestStatusUpdated','requestReplySaveFailed',
+    'requestReplyUpdated','customersLoadFailed','customerNameRequired','customerUpdated',
+    'comingSoon','requiredFields','appointmentSaving','appointmentSaveFailedPrefix',
+    'appointmentSaved','companyNameRequired','companyNameUpdated','signingIn',
+    'creatingAccount','confirmAccountEmail','accountCreated','creatingCompany',
+    'pleaseLogInAgain','savingRequest','requestSavedAnalyzing','requestSavedAnalyzed',
+    'notificationsLoadFailed','noNewNotifications','upcomingAppointmentsLoadFailed',
+    'noUpcomingAppointments','customerProfileLoadFailed','customerActivityLoadFailed',
+    'customerRequestsCheckFailed','customerDeleteBlocked','customerDeleteConfirm',
+    'customerDeleteFailedPrefix','appointmentUpdateFailedPrefix','companyPrefix',
+    'emailPrefix','phonePrefix','customerFallback','serviceFallback','profileView',
+    'deleteAction','companySaveFailedPrefix','authErrorPrefix','companyCreateFailedPrefix',
+    'customerCreateFailedPrefix','followUpsLoadFailedPrefix','noServiceRequestsYet',
+    'noAppointmentsYet','noCustomersRegistered','refreshing','refreshInsights',
+    'refreshFollowUps','refreshReminders','aiConnectionFailed','aiConnectionSuccess',
+    'analysisSuccess','requestSaveFailedPrefix','accountCreateFailedPrefix'
+  ];
+  for (const language of ['en','es','fr','it','de']) {
+    const merged = Object.assign({}, dictionaries.interfaceTranslations[language],
+      dictionaries.extendedInterfaceTranslations[language],
+      dictionaries.finalViewTranslations[language]);
+    for (const key of requiredKeys) {
+      expect(merged[key], 'Missing dynamic message ' + key + ' in ' + language).toBeTruthy();
+    }
+  }
+});
+
+test('Edge Function slug is consistent in frontend and every deployed test', async () => {
+  expect(source).not.toContain('autonom-a-ai');
+  expect(source).toContain("'autonomiq-ai'");
+  const testFiles = fs.readdirSync(path.join(process.cwd(), 'tests'))
+    .filter(file => file.endsWith('.spec.cjs'));
+  for (const file of testFiles) {
+    const content = fs.readFileSync(path.join(process.cwd(), 'tests', file), 'utf8');
+    expect(content, 'Obsolete Edge Function slug in ' + file).not.toContain('autonom-a-ai');
+  }
+  const integrationTest = fs.readFileSync(
+    path.join(process.cwd(), 'tests/deployed-edge-function-integration.spec.cjs'), 'utf8'
+  );
+  expect(integrationTest).toContain('functions.invoke("autonomiq-ai"');
+  const smokeTest = fs.readFileSync(
+    path.join(process.cwd(), 'tests/deployed-edge-function-smoke.spec.cjs'), 'utf8'
+  );
+  expect(smokeTest).toContain('/functions/v1/autonomiq-ai');
+});
+
 test('static interface copy and user-facing attributes are translation-tagged', async ({ page }) => {
   const html = source.replace(/<script type="module">[\s\S]*?<\/script>/, '');
   await page.setContent(html);
