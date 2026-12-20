@@ -355,3 +355,20 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Corrección: se sustituyó el conteo incorrecto por la comprobación de la secuencia exacta de idiomas guardados: `en, es, fr, it, de, es`. No se cambió código de producto ni configuración remota.
 - Commit correctivo: `7d1a65f6170bae3d04f9c8a5cc77e10c9a620914`. La ejecución CI asociada queda pendiente de resultado; no declarar cerrado hasta verla verde.
 - Estado de seguridad: no se modificó producción, no se desplegó, no se activó facturación ni se alteraron credenciales.
+
+
+## 19. Resultado CI #135 — idiomas validados; Gemini E2E pendiente — 2026-12-20
+
+- Commit probado: `7d1a65f6170bae3d04f9c8a5cc77e10c9a620914`.
+- Run #135 (workflow run ID `50686876138`):
+  - `static-checks`: SUCCESS.
+  - `deployed-test-smoke`: FAILURE por el paso de integración autenticada Gemini; no por el smoke HTTP ni por persistencia.
+- La suite de navegador que incluye `tests/i18n.spec.cjs` pasó en `static-checks`; por tanto, el test de cambio real entre EN/ES/FR/IT/DE y la secuencia de persistencia simulada quedó verde tras corregir la expectativa de escrituras. La suite estática y Playwright del job terminó con éxito.
+- Dentro de `deployed-test-smoke`:
+  - Smoke de Edge Function: 2/2 passed.
+  - Persistencia real de preferencias en AUTONOMIQ-TEST: 1/1 passed.
+  - Prueba autenticada `tests/deployed-edge-function-integration.spec.cjs`: falló al invocar la función con una sesión autenticada; Supabase JS devolvió `FunctionsHttpError` (HTTP no-2xx). El log visible no incluye el cuerpo/estado exacto de respuesta, así que no se atribuye todavía a Gemini, credenciales, permisos ni esquema sin más evidencia.
+- Se detecta una discrepancia documental que requiere reconciliación: el archivo de prueba invoca el slug desplegado `autonom-a-ai`; la carpeta fuente local se llama `autonomiq-ai`, mientras el Dashboard presenta el nombre visible `autonomiq-ai` y la URL copiada previamente termina en `autonom-a-ai`. Mantener como endpoint comprobado el slug que supera smoke y no renombrar/desplegar sin confirmar el identificador real.
+- Estado del bloque 1: traducciones y pruebas de interfaz multidioma verificadas en CI; persistencia real de idioma en AUTONOMIQ-TEST verificada. El bloque global aún no se cierra porque la integración E2E autenticada Gemini falló en #135 y debe diagnosticarse.
+- Siguiente paso: recuperar el artifact/error-context de la prueba fallida o consultar logs de la Edge Function AUTONOMIQ-TEST para obtener el status/body de respuesta. Después corregir la causa en TEST y repetir únicamente la prueba necesaria.
+- No se tocó producción, no se desplegó, no se modificó Supabase en esta ejecución ni se activó facturación.
