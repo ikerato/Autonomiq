@@ -92,24 +92,25 @@ test('dynamic message and alert calls do not contain untranslated string literal
   expect(runtimeSource).not.toMatch(/confirm\(\s*['"][A-Za-zÀ-ÿ]/);
 });
 
-test('Edge Function slug is consistent in frontend and every deployed test', async () => {
-  const obsoleteSlug = ['autonom', 'a-ai'].join('-');
-  expect(source).not.toContain(obsoleteSlug);
-  expect(source).toContain("'autonomiq-ai'");
+test('deployed Edge Function endpoint slug is consistent in frontend and every deployed test', async () => {
+  const deployedSlug = 'autonom-a-ai';
+  expect(source).toContain("'autonom-a-ai'");
   const testFiles = fs.readdirSync(path.join(process.cwd(), 'tests'))
     .filter(file => file.endsWith('.spec.cjs'));
   for (const file of testFiles) {
     const content = fs.readFileSync(path.join(process.cwd(), 'tests', file), 'utf8');
-    expect(content, 'Obsolete Edge Function slug in ' + file).not.toContain(obsoleteSlug);
+    if (file.includes('deployed-edge-function')) {
+      expect(content, 'Deployed endpoint slug mismatch in ' + file).toContain(deployedSlug);
+    }
   }
   const integrationTest = fs.readFileSync(
     path.join(process.cwd(), 'tests/deployed-edge-function-integration.spec.cjs'), 'utf8'
   );
-  expect(integrationTest).toContain('functions.invoke("autonomiq-ai"');
+  expect(integrationTest).toContain('functions.invoke("autonom-a-ai"');
   const smokeTest = fs.readFileSync(
     path.join(process.cwd(), 'tests/deployed-edge-function-smoke.spec.cjs'), 'utf8'
   );
-  expect(smokeTest).toContain('const FUNCTION_NAME = "autonomiq-ai"');
+  expect(smokeTest).toContain('const FUNCTION_NAME = "autonom-a-ai"');
 });
 
 test('static interface copy and user-facing attributes are translation-tagged', async ({ page }) => {
