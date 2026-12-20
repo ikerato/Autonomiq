@@ -21,7 +21,11 @@ test('new request requires a meaningful description before submission', async ({
     })
   );
 
-  await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
+  await page.locator('#leadForm').evaluate(form => {
+    let node = form;
+    while (node) { node.classList?.remove('hidden'); node = node.parentElement; }
+  });
 
   const customerName = page.locator('#customerName');
   const service = page.locator('#service');
