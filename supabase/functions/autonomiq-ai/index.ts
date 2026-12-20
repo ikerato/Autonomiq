@@ -4,21 +4,35 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const MODEL = "gemini-3.5-flash-lite";
 const MAX_TEXT_LENGTH = 6000;
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "http://localhost:8005",
-  "Vary": "Origin",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json",
-};
+const allowedOrigins = (Deno.env.get("APP_ALLOWED_ORIGINS") || "http://localhost:8005")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: corsHeaders });
+function corsHeadersFor(req: Request) {
+  const origin = req.headers.get("Origin");
+  const headers: Record<string, string> = {
+    "Vary": "Origin",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Content-Type": "application/json",
+  };
+
+  if (origin && allowedOrigins.includes(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+
+  return headers;
+}
+
+function json(data: unknown, status = 200, headers: Record<string, string> = {}) {
+  return new Response(JSON.stringify(data), { status, headers });
 }
 
 serve(async (req) => {
+  const corsHeaders = corsHeadersFor(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, corsHeaders);
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
