@@ -127,7 +127,7 @@ No adelantar integraciones si el bloque anterior no está cerrado.
 - Causa identificada del HTTP 404 anterior: frontend y tests llamaban al slug distinto `autonomiq-ai`.
 - En el bloque actual se han corregido las tres invocaciones frontend, el test smoke, el test autenticado Gemini y las aserciones i18n para usar `autonom-a-ai`.
 - Run #121: `deployed-test-smoke=success` y `static-checks=success`. El smoke live completó CORS preflight y POST sin sesión (401 esperado); la prueba de persistencia live de idioma también pasó. La prueba Gemini quedó `skipped` por falta de confirmación explícita de Free Tier sin billing.
-- El modelo declarado en código es `gemini-3.5-flash-lite`. Google lo documenta como modelo GA y válido para clasificación/extracción: https://docs.cloud.google.com/gemini/platform/models/guides/gemini-3-5-flash-lite
+- El modelo declarado en código es `gemini-3.5-flash-lite`. Google lo documenta como GA y adecuado para clasificación/extracción: https://docs.cloud.google.com/gemini/platform/models/guides/gemini-3-5-flash-lite. Esto confirma la validez/disponibilidad del modelo en la plataforma, pero no garantiza que el proyecto concreto tenga cuota Free Tier para ese modelo.
 - No se ha realizado ninguna llamada de generación a Gemini. El test de generación queda bloqueado salvo que exista una confirmación explícita de entorno sin facturación mediante `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`. No activar facturación ni usar opciones de pago.
 
 ### Runs históricos de la auditoría inicial (IDs y conclusiones verificadas)
@@ -177,14 +177,14 @@ No repetir las correcciones anteriores salvo que una nueva evidencia demuestre u
 
 1. Confirmar mediante CI que el endpoint desplegado `autonom-a-ai` supera CORS y devuelve 401 sin sesión.
 2. Si el endpoint sigue fallando, revisar la configuración de la función y sus secretos en AUTONOMIQ-TEST; no desplegar ni cambiar configuración sin autorización explícita.
-3. Confirmar en Google AI Studio que el proyecto tiene Free Tier habilitado y billing desactivado antes de autorizar una llamada real de Gemini. No establecer `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true` sin esa verificación.
+3. Confirmar en Google AI Studio el estado del proyecto (`Billing tier`/`Status`) y que `gemini-3.5-flash-lite` muestra cuota/límites Free Tier. La disponibilidad del modelo no garantiza la elegibilidad del proyecto: Google evalúa el acceso gratuito por proyecto/cuenta y puede mostrar `Free tier unavailable`/`Restricted`. No establecer `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true` sin comprobarlo visualmente y verificar que no hay facturación activa.
 4. Tras superar smoke y revisar la configuración segura de Gemini, volver a ejecutar el workflow completo y documentar el resultado. No pasar a Resend hasta cerrar este bloque.
 6. Recalcular el ahead/behind antes de cualquier PR/merge. No fusionar ni desplegar sin autorización.
 
 
 ## 9. Siguiente paso exacto
 
-**Repetir smoke CORS/401 usando el slug real `autonom-a-ai`.** La migración de preferencias ya fue ejecutada por el usuario en AUTONOMIQ-TEST y la prueba live de persistencia pasó en el run #116, intento 2. El código frontend y los tests ya se han actualizado para usar la URL copiada del Dashboard. Mantener el test Gemini bloqueado hasta verificar explícitamente que la API está en Free Tier sin billing.
+**Verificar elegibilidad Free Tier de Gemini sin activar billing.** La migración de preferencias y el endpoint real `autonom-a-ai` ya están validados en AUTONOMIQ-TEST (run #121). El código usa `gemini-3.5-flash-lite`, modelo GA documentado para clasificación, pero la cuota gratuita depende del proyecto/cuenta. Revisar en AI Studio el `Billing tier`, `Status` y los límites del modelo; no enviar generación hasta confirmar Free Tier y ausencia de facturación.
 
 
 ## 10. Plantilla obligatoria para futuras actualizaciones
@@ -247,4 +247,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - `tests/deployed-user-preferences.spec.cjs`: success en AUTONOMIQ-TEST.
 - `static-checks`: success; incluye Deno security tests, estructura HTML, sintaxis JS, integración AI Manager y pruebas de navegador.
 - Gemini integration test: skipped, porque no se ha confirmado Free Tier sin billing. No se envió ninguna petición de generación.
+- Revisión documental (2026-12-20): `gemini-3.5-flash-lite` consta como GA y orientado a clasificación/extracción, pero esa ficha de modelo no determina la elegibilidad de un proyecto individual para Free Tier. Google AI Studio muestra el nivel de facturación y límites específicos del proyecto; algunos proyectos pueden figurar como `Restricted` / `Free tier unavailable`. No habilitar billing ni prepagos.
 - Estado de seguridad: sin despliegue, sin cambios de producción, sin facturación y sin merge.
+
+
+### Revisión de Gemini Free Tier — 2026-12-20
+- Código inspeccionado: `supabase/functions/autonomiq-ai/index.ts`, modelo configurado `gemini-3.5-flash-lite`, petición a `generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent`.
+- Modelo: documentado por Google como GA y apto para clasificación/extracción; fuente: https://docs.cloud.google.com/gemini/platform/models/guides/gemini-3-5-flash-lite.
+- Distinción importante: modelo GA ≠ Free Tier garantizado. La elegibilidad y cuotas dependen del proyecto/cuenta y deben verificarse en AI Studio para el modelo concreto.
+- La documentación de Google AI Studio explica que la facturación de Gemini API puede ser de pago por uso y que el Free Tier tiene límites propios: https://docs.cloud.google.com/billing/docs/in-product-billing-setup.
+- No se ha consultado ni modificado el proyecto privado de AI Studio del usuario; no se ha hecho ninguna petición Gemini. Se necesita comprobar visualmente Billing tier/Status y los límites Free Tier de `gemini-3.5-flash-lite`.
+- Política de coste: no activar Cloud Billing, no comprar prepagos, no cambiar de nivel ni ejecutar una llamada de generación hasta que la elegibilidad gratuita esté confirmada.
