@@ -84,13 +84,14 @@ test('dynamic interface message keys are translated in all five locales', async 
 });
 
 test('Edge Function slug is consistent in frontend and every deployed test', async () => {
-  expect(source).not.toContain('autonom-a-ai');
+  const obsoleteSlug = ['autonom', 'a-ai'].join('-');
+  expect(source).not.toContain(obsoleteSlug);
   expect(source).toContain("'autonomiq-ai'");
   const testFiles = fs.readdirSync(path.join(process.cwd(), 'tests'))
     .filter(file => file.endsWith('.spec.cjs'));
   for (const file of testFiles) {
     const content = fs.readFileSync(path.join(process.cwd(), 'tests', file), 'utf8');
-    expect(content, 'Obsolete Edge Function slug in ' + file).not.toContain('autonom-a-ai');
+    expect(content, 'Obsolete Edge Function slug in ' + file).not.toContain(obsoleteSlug);
   }
   const integrationTest = fs.readFileSync(
     path.join(process.cwd(), 'tests/deployed-edge-function-integration.spec.cjs'), 'utf8'
