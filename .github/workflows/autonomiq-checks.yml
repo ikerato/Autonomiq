@@ -109,6 +109,10 @@ jobs:
               "request-highlight",
               "follow_up_completed",
               "Mark follow-up as completed",
+              "supabase/migrations/202612200001_add_service_request_review_fields.sql",
+              "Mark as reviewed",
+              "reviewed_by",
+              "reviewed_at",
           ]
           missing = [item for item in required if item not in source]
           if missing:
