@@ -144,7 +144,7 @@ jobs:
           echo $! >/tmp/autonomiq-server.pid
 
       - name: Run browser validation and AI Manager tests
-        run: npx playwright test tests/ai-manager.spec.cjs tests/request-validation.spec.cjs tests/edge-function-contract.spec.cjs
+        run: npx playwright test tests/ai-manager.spec.cjs tests/request-validation.spec.cjs tests/edge-function-contract.spec.cjs tests/i18n.spec.cjs
 
       - name: Upload AI Manager screenshot
         if: always()
