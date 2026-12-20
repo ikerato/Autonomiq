@@ -71,7 +71,11 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                 maybeSingle: async () => ({ data: table === 'companies' ? { id: 'test-company', name: 'AUTONOMIQ Test Co' } : (table === 'user_preferences' ? globalThis.__autonomiqTestState.preferences : null), error: null }),
                 single: async () => ({ data: { id: 'test-row' }, error: null }),
                 then(resolve, reject) {
-                  if (table === 'user_preferences' && this.upsertValues) {\n                    globalThis.__autonomiqTestState.preferences = { ...this.upsertValues };\n                    globalThis.__autonomiqTestState.preferenceWrites.push({ ...this.upsertValues });\n                  }\n                  if (table === 'service_requests' && this.updateValues) {
+                  if (table === 'user_preferences' && this.upsertValues) {
+                    globalThis.__autonomiqTestState.preferences = { ...this.upsertValues };
+                    globalThis.__autonomiqTestState.preferenceWrites.push({ ...this.upsertValues });
+                  }
+                  if (table === 'service_requests' && this.updateValues) {
                     globalThis.__autonomiqTestState.updates.push({
                       values: { ...this.updateValues },
                       filters: { ...this.filters }
@@ -205,7 +209,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   expect(savedPreference).toEqual({ user_id: 'test-user', interface_language: 'es' });
 
   // Return to the Dashboard so the new-request form is visible and interactable.
-  await page.getByRole('button', { name: 'Dashboard' }).click();
+  await page.locator('.nav-button[data-view="dashboardView"]').click();
   await expect(page.locator('#dashboardView')).toBeVisible();
 
   // A request must remain saved even when automatic AI analysis returns a failure.
