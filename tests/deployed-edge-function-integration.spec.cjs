@@ -1,15 +1,15 @@
 const { test, expect } = require("@playwright/test");
 const { createClient } = require("@supabase/supabase-js");
 
-const supabaseUrl = process.env.AUTONOMIQ_TEST_SUPABASE_URL;
-const publishableKey = process.env.AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY;
+const supabaseUrl = process.env.AUTONOMIQ_TEST_SUPABASE_URL || "https://agizfwkfguahrkjxedrc.supabase.co";
+const publishableKey = process.env.AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_QwDF1GpcRF0B5Ou1voeqPA_OQxuolOY";
 const testEmail = process.env.AUTONOMIQ_TEST_EMAIL;
 const testPassword = process.env.AUTONOMIQ_TEST_PASSWORD;
 
 test("authenticated AUTONOMIQ-TEST request is analyzed by Gemini and saved", async () => {
   test.skip(
     !supabaseUrl || !publishableKey || !testEmail || !testPassword,
-    "Configure AUTONOMIQ_TEST_SUPABASE_URL, AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY, AUTONOMIQ_TEST_EMAIL and AUTONOMIQ_TEST_PASSWORD in GitHub Actions secrets to enable the live integration test.",
+    "Configure AUTONOMIQ_TEST_EMAIL and AUTONOMIQ_TEST_PASSWORD in GitHub Actions secrets to enable the live integration test.",
   );
 
   const supabase = createClient(supabaseUrl, publishableKey, {
