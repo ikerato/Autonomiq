@@ -34,6 +34,9 @@ jobs:
       - name: Run Edge Function security unit tests
         run: deno test supabase/functions/_shared/security_test.ts supabase/functions/_shared/gemini_test.ts
 
+      - name: Type-check deployed Edge Function source
+        run: deno check supabase/functions/autonomiq-ai/index.ts
+
       - name: Check HTML structure and extract inline JavaScript
         shell: bash
         run: |
