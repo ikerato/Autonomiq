@@ -913,11 +913,66 @@ if (appointment.status === 'scheduled') {
 list.appendChild(item);
   });
 }
+  async function viewCustomerProfile(customerId) {
+  const { data: customer, error: customerError } = await supabase
+    .from('customers')
+    .select('id, name, email, phone')
+    .eq('id', customerId)
+    .eq('company_id', currentCompany.id)
+    .single();
+
+  if (customerError) {
+    alert('Could not load customer profile.');
+    return;
+  }
+
+  const { data: requests, error: requestsError } = await supabase
+    .from('service_requests')
+    .select('service_type, description, status, created_at')
+    .eq('customer_id', customerId)
+    .eq('company_id', currentCompany.id)
+    .order('created_at', { ascending: false });
+
+  const { data: appointments, error: appointmentsError } = await supabase
+    .from('appointments')
+    .select('title, appointment_date, status, description')
+    .eq('customer_id', customerId)
+    .eq('company_id', currentCompany.id)
+    .order('appointment_date', { ascending: true });
+
+  if (requestsError || appointmentsError) {
+    alert('Could not load all customer activity.');
+    return;
+  }
+
+  const details = [
+    'CUSTOMER PROFILE',
+    '',
+    'Name: ' + customer.name,
+    'Email: ' + (customer.email || '—'),
+    'Phone: ' + (customer.phone || '—'),
+    '',
+    'SERVICE REQUESTS',
+    ...(requests || []).map(request =>
+      '- ' + request.service_type + ' | ' + request.status +
+      ' | ' + request.description
+    ),
+    '',
+    'APPOINTMENTS',
+    ...(appointments || []).map(appointment =>
+      '- ' + appointment.title + ' | ' +
+      new Date(appointment.appointment_date).toLocaleString() +
+      ' | ' + appointment.status
+    )
+  ];
+
+  alert(details.join('\n'));
+}
   async function loadCustomers() {
   const { data, error } = await supabase
     .from('customers')
-    .select('name, email, phone')
-    .eq('company_id', currentCompany.id)
+.select('id, name, email, phone')
+.eq('company_id', currentCompany.id)
     .order('created_at', { ascending: false });
 
   const table = $('customersTable');
@@ -944,8 +999,19 @@ list.appendChild(item);
     email.textContent = customer.email || '—';
     phone.textContent = customer.phone || '—';
 
-    row.append(name, email, phone);
-    table.appendChild(row);
+    const actions = document.createElement('td');
+
+const viewButton = document.createElement('button');
+viewButton.textContent = 'View profile';
+
+viewButton.addEventListener('click', async () => {
+  await viewCustomerProfile(customer.id);
+});
+
+actions.appendChild(viewButton);
+
+row.append(name, email, phone, actions);
+table.appendChild(row);
   });
 }
  document.querySelectorAll('.nav-button').forEach(button => {
