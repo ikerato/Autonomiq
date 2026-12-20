@@ -5,7 +5,7 @@ const MODEL = "gemini-3.5-flash-lite";
 const MAX_TEXT_LENGTH = 6000;
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "http://localhost:8004",
+  "Access-Control-Allow-Origin": "http://localhost:8005",
   "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
