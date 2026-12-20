@@ -1154,7 +1154,7 @@ $('notAnalyzed').textContent =
       analyzeButton.textContent = 'Analyzing...';
 
       const { data: result, error: aiError } =
-        await supabase.functions.invoke('autonomiq-ai', {
+        await supabase.functions.invoke('autonom-a-ai', {
           body: { request_id: lead.id }
         });
 
@@ -2092,7 +2092,7 @@ $('leadForm').reset();
 message('leadMessage', 'Request saved. Analyzing automatically...');
 
 const { error: analysisError } = await supabase.functions.invoke(
-  'autonomiq-ai',
+  'autonom-a-ai',
   {
     body: {
       request_id: newRequest.id
