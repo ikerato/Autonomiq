@@ -438,3 +438,10 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Los dos jobs finalizaron `success`. El nuevo paso `deno check supabase/functions/autonomiq-ai/index.ts` pasó sin errores. Los tests Deno sumaron 12/12; los tests de navegador/contrato/i18n sumaron 10/10; smoke CORS/401 y persistencia de preferencias pasaron; Gemini E2E en AUTONOMIQ-TEST pasó 1/1 (8.0 s).
 - Se ajustó el workflow para que la generación Gemini remota solo se ejecute bajo lanzamiento manual (`workflow_dispatch`) y confirmación de Free Tier. Así se evita consumir cuota en cada push. Los cambios únicamente documentales ya no disparan CI.
 - Estado de despliegue: el código nuevo de validación estricta y timeout sigue solo en GitHub; la Edge Function desplegada en AUTONOMIQ-TEST no se ha actualizado. Es imprescindible autorización expresa antes de desplegar a TEST.
+
+
+### Run #147 — verificación tras ajustar CI
+- Run: https://github.com/ikerato/Autonomiq/actions/runs/50696666615.
+- `static-checks` y `deployed-test-smoke`: ambos `success`. Smoke live de la Edge Function y persistencia de preferencias: correctos. Tests unitarios Deno, `deno check`, validación HTML/JS y Playwright: correctos.
+- La generación Gemini remota quedó omitida en este run por el gate de ejecución manual, para no consumir cuota de forma automática.
+- El usuario autorizó actualizar exclusivamente AUTONOMIQ-TEST. No hay herramienta de despliegue Supabase disponible en esta sesión; por tanto, el despliegue aún no se ha ejecutado. Se requiere acción en Supabase Dashboard o habilitar un mecanismo de deploy seguro. Producción permanece intacta.
