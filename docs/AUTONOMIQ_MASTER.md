@@ -335,3 +335,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Estado de CI de este commit: aún no aparece ningún workflow run ni status asociado en GitHub. Por tanto, la nueva prueba de navegador queda pendiente de ejecución; no se declara superada todavía.
 - Comparación actual: rama `feature/complete-interface-i18n` 152 commits ahead, 0 behind respecto a `main`. Sin merge.
 - Próxima intervención: ejecutar `AUTONOMIQ branch checks` mediante `workflow_dispatch` en la rama `feature/complete-interface-i18n`. Después revisar el resultado y cerrar el bloque 1. No desplegar ni tocar producción.
+
+
+## 17. Corrección de prueba de cambio de idioma — 2026-12-20
+
+- El run #131 falló únicamente en una expectativa del test de navegador: para alemán esperaba `Dashboard`, pero la traducción real de la interfaz es `Übersicht`. El propio test confirmó que `html[lang]` era correcto y el fallo ocurrió al comparar el texto esperado.
+- `deployed-test-smoke` pasó en ese run; `static-checks` registró 9 tests aprobados y 1 fallido.
+- Corrección aplicada en `tests/i18n.spec.cjs`: la expectativa alemana de Dashboard ahora es `Übersicht`. No se cambió la interfaz ni los diccionarios; la traducción existente es la correcta.
+- Commit correctivo: `4742470a61e2b1f5eafd279edd69e95d3f93688e`.
+- El workflow asociado al commit correctivo aún no aparece en la consulta de GitHub Actions; pendiente confirmar ejecución automática y resultado.
+- No se tocó Supabase, Gemini, producción ni facturación.
