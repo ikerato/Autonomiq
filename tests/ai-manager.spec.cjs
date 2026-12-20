@@ -172,4 +172,31 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
 
   const finalInvocationCount = await page.evaluate(() => globalThis.__autonomiqTestState.invokeCalls);
   expect(finalInvocationCount).toBe(6);
+
+  // A request must remain saved even when automatic AI analysis returns a failure.
+  await page.evaluate(() => {
+    globalThis.__autonomiqTestState.nextInvokeMode = 'unsuccessful-result';
+  });
+  await page.locator('#customerName').fill('Automatic analysis quota test');
+  await page.locator('#service').selectOption({ label: 'Plumbing' });
+  await page.locator('#details').fill('The kitchen tap is leaking slowly.');
+  await page.locator('#leadForm').evaluate(form => form.requestSubmit());
+  await expect(page.locator('#leadMessage')).toContainText(
+    'Request saved, but automatic analysis failed.'
+  );
+
+  // A thrown connection error must produce the same safe fallback.
+  await page.evaluate(() => {
+    globalThis.__autonomiqTestState.nextInvokeMode = 'thrown-exception';
+  });
+  await page.locator('#customerName').fill('Automatic analysis connection test');
+  await page.locator('#service').selectOption({ label: 'Plumbing' });
+  await page.locator('#details').fill('The bathroom tap is dripping slowly.');
+  await page.locator('#leadForm').evaluate(form => form.requestSubmit());
+  await expect(page.locator('#leadMessage')).toContainText(
+    'Request saved, but automatic analysis failed.'
+  );
+
+  const automaticInvocationCount = await page.evaluate(() => globalThis.__autonomiqTestState.invokeCalls);
+  expect(automaticInvocationCount).toBe(8);
 });
