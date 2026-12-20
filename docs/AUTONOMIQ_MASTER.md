@@ -324,3 +324,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Comparación actual de rama: `feature/complete-interface-i18n` está 150 commits ahead y 0 behind respecto a `main`. No se ha hecho merge.
 - Advertencias no bloqueantes en logs: deprecación de Node.js 20 en acciones de GitHub y aviso de `url.parse()`/módulo `punycode`; no causaron fallos. Conviene actualizar las actions en una tarea de mantenimiento posterior, sin mezclarlo con la prioridad actual.
 - Siguiente paso: revisión final de interfaz/i18n en los cinco idiomas y cierre del bloque 1. Después iniciar Resend en entorno TEST, manteniendo el presupuesto de 0 € y sin activar servicios de pago.
+
+
+## 16. Auditoría final de cambio de idioma — 2026-12-20
+
+- Auditoría estática adicional de `index.html`: 149.903 caracteres; 155 atributos con claves i18n (134 claves únicas); selector de idioma presente con opciones `en`, `es`, `fr`, `it`, `de`; 7 vistas funcionales más Dashboard; script de módulo único con etiquetas equilibradas; sin backticks desparejados.
+- La suite previa #129 ya validó paridad de claves entre cinco diccionarios, traducción de claves dinámicas, textos estáticos etiquetados, atributos placeholder/aria-label y persistencia real de idioma.
+- Se añadió cobertura de navegador en `tests/i18n.spec.cjs` para cambiar el selector de idioma y verificar `html[lang]`, el nombre de Dashboard y Requests en los cinco idiomas. Después se restaura español y se conserva la comprobación de persistencia tras logout/login.
+- Commit: `74b47ddffc5877908c076f9b4ea439ea3d9475dd`.
+- Estado de CI de este commit: aún no aparece ningún workflow run ni status asociado en GitHub. Por tanto, la nueva prueba de navegador queda pendiente de ejecución; no se declara superada todavía.
+- Comparación actual: rama `feature/complete-interface-i18n` 152 commits ahead, 0 behind respecto a `main`. Sin merge.
+- Próxima intervención: ejecutar `AUTONOMIQ branch checks` mediante `workflow_dispatch` en la rama `feature/complete-interface-i18n`. Después revisar el resultado y cerrar el bloque 1. No desplegar ni tocar producción.
