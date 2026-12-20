@@ -25,6 +25,19 @@ test("authenticated AUTONOMIQ-TEST request is analyzed by Gemini and saved", asy
 
   let requestId;
   try {
+    // Authenticated invalid-input checks must fail before any provider request is made.
+    const { error: missingIdError } = await supabase.functions.invoke("autonom-a-ai", {
+      body: {},
+    });
+    expect(missingIdError, "A request without request_id must be rejected").toBeTruthy();
+    expect(missingIdError.context?.status).toBe(400);
+
+    const { error: unknownRequestError } = await supabase.functions.invoke("autonom-a-ai", {
+      body: { request_id: "00000000-0000-4000-8000-000000000000" },
+    });
+    expect(unknownRequestError, "An inaccessible request must be rejected").toBeTruthy();
+    expect(unknownRequestError.context?.status).toBe(404);
+
     // Reuse the existing AUTONOMIQ-TEST company and customer created during setup.
     // This avoids recreating baseline data or changing the existing company.
     const { data: company, error: companyError } = await supabase
