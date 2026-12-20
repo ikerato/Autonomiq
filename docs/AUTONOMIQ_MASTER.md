@@ -89,7 +89,7 @@ No adelantar integraciones si el bloque anterior no está cerrado.
 - Repositorio: `ikerato/Autonomiq`.
 - Rama activa de trabajo: `feature/complete-interface-i18n`.
 - Último commit de código conocido: `6fd172a3b635260f2267081e46cd23acb10111d2` — `fix(ai): call the deployed autonomiq-ai function`.
-- Comparación comprobada con `main` antes de este último commit: 97 commits por delante, 0 por detrás. Volver a comparar antes de cualquier PR/merge.
+- Comparación comprobada con `main`: la rama feature está por delante y 0 commits por detrás. Recalcular el número exacto antes de cualquier PR/merge.
 - No se ha fusionado la rama ni se ha autorizado un despliegue a producción.
 
 ### Interfaz e internacionalización
@@ -180,14 +180,15 @@ Mantener este documento conciso pero suficiente para que otro chat pueda reanuda
 - La prueba de re-login selecciona español, guarda la preferencia en el mock, cierra sesión, elimina autonomiq-interface-language de localStorage, inicia sesión otra vez y verifica que se recupera español desde el registro simulado de cuenta.
 - .github/workflows/autonomiq-checks.yml: incorpora tests/i18n.spec.cjs a la ejecución Playwright.
 - Migración revisada: clave primaria user_id referenciada a auth.users, check de idiomas en/es/fr/it/de, RLS activado, políticas select/insert/update limitadas a auth.uid() y grants solo para authenticated.
-- Se añadió comprobación estática del contrato de RLS en tests/i18n.spec.cjs (commit b387a538...); Run #85, commit b387a538..., superó static-checks y Playwright, incluida esta comprobación de migración.
+- Se añadió comprobación estática del contrato de RLS en tests/i18n.spec.cjs (commit b387a538...); Run #85, commit b387a538..., superó static-checks y Playwright: 7 tests pasaron, incluida esta comprobación de migración.
 
 ### CI y límites de evidencia
 - Run #81: falló al introducir la auditoría; reveló la clave ausente languageSaved y dos estados de carga sin data-i18n.
 - Run #82: volvió a fallar porque todavía faltaba languageSaved y un elemento de marca AUTONOMIQ se detectaba como texto traducible.
 - Run #83: resolvió la clave ausente; falló solo por el falso positivo de la marca.
 - Run #84 (commit 65531d50...): static-checks success; los 6 tests Playwright ejecutados quedaron superados. deployed-test-smoke skipped.
-- Run #85 (commit b387a538...): static-checks success; se ejecutó y superó también la prueba estática del contrato RLS de user_preferences. deployed-test-smoke skipped.
+- Run #85 (commit b387a538...): static-checks success; 7 tests Playwright passed, incluida la prueba estática del contrato RLS de user_preferences. deployed-test-smoke skipped.
+- Run #86 (commit 29b48949...): static-checks success tras actualizar el documento maestro; deployed-test-smoke skipped.
 - La persistencia está probada en mock, no en Supabase remoto. No se ha confirmado que la migración esté aplicada en AUTONOMIQ-TEST ni se ha probado RLS real. No se ha tocado producción.
 
 ### Hallazgo lateral para la siguiente validación Gemini
@@ -196,7 +197,7 @@ Mantener este documento conciso pero suficiente para que otro chat pueda reanuda
 ### Rama, commits y seguridad
 - Rama: feature/complete-interface-i18n.
 - Commits de este bloque: eedd042... (traducción de textos estáticos), 3a6ce9d... (tests i18n), dd27cf7... (workflow), 0582651... (estados de carga AI Manager), 9c2125f... (clave languageSaved), 65531d5... (diagnósticos y exclusión de marca), b387a53... (contrato RLS en test).
-- Comparación comprobada con main: 107 commits ahead, 0 behind.
+- Comparación comprobada con main: rama feature ahead, 0 behind; el recuento exacto varía con cada commit.
 - Sin merge, sin despliegue, sin llamadas a producción ni cambios en el backend remoto.
 
 ### Próximas acciones
