@@ -60,6 +60,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('#aiPriorityList')).toContainText('Test High Priority');
   await expect(page.locator('#aiFollowUpList')).toContainText('Test High Priority');
   await expect(page.locator('#aiOpportunityList')).toContainText('Test Review Request');
+  await page.screenshot({ path: 'artifacts/ai-manager-desktop.png', fullPage: true });
 
   await page.getByRole('button', { name: 'Refresh insights' }).click();
   await expect(page.locator('#aiHighPriorityCount')).toHaveText('1');
