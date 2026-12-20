@@ -126,7 +126,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await page.evaluate(() => {
     globalThis.__autonomiqTestState.failNextInvoke = true;
   });
-  await page.getByRole('button', { name: 'Requests' }).click();
+  await page.getByRole('button', { name: 'Requests', exact: true }).click();
   const retryButton = page.getByRole('button', { name: 'Analyze with AI' }).first();
   await retryButton.click();
   const retry = page.getByRole('button', { name: 'Retry analysis' }).first();
