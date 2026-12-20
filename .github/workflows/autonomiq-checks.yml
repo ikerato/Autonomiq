@@ -1,0 +1,115 @@
+name: AUTONOMIQ branch checks
+
+on:
+  push:
+    branches:
+      - feature/ai-manager-v1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check HTML structure and extract inline JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import re
+          import sys
+
+          source = Path("index.html").read_text(encoding="utf-8")
+
+          class StructureCheck(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.ids = []
+                  self.script_count = 0
+                  self.script_depth = 0
+                  self.script_parts = []
+                  self.current_script = []
+
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if "id" in attrs:
+                      self.ids.append(attrs["id"])
+                  if tag.lower() == "script":
+                      self.script_count += 1
+                      self.script_depth += 1
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.script_depth:
+                      self.script_depth -= 1
+                      self.script_parts.append("".join(self.current_script))
+                      self.current_script = []
+
+              def handle_data(self, data):
+                  if self.script_depth:
+                      self.current_script.append(data)
+
+          parser = StructureCheck()
+          parser.feed(source)
+          parser.close()
+
+          duplicates = sorted({item for item in parser.ids if parser.ids.count(item) > 1})
+          if duplicates:
+              print("Duplicate HTML IDs:", ", ".join(duplicates))
+              sys.exit(1)
+          if parser.script_depth:
+              print("An inline script tag was not closed.")
+              sys.exit(1)
+          if parser.script_count != len(parser.script_parts):
+              print("Script opening/closing tag count mismatch.")
+              sys.exit(1)
+
+          scripts = [part for part in parser.script_parts if part.strip()]
+          if not scripts:
+              print("No inline JavaScript found.")
+              sys.exit(1)
+
+          Path("/tmp/autonomiq-inline.js").write_text("\n".join(scripts), encoding="utf-8")
+          print(f"HTML parsed; {len(parser.ids)} IDs checked; {len(scripts)} inline script(s) extracted.")
+          PY
+
+      - name: Check JavaScript syntax
+        run: node --check /tmp/autonomiq-inline.js
+
+      - name: Verify AI Manager integration points
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          source = Path("index.html").read_text(encoding="utf-8")
+          required = [
+              'data-view="aiManagerView"',
+              'id="aiManagerView"',
+              'async function loadAiManager()',
+              'id="aiHighPriorityCount"',
+              'id="aiOverdueCount"',
+              'id="aiUnanalyzedCount"',
+              'id="aiOpenCount"',
+              'id="aiPriorityList"',
+              'id="aiFollowUpList"',
+              'id="aiOpportunityList"',
+              'id="refreshAiManager"',
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              print("Missing AI Manager integration points:")
+              print("\n".join(missing))
+              sys.exit(1)
+          print("All required AI Manager integration points are present.")
+          PY
