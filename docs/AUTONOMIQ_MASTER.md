@@ -307,3 +307,20 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El run #121 anterior sí sigue acreditando el flujo feliz de Gemini, CORS y persistencia de idioma.
 - Estado de rama comparado con `main`: 149 commits ahead, 0 behind. Sin merge ni producción.
 - Próximo paso: ejecutar manualmente `AUTONOMIQ branch checks` con `workflow_dispatch` en la rama `feature/complete-interface-i18n` y comprobar que pasan los nuevos casos, además del resto de la suite. No desplegar la Edge Function.
+
+
+## 15. CI de endurecimiento Gemini completado — 2026-12-20
+
+- El usuario abrió Actions y compartió la captura del workflow. Se verificó directamente en GitHub el run #129, commit `81cf2d86aef0cfaae3925d3e81032144657caa3a`.
+- Run: https://github.com/ikerato/Autonomiq/actions/runs/50685767770
+- Resultado global: `success`.
+- `static-checks`: success. Incluye 8 tests de seguridad de Edge Function (8 passed), validación de sintaxis/HTML, y 10 tests de navegador (10 passed).
+- `deployed-test-smoke`: success:
+  - Smoke Edge Function/CORS/autenticación: 2 passed.
+  - Persistencia real de preferencias tras cerrar sesión y volver a iniciar: 1 passed.
+  - Integración autenticada Gemini + Supabase: 1 passed (8.9 s), con `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`.
+- El test de integración ejecutado en el commit #129 contiene las dos comprobaciones negativas añadidas: body sin `request_id` espera HTTP 400; UUID inexistente/no accesible espera HTTP 404. Ambas se ejecutan antes de la llamada válida de generación Gemini, que también pasó.
+- Esto acredita en AUTONOMIQ-TEST los casos negativos y el flujo positivo básico en la misma prueba. No se desplegó la Edge Function ni se modificó producción.
+- Comparación actual de rama: `feature/complete-interface-i18n` está 150 commits ahead y 0 behind respecto a `main`. No se ha hecho merge.
+- Advertencias no bloqueantes en logs: deprecación de Node.js 20 en acciones de GitHub y aviso de `url.parse()`/módulo `punycode`; no causaron fallos. Conviene actualizar las actions en una tarea de mantenimiento posterior, sin mezclarlo con la prioridad actual.
+- Siguiente paso: revisión final de interfaz/i18n en los cinco idiomas y cierre del bloque 1. Después iniciar Resend en entorno TEST, manteniendo el presupuesto de 0 € y sin activar servicios de pago.
