@@ -1153,20 +1153,36 @@ $('notAnalyzed').textContent =
       analyzeButton.disabled = true;
       analyzeButton.textContent = 'Analyzing...';
 
-      const { data: result, error: aiError } =
-        await supabase.functions.invoke('autonom-a-ai', {
-          body: { request_id: lead.id }
-        });
+      try {
+        const { data: result, error: aiError } =
+          await supabase.functions.invoke('autonom-a-ai', {
+            body: { request_id: lead.id }
+          });
 
-      if (aiError || !result?.success) {
-        message('leadMessage', 'Analysis failed. Please try again.');
+        if (aiError || !result?.success) {
+          const detail = result?.error || aiError?.message;
+          message(
+            'leadMessage',
+            detail
+              ? 'Analysis failed: ' + detail + '. You can retry.'
+              : 'Analysis failed. You can retry.'
+          );
+          analyzeButton.disabled = false;
+          analyzeButton.textContent = 'Retry analysis';
+          return;
+        }
+
+        message('leadMessage', 'Request analyzed successfully.');
+        await loadLeads();
+      } catch (error) {
+        console.error('AUTONOMIQ AI request failed:', error);
+        message(
+          'leadMessage',
+          'Could not connect to the AI service. Check your connection and retry.'
+        );
         analyzeButton.disabled = false;
         analyzeButton.textContent = 'Retry analysis';
-        return;
       }
-
-      message('leadMessage', 'Request analyzed successfully.');
-      await loadLeads();
     });
 
     const editButton = document.createElement('button');
@@ -2123,7 +2139,7 @@ supabase.auth.onAuthStateChange(() => {
 });
 window.testAutonomiqAI = async (requestId) => {
   const { data, error } = await supabase.functions.invoke(
-    'autonomiq-ai',
+    'autonom-a-ai',
     {
       body: { request_id: requestId }
     }
