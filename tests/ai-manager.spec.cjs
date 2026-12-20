@@ -238,4 +238,24 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
 
   const hardenedInvocationCount = await page.evaluate(() => globalThis.__autonomiqTestState.invokeCalls);
   expect(hardenedInvocationCount).toBe(12);
+
+  // Verify interface and dynamically rendered AI Manager text in all supported languages.
+  const languageCases = [
+    { code: 'en', nav: 'AI Manager', title: 'AI Manager', refresh: 'Refresh insights', open: 'Open in Requests' },
+    { code: 'es', nav: 'Gestor IA', title: 'Gestor de IA', refresh: 'Actualizar recomendaciones', open: 'Abrir en Solicitudes' },
+    { code: 'fr', nav: 'Gestionnaire IA', title: 'Gestionnaire IA', refresh: 'Actualiser les analyses', open: 'Ouvrir les demandes' },
+    { code: 'it', nav: 'Gestore IA', title: 'Gestore IA', refresh: 'Aggiorna analisi', open: 'Apri richieste' },
+    { code: 'de', nav: 'KI-Manager', title: 'KI-Manager', refresh: 'Einblicke aktualisieren', open: 'Anfragen öffnen' }
+  ];
+
+  await page.locator('.nav-button[data-view="settingsView"]').click();
+  for (const language of languageCases) {
+    await page.locator('#interfaceLanguage').selectOption(language.code);
+    await expect(page.locator('html')).toHaveAttribute('lang', language.code);
+    await expect(page.locator('.nav-button[data-view="aiManagerView"]')).toContainText(language.nav);
+    await page.locator('.nav-button[data-view="aiManagerView"]').click();
+    await expect(page.locator('#aiManagerView h2')).toHaveText(language.title);
+    await expect(page.locator('#refreshAiManager')).toHaveText(language.refresh);
+    await expect(page.locator('#aiPriorityList')).toContainText(language.open);
+  }
 });
