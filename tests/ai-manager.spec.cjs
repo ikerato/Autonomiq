@@ -65,6 +65,8 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                 filters: {},
                 select() { return this; },
                 eq(column, value) { this.filters[column] = value; return this; },
+                gte(column, value) { this.filters[column] = value; return this; },
+                lt(column, value) { this.filters[column] = value; return this; },
                 order() { return this; },
                 limit() { return this; },
                 insert() { return this; },
@@ -224,6 +226,8 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
     await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText(expectedLabel);
   }
 
+  // Return to English before exercising the English-labelled request form.
+  await page.locator('#interfaceLanguage').selectOption('en');
   // Return to the Dashboard so the new-request form is visible and interactable.
   await page.locator('.nav-button[data-view="dashboardView"]').click();
   await expect(page.locator('#dashboardView')).toBeVisible();
