@@ -173,6 +173,10 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   const finalInvocationCount = await page.evaluate(() => globalThis.__autonomiqTestState.invokeCalls);
   expect(finalInvocationCount).toBe(6);
 
+  // Return to the Dashboard so the new-request form is visible and interactable.
+  await page.getByRole('button', { name: 'Dashboard' }).click();
+  await expect(page.locator('#dashboardView')).toBeVisible();
+
   // A request must remain saved even when automatic AI analysis returns a failure.
   await page.evaluate(() => {
     globalThis.__autonomiqTestState.nextInvokeMode = 'unsuccessful-result';
