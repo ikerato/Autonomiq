@@ -152,3 +152,21 @@ jobs:
           name: ai-manager-browser-screenshot
           path: artifacts/ai-manager-*.png
           if-no-files-found: ignore
+
+  deployed-test-smoke:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright
+        run: npm install --no-save @playwright/test
+
+      - name: Run live AUTONOMIQ-TEST Edge Function smoke tests
+        run: npx playwright test tests/deployed-edge-function-smoke.cjs
