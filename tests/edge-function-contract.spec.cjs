@@ -7,12 +7,16 @@ test('Gemini Edge Function keeps its server-side safety and error contract', asy
     path.join(process.cwd(), 'supabase/functions/autonomiq-ai/index.ts'),
     'utf8'
   );
+  const security = fs.readFileSync(
+    path.join(process.cwd(), 'supabase/functions/_shared/security.ts'),
+    'utf8'
+  );
 
   // CORS must allow only explicitly configured frontend origins.
-  expect(source).toContain('Deno.env.get("APP_ALLOWED_ORIGINS")');
+  expect(source).toContain('parseAllowedOrigins(Deno.env.get("APP_ALLOWED_ORIGINS"))');
   expect(source).toContain('"http://localhost:8005"');
-  expect(source).toContain('allowedOrigins.includes(origin)');
-  expect(source).toContain('headers["Access-Control-Allow-Origin"] = origin');
+  expect(security).toContain('allowedOrigins.includes(origin)');
+  expect(security).toContain('headers["Access-Control-Allow-Origin"] = origin');
   expect(source).not.toContain('"Access-Control-Allow-Origin": "*"');
 
   // Only authenticated POST requests should reach the analysis workflow.
@@ -25,10 +29,10 @@ test('Gemini Edge Function keeps its server-side safety and error contract', asy
   // Required server configuration and input bounds must be checked.
   expect(source).toContain('Deno.env.get("GEMINI_API_KEY")');
   expect(source).toContain('const MAX_TEXT_LENGTH = 6000');
-  expect(source).toContain('typeof requestId !== "string"');
-  expect(source).toContain('Request body must contain valid JSON');
-  expect(source).toContain('Request body must be a JSON object');
-  expect(source).toContain('requestId.length > 100');
+  expect(security).toContain('typeof requestId !== "string"');
+  expect(security).toContain('Request body must contain valid JSON');
+  expect(security).toContain('Request body must be a JSON object');
+  expect(security).toContain('requestId.length > 100');
   expect(source).toContain('.slice(0, MAX_TEXT_LENGTH)');
   expect(source).toContain('Request not found or access denied');
 
