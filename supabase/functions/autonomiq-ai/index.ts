@@ -25,14 +25,14 @@ function corsHeadersFor(req: Request) {
   return headers;
 }
 
-function json(data: unknown, status = 200, headers: Record<string, string> = {}) {
-  return new Response(JSON.stringify(data), { status, headers });
-}
-
 serve(async (req) => {
   const corsHeaders = corsHeadersFor(req);
+
+  function json(data: unknown, status = 200) {
+    return new Response(JSON.stringify(data), { status, headers: corsHeaders });
+  }
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, corsHeaders);
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
