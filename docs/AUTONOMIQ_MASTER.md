@@ -124,6 +124,10 @@ No adelantar integraciones si el bloque anterior no está cerrado.
 
 | Commit | Cambio |
 |---|---|
+| `89ef5cee96df24fae93ec8fa47de5753e216b6d3` | Crea `docs/AUTONOMIQ_MASTER.md`, documento canónico de continuidad del proyecto. Este commit documental no tiene una ejecución CI asociada visible; el último CI de código sigue siendo el run #76, superado. |
+
+| Commit | Cambio |
+|---|---|
 | `91a108207ceec0ff8a731408a4eca3da7d938ab7` | Corrige prueba de navegador: mock Supabase con `gte`/`lt` y selector vuelve a inglés antes de seleccionar Plumbing. |
 | `6fd172a3b635260f2267081e46cd23acb10111d2` | Corrige tres invocaciones frontend para usar el nombre real `autonomiq-ai`. |
 
