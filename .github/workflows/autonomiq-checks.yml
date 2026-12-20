@@ -129,5 +129,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ai-manager-browser-screenshot
-          path: artifacts/ai-manager-desktop.png
+          path: artifacts/ai-manager-*.png
           if-no-files-found: ignore
