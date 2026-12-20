@@ -112,7 +112,7 @@ create policy "Company owners can manage service requests"
   ))
   with check (exists (
     select 1 from public.companies c
-    where c.id = companies.id and c.owner_id = auth.uid()
+    where c.id = service_requests.company_id and c.owner_id = auth.uid()
   ));
 
 drop policy if exists "Company owners can manage appointments" on public.appointments;
