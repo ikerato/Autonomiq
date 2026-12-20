@@ -2214,7 +2214,7 @@ $('signupButton').addEventListener('click', async () => {
   });
 
   if (error) {
-    message('authMessage', tr('authErrorPrefix', 'Authentication failed: ') + error.message);
+    message('authMessage', tr('accountCreateFailedPrefix', 'Could not create account: ') + error.message);
     return;
   }
 
