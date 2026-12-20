@@ -13,7 +13,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
           { id: 'r2', service_type: 'Electrical', description: 'The outlet is not working.', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, customers: { name: 'Test Review Request' } },
           { id: 'r3', service_type: 'Heating', description: 'The completed heating repair.', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Completed Request' } }
         ];
-        globalThis.__autonomiqTestState = { requests, updates: [] };
+        globalThis.__autonomiqTestState = { requests, updates: [], invokeCalls: 0, failNextInvoke: false };
         function createClient() {
           const auth = {
             getSession: async () => ({ data: { session: { access_token: 'test-token', user: { id: 'test-user' } } } }),
@@ -23,7 +23,19 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
           };
           return {
             auth,
-            functions: { invoke: async () => ({ data: {}, error: null }) },
+            functions: {
+              invoke: async () => {
+                globalThis.__autonomiqTestState.invokeCalls += 1;
+                if (globalThis.__autonomiqTestState.failNextInvoke) {
+                  globalThis.__autonomiqTestState.failNextInvoke = false;
+                  return { data: null, error: { message: 'Simulated temporary network failure' } };
+                }
+                return {
+                  data: { success: true, analysis: { ai_priority: 'medium' } },
+                  error: null
+                };
+              }
+            },
             from(table) {
               const query = {
                 filters: {},
@@ -110,4 +122,19 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
 
   await page.getByRole('button', { name: 'Refresh insights' }).click();
   await expect(page.locator('#aiHighPriorityCount')).toHaveText('1');
+
+  await page.evaluate(() => {
+    globalThis.__autonomiqTestState.failNextInvoke = true;
+  });
+  await page.getByRole('button', { name: 'Requests' }).click();
+  const retryButton = page.getByRole('button', { name: 'Analyze with AI' }).first();
+  await retryButton.click();
+  const retry = page.getByRole('button', { name: 'Retry analysis' }).first();
+  await expect(retry).toBeEnabled();
+  await expect(page.locator('#leadMessage')).toContainText('Simulated temporary network failure');
+
+  await retry.click();
+  await expect(page.locator('#leadMessage')).toContainText('Request analyzed successfully.');
+  const invocationCount = await page.evaluate(() => globalThis.__autonomiqTestState.invokeCalls);
+  expect(invocationCount).toBe(2);
 });
