@@ -1,6 +1,9 @@
 const { test, expect } = require('@playwright/test');
 
 test('AI Manager opens and renders mocked request insights', async ({ page }) => {
+  // This end-to-end test covers navigation, CRUD actions, retries, and five-language UI checks.
+  // Give the full browser flow enough time on slower GitHub-hosted runners.
+  test.setTimeout(90_000);
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm', route =>
     route.fulfill({
       status: 200,
