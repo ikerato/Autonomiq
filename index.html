@@ -383,10 +383,30 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
   <h2 id="profileCustomerName">Customer profile</h2>
 
   <div class="card">
-    <h3>Contact information</h3>
-    <p id="profileCustomerEmail"></p>
-    <p id="profileCustomerPhone"></p>
-  </div>
+  <h3>Contact information</h3>
+  <p id="profileCustomerEmail"></p>
+  <p id="profileCustomerPhone"></p>
+
+  <button id="editCustomerButton" type="button">
+    Edit customer
+  </button>
+
+  <form id="editCustomerForm" class="hidden">
+    <label for="editCustomerName">Customer name</label>
+    <input id="editCustomerName" type="text" required>
+
+    <label for="editCustomerEmail">Email</label>
+    <input id="editCustomerEmail" type="email">
+
+    <label for="editCustomerPhone">Phone</label>
+    <input id="editCustomerPhone" type="text">
+
+    <button type="submit">Save changes</button>
+    <button id="cancelCustomerEdit" type="button">Cancel</button>
+
+    <p id="editCustomerMessage" class="sub"></p>
+  </form>
+</div>
 
   <div class="card">
     <h3>Service requests</h3>
@@ -966,6 +986,63 @@ list.appendChild(item);
   }
 
   $('profileCustomerName').textContent = customer.name;
+    $('editCustomerName').value = customer.name || '';
+$('editCustomerEmail').value = customer.email || '';
+$('editCustomerPhone').value = customer.phone || '';
+
+$('editCustomerForm').classList.add('hidden');
+$('editCustomerButton').classList.remove('hidden');
+
+$('editCustomerButton').onclick = () => {
+  $('editCustomerForm').classList.remove('hidden');
+  $('editCustomerButton').classList.add('hidden');
+};
+
+$('cancelCustomerEdit').onclick = () => {
+  $('editCustomerForm').classList.add('hidden');
+  $('editCustomerButton').classList.remove('hidden');
+  message('editCustomerMessage', '');
+};
+    $('editCustomerForm').onsubmit = async event => {
+  event.preventDefault();
+
+  const newName = $('editCustomerName').value.trim();
+  const newEmail = $('editCustomerEmail').value.trim();
+  const newPhone = $('editCustomerPhone').value.trim();
+
+  if (!newName) {
+    message('editCustomerMessage', 'Customer name is required.');
+    return;
+  }
+
+  message('editCustomerMessage', 'Saving changes...');
+
+  const { error } = await supabase
+    .from('customers')
+    .update({
+      name: newName,
+      email: newEmail || null,
+      phone: newPhone || null
+    })
+    .eq('id', customerId)
+    .eq('company_id', currentCompany.id);
+
+  if (error) {
+    message('editCustomerMessage', 'Could not save changes: ' + error.message);
+    return;
+  }
+
+  $('profileCustomerName').textContent = newName;
+  $('profileCustomerEmail').textContent = 'Email: ' + (newEmail || '—');
+  $('profileCustomerPhone').textContent = 'Phone: ' + (newPhone || '—');
+
+  $('editCustomerForm').classList.add('hidden');
+  $('editCustomerButton').classList.remove('hidden');
+
+  message('editCustomerMessage', 'Customer updated successfully.');
+
+  await loadCustomers();
+};
 $('profileCustomerEmail').textContent =
   'Email: ' + (customer.email || '—');
 $('profileCustomerPhone').textContent =
