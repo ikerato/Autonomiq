@@ -248,8 +248,8 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
     { code: 'de', nav: 'KI-Manager', title: 'KI-Manager', refresh: 'Einblicke aktualisieren', open: 'Anfragen öffnen' }
   ];
 
-  await page.locator('.nav-button[data-view="settingsView"]').click();
   for (const language of languageCases) {
+    await page.locator('.nav-button[data-view="settingsView"]').click();
     await page.locator('#interfaceLanguage').selectOption(language.code);
     await expect(page.locator('html')).toHaveAttribute('lang', language.code);
     await expect(page.locator('.nav-button[data-view="aiManagerView"]')).toContainText(language.nav);
