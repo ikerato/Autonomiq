@@ -57,7 +57,7 @@ create table if not exists public.appointments (
   created_at timestamptz not null default now(),
   constraint appointments_customer_company_fkey
     foreign key (customer_id, company_id)
-    references public.customers(id, company_id) on delete set null
+    references public.customers(id, company_id) on delete restrict
 );
 
 create index if not exists customers_company_created_idx
@@ -112,7 +112,7 @@ create policy "Company owners can manage service requests"
   ))
   with check (exists (
     select 1 from public.companies c
-    where c.id = service_requests.company_id and c.owner_id = auth.uid()
+    where c.id = companies.id and c.owner_id = auth.uid()
   ));
 
 drop policy if exists "Company owners can manage appointments" on public.appointments;
