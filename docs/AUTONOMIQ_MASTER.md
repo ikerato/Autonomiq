@@ -1,7 +1,7 @@
 # AUTONOMIQ — Documento maestro de continuidad
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
-> Última actualización: 2026-12-20 (UTC/fecha del repositorio).
+> Última actualización: 2026-12-21 (UTC/fecha del repositorio).
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/complete-interface-i18n`
 > Entorno de pruebas: `AUTONOMIQ-TEST` (separado de producción).
@@ -402,3 +402,31 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Esta evidencia actualiza las conclusiones históricas de las secciones 19–20: la integración autenticada Gemini falló en el run #135, pero el run #138 ya demuestra que el flujo positivo y los controles negativos pasan en AUTONOMIQ-TEST.
 - Alcance: un único caso de solicitud. Aún faltan pruebas de robustez (variaciones de idioma/servicio, respuestas inesperadas, errores 429/5xx, límites y reintentos), revisión final de interfaz/i18n y cierre formal del bloque 1. No declarar producción lista.
 - Siguiente paso: auditar el resultado global del run #138 y cerrar los pendientes de robustez/i18n sin repetir la llamada Gemini ya aprobada. Después, preparar Resend únicamente en TEST, sin contratar planes ni activar gasto.
+
+
+## 22. Robustez Gemini y nueva validación CI — run #144 (2026-12-21)
+
+### Cambios en la rama feature/complete-interface-i18n
+- Se añadió `supabase/functions/_shared/gemini.ts` para validar la respuesta completa de Gemini antes de guardar nada: objeto JSON válido, idioma permitido (ES/EN/FR/IT/DE), prioridad permitida, categoría/resumen/respuesta no vacíos y tipos correctos. Los campos se limitan a 100/200/1500 caracteres.
+- `supabase/functions/_shared/gemini_test.ts` añade cuatro grupos de pruebas unitarias: respuesta válida y límites; payload vacío/malformado; campos ausentes, tipos incorrectos y enums no permitidos; mapeo de errores 429 y otros errores del proveedor.
+- `supabase/functions/autonomiq-ai/index.ts` usa el validador estricto, aplica timeout de 20 segundos a la llamada HTTP y responde con error 502 ante fallo de red/timeout; mantiene 429 específico para rate limit y 502 para otros errores del proveedor. No guarda respuestas incompletas o con esquema incorrecto.
+- `tests/edge-function-contract.spec.cjs` verifica el contrato actualizado.
+- `.github/workflows/autonomiq-checks.yml` ejecuta los tests Deno nuevos. Se añade también comprobación de tipos del código de la Edge Function mediante `deno check` (pendiente de resultado del run que incluye este último paso).
+
+### Evidencia real del run #144
+- Run: https://github.com/ikerato/Autonomiq/actions/runs/50696451681 — commit que disparó el run: `fb6cebc17f44c3cfa2bae0c41e13777ff5b6d9d7`.
+- `static-checks`: success. Tests Deno: **12 passed, 0 failed** (8 de seguridad + 4 de Gemini). Validación de estructura HTML, sintaxis JS y puntos AI Manager: success. Suite Playwright de navegador/contratos/i18n: **10 passed**.
+- `deployed-test-smoke`: success. Smoke CORS y 401: success; persistencia real de preferencias en AUTONOMIQ-TEST: success; integración autenticada Gemini/base de datos: **1 passed (7.0 s)** con `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`.
+- La prueba E2E creó una solicitud temporal en AUTONOMIQ-TEST, comprobó la respuesta de Gemini y persistencia de los campos IA, y limpió la solicitud al finalizar. No se llamó a producción.
+- Esta es una repetición controlada del caso E2E ya validado en run #138; sí implica una nueva llamada Gemini de prueba en nivel gratuito confirmado. No se activó billing ni se añadió método de pago.
+
+### Interpretación y límites
+- La validación estricta evita convertir valores ausentes o enums desconocidos en defaults silenciosos, que antes podían ocultar respuestas defectuosas.
+- Los tests unitarios cubren el parser y el mapeo de errores, pero no simulan todavía el transporte real para verificar el timeout, los errores de red, ni las respuestas HTTP 429/5xx en una Edge Function desplegada. Tampoco se ha probado una batería de solicitudes en los cinco idiomas.
+- La prueba E2E real actual usa una solicitud de fontanería en inglés; confirma el camino positivo, no la calidad multilingüe ni todas las clases de servicio.
+- El run #144 confirma la versión anterior del workflow antes de añadir `deno check`; el siguiente run debe verificar también la compilación/tipado de la Edge Function.
+- No se ha desplegado el código fuente modificado en Supabase. El test remoto del run #144 ejercitó la versión ya desplegada en AUTONOMIQ-TEST, mientras los tests estáticos probaron el código nuevo del repositorio. Por tanto, no afirmar que el nuevo validador/timeout esté ya activo en Supabase hasta desplegarlo en TEST con autorización y volver a ejecutar E2E.
+- No se ha tocado producción, no se ha hecho merge, no se ha activado facturación.
+
+### Siguiente paso
+- Confirmar `deno check` en CI. Después, revisar el cambio pendiente de desplegar solo a AUTONOMIQ-TEST: solicitar autorización explícita antes del despliegue. Tras desplegar en TEST, repetir la prueba E2E controlada y cerrar la validación del bloque 1. No iniciar Resend hasta cerrar ese bloque.
