@@ -196,7 +196,7 @@ test('account language preference is recovered after signing out and signing in 
     { value: 'es', dashboard: 'Panel', requests: 'Solicitudes' },
     { value: 'fr', dashboard: 'Tableau de bord', requests: 'Demandes' },
     { value: 'it', dashboard: 'Dashboard', requests: 'Richieste' },
-    { value: 'de', dashboard: 'Dashboard', requests: 'Anfragen' }
+    { value: 'de', dashboard: 'Übersicht', requests: 'Anfragen' }
   ];
   for (const locale of localeChecks) {
     await page.locator('#interfaceLanguage').selectOption(locale.value);
