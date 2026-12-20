@@ -357,7 +357,7 @@ table {
         <div class="card"><small>Open requests</small><div class="number" id="aiOpenCount">0</div></div>
       </div>
       <div class="card"><h3>Priority attention</h3><p class="sub">Requests marked high priority by the AI. Check the original details before deciding what to do.</p><div id="aiPriorityList" class="sub">Loading...</div></div>
-      <div class="card"><h3>Follow-up recommendations</h3><p class="sub">Pending requests older than 48 hours that have not been marked as followed up.</p><div id="aiFollowUpList" class="sub">Loading...</div></div>
+      <div class="card"><h3>Follow-up recommendations</h3><p class="sub">Pending requests older than 48 hours.</p><div id="aiFollowUpList" class="sub">Loading...</div></div>
       <div class="card"><h3>Requests to review</h3><p class="sub">Open requests are possible commercial opportunities, not confirmed leads or sales.</p><div id="aiOpportunityList" class="sub">Loading...</div></div>
       <p id="aiManagerMessage" class="message" aria-live="polite"></p>
       <button id="refreshAiManager" type="button">Refresh insights</button>
@@ -722,7 +722,7 @@ async function loadAiManager() {
   const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
   const { data, error } = await supabase
     .from('service_requests')
-    .select('id, service_type, status, ai_category, ai_priority, ai_summary, ai_processed_at, created_at, follow_up_completed, waiting_for_customer, customers(name)')
+    .select('id, service_type, status, ai_category, ai_priority, ai_summary, ai_processed_at, created_at, customers(name)')
     .eq('company_id', currentCompany.id)
     .order('created_at', { ascending: false });
 
@@ -738,7 +738,7 @@ async function loadAiManager() {
   const requests = data || [];
   const openRequests = requests.filter(r => ['pending', 'in_progress'].includes(r.status));
   const highPriority = requests.filter(r => r.ai_priority === 'high' && !['completed', 'cancelled'].includes(r.status));
-  const overdue = requests.filter(r => r.status === 'pending' && !r.follow_up_completed && new Date(r.created_at) < new Date(cutoff));
+  const overdue = requests.filter(r => r.status === 'pending' && new Date(r.created_at) < new Date(cutoff));
   const unanalyzed = requests.filter(r => !r.ai_processed_at);
   const reviewCandidates = openRequests.filter(r => r.status === 'pending' && r.ai_priority !== 'high');
 
