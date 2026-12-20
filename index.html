@@ -723,7 +723,7 @@ async function loadAiManager() {
   const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
   const { data, error } = await supabase
     .from('service_requests')
-    .select('id, service_type, description, status, ai_category, ai_priority, ai_summary, ai_processed_at, created_at, customers(name)')
+    .select('id, service_type, description, status, ai_category, ai_priority, ai_summary, ai_processed_at, created_at, follow_up_completed, customers(name)')
     .eq('company_id', currentCompany.id)
     .order('created_at', { ascending: false });
 
@@ -739,7 +739,7 @@ async function loadAiManager() {
   const requests = data || [];
   const openRequests = requests.filter(r => ['pending', 'in_progress'].includes(r.status));
   const highPriority = requests.filter(r => r.ai_priority === 'high' && !['completed', 'cancelled'].includes(r.status));
-  const overdue = requests.filter(r => r.status === 'pending' && new Date(r.created_at) < new Date(cutoff));
+  const overdue = requests.filter(r => r.status === 'pending' && !r.follow_up_completed && new Date(r.created_at) < new Date(cutoff));
   const unanalyzed = requests.filter(r => !r.ai_processed_at);
   const reviewCandidates = openRequests.filter(r => r.status === 'pending' && r.ai_priority !== 'high');
 
@@ -751,7 +751,7 @@ async function loadAiManager() {
     ? 'Updated just now. These are recommendations based on the current request records.'
     : 'No requests available yet.';
 
-  const renderList = (container, items, emptyText, getReason) => {
+  const renderList = (container, items, emptyText, getReason, action) => {
     container.replaceChildren();
     if (!items.length) { container.textContent = emptyText; return; }
     items.slice(0, 8).forEach(request => {
@@ -791,6 +791,29 @@ async function loadAiManager() {
         }
       });
       item.append(title, detail, original, reason, openButton);
+      if (action) {
+        const actionButton = document.createElement('button');
+        actionButton.type = 'button';
+        actionButton.textContent = 'Mark follow-up as completed';
+        actionButton.addEventListener('click', async () => {
+          actionButton.disabled = true;
+          actionButton.textContent = 'Saving...';
+          const { error: updateError } = await supabase
+            .from('service_requests')
+            .update({ follow_up_completed: true, follow_up_completed_at: new Date().toISOString() })
+            .eq('id', request.id)
+            .eq('company_id', currentCompany.id);
+          if (updateError) {
+            actionButton.disabled = false;
+            actionButton.textContent = 'Mark follow-up as completed';
+            $('aiManagerMessage').textContent = 'Could not complete follow-up: ' + updateError.message;
+            return;
+          }
+          await loadAiManager();
+          await loadFollowUps();
+        });
+        item.appendChild(actionButton);
+      }
       container.appendChild(item);
     });
   };
@@ -798,7 +821,7 @@ async function loadAiManager() {
   renderList(priorityList, highPriority, 'No open high-priority requests.', r =>
     'Priority: High · Status: ' + (r.status || 'unknown'));
   renderList(followUpList, overdue, 'No pending follow-ups older than 48 hours.', r =>
-    'Waiting since ' + new Date(r.created_at).toLocaleString());
+    'Waiting since ' + new Date(r.created_at).toLocaleString(), true);
   renderList(opportunityList, reviewCandidates, 'No open requests to review.', r =>
     'Status: ' + r.status + ' · Priority: ' + (r.ai_priority || 'not analyzed'));
 }
