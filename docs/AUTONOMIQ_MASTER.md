@@ -45,7 +45,7 @@ Debe contemplar condiciones, permisos, registros de auditoría, reintentos, idem
 | HTML/CSS/JavaScript | Interfaz web actual | En desarrollo |
 | GitHub | Código, ramas, commits y CI | Conectado |
 | Supabase | PostgreSQL, Auth, RLS y Edge Functions | Conectado; validar cada migración/entorno |
-| Gemini | Clasificación, análisis y borradores comerciales | Edge Function implementada parcialmente; validación real pendiente |
+| Gemini | Clasificación, análisis y borradores comerciales | Integración básica validada de extremo a extremo en AUTONOMIQ-TEST; robustez pendiente |
 | Resend | Correo transaccional y seguimientos | Pendiente; siguiente integración tras cerrar la rama |
 | Stripe | Pagos y suscripciones | Pendiente |
 | WhatsApp Business | Mensajería con consentimiento | Pendiente |
@@ -53,7 +53,7 @@ Debe contemplar condiciones, permisos, registros de auditoría, reintentos, idem
 | Landing pages/formularios | Captación | Pendiente de construir |
 | Publicidad/marketing | Adquisición y optimización | Pendiente; no activar gasto sin autorización |
 
-Modelo IA actual declarado en Edge Function: `gemini-3.5-flash-lite`. Confirmar disponibilidad/compatibilidad y probar con una solicitud de prueba antes de considerarlo operativo.
+Modelo IA actual declarado en Edge Function: `gemini-3.5-flash-lite`. La integración básica fue probada con una solicitud temporal en AUTONOMIQ-TEST; no considerarla lista para producción hasta completar robustez, cuotas, seguridad y pruebas con distintos escenarios.
 
 ## 4. Reglas operativas no negociables
 
@@ -151,12 +151,12 @@ Runs #81–#83 fallaron durante la incorporación inicial de la auditoría; #84�
 - Run #112 (commit `ddcb72266c6e3ccd1fb70b5565ed81550bbdf273`): `static-checks=success`; `deployed-test-smoke=failure`.
 - Run #113 (commit `fe7182ad06803bc361c4ddce86713e8fa7fcc551`): `static-checks=success`; `deployed-test-smoke=failure`.
 - En los runs #111–#113, el smoke falló porque se llamaba al slug equivocado (`autonomiq-ai`) y la prueba de preferencias falló por `PGRST205`. El paso de Gemini apareció `skipped`.
-- Por tanto, el CI de código estático/navegador está superado en #113, pero el workflow completo no está verde mientras falten la tabla y la función remota en AUTONOMIQ-TEST.
+- Esta conclusión quedó superada por el run #121: la migración de preferencias pasó, el endpoint real `autonom-a-ai` pasó CORS/401 y la integración Gemini autenticada completó correctamente.
 
 ### Seguridad y costes
 - No se ha habilitado facturación ni contratado servicios.
-- No se ha llamado a Gemini; no se ha generado consumo de API.
-- No se ha aplicado ninguna migración remota ni desplegado Edge Functions desde esta sesión.
+- Sí se realizó una llamada de generación Gemini desde el test automatizado autenticado en AUTONOMIQ-TEST, bajo nivel gratuito confirmado; no se habilitó billing.
+- El usuario aplicó manualmente la migración de preferencias en AUTONOMIQ-TEST. No se ha desplegado Edge Function desde esta sesión.
 - No se ha tocado producción, no se ha hecho merge y no se ha modificado la rama main.
 
 
@@ -175,17 +175,16 @@ No repetir las correcciones anteriores salvo que una nueva evidencia demuestre u
 
 ## 8. Pendientes y riesgos conocidos
 
-1. Confirmar mediante CI que el endpoint desplegado `autonom-a-ai` supera CORS y devuelve 401 sin sesión.
-2. Si el endpoint sigue fallando, revisar la configuración de la función y sus secretos en AUTONOMIQ-TEST; no desplegar ni cambiar configuración sin autorización explícita.
-3. Confirmar en Google AI Studio el estado del proyecto (`Billing tier`/`Status`) y que `gemini-3.5-flash-lite` muestra cuota/límites Free Tier. La disponibilidad del modelo no garantiza la elegibilidad del proyecto: Google evalúa el acceso gratuito por proyecto/cuenta y puede mostrar `Free tier unavailable`/`Restricted`. No establecer `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true` sin comprobarlo visualmente y verificar que no hay facturación activa.
-4. Tras superar smoke y revisar la configuración segura de Gemini, volver a ejecutar el workflow completo y documentar el resultado. No pasar a Resend hasta cerrar este bloque.
+1. Completar pruebas de robustez de la Edge Function Gemini: entradas inválidas, salida estructurada inesperada, errores 429/5xx, persistencia y limpieza de datos temporales.
+2. Revisar la configuración CORS de AUTONOMIQ-TEST y asegurar que la lista de orígenes permitidos es la esperada para el entorno de pruebas.
+3. Ejecutar una revisión final de i18n y UI en los cinco idiomas y confirmar que no quedan errores de navegación ni textos dinámicos propios sin traducir.
+4. Mantener el test Gemini limitado al nivel gratuito. No activar Cloud Billing, añadir tarjeta ni permitir costes.
+5. Tras cerrar el bloque 1 y verificar el estado de la rama, iniciar Resend en TEST con claves de prueba/entorno seguro y sin contratar planes de pago.
 6. Recalcular el ahead/behind antes de cualquier PR/merge. No fusionar ni desplegar sin autorización.
-
 
 ## 9. Siguiente paso exacto
 
-**Verificar elegibilidad Free Tier de Gemini sin activar billing.** La migración de preferencias y el endpoint real `autonom-a-ai` ya están validados en AUTONOMIQ-TEST (run #121). El código usa `gemini-3.5-flash-lite`, modelo GA documentado para clasificación, pero la cuota gratuita depende del proyecto/cuenta. Revisar en AI Studio el `Billing tier`, `Status` y los límites del modelo; no enviar generación hasta confirmar Free Tier y ausencia de facturación.
-
+**Cerrar robustez de Gemini y auditoría final de feature/complete-interface-i18n.** Run #121 confirma que la Edge Function autonom-a-ai, persistencia de idioma e integración Gemini funcionan en AUTONOMIQ-TEST. La llamada Gemini se realizó en Free Tier, sin billing. Antes de Resend, ampliar pruebas de entradas/salidas inválidas y errores del proveedor, revisar CORS y ejecutar la suite completa de UI/i18n en los cinco idiomas. No desplegar ni tocar producción.
 
 ## 10. Plantilla obligatoria para futuras actualizaciones
 
@@ -210,7 +209,7 @@ Mantener este documento conciso pero suficiente para que otro chat pueda reanuda
 - `tests/i18n.spec.cjs`: amplía cobertura de claves dinámicas, detecta llamadas directas a message/alert/confirm con literales sin traducir y verifica el slug de la Edge Function.
 - `tests/ai-manager.spec.cjs`: ajusta el texto esperado del botón en español.
 - `tests/deployed-edge-function-smoke.spec.cjs`: usa el slug correcto y comprueba el endpoint de TEST.
-- `tests/deployed-edge-function-integration.spec.cjs`: usa `autonomiq-ai` y bloquea generación salvo confirmación explícita de Free Tier sin billing.
+- `tests/deployed-edge-function-integration.spec.cjs`: invoca el slug real `autonom-a-ai` y bloquea generación salvo confirmación explícita de Free Tier sin billing.
 - `tests/deployed-user-preferences.spec.cjs`: nueva prueba de persistencia real de idioma tras re-login, con restauración del valor previo.
 - `.github/workflows/autonomiq-checks.yml`: activa smoke y persistencia TEST en esta rama; ejecuta la prueba Gemini solo bajo variable explícita de confirmación de gratuidad.
 
@@ -218,7 +217,7 @@ Mantener este documento conciso pero suficiente para que otro chat pueda reanuda
 - Run #113: `static-checks=success`, `deployed-test-smoke=failure`.
 - Smoke CORS y POST sin sesión: HTTP 404 en el endpoint configurado para `autonomiq-ai`.
 - Persistencia live: PostgREST `PGRST205`, tabla `public.user_preferences` ausente del schema cache.
-- Gemini: test `skipped`; no se ha llamado a la API.
+- Gemini: en el run #121 el test inicialmente se omitió; después se reejecutó el job con confirmación explícita de Free Tier y la integración real pasó.
 - El test de persistencia con mock frontend sigue pasando en CI; la persistencia real queda pendiente hasta aplicar/recargar la migración en AUTONOMIQ-TEST.
 
 ### Estado de la rama
@@ -277,3 +276,18 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Run: https://github.com/ikerato/Autonomiq/actions/runs/50684545175
 - Nota: el panel mostraba cuota diaria de Gemini 4 Hydrogen superada (22/20), pero el modelo de AUTONOMIQ, Gemini 3.5 Flash Lite, tenía cuota visible disponible. La prueba de Flash Lite pasó.
 - Estado de Gemini: integración funcional validada de extremo a extremo en TEST para una solicitud de prueba. Aún quedan pruebas de robustez, errores/cuotas y validación de comportamiento con distintos tipos de solicitudes antes de considerarla lista para producción.
+
+
+## 13. Estado consolidado tras validación Gemini — 2026-12-20
+
+- Repositorio: `ikerato/Autonomiq`; rama: `feature/complete-interface-i18n`.
+- Comparación actual con `main`: 146 commits ahead, 0 behind. No merge ni PR ejecutados.
+- Run #121: https://github.com/ikerato/Autonomiq/actions/runs/50684545175.
+- Estado actual consultado directamente en GitHub Actions: `deployed-test-smoke=success` y `static-checks=success`; todos los pasos de ambos jobs concluyeron en success.
+- Smoke remoto: CORS correcto y POST sin sesión devuelve 401.
+- Preferencias: test live de guardar/cerrar sesión/volver a iniciar sesión y recuperar idioma pasó.
+- Gemini: el job reejecutado autenticó la cuenta de AUTONOMIQ-TEST, creó una solicitud temporal, invocó `autonom-a-ai`, recibió análisis, verificó `ai_summary`, `ai_reply`, prioridad e idioma guardados y eliminó la solicitud temporal. Resultado 1 passed (7.5 s).
+- AI Studio mostró `Nivel gratuito` en `Default Gemini Project`; para Gemini 3.5 Flash Lite la captura mostraba 4/15 RPM, 9.59K/250K TPM y 58/500 RPD. El límite diario excedido (22/20) correspondía a Gemini 4 Hydrogen, no al modelo de AUTONOMIQ.
+- No se activó billing ni se añadió tarjeta. Sí hubo una llamada real de generación Gemini en Free Tier desde TEST. No se tocó producción ni se desplegó la Edge Function.
+- El código fuente está en `supabase/functions/autonomiq-ai/`; el slug remoto confirmado por URL y usado por frontend/tests es `autonom-a-ai`.
+- Próximo bloque: pruebas adicionales de robustez Gemini y auditoría final de interfaz/i18n; después Resend, según el orden acordado.
