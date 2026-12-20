@@ -723,7 +723,7 @@ async function loadAiManager() {
   const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
   const { data, error } = await supabase
     .from('service_requests')
-    .select('id, service_type, description, status, ai_category, ai_priority, ai_summary, ai_processed_at, created_at, follow_up_completed, customers(name)')
+    .select('id, service_type, description, status, ai_category, ai_priority, ai_summary, ai_processed_at, created_at, follow_up_completed, reviewed_at, customers(name)')
     .eq('company_id', currentCompany.id)
     .order('created_at', { ascending: false });
 
@@ -741,7 +741,7 @@ async function loadAiManager() {
   const highPriority = requests.filter(r => r.ai_priority === 'high' && !['completed', 'cancelled'].includes(r.status));
   const overdue = requests.filter(r => r.status === 'pending' && !r.follow_up_completed && new Date(r.created_at) < new Date(cutoff));
   const unanalyzed = requests.filter(r => !r.ai_processed_at);
-  const reviewCandidates = openRequests.filter(r => r.status === 'pending' && r.ai_priority !== 'high');
+  const reviewCandidates = openRequests.filter(r => r.status === 'pending' && r.ai_priority !== 'high' && !r.reviewed_at);
 
   $('aiHighPriorityCount').textContent = highPriority.length;
   $('aiOverdueCount').textContent = overdue.length;
@@ -791,7 +791,7 @@ async function loadAiManager() {
         }
       });
       item.append(title, detail, original, reason, openButton);
-      if (action) {
+      if (action === 'follow-up') {
         const actionButton = document.createElement('button');
         actionButton.type = 'button';
         actionButton.textContent = 'Mark follow-up as completed';
@@ -814,6 +814,35 @@ async function loadAiManager() {
         });
         item.appendChild(actionButton);
       }
+      if (action === 'review') {
+        const reviewButton = document.createElement('button');
+        reviewButton.type = 'button';
+        reviewButton.textContent = 'Mark as reviewed';
+        reviewButton.addEventListener('click', async () => {
+          reviewButton.disabled = true;
+          reviewButton.textContent = 'Saving...';
+          const { data: { user }, error: userError } = await supabase.auth.getUser();
+          if (userError || !user) {
+            reviewButton.disabled = false;
+            reviewButton.textContent = 'Mark as reviewed';
+            $('aiManagerMessage').textContent = 'Could not identify the current user. Please sign in again.';
+            return;
+          }
+          const { error: updateError } = await supabase
+            .from('service_requests')
+            .update({ reviewed_at: new Date().toISOString(), reviewed_by: user.id })
+            .eq('id', request.id)
+            .eq('company_id', currentCompany.id);
+          if (updateError) {
+            reviewButton.disabled = false;
+            reviewButton.textContent = 'Mark as reviewed';
+            $('aiManagerMessage').textContent = 'Could not mark request as reviewed. Apply the database migration first. Details: ' + updateError.message;
+            return;
+          }
+          await loadAiManager();
+        });
+        item.appendChild(reviewButton);
+      }
       container.appendChild(item);
     });
   };
@@ -821,9 +850,9 @@ async function loadAiManager() {
   renderList(priorityList, highPriority, 'No open high-priority requests.', r =>
     'Priority: High · Status: ' + (r.status || 'unknown'));
   renderList(followUpList, overdue, 'No pending follow-ups older than 48 hours.', r =>
-    'Waiting since ' + new Date(r.created_at).toLocaleString(), true);
+    'Waiting since ' + new Date(r.created_at).toLocaleString(), 'follow-up');
   renderList(opportunityList, reviewCandidates, 'No open requests to review.', r =>
-    'Status: ' + r.status + ' · Priority: ' + (r.ai_priority || 'not analyzed'));
+    'Status: ' + r.status + ' · Priority: ' + (r.ai_priority || 'not analyzed'), 'review');
 }
 
 async function loadNotifications() {
