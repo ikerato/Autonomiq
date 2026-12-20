@@ -1,13 +1,12 @@
 const { test } = require("@playwright/test");
 
 const FUNCTION_URL =
-  process.env.AUTONOMIQ_TEST_FUNCTION_URL ||
-  "https://agizfwkfguahrkjxedrc.supabase.co/functions/v1/autonom-a-ai";
+  process.env.AUTONOMIQ_TEST_FUNCTION_URL;
 const SUPABASE_PUBLISHABLE_KEY =
-  process.env.AUTONOMIQ_TEST_PUBLISHABLE_KEY ||
-  "sb_publishable_QwDF1GpcRF0B5Ou1voeqPA_OQxuolOY";
+  process.env.AUTONOMIQ_TEST_PUBLISHABLE_KEY;
 
 test("deployed AUTONOMIQ-TEST function responds to CORS preflight", async ({ request }) => {
+  test.skip(!FUNCTION_URL, "Set AUTONOMIQ_TEST_FUNCTION_URL to the AUTONOMIQ-TEST function URL.");
   const response = await request.fetch(FUNCTION_URL, {
     method: "OPTIONS",
     headers: {
@@ -27,6 +26,7 @@ test("deployed AUTONOMIQ-TEST function responds to CORS preflight", async ({ req
 });
 
 test("deployed AUTONOMIQ-TEST function rejects a request without a user session", async ({ request }) => {
+  test.skip(!FUNCTION_URL || !SUPABASE_PUBLISHABLE_KEY, "Set AUTONOMIQ_TEST_FUNCTION_URL and AUTONOMIQ_TEST_PUBLISHABLE_KEY.");
   const response = await request.post(FUNCTION_URL, {
     headers: {
       apikey: SUPABASE_PUBLISHABLE_KEY,
