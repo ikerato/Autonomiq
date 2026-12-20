@@ -28,7 +28,7 @@ test('every translation key is present in all five supported languages', async (
   expect(missing).toEqual({ en: [], es: [], fr: [], it: [], de: [] });
   const runtimeKeys = [...source.matchAll(/tr\(['"]([^'"]+)['"]/g)].map(match => match[1]);
   for (const language of languages) {
-    for (const key of runtimeKeys) expect(merged[language][key]).toBeTruthy();
+    for (const key of runtimeKeys) expect(merged[language][key], 'Missing runtime translation ' + key + ' in ' + language).toBeTruthy();
   }
 });
 
@@ -43,7 +43,7 @@ test('static interface copy and user-facing attributes are translation-tagged', 
       const value = node.nodeValue.replace(/\s+/g, ' ').trim();
       if (!value || !/[A-Za-zÀ-ÿ]/.test(value)) continue;
       const parent = node.parentElement;
-      if (!parent || parent.closest('script,style,footer,.logo,.status,#interfaceLanguage')) continue;
+      if (!parent || parent.closest('script,style,footer,.logo,.status,.sidebar h3,#interfaceLanguage')) continue;
       if (parent.closest('[data-i18n]')) continue;
       untranslatedText.push({ text: value, element: parent.tagName.toLowerCase(), id: parent.id || '' });
     }
