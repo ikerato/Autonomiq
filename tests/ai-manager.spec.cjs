@@ -207,8 +207,19 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText('Panel');
   const savedPreference = await page.evaluate(() => globalThis.__autonomiqTestState.preferences);
   expect(savedPreference).toEqual({ user_id: 'test-user', interface_language: 'es' });
-  await page.locator('#interfaceLanguage').selectOption('en');
-  await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText('Dashboard');
+
+  // Verify the primary navigation is translated in all supported interface languages.
+  const languageChecks = [
+    ['en', 'Dashboard'],
+    ['es', 'Panel'],
+    ['fr', 'Tableau de bord'],
+    ['it', 'Dashboard'],
+    ['de', 'Übersicht']
+  ];
+  for (const [language, expectedLabel] of languageChecks) {
+    await page.locator('#interfaceLanguage').selectOption(language);
+    await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText(expectedLabel);
+  }
 
   // Return to the Dashboard so the new-request form is visible and interactable.
   await page.locator('.nav-button[data-view="dashboardView"]').click();
