@@ -154,7 +154,7 @@ jobs:
           if-no-files-found: ignore
 
   deployed-test-smoke:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/feature/request-error-tests'
     runs-on: ubuntu-latest
     steps:
       - name: Check out feature branch
