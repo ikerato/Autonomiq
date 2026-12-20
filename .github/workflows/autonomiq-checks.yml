@@ -155,7 +155,7 @@ jobs:
           if-no-files-found: ignore
 
   deployed-test-smoke:
-    if: github.ref == 'refs/heads/feature/request-error-tests'
+    if: github.ref == 'refs/heads/feature/request-error-tests' || github.ref == 'refs/heads/feature/complete-interface-i18n'
     runs-on: ubuntu-latest
     steps:
       - name: Check out feature branch
@@ -170,10 +170,25 @@ jobs:
         run: npm install --no-save @playwright/test @supabase/supabase-js
 
       - name: Run live AUTONOMIQ-TEST Edge Function smoke tests
+        env:
+          AUTONOMIQ_TEST_FUNCTION_URL: ${{ secrets.AUTONOMIQ_TEST_FUNCTION_URL }}
+          AUTONOMIQ_TEST_PUBLISHABLE_KEY: ${{ secrets.AUTONOMIQ_TEST_PUBLISHABLE_KEY }}
         run: npx playwright test tests/deployed-edge-function-smoke.spec.cjs
 
-      - name: Run authenticated Gemini and database integration test
+      - name: Verify live AUTONOMIQ-TEST preference persistence
         env:
+          AUTONOMIQ_TEST_SUPABASE_URL: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_URL }}
+          AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY }}
           AUTONOMIQ_TEST_EMAIL: ${{ secrets.AUTONOMIQ_TEST_EMAIL }}
           AUTONOMIQ_TEST_PASSWORD: ${{ secrets.AUTONOMIQ_TEST_PASSWORD }}
+        run: npx playwright test tests/deployed-user-preferences.spec.cjs
+
+      - name: Run authenticated Gemini and database integration test
+        if: ${{ vars.AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED == 'true' }}
+        env:
+          AUTONOMIQ_TEST_SUPABASE_URL: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_URL }}
+          AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY }}
+          AUTONOMIQ_TEST_EMAIL: ${{ secrets.AUTONOMIQ_TEST_EMAIL }}
+          AUTONOMIQ_TEST_PASSWORD: ${{ secrets.AUTONOMIQ_TEST_PASSWORD }}
+          AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED: ${{ vars.AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED }}
         run: npx playwright test tests/deployed-edge-function-integration.spec.cjs
