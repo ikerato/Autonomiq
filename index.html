@@ -256,8 +256,8 @@ table {
   <form id="authForm">
    <input id="email" type="email" placeholder="Email address" required>
    <input id="password" type="password" placeholder="Password" required minlength="6">
-   <button type="submit">Log in</button>
-   <button type="button" class="secondary" id="signupButton">Create account</button>
+   <button type="submit" data-i18n="logIn">Log in</button>
+   <button type="button" class="secondary" id="signupButton" data-i18n="createAccount">Create account</button>
   </form>
   <p id="authMessage" class="message"></p>
  </section>
@@ -266,7 +266,7 @@ table {
   <h2>Create your company profile</h2>
   <form id="companyForm">
    <input id="companyName" placeholder="Company name" required>
-   <button type="submit">Create company</button>
+   <button type="submit" data-i18n="createCompany">Create company</button>
   </form>
   <p id="companyMessage" class="message"></p>
  </section>
@@ -290,28 +290,28 @@ table {
     <div class="app-content">
       <div class="card">
    <div id="companyLabel"></div>
-   <button id="logoutButton" class="secondary">Log out</button>
+   <button id="logoutButton" class="secondary" data-i18n="logOut">Log out</button>
   </div>
  <div id="dashboardView" class="view-section">
   <div class="stats">
     
 <div class="card">
-  <small>Total requests</small>
+  <small data-i18n="totalRequests">Total requests</small>
   <div class="number" id="total">0</div>
 </div>
 
 <div class="card">
-  <small>Pending requests</small>
+  <small data-i18n="pendingRequests">Pending requests</small>
   <div class="number" id="pending">0</div>
 </div>
 
 <div class="card">
-  <small>In progress</small>
+  <small data-i18n="inProgress">In progress</small>
   <div class="number" id="inProgress">0</div>
 </div>
 
 <div class="card">
-  <small>Completed</small>
+  <small data-i18n="completed">Completed</small>
   <div class="number" id="completed">0</div>
 </div>
 
@@ -324,21 +324,21 @@ table {
 
 <section class="card">
   <h2>Notifications</h2>
-  <p class="sub">Important updates about your business.</p>
+  <p class="sub" data-i18n="importantUpdates">Important updates about your business.</p>
 
   <div class="stats">
     <div class="card">
-      <small>Follow-ups overdue</small>
+      <small data-i18n="overdueFollowUps">Follow-ups overdue</small>
       <div class="number" id="notificationFollowUps">0</div>
     </div>
 
     <div class="card">
-      <small>Waiting for customer</small>
+      <small data-i18n="waitingForCustomer">Waiting for customer</small>
       <div class="number" id="notificationCustomers">0</div>
     </div>
 
     <div class="card">
-      <small>Upcoming appointments</small>
+      <small data-i18n="upcomingAppointments">Upcoming appointments</small>
       <div class="number" id="notificationAppointments">0</div>
     </div>
   </div>
@@ -348,7 +348,7 @@ table {
   </div>
 
   <h3 data-i18n="upcomingAppointments">Upcoming appointments</h3>
-  <p class="sub">Your next scheduled customer visits.</p>
+  <p class="sub" data-i18n="nextCustomerVisits">Your next scheduled customer visits.</p>
   <div id="dashboardAppointments">
     Loading upcoming appointments...
   </div>
@@ -362,18 +362,18 @@ table {
     <input id="customerName" placeholder="Customer name" required>
     <input id="customerEmail" type="email" placeholder="Customer email">
     <select id="service" required>
-     <option value="">Select a service</option>
-     <option>Cleaning</option>
-     <option>Home renovation</option>
-     <option>Maintenance</option>
-     <option>Plumbing</option>
-     <option>Electrical work</option>
-     <option>Air conditioning</option>
-     <option>Other</option>
+     <option value="" data-i18n="selectService">Select a service</option>
+     <option data-i18n="serviceCleaning">Cleaning</option>
+     <option data-i18n="serviceHomeRenovation">Home renovation</option>
+     <option data-i18n="serviceMaintenance">Maintenance</option>
+     <option data-i18n="servicePlumbing">Plumbing</option>
+     <option data-i18n="serviceElectrical">Electrical work</option>
+     <option data-i18n="serviceAirConditioning">Air conditioning</option>
+     <option data-i18n="serviceOther">Other</option>
     </select>
     <input id="phone" placeholder="Phone (optional)">
     <textarea id="details" placeholder="Describe the requested service" required minlength="10" maxlength="6000"></textarea>
-    <button type="submit">Register request</button>
+    <button type="submit" data-i18n="registerRequest">Register request</button>
    </form>
    <p id="leadMessage" class="message"></p>
     </section>
@@ -625,7 +625,7 @@ table {
   >
 </div>
 <div id="customerProfileView" class="card hidden">
-  <button id="backToCustomers" type="button">← Back to customers</button>
+  <button id="backToCustomers" type="button" data-i18n="backToCustomers">← Back to customers</button>
 
   <h2 id="profileCustomerName" data-i18n="customerProfile">Customer profile</h2>
 
@@ -633,7 +633,7 @@ table {
   <h3 data-i18n="contactInformation">Contact information</h3>
   <p id="profileCustomerEmail"></p>
   <p id="profileCustomerPhone"></p>
-    <p id="profileLastActivity">Last activity: —</p>
+    <p id="profileLastActivity" data-i18n="lastActivity">Last activity: —</p>
 <div class="stats">
   <div class="stat">
     <span>Total requests</span>
@@ -650,17 +650,17 @@ table {
   </button>
 
   <form id="editCustomerForm" class="hidden">
-    <label for="editCustomerName">Customer name</label>
+    <label for="editCustomerName" data-i18n="customerName">Customer name</label>
     <input id="editCustomerName" type="text" required>
 
-    <label for="editCustomerEmail">Email</label>
+    <label for="editCustomerEmail" data-i18n="email">Email</label>
     <input id="editCustomerEmail" type="email">
 
-    <label for="editCustomerPhone">Phone</label>
+    <label for="editCustomerPhone" data-i18n="phone">Phone</label>
     <input id="editCustomerPhone" type="text">
 
-    <button type="submit">Save changes</button>
-    <button id="cancelCustomerEdit" type="button">Cancel</button>
+    <button type="submit" data-i18n="saveChanges">Save changes</button>
+    <button id="cancelCustomerEdit" type="button" data-i18n="cancel">Cancel</button>
 
     <p id="editCustomerMessage" class="sub"></p>
   </form>
@@ -680,7 +680,7 @@ table {
       <table>
         <thead>
           <tr>
-            <th>Customer</th>
+            <th data-i18n="customer">Customer</th>
             <th data-i18n="email">Email</th>
             <th data-i18n="phone">Phone</th>
           </tr>
@@ -722,6 +722,11 @@ de:{navDashboard:'Übersicht',navCustomers:'Kunden',navRequests:'Anfragen',navAi
 };
 const extendedInterfaceTranslations={"en":{"crmTitle":"Customer CRM","crmSubtitle":"Manage all your customers in one place.","customerSearchPlaceholder":"Search customers by name, email or phone...","customerProfile":"Customer profile","contactInformation":"Contact information","totalRequests":"Total requests","totalAppointments":"Total appointments","serviceRequests":"Service requests","appointments":"Appointments","customer":"Customer","email":"Email","phone":"Phone","customerEnquiries":"Customer enquiries","searchFilterRequests":"Search and filter requests","requestSearchPlaceholder":"Search customer or request...","allStatuses":"All statuses","pending":"Pending","inProgress":"In progress","completed":"Completed","cancelled":"Cancelled","allPriorities":"All priorities","high":"High","medium":"Medium","low":"Low","allServices":"All services","service":"Service","status":"Status","priority":"Priority","aiSummary":"AI Summary","suggestedReply":"Suggested Reply","action":"Action","aiManagerTitle":"AI Manager","highPriorityRequests":"High-priority requests","overdueFollowUps":"Follow-ups overdue (48h+)","notAnalyzed":"Not analyzed","openRequests":"Open requests","priorityAttention":"Priority attention","followUpRecommendations":"Follow-up recommendations","requestsToReview":"Requests to review"},"es":{"crmTitle":"CRM de clientes","crmSubtitle":"Gestiona todos tus clientes desde un mismo lugar.","customerSearchPlaceholder":"Buscar clientes por nombre, correo o teléfono...","customerProfile":"Perfil del cliente","contactInformation":"Información de contacto","totalRequests":"Solicitudes totales","totalAppointments":"Citas totales","serviceRequests":"Solicitudes de servicio","appointments":"Citas","customer":"Cliente","email":"Correo electrónico","phone":"Teléfono","customerEnquiries":"Solicitudes de clientes","searchFilterRequests":"Buscar y filtrar solicitudes","requestSearchPlaceholder":"Buscar cliente o solicitud...","allStatuses":"Todos los estados","pending":"Pendiente","inProgress":"En curso","completed":"Completada","cancelled":"Cancelada","allPriorities":"Todas las prioridades","high":"Alta","medium":"Media","low":"Baja","allServices":"Todos los servicios","service":"Servicio","status":"Estado","priority":"Prioridad","aiSummary":"Resumen IA","suggestedReply":"Respuesta sugerida","action":"Acción","aiManagerTitle":"Gestor de IA","highPriorityRequests":"Solicitudes de prioridad alta","overdueFollowUps":"Seguimientos atrasados (48 h+)","notAnalyzed":"Sin analizar","openRequests":"Solicitudes abiertas","priorityAttention":"Atención prioritaria","followUpRecommendations":"Recomendaciones de seguimiento","requestsToReview":"Solicitudes por revisar"},"fr":{"crmTitle":"CRM clients","crmSubtitle":"Gérez tous vos clients au même endroit.","customerSearchPlaceholder":"Rechercher par nom, e-mail ou téléphone...","customerProfile":"Profil client","contactInformation":"Coordonnées","totalRequests":"Total des demandes","totalAppointments":"Total des rendez-vous","serviceRequests":"Demandes de service","appointments":"Rendez-vous","customer":"Client","email":"E-mail","phone":"Téléphone","customerEnquiries":"Demandes des clients","searchFilterRequests":"Rechercher et filtrer les demandes","requestSearchPlaceholder":"Rechercher un client ou une demande...","allStatuses":"Tous les statuts","pending":"En attente","inProgress":"En cours","completed":"Terminée","cancelled":"Annulée","allPriorities":"Toutes les priorités","high":"Haute","medium":"Moyenne","low":"Basse","allServices":"Tous les services","service":"Service","status":"Statut","priority":"Priorité","aiSummary":"Résumé IA","suggestedReply":"Réponse suggérée","action":"Action","aiManagerTitle":"Gestionnaire IA","highPriorityRequests":"Demandes prioritaires","overdueFollowUps":"Suivis en retard (48 h+)","notAnalyzed":"Non analysées","openRequests":"Demandes ouvertes","priorityAttention":"Attention prioritaire","followUpRecommendations":"Recommandations de suivi","requestsToReview":"Demandes à examiner"},"it":{"crmTitle":"CRM clienti","crmSubtitle":"Gestisci tutti i clienti in un unico posto.","customerSearchPlaceholder":"Cerca per nome, e-mail o telefono...","customerProfile":"Profilo cliente","contactInformation":"Informazioni di contatto","totalRequests":"Richieste totali","totalAppointments":"Appuntamenti totali","serviceRequests":"Richieste di servizio","appointments":"Appuntamenti","customer":"Cliente","email":"E-mail","phone":"Telefono","customerEnquiries":"Richieste dei clienti","searchFilterRequests":"Cerca e filtra le richieste","requestSearchPlaceholder":"Cerca cliente o richiesta...","allStatuses":"Tutti gli stati","pending":"In attesa","inProgress":"In corso","completed":"Completata","cancelled":"Annullata","allPriorities":"Tutte le priorità","high":"Alta","medium":"Media","low":"Bassa","allServices":"Tutti i servizi","service":"Servizio","status":"Stato","priority":"Priorità","aiSummary":"Riepilogo IA","suggestedReply":"Risposta suggerita","action":"Azione","aiManagerTitle":"Gestore IA","highPriorityRequests":"Richieste ad alta priorità","overdueFollowUps":"Follow-up in ritardo (48h+)","notAnalyzed":"Non analizzate","openRequests":"Richieste aperte","priorityAttention":"Attenzione prioritaria","followUpRecommendations":"Suggerimenti di follow-up","requestsToReview":"Richieste da esaminare"},"de":{"crmTitle":"Kundenverwaltung","crmSubtitle":"Verwalten Sie alle Kunden zentral an einem Ort.","customerSearchPlaceholder":"Nach Name, E-Mail oder Telefon suchen...","customerProfile":"Kundenprofil","contactInformation":"Kontaktinformationen","totalRequests":"Anfragen gesamt","totalAppointments":"Termine gesamt","serviceRequests":"Serviceanfragen","appointments":"Termine","customer":"Kunde","email":"E-Mail","phone":"Telefon","customerEnquiries":"Kundenanfragen","searchFilterRequests":"Anfragen suchen und filtern","requestSearchPlaceholder":"Kunde oder Anfrage suchen...","allStatuses":"Alle Status","pending":"Ausstehend","inProgress":"In Bearbeitung","completed":"Abgeschlossen","cancelled":"Storniert","allPriorities":"Alle Prioritäten","high":"Hoch","medium":"Mittel","low":"Niedrig","allServices":"Alle Services","service":"Service","status":"Status","priority":"Priorität","aiSummary":"KI-Zusammenfassung","suggestedReply":"Antwortvorschlag","action":"Aktion","aiManagerTitle":"KI-Manager","highPriorityRequests":"Anfragen mit hoher Priorität","overdueFollowUps":"Überfällige Nachfassaktionen (48h+)","notAnalyzed":"Nicht analysiert","openRequests":"Offene Anfragen","priorityAttention":"Dringende Aufmerksamkeit","followUpRecommendations":"Empfehlungen zur Nachverfolgung","requestsToReview":"Zu prüfende Anfragen"}};
 
+Object.assign(extendedInterfaceTranslations.en, {"logIn":"Log in","createAccount":"Create account","createCompany":"Create company","logOut":"Log out","importantUpdates":"Important updates about your business.","nextCustomerVisits":"Your next scheduled customer visits.","selectService":"Select a service","serviceCleaning":"Cleaning","serviceHomeRenovation":"Home renovation","serviceMaintenance":"Maintenance","servicePlumbing":"Plumbing","serviceElectrical":"Electrical work","serviceAirConditioning":"Air conditioning","serviceOther":"Other","registerRequest":"Register request","backToCustomers":"← Back to customers","lastActivity":"Last activity: —","customerName":"Customer name","cancel":"Cancel"});
+Object.assign(extendedInterfaceTranslations.es, {"logIn":"Iniciar sesión","createAccount":"Crear cuenta","createCompany":"Crear empresa","logOut":"Cerrar sesión","importantUpdates":"Actualizaciones importantes sobre tu empresa.","nextCustomerVisits":"Tus próximas visitas programadas a clientes.","selectService":"Selecciona un servicio","serviceCleaning":"Limpieza","serviceHomeRenovation":"Reformas del hogar","serviceMaintenance":"Mantenimiento","servicePlumbing":"Fontanería","serviceElectrical":"Trabajos eléctricos","serviceAirConditioning":"Aire acondicionado","serviceOther":"Otro","registerRequest":"Registrar solicitud","backToCustomers":"← Volver a clientes","lastActivity":"Última actividad: —","customerName":"Nombre del cliente","cancel":"Cancelar"});
+Object.assign(extendedInterfaceTranslations.fr, {"logIn":"Se connecter","createAccount":"Créer un compte","createCompany":"Créer une entreprise","logOut":"Se déconnecter","importantUpdates":"Informations importantes concernant votre entreprise.","nextCustomerVisits":"Vos prochaines visites clients planifiées.","selectService":"Sélectionner un service","serviceCleaning":"Nettoyage","serviceHomeRenovation":"Rénovation de la maison","serviceMaintenance":"Maintenance","servicePlumbing":"Plomberie","serviceElectrical":"Travaux électriques","serviceAirConditioning":"Climatisation","serviceOther":"Autre","registerRequest":"Enregistrer la demande","backToCustomers":"← Retour aux clients","lastActivity":"Dernière activité : —","customerName":"Nom du client","cancel":"Annuler"});
+Object.assign(extendedInterfaceTranslations.it, {"logIn":"Accedi","createAccount":"Crea account","createCompany":"Crea azienda","logOut":"Esci","importantUpdates":"Aggiornamenti importanti sulla tua azienda.","nextCustomerVisits":"Le prossime visite ai clienti programmate.","selectService":"Seleziona un servizio","serviceCleaning":"Pulizia","serviceHomeRenovation":"Ristrutturazione casa","serviceMaintenance":"Manutenzione","servicePlumbing":"Idraulica","serviceElectrical":"Lavori elettrici","serviceAirConditioning":"Aria condizionata","serviceOther":"Altro","registerRequest":"Registra richiesta","backToCustomers":"← Torna ai clienti","lastActivity":"Ultima attività: —","customerName":"Nome cliente","cancel":"Annulla"});
+Object.assign(extendedInterfaceTranslations.de, {"logIn":"Anmelden","createAccount":"Konto erstellen","createCompany":"Unternehmen erstellen","logOut":"Abmelden","importantUpdates":"Wichtige Neuigkeiten zu Ihrem Unternehmen.","nextCustomerVisits":"Ihre nächsten geplanten Kundenbesuche.","selectService":"Service auswählen","serviceCleaning":"Reinigung","serviceHomeRenovation":"Hausrenovierung","serviceMaintenance":"Wartung","servicePlumbing":"Sanitär","serviceElectrical":"Elektroarbeiten","serviceAirConditioning":"Klimaanlage","serviceOther":"Sonstiges","registerRequest":"Anfrage registrieren","backToCustomers":"← Zurück zu Kunden","lastActivity":"Letzte Aktivität: —","customerName":"Kundenname","cancel":"Abbrechen"});
 // Complete translations for AI Manager's dynamically generated interface text.
 Object.assign(extendedInterfaceTranslations.en, {"noOpenHighPriority":"No open high-priority requests.","noPendingFollowUps":"No pending follow-ups older than 48 hours.","noOpenRequestsToReview":"No open requests to review.","priorityStatus":"Priority: High · Status: ","waitingSince":"Waiting since ","customerFallback":"Customer","serviceFallback":"Service","updatedJustNow":"Updated just now. These are recommendations based on the current request records.","noRequestsYet":"No requests available yet.","couldNotLoadInsights":"Could not load AI insights: ","dataUnavailable":"Data unavailable.","couldNotCompleteFollowUp":"Could not complete follow-up: ","markAsReviewed":"Mark as reviewed","couldNotIdentifyUser":"Could not identify the current user. Please sign in again.","couldNotMarkReviewed":"Could not mark request as reviewed. Apply the database migration first. Details: ","requestNotFound":"The request could not be located in the Requests list.","saving":"Saving..."});
 Object.assign(extendedInterfaceTranslations.es, {"noOpenHighPriority":"No hay solicitudes abiertas de prioridad alta.","noPendingFollowUps":"No hay seguimientos pendientes de más de 48 horas.","noOpenRequestsToReview":"No hay solicitudes abiertas por revisar.","priorityStatus":"Prioridad: Alta · Estado: ","waitingSince":"En espera desde ","customerFallback":"Cliente","serviceFallback":"Servicio","updatedJustNow":"Actualizado ahora. Estas recomendaciones se basan en las solicitudes actuales.","noRequestsYet":"Todavía no hay solicitudes.","couldNotLoadInsights":"No se han podido cargar los análisis de IA: ","dataUnavailable":"Datos no disponibles.","couldNotCompleteFollowUp":"No se ha podido completar el seguimiento: ","markAsReviewed":"Marcar como revisada","couldNotIdentifyUser":"No se ha podido identificar al usuario actual. Inicia sesión de nuevo.","couldNotMarkReviewed":"No se ha podido marcar la solicitud como revisada. Aplica primero la migración de base de datos. Detalles: ","requestNotFound":"No se ha encontrado la solicitud en la lista de solicitudes.","saving":"Guardando..."});
