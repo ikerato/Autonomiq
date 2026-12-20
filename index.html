@@ -283,15 +283,35 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
     <p class="sub">Manage appointments, technical visits and scheduled jobs.</p>
 
     <div class="card">
-      <h3>Upcoming appointments</h3>
-      <p class="sub">Your scheduled business activities will appear here.</p>
-      <span class="badge">Coming soon</span>
+      <h3>Create appointment</h3>
+
+      <form id="appointmentForm">
+        <label for="appointmentTitle">Appointment title</label>
+        <input id="appointmentTitle" type="text"
+          placeholder="e.g. Plumbing inspection" required>
+
+        <label for="appointmentCustomer">Customer</label>
+        <select id="appointmentCustomer">
+          <option value="">No customer selected</option>
+        </select>
+
+        <label for="appointmentDate">Date and time</label>
+        <input id="appointmentDate" type="datetime-local" required>
+
+        <label for="appointmentDescription">Description</label>
+        <textarea id="appointmentDescription"
+          placeholder="Appointment details"></textarea>
+
+        <button type="submit">Save appointment</button>
+        <p id="appointmentMessage" class="sub"></p>
+      </form>
     </div>
 
     <div class="card">
-      <h3>Pending visits</h3>
-      <p class="sub">Keep track of customer visits that need scheduling.</p>
-      <span class="badge">Coming soon</span>
+      <h3>Upcoming appointments</h3>
+      <div id="appointmentsList" class="sub">
+        Loading appointments...
+      </div>
     </div>
   </div>
 </section>
@@ -781,6 +801,83 @@ async function loadAnalytics() {
     listElement.appendChild(item);
   });
 }
+  async function loadAppointmentCustomers() {
+  if (!currentCompany) return;
+
+  const { data, error } = await supabase
+    .from('customers')
+    .select('id, name')
+    .eq('company_id', currentCompany.id)
+    .order('name', { ascending: true });
+
+  const select = $('appointmentCustomer');
+
+  select.replaceChildren();
+
+  const defaultOption = document.createElement('option');
+  defaultOption.value = '';
+  defaultOption.textContent = 'No customer selected';
+  select.appendChild(defaultOption);
+
+  if (error) {
+    message('appointmentMessage', 'Could not load customers.');
+    return;
+  }
+
+  (data || []).forEach(customer => {
+    const option = document.createElement('option');
+    option.value = customer.id;
+    option.textContent = customer.name;
+    select.appendChild(option);
+  });
+}
+  async function loadAppointments() {
+  if (!currentCompany) return;
+
+  const { data, error } = await supabase
+    .from('appointments')
+    .select('id, title, description, appointment_date, status, customers(name)')
+    .eq('company_id', currentCompany.id)
+    .order('appointment_date', { ascending: true });
+
+  const list = $('appointmentsList');
+  list.replaceChildren();
+
+  if (error) {
+    list.textContent = 'Could not load appointments: ' + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.textContent = 'No appointments scheduled yet.';
+    return;
+  }
+
+  data.forEach(appointment => {
+    const item = document.createElement('div');
+    item.className = 'card';
+
+    const title = document.createElement('h3');
+    title.textContent = appointment.title;
+
+    const customer = document.createElement('p');
+    customer.textContent =
+      'Customer: ' + (appointment.customers?.name || 'Not assigned');
+
+    const date = document.createElement('p');
+    date.textContent =
+      'Date: ' + new Date(appointment.appointment_date).toLocaleString();
+
+    const description = document.createElement('p');
+    description.textContent = appointment.description || 'No description';
+
+    const status = document.createElement('p');
+    status.textContent = 'Status: ' + appointment.status;
+
+    item.append(title, customer, date, description, status);
+    list.appendChild(item);
+  });
+}
   async function loadCustomers() {
   const { data, error } = await supabase
     .from('customers')
@@ -849,6 +946,10 @@ if (view === 'requestsView') {
   await loadFollowUps();
   await loadCustomerResponses();
 }
+    if (view === 'calendarView') {
+  await loadAppointmentCustomers();
+  await loadAppointments();
+}
   if (view === 'analyticsView') {
   await loadAnalytics();
 }
@@ -878,6 +979,44 @@ if (view === 'requestsView') {
 
   button.disabled = false;
   button.textContent = 'Refresh reminders';
+});
+  $('appointmentForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  if (!currentCompany) return;
+
+  const title = $('appointmentTitle').value.trim();
+  const customerId = $('appointmentCustomer').value || null;
+  const appointmentDate = $('appointmentDate').value;
+  const description = $('appointmentDescription').value.trim();
+
+  if (!title || !appointmentDate) {
+    message('appointmentMessage', 'Please complete the required fields.');
+    return;
+  }
+
+  message('appointmentMessage', 'Saving appointment...');
+
+  const { error } = await supabase
+    .from('appointments')
+    .insert({
+      company_id: currentCompany.id,
+      customer_id: customerId,
+      title: title,
+      description: description || null,
+      appointment_date: new Date(appointmentDate).toISOString()
+    });
+
+  if (error) {
+    message('appointmentMessage', 'Could not save appointment: ' + error.message);
+    return;
+  }
+
+  $('appointmentForm').reset();
+
+  message('appointmentMessage', 'Appointment saved successfully.');
+
+  await loadAppointments();
 });
   $('companySettingsForm').addEventListener('submit', async event => {
   event.preventDefault();
