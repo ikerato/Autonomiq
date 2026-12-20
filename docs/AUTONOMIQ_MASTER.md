@@ -258,3 +258,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La documentación de Google AI Studio explica que la facturación de Gemini API puede ser de pago por uso y que el Free Tier tiene límites propios: https://docs.cloud.google.com/billing/docs/in-product-billing-setup.
 - No se ha consultado ni modificado el proyecto privado de AI Studio del usuario; no se ha hecho ninguna petición Gemini. Se necesita comprobar visualmente Billing tier/Status y los límites Free Tier de `gemini-3.5-flash-lite`.
 - Política de coste: no activar Cloud Billing, no comprar prepagos, no cambiar de nivel ni ejecutar una llamada de generación hasta que la elegibilidad gratuita esté confirmada.
+
+
+### Evidencia visual de cuota Gemini Free Tier — 2026-12-20
+- El panel de AI Studio muestra explícitamente `Nivel gratuito` para `Default Gemini Project`.
+- En la tabla de límites de los últimos 28 días, `Gemini 3.5 Flash Lite` (modelo configurado en la Edge Function) aparece con uso `4/15 RPM`, `9.59K/250K TPM` y `58/500 RPD`. Hay cuota aparente disponible en ese modelo en el momento de la captura.
+- `Gemini 4 Hydrogen` aparece con `3/5 RPM`, `859/250K TPM` y `22/20 RPD`; su límite diario está superado. La alerta global de frecuencia puede estar asociada a este modelo/uso del proyecto, no demuestra que Flash Lite esté agotado.
+- El panel de uso total muestra 216 solicitudes y errores 429/503/504. No se puede atribuir cada error a un modelo únicamente con estas capturas.
+- Decisión: se mantiene prohibido activar facturación. El modelo objetivo Flash Lite tiene margen de cuota visible, pero todavía no se ha enviado una petición desde AUTONOMIQ-TEST. La prueba de integración existente crea una solicitud temporal en TEST, invoca la Edge Function, verifica el análisis guardado y elimina la solicitud; requiere habilitar explícitamente la variable de repositorio `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`.
+- El conector GitHub disponible en esta sesión no expone una acción para crear/actualizar variables de repositorio ni para despachar manualmente workflows. No se ha modificado la variable ni se ha ejecutado generación de IA. Próximo paso: el usuario puede añadir la variable de confirmación en Settings → Secrets and variables → Actions → Variables, sin configurar Billing ni añadir tarjeta; después se podrá lanzar el test autenticado de Gemini.
