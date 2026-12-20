@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildCorsHeaders, parseAllowedOrigins, parseJsonObject, validateRequestId } from "../_shared/security.ts";
+import { getGeminiProviderError, parseGeminiAnalysis } from "../_shared/gemini.ts";
 
 const MODEL = "gemini-3.5-flash-lite";
 const MAX_TEXT_LENGTH = 6000;
@@ -76,67 +77,62 @@ Customer description:
 ${description}
 `;
 
-    const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "OBJECT",
-              properties: {
-                language: { type: "STRING", enum: ["es", "en", "fr", "it", "de"] },
-                category: { type: "STRING" },
-                priority: { type: "STRING", enum: ["low", "medium", "high"] },
-                summary: { type: "STRING" },
-                reply: { type: "STRING" },
+    let geminiResponse: Response;
+    try {
+      geminiResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  language: { type: "STRING", enum: ["es", "en", "fr", "it", "de"] },
+                  category: { type: "STRING" },
+                  priority: { type: "STRING", enum: ["low", "medium", "high"] },
+                  summary: { type: "STRING" },
+                  reply: { type: "STRING" },
+                },
+                required: ["language", "category", "priority", "summary", "reply"],
               },
-              required: ["language", "category", "priority", "summary", "reply"],
             },
-          },
-        }),
-      },
-    );
+          }),
+          signal: AbortSignal.timeout(20000),
+        },
+      );
+    } catch (error) {
+      console.error("Gemini request failed:", error instanceof Error ? error.name : "unknown error");
+      return json({ error: "Gemini is temporarily unavailable. Please try again later." }, 502);
+    }
 
     if (!geminiResponse.ok) {
       const errorBody = await geminiResponse.text();
       console.error("Gemini API error:", geminiResponse.status, errorBody.slice(0, 1000));
+      const providerError = getGeminiProviderError(geminiResponse.status);
       return json({
-        error: geminiResponse.status === 429
-          ? "Gemini rate limit reached. Please try again later."
-          : "Gemini could not analyze this request. Please try again later.",
+        error: providerError.message,
         provider_status: geminiResponse.status,
-      }, geminiResponse.status === 429 ? 429 : 502);
+      }, providerError.status);
     }
 
-    const geminiData = await geminiResponse.json();
-    const rawText = geminiData?.candidates?.[0]?.content?.parts
-      ?.map((part: { text?: string }) => part.text || "")
-      .join("")
-      .trim();
-
-    if (!rawText) return json({ error: "Gemini returned an empty response" }, 502);
-
-    let analysis;
+    let geminiData: unknown;
     try {
-      analysis = JSON.parse(rawText);
+      geminiData = await geminiResponse.json();
     } catch {
-      console.error("Gemini returned invalid JSON");
-      return json({ error: "Gemini returned an unreadable analysis. Please retry." }, 502);
+      return json({ error: "Gemini returned an unreadable response. Please retry." }, 502);
     }
 
-    const allowedLanguages = ["es", "en", "fr", "it", "de"];
-    const allowedPriorities = ["low", "medium", "high"];
-    const language = allowedLanguages.includes(analysis.language) ? analysis.language : "en";
-    const priority = allowedPriorities.includes(analysis.priority) ? analysis.priority : "low";
-    const category = String(analysis.category || serviceType).trim().slice(0, 100) || serviceType;
-    const summary = String(analysis.summary || description).trim().replace(/\s+/g, " ").slice(0, 200);
-    const reply = String(analysis.reply || "").trim().slice(0, 1500);
+    const parsedAnalysis = parseGeminiAnalysis(geminiData);
+    if (!parsedAnalysis.ok) {
+      console.error("Gemini response validation failed:", parsedAnalysis.reason);
+      return json({ error: parsedAnalysis.message }, 502);
+    }
 
-    if (!summary || !reply) return json({ error: "Gemini returned incomplete analysis. Please retry." }, 502);
+    const { language, priority, category, summary, reply } = parsedAnalysis.value;
 
     const { data: updatedRequest, error: updateError } = await supabase
       .from("service_requests")
