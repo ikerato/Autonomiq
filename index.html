@@ -215,8 +215,8 @@ table {
 </header>
 
 <main>
- <h1>Business Dashboard</h1>
- <p class="sub">Your intelligent business management platform.</p>
+ <h1 data-i18n="dashboardTitle">Business Dashboard</h1>
+ <p class="sub" data-i18n="dashboardSubtitle">Your intelligent business management platform.</p>
 
  <section id="authSection" class="card">
   <h2>Access your account</h2>
@@ -244,14 +244,14 @@ table {
     <aside class="sidebar">
       <h3>AUTONOMIQ</h3>
 
-      <button class="nav-button active" data-view="dashboardView">Dashboard</button>
-      <button class="nav-button" data-view="customersView">Customers</button>
-      <button class="nav-button" data-view="requestsView">Requests</button>
-      <button class="nav-button" data-view="aiManagerView">AI Manager</button>
-      <button class="nav-button" data-view="automationsView">Automations</button>
-      <button class="nav-button" data-view="calendarView">Calendar</button>
-      <button class="nav-button" data-view="analyticsView">Analytics</button>
-      <button class="nav-button" data-view="settingsView">Settings</button>
+      <button class="nav-button active" data-view="dashboardView" data-i18n="navDashboard">Dashboard</button>
+      <button class="nav-button" data-view="customersView" data-i18n="navCustomers">Customers</button>
+      <button class="nav-button" data-view="requestsView" data-i18n="navRequests">Requests</button>
+      <button class="nav-button" data-view="aiManagerView" data-i18n="navAiManager">AI Manager</button>
+      <button class="nav-button" data-view="automationsView" data-i18n="navAutomations">Automations</button>
+      <button class="nav-button" data-view="calendarView" data-i18n="navCalendar">Calendar</button>
+      <button class="nav-button" data-view="analyticsView" data-i18n="navAnalytics">Analytics</button>
+      <button class="nav-button" data-view="settingsView" data-i18n="navSettings">Settings</button>
     </aside>
 
     <div class="app-content">
@@ -549,14 +549,24 @@ table {
 </section>
       <section id="settingsView" class="view-section hidden">
   <div class="card">
-    <h2>Settings</h2>
-    <p class="sub">Manage your company information and preferences.</p>
+    <h2 data-i18n="settingsTitle">Settings</h2>
+    <p class="sub" data-i18n="settingsSubtitle">Manage your company information and preferences.</p>
+    <div class="card">
+      <h3 data-i18n="preferencesTitle">Preferences</h3>
+      <label for="interfaceLanguage" data-i18n="interfaceLanguageLabel">Interface language</label>
+      <select id="interfaceLanguage" aria-label="Interface language">
+        <option value="en">English</option><option value="es">Español</option>
+        <option value="fr">Français</option><option value="it">Italiano</option>
+        <option value="de">Deutsch</option>
+      </select>
+      <p class="sub" data-i18n="languageHelp">This changes the interface language on this device. Request content and AI-generated replies keep their own language.</p>
+    </div>
 
     <div class="card">
-      <h3>Company information</h3>
+      <h3 data-i18n="companyInformation">Company information</h3>
 
       <form id="companySettingsForm">
-        <label for="settingsCompanyName">Company name</label>
+        <label for="settingsCompanyName" data-i18n="companyNameLabel">Company name</label>
         <input
           type="text"
           id="settingsCompanyName"
@@ -564,7 +574,7 @@ table {
           required
         >
 
-        <button type="submit">Save changes</button>
+        <button type="submit" data-i18n="saveChanges">Save changes</button>
         <p id="settingsMessage" class="sub"></p>
       </form>
     </div>
@@ -670,6 +680,28 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentCompany = null;
 
 const $ = id => document.getElementById(id);
+
+const interfaceTranslations = {
+en:{navDashboard:'Dashboard',navCustomers:'Customers',navRequests:'Requests',navAiManager:'AI Manager',navAutomations:'Automations',navCalendar:'Calendar',navAnalytics:'Analytics',navSettings:'Settings',dashboardTitle:'Business Dashboard',dashboardSubtitle:'Your intelligent business management platform.',settingsTitle:'Settings',settingsSubtitle:'Manage your company information and preferences.',companyInformation:'Company information',companyNameLabel:'Company name',saveChanges:'Save changes',preferencesTitle:'Preferences',interfaceLanguageLabel:'Interface language',languageHelp:'This changes the interface language on this device. Request content and AI-generated replies keep their own language.'},
+es:{navDashboard:'Panel',navCustomers:'Clientes',navRequests:'Solicitudes',navAiManager:'Gestor IA',navAutomations:'Automatizaciones',navCalendar:'Calendario',navAnalytics:'Analíticas',navSettings:'Configuración',dashboardTitle:'Panel de empresa',dashboardSubtitle:'Tu plataforma inteligente de gestión empresarial.',settingsTitle:'Configuración',settingsSubtitle:'Gestiona la información y las preferencias de tu empresa.',companyInformation:'Información de la empresa',companyNameLabel:'Nombre de la empresa',saveChanges:'Guardar cambios',preferencesTitle:'Preferencias',interfaceLanguageLabel:'Idioma de la interfaz',languageHelp:'Esto cambia el idioma de la interfaz en este dispositivo. Las solicitudes y respuestas generadas por IA mantienen su propio idioma.'},
+fr:{navDashboard:'Tableau de bord',navCustomers:'Clients',navRequests:'Demandes',navAiManager:'Gestionnaire IA',navAutomations:'Automatisations',navCalendar:'Calendrier',navAnalytics:'Analyses',navSettings:'Paramètres',dashboardTitle:'Tableau de bord entreprise',dashboardSubtitle:'Votre plateforme intelligente de gestion d’entreprise.',settingsTitle:'Paramètres',settingsSubtitle:'Gérez les informations et les préférences de votre entreprise.',companyInformation:'Informations sur l’entreprise',companyNameLabel:'Nom de l’entreprise',saveChanges:'Enregistrer',preferencesTitle:'Préférences',interfaceLanguageLabel:'Langue de l’interface',languageHelp:'Cela modifie la langue de l’interface sur cet appareil. Le contenu des demandes et les réponses de l’IA conservent leur propre langue.'},
+it:{navDashboard:'Dashboard',navCustomers:'Clienti',navRequests:'Richieste',navAiManager:'Gestore IA',navAutomations:'Automazioni',navCalendar:'Calendario',navAnalytics:'Analisi',navSettings:'Impostazioni',dashboardTitle:'Dashboard aziendale',dashboardSubtitle:'La tua piattaforma intelligente per la gestione aziendale.',settingsTitle:'Impostazioni',settingsSubtitle:'Gestisci le informazioni e le preferenze della tua azienda.',companyInformation:'Informazioni aziendali',companyNameLabel:'Nome azienda',saveChanges:'Salva modifiche',preferencesTitle:'Preferenze',interfaceLanguageLabel:'Lingua dell’interfaccia',languageHelp:'Questo modifica la lingua dell’interfaccia su questo dispositivo. Il contenuto delle richieste e le risposte dell’IA mantengono la propria lingua.'},
+de:{navDashboard:'Übersicht',navCustomers:'Kunden',navRequests:'Anfragen',navAiManager:'KI-Manager',navAutomations:'Automatisierungen',navCalendar:'Kalender',navAnalytics:'Analysen',navSettings:'Einstellungen',dashboardTitle:'Unternehmensübersicht',dashboardSubtitle:'Ihre intelligente Plattform für Unternehmensverwaltung.',settingsTitle:'Einstellungen',settingsSubtitle:'Verwalten Sie Unternehmensinformationen und Einstellungen.',companyInformation:'Unternehmensinformationen',companyNameLabel:'Unternehmensname',saveChanges:'Änderungen speichern',preferencesTitle:'Präferenzen',interfaceLanguageLabel:'Sprache der Benutzeroberfläche',languageHelp:'Dies ändert die Sprache der Benutzeroberfläche auf diesem Gerät. Anfrageinhalte und KI-generierte Antworten behalten ihre jeweilige Sprache.'}
+};
+const savedInterfaceLanguage=localStorage.getItem('autonomiq-interface-language');
+let currentInterfaceLanguage=interfaceTranslations[savedInterfaceLanguage]?savedInterfaceLanguage:'en';
+function applyInterfaceLanguage(language){
+ const selected=interfaceTranslations[language]?language:'en';
+ currentInterfaceLanguage=selected;
+ document.documentElement.lang=selected;
+ document.querySelectorAll('[data-i18n]').forEach(element=>{
+  const translation=interfaceTranslations[selected][element.dataset.i18n];
+  if(translation) element.textContent=translation;
+ });
+ const selector=$('interfaceLanguage');
+ if(selector) selector.value=selected;
+}
+
 
 function show(id) {
   ['authSection','companySection','dashboard'].forEach(section => {
@@ -1968,7 +2000,16 @@ if (view === 'aiManagerView') {
 
   await loadAppointments();
 });
-  $('companySettingsForm').addEventListener('submit', async event => {
+  const languageSelector=$('interfaceLanguage');
+if(languageSelector){
+ languageSelector.addEventListener('change',()=>{
+  localStorage.setItem('autonomiq-interface-language',languageSelector.value);
+  applyInterfaceLanguage(languageSelector.value);
+ });
+}
+applyInterfaceLanguage(currentInterfaceLanguage);
+
+$('companySettingsForm').addEventListener('submit', async event => {
   event.preventDefault();
 
   if (!currentCompany) return;
