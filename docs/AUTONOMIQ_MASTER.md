@@ -107,7 +107,7 @@ No adelantar integraciones si el bloque anterior no está cerrado.
   3. Cobertura explícita de mensajes dinámicos.
   4. Ausencia de literales sin traducir en llamadas directas a `message()`, `alert()` y `confirm()`.
   5. Textos HTML iniciales, placeholders y `aria-label`.
-  6. Consistencia del nombre `autonomiq-ai` en frontend y tests.
+  6. Consistencia del slug desplegado `autonom-a-ai` en frontend y tests.
   7. Recuperación del idioma al cerrar sesión y volver a iniciar sesión (mock frontend).
 - `tests/ai-manager.spec.cjs` actualizado para reflejar el texto español real del botón «Actualizar análisis».
 - La suite estática y Playwright del run #113 pasó: seguridad Deno, estructura HTML, sintaxis JS, puntos de integración AI Manager y suite de navegador.
@@ -126,7 +126,7 @@ No adelantar integraciones si el bloque anterior no está cerrado.
 - El Dashboard de AUTONOMIQ-TEST muestra el nombre visible `autonomiq-ai`, pero el usuario ha copiado la URL real `https://agizfwkfguahrkjxedrc.supabase.co/functions/v1/autonom-a-ai`; el slug desplegado es `autonom-a-ai`.
 - Causa identificada del HTTP 404 anterior: frontend y tests llamaban al slug distinto `autonomiq-ai`.
 - En el bloque actual se han corregido las tres invocaciones frontend, el test smoke, el test autenticado Gemini y las aserciones i18n para usar `autonom-a-ai`.
-- Run #121: `deployed-test-smoke=success` y `static-checks=success`. El smoke live completó CORS preflight y POST sin sesión (401 esperado); la prueba de persistencia live de idioma también pasó. La prueba Gemini quedó `skipped` por falta de confirmación explícita de Free Tier sin billing.
+- Run #121: `deployed-test-smoke=success` y `static-checks=success`. El smoke live completó CORS preflight y POST sin sesión (401 esperado); la prueba de persistencia live de idioma también pasó. La primera ejecución omitió Gemini; posteriormente se reejecutó el job con Free Tier confirmado y Gemini pasó (1 passed, 7.5 s).
 - El modelo declarado en código es `gemini-3.5-flash-lite`. Google lo documenta como GA y adecuado para clasificación/extracción: https://docs.cloud.google.com/gemini/platform/models/guides/gemini-3-5-flash-lite. Esto confirma la validez/disponibilidad del modelo en la plataforma, pero no garantiza que el proyecto concreto tenga cuota Free Tier para ese modelo.
 - No se ha realizado ninguna llamada de generación a Gemini. El test de generación queda bloqueado salvo que exista una confirmación explícita de entorno sin facturación mediante `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`. No activar facturación ni usar opciones de pago.
 
@@ -169,7 +169,7 @@ Runs #81–#83 fallaron durante la incorporación inicial de la auditoría; #84�
 | Commit | Cambio |
 |---|---|
 | `91a108207ceec0ff8a731408a4eca3da7d938ab7` | Corrige prueba de navegador: mock Supabase con `gte`/`lt` y selector vuelve a inglés antes de seleccionar Plumbing. |
-| `6fd172a3b635260f2267081e46cd23acb10111d2` | Corrige tres invocaciones frontend para usar el nombre real `autonomiq-ai`. |
+| `6fd172a3b635260f2267081e46cd23acb10111d2` | Corrección histórica de invocaciones frontend; posteriormente el endpoint desplegado se confirmó como `autonom-a-ai`. |
 
 No repetir las correcciones anteriores salvo que una nueva evidencia demuestre una regresión.
 
@@ -236,7 +236,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El nombre visible de la función en la lista es `autonomiq-ai`, pero el slug de la URL es `autonom-a-ai`. Para invocaciones HTTP/Supabase Functions prevalece el slug de la URL copiada.
 - Archivos actualizados en `feature/complete-interface-i18n`: `index.html`, `tests/deployed-edge-function-smoke.spec.cjs`, `tests/deployed-edge-function-integration.spec.cjs` y `tests/i18n.spec.cjs`.
 - La carpeta del código fuente sigue llamándose `supabase/functions/autonomiq-ai/`; no se ha renombrado ni redeplegado la función.
-- No se ha desplegado nada, no se ha tocado producción, no se ha llamado a Gemini y no se ha activado facturación.
+- No se desplegó la Edge Function ni se tocó producción. En ese momento no se había llamado a Gemini; posteriormente se ejecutó una llamada de prueba en Free Tier, documentada en la sección 13. No se activó facturación.
 - Validación CI #121 (commit de ejecución `14da4ebaf2c0e5a462d03d36155b71de2bda2736`): `static-checks=success`, `deployed-test-smoke=success`; CORS y 401 live correctos y persistencia de idioma live correcta. Gemini se omitió intencionadamente. No se desplegó la función ni se tocó producción.
 
 
@@ -245,7 +245,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - `deployed-test-smoke`: success; CORS preflight y POST no autenticado completados con los resultados esperados.
 - `tests/deployed-user-preferences.spec.cjs`: success en AUTONOMIQ-TEST.
 - `static-checks`: success; incluye Deno security tests, estructura HTML, sintaxis JS, integración AI Manager y pruebas de navegador.
-- Gemini integration test: skipped, porque no se ha confirmado Free Tier sin billing. No se envió ninguna petición de generación.
+- Gemini integration test: inicialmente skipped; después se reejecutó con Free Tier confirmado y pasó. La petición real se documenta en la sección 13.
 - Revisión documental (2026-12-20): `gemini-3.5-flash-lite` consta como GA y orientado a clasificación/extracción, pero esa ficha de modelo no determina la elegibilidad de un proyecto individual para Free Tier. Google AI Studio muestra el nivel de facturación y límites específicos del proyecto; algunos proyectos pueden figurar como `Restricted` / `Free tier unavailable`. No habilitar billing ni prepagos.
 - Estado de seguridad: sin despliegue, sin cambios de producción, sin facturación y sin merge.
 
@@ -291,3 +291,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se activó billing ni se añadió tarjeta. Sí hubo una llamada real de generación Gemini en Free Tier desde TEST. No se tocó producción ni se desplegó la Edge Function.
 - El código fuente está en `supabase/functions/autonomiq-ai/`; el slug remoto confirmado por URL y usado por frontend/tests es `autonom-a-ai`.
 - Próximo bloque: pruebas adicionales de robustez Gemini y auditoría final de interfaz/i18n; después Resend, según el orden acordado.
+
+
+> **Nota de continuidad:** las secciones 11 y 12 conservan parte de la auditoría histórica de los runs #113 y #121 inicial. Para el estado vigente de Gemini, CORS, persistencia y seguridad, prevalece la sección 13 y los resultados de la reejecución del job #121.
