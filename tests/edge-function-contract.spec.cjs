@@ -8,6 +8,13 @@ test('Gemini Edge Function keeps its server-side safety and error contract', asy
     'utf8'
   );
 
+  // CORS must allow only explicitly configured frontend origins.
+  expect(source).toContain('Deno.env.get("APP_ALLOWED_ORIGINS")');
+  expect(source).toContain('"http://localhost:8005"');
+  expect(source).toContain('allowedOrigins.includes(origin)');
+  expect(source).toContain('headers["Access-Control-Allow-Origin"] = origin');
+  expect(source).not.toContain('"Access-Control-Allow-Origin": "*"');
+
   // Only authenticated POST requests should reach the analysis workflow.
   expect(source).toContain('if (req.method === "OPTIONS")');
   expect(source).toContain('if (req.method !== "POST")');
