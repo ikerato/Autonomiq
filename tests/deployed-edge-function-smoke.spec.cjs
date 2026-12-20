@@ -6,7 +6,7 @@ const SUPABASE_PUBLISHABLE_KEY =
   process.env.AUTONOMIQ_TEST_PUBLISHABLE_KEY;
 
 test("deployed AUTONOMIQ-TEST function responds to CORS preflight", async ({ request }) => {
-  test.skip(!FUNCTION_URL, "Set AUTONOMIQ_TEST_FUNCTION_URL to the AUTONOMIQ-TEST function URL.");
+  test.skip(!FUNCTION_URL, "Set AUTONOMIQ_TEST_FUNCTION_URL to the AUTONOMIQ-TEST function URL.");\n  expect(FUNCTION_URL.endsWith(`/functions/v1/${FUNCTION_NAME}`)).toBe(true);
   const response = await request.fetch(FUNCTION_URL, {
     method: "OPTIONS",
     headers: {
