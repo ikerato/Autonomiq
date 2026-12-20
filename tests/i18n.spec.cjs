@@ -3,6 +3,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+const preferencesMigration = fs.readFileSync(
+  path.join(process.cwd(), 'supabase/migrations/202612200003_user_interface_preferences.sql'),
+  'utf8'
+);
+
+test('user preferences migration enforces per-user RLS and supported locales', async () => {
+  expect(preferencesMigration).toContain('user_id uuid primary key references auth.users(id) on delete cascade');
+  expect(preferencesMigration).toContain("check (interface_language in ('en', 'es', 'fr', 'it', 'de'))");
+  expect(preferencesMigration).toContain('alter table public.user_preferences enable row level security');
+  expect(preferencesMigration).toContain('using (user_id = auth.uid())');
+  expect(preferencesMigration).toContain('with check (user_id = auth.uid())');
+  expect(preferencesMigration).toContain('to authenticated');
+  expect(preferencesMigration).not.toContain('to anon');
+});
 
 test('every translation key is present in all five supported languages', async () => {
   const start = source.indexOf('const interfaceTranslations =');
