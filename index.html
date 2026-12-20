@@ -831,6 +831,20 @@ async function loadAnalytics() {
     select.appendChild(option);
   });
 }
+  async function updateAppointmentStatus(appointmentId, newStatus) {
+  const { error } = await supabase
+    .from('appointments')
+    .update({ status: newStatus })
+    .eq('id', appointmentId)
+    .eq('company_id', currentCompany.id);
+
+  if (error) {
+    alert('Could not update appointment: ' + error.message);
+    return;
+  }
+
+  await loadAppointments();
+}
   async function loadAppointments() {
   if (!currentCompany) return;
 
@@ -872,10 +886,31 @@ async function loadAnalytics() {
     description.textContent = appointment.description || 'No description';
 
     const status = document.createElement('p');
-    status.textContent = 'Status: ' + appointment.status;
+status.textContent = 'Status: ' + appointment.status;
 
-    item.append(title, customer, date, description, status);
-    list.appendChild(item);
+item.append(title, customer, date, description, status);
+
+if (appointment.status === 'scheduled') {
+  const completeButton = document.createElement('button');
+  completeButton.textContent = 'Complete';
+
+  completeButton.addEventListener('click', async () => {
+    await updateAppointmentStatus(appointment.id, 'completed');
+  });
+
+  const cancelButton = document.createElement('button');
+  cancelButton.textContent = 'Cancel';
+
+  cancelButton.addEventListener('click', async () => {
+    if (confirm('Are you sure you want to cancel this appointment?')) {
+      await updateAppointmentStatus(appointment.id, 'cancelled');
+    }
+  });
+
+  item.append(completeButton, cancelButton);
+}
+
+list.appendChild(item);
   });
 }
   async function loadCustomers() {
