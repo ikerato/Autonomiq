@@ -71,7 +71,9 @@ test('dynamic interface message keys are translated in all five locales', async 
     'customerCreateFailedPrefix','followUpsLoadFailedPrefix','noServiceRequestsYet',
     'noAppointmentsYet','noCustomersRegistered','refreshing','refreshInsights',
     'refreshFollowUps','refreshReminders','aiConnectionFailed','aiConnectionSuccess',
-    'analysisSuccess','requestSaveFailedPrefix','accountCreateFailedPrefix'
+    'analysisSuccess','requestSaveFailedPrefix','accountCreateFailedPrefix',
+    'languageSaveFailedPrefix','requestWaitingForCustomer','customerReminderRemoved',
+    'requestSavedAnalysisFailed','analysisFailedWithDetailPrefix','analysisFailedSuffix','analysisFailedRetry'
   ];
   for (const language of ['en','es','fr','it','de']) {
     const merged = Object.assign({}, dictionaries.interfaceTranslations[language],
@@ -81,6 +83,13 @@ test('dynamic interface message keys are translated in all five locales', async 
       expect(merged[key], 'Missing dynamic message ' + key + ' in ' + language).toBeTruthy();
     }
   }
+});
+
+test('dynamic message and alert calls do not contain untranslated string literals', async () => {
+  const runtimeSource = source.slice(source.indexOf('function tr('));
+  expect(runtimeSource).not.toMatch(/message\\(\\s*['"][^'"]+['"]\\s*,\\s*['"][A-Za-zÀ-ÿ]/);
+  expect(runtimeSource).not.toMatch(/alert\\(\\s*['"][A-Za-zÀ-ÿ]/);
+  expect(runtimeSource).not.toMatch(/confirm\\(\\s*['"][A-Za-zÀ-ÿ]/);
 });
 
 test('Edge Function slug is consistent in frontend and every deployed test', async () => {
