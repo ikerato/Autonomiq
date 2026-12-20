@@ -314,7 +314,7 @@ table {
     Loading notifications...
   </div>
 
-  <h3>Upcoming appointments</h3>
+  <h3 data-i18n="upcomingAppointments">Upcoming appointments</h3>
   <p class="sub">Your next scheduled customer visits.</p>
   <div id="dashboardAppointments">
     Loading upcoming appointments...
@@ -427,48 +427,47 @@ table {
 </section>
       <section id="automationsView" class="view-section hidden">
   <div class="card">
-    <h2>Automations</h2>
-    <p class="sub">Automate and monitor your business workflows.</p>
+    <h2 data-i18n="automationsTitle">Automations</h2>
+    <p class="sub"><span data-i18n="automationsSubtitle">Automate and monitor your business workflows.</span></p>
 
     <div class="card">
-      <h3>Pending request follow-up</h3>
+      <h3 data-i18n="pendingFollowUp">Pending request follow-up</h3>
       <p class="sub">
-        Automatically identify pending requests that have been waiting
-        for more than 48 hours.
+        <span data-i18n="pendingFollowUpHelp">Automatically identify pending requests that have been waiting for more than 48 hours.</span>
       </p>
 
       <div class="stats">
         <div class="stat">
-          <span>Requests needing follow-up</span>
+          <span data-i18n="requestsNeedingFollowUp">Requests needing follow-up</span>
           <h2 id="followUpCount">0</h2>
         </div>
       </div>
 
       <button id="refreshFollowUps" type="button">
-  Refresh follow-ups
+  <span data-i18n="refreshFollowUps">Refresh follow-ups</span>
 </button>
       <div id="followUpRequests" class="sub">
-        Loading follow-up requests...
+        <span data-i18n="loadingFollowUps">Loading follow-up requests...</span>
       </div>
       <div class="card">
-  <h3>Customer response reminders</h3>
+  <h3 data-i18n="customerResponseReminders">Customer response reminders</h3>
   <p class="sub">
-    Requests currently waiting for a customer response.
+    <span data-i18n="waitingCustomerHelp">Requests currently waiting for a customer response.</span>
   </p>
 
   <div class="stats">
     <div class="stat">
-      <span>Waiting for customer</span>
+      <span data-i18n="waitingForCustomer">Waiting for customer</span>
       <h2 id="customerResponseCount">0</h2>
     </div>
   </div>
 
   <button id="refreshCustomerResponses" type="button">
-    Refresh reminders
+    <span data-i18n="refreshReminders">Refresh reminders</span>
   </button>
 
   <div id="customerResponseRequests" class="sub">
-    Loading customer reminders...
+    <span data-i18n="loadingReminders">Loading customer reminders...</span>
   </div>
 </div>
     </div>
@@ -476,30 +475,30 @@ table {
 </section>
       <section id="calendarView" class="view-section hidden">
   <div class="card">
-    <h2>Calendar</h2>
-    <p class="sub">Manage appointments, technical visits and scheduled jobs.</p>
+    <h2 data-i18n="calendarTitle">Calendar</h2>
+    <p class="sub"><span data-i18n="calendarSubtitle">Manage appointments, technical visits and scheduled jobs.</span></p>
 
     <div class="card">
-      <h3>Create appointment</h3>
+      <h3 data-i18n="createAppointment">Create appointment</h3>
 
       <form id="appointmentForm">
-        <label for="appointmentTitle">Appointment title</label>
+        <label for="appointmentTitle" data-i18n="appointmentTitleLabel">Appointment title</label>
         <input id="appointmentTitle" type="text"
-          placeholder="e.g. Plumbing inspection" required>
+          placeholder="e.g. Plumbing inspection" data-i18n-placeholder="appointmentTitlePlaceholder" required>
 
-        <label for="appointmentCustomer">Customer</label>
+        <label for="appointmentCustomer" data-i18n="customer">Customer</label>
         <select id="appointmentCustomer">
-          <option value="">No customer selected</option>
+          <option value="" data-i18n="noCustomerSelected">No customer selected</option>
         </select>
 
-        <label for="appointmentDate">Date and time</label>
+        <label for="appointmentDate" data-i18n="dateAndTime">Date and time</label>
         <input id="appointmentDate" type="datetime-local" required>
 
-        <label for="appointmentDescription">Description</label>
+        <label for="appointmentDescription" data-i18n="description">Description</label>
         <textarea id="appointmentDescription"
-          placeholder="Appointment details"></textarea>
+          placeholder="Appointment details" data-i18n-placeholder="appointmentDescriptionPlaceholder"></textarea>
 
-        <button type="submit">Save appointment</button>
+        <button type="submit" data-i18n="saveAppointment">Save appointment</button>
         <p id="appointmentMessage" class="sub"></p>
       </form>
     </div>
@@ -507,15 +506,15 @@ table {
     <div class="card">
       <h3>Upcoming appointments</h3>
       <div id="appointmentsList" class="sub">
-        Loading appointments...
+        <span data-i18n="loadingAppointments">Loading appointments...</span>
       </div>
     </div>
   </div>
 </section>
       <section id="analyticsView" class="view-section hidden">
   <div class="card">
-    <h2>Business Analytics</h2>
-    <p class="sub">Understand your business performance.</p>
+    <h2 data-i18n="analyticsTitle">Business Analytics</h2>
+    <p class="sub"><span data-i18n="analyticsSubtitle">Understand your business performance.</span></p>
 
     <div class="stats">
       <div class="stat">
@@ -524,24 +523,24 @@ table {
       </div>
 
       <div class="stat">
-        <span>Pending requests</span>
+        <span data-i18n="pendingRequests">Pending requests</span>
         <h2 id="analyticsPending">0</h2>
       </div>
 
       <div class="stat">
-        <span>Completed requests</span>
+        <span data-i18n="completedRequests">Completed requests</span>
         <h2 id="analyticsCompleted">0</h2>
       </div>
     </div>
 
     <div class="card">
-      <h3>Requests by priority</h3>
-      <p id="analyticsPriority" class="sub">Loading analytics...</p>
+      <h3 data-i18n="requestsByPriority">Requests by priority</h3>
+      <p id="analyticsPriority" class="sub"><span data-i18n="loadingAnalytics">Loading analytics...</span></p>
       <div id="priorityChart" class="analytics-chart"></div>
     </div>
 
     <div class="card">
-      <h3>Requests by service</h3>
+      <h3 data-i18n="requestsByService">Requests by service</h3>
       <p id="analyticsServices" class="sub">Loading analytics...</p>
       <div id="servicesChart" class="analytics-chart"></div>
     </div>
@@ -689,6 +688,7 @@ it:{navDashboard:'Dashboard',navCustomers:'Clienti',navRequests:'Richieste',navA
 de:{navDashboard:'Übersicht',navCustomers:'Kunden',navRequests:'Anfragen',navAiManager:'KI-Manager',navAutomations:'Automatisierungen',navCalendar:'Kalender',navAnalytics:'Analysen',navSettings:'Einstellungen',dashboardTitle:'Unternehmensübersicht',dashboardSubtitle:'Ihre intelligente Plattform für Unternehmensverwaltung.',settingsTitle:'Einstellungen',settingsSubtitle:'Verwalten Sie Unternehmensinformationen und Einstellungen.',companyInformation:'Unternehmensinformationen',companyNameLabel:'Unternehmensname',saveChanges:'Änderungen speichern',preferencesTitle:'Präferenzen',interfaceLanguageLabel:'Sprache der Benutzeroberfläche',languageHelp:'Dies ändert die Sprache der Benutzeroberfläche auf diesem Gerät. Anfrageinhalte und KI-generierte Antworten behalten ihre jeweilige Sprache.'}
 };
 const extendedInterfaceTranslations={"en":{"crmTitle":"Customer CRM","crmSubtitle":"Manage all your customers in one place.","customerSearchPlaceholder":"Search customers by name, email or phone...","customerProfile":"Customer profile","contactInformation":"Contact information","totalRequests":"Total requests","totalAppointments":"Total appointments","serviceRequests":"Service requests","appointments":"Appointments","customer":"Customer","email":"Email","phone":"Phone","customerEnquiries":"Customer enquiries","searchFilterRequests":"Search and filter requests","requestSearchPlaceholder":"Search customer or request...","allStatuses":"All statuses","pending":"Pending","inProgress":"In progress","completed":"Completed","cancelled":"Cancelled","allPriorities":"All priorities","high":"High","medium":"Medium","low":"Low","allServices":"All services","service":"Service","status":"Status","priority":"Priority","aiSummary":"AI Summary","suggestedReply":"Suggested Reply","action":"Action","aiManagerTitle":"AI Manager","highPriorityRequests":"High-priority requests","overdueFollowUps":"Follow-ups overdue (48h+)","notAnalyzed":"Not analyzed","openRequests":"Open requests","priorityAttention":"Priority attention","followUpRecommendations":"Follow-up recommendations","requestsToReview":"Requests to review"},"es":{"crmTitle":"CRM de clientes","crmSubtitle":"Gestiona todos tus clientes desde un mismo lugar.","customerSearchPlaceholder":"Buscar clientes por nombre, correo o teléfono...","customerProfile":"Perfil del cliente","contactInformation":"Información de contacto","totalRequests":"Solicitudes totales","totalAppointments":"Citas totales","serviceRequests":"Solicitudes de servicio","appointments":"Citas","customer":"Cliente","email":"Correo electrónico","phone":"Teléfono","customerEnquiries":"Solicitudes de clientes","searchFilterRequests":"Buscar y filtrar solicitudes","requestSearchPlaceholder":"Buscar cliente o solicitud...","allStatuses":"Todos los estados","pending":"Pendiente","inProgress":"En curso","completed":"Completada","cancelled":"Cancelada","allPriorities":"Todas las prioridades","high":"Alta","medium":"Media","low":"Baja","allServices":"Todos los servicios","service":"Servicio","status":"Estado","priority":"Prioridad","aiSummary":"Resumen IA","suggestedReply":"Respuesta sugerida","action":"Acción","aiManagerTitle":"Gestor de IA","highPriorityRequests":"Solicitudes de prioridad alta","overdueFollowUps":"Seguimientos atrasados (48 h+)","notAnalyzed":"Sin analizar","openRequests":"Solicitudes abiertas","priorityAttention":"Atención prioritaria","followUpRecommendations":"Recomendaciones de seguimiento","requestsToReview":"Solicitudes por revisar"},"fr":{"crmTitle":"CRM clients","crmSubtitle":"Gérez tous vos clients au même endroit.","customerSearchPlaceholder":"Rechercher par nom, e-mail ou téléphone...","customerProfile":"Profil client","contactInformation":"Coordonnées","totalRequests":"Total des demandes","totalAppointments":"Total des rendez-vous","serviceRequests":"Demandes de service","appointments":"Rendez-vous","customer":"Client","email":"E-mail","phone":"Téléphone","customerEnquiries":"Demandes des clients","searchFilterRequests":"Rechercher et filtrer les demandes","requestSearchPlaceholder":"Rechercher un client ou une demande...","allStatuses":"Tous les statuts","pending":"En attente","inProgress":"En cours","completed":"Terminée","cancelled":"Annulée","allPriorities":"Toutes les priorités","high":"Haute","medium":"Moyenne","low":"Basse","allServices":"Tous les services","service":"Service","status":"Statut","priority":"Priorité","aiSummary":"Résumé IA","suggestedReply":"Réponse suggérée","action":"Action","aiManagerTitle":"Gestionnaire IA","highPriorityRequests":"Demandes prioritaires","overdueFollowUps":"Suivis en retard (48 h+)","notAnalyzed":"Non analysées","openRequests":"Demandes ouvertes","priorityAttention":"Attention prioritaire","followUpRecommendations":"Recommandations de suivi","requestsToReview":"Demandes à examiner"},"it":{"crmTitle":"CRM clienti","crmSubtitle":"Gestisci tutti i clienti in un unico posto.","customerSearchPlaceholder":"Cerca per nome, e-mail o telefono...","customerProfile":"Profilo cliente","contactInformation":"Informazioni di contatto","totalRequests":"Richieste totali","totalAppointments":"Appuntamenti totali","serviceRequests":"Richieste di servizio","appointments":"Appuntamenti","customer":"Cliente","email":"E-mail","phone":"Telefono","customerEnquiries":"Richieste dei clienti","searchFilterRequests":"Cerca e filtra le richieste","requestSearchPlaceholder":"Cerca cliente o richiesta...","allStatuses":"Tutti gli stati","pending":"In attesa","inProgress":"In corso","completed":"Completata","cancelled":"Annullata","allPriorities":"Tutte le priorità","high":"Alta","medium":"Media","low":"Bassa","allServices":"Tutti i servizi","service":"Servizio","status":"Stato","priority":"Priorità","aiSummary":"Riepilogo IA","suggestedReply":"Risposta suggerita","action":"Azione","aiManagerTitle":"Gestore IA","highPriorityRequests":"Richieste ad alta priorità","overdueFollowUps":"Follow-up in ritardo (48h+)","notAnalyzed":"Non analizzate","openRequests":"Richieste aperte","priorityAttention":"Attenzione prioritaria","followUpRecommendations":"Suggerimenti di follow-up","requestsToReview":"Richieste da esaminare"},"de":{"crmTitle":"Kundenverwaltung","crmSubtitle":"Verwalten Sie alle Kunden zentral an einem Ort.","customerSearchPlaceholder":"Nach Name, E-Mail oder Telefon suchen...","customerProfile":"Kundenprofil","contactInformation":"Kontaktinformationen","totalRequests":"Anfragen gesamt","totalAppointments":"Termine gesamt","serviceRequests":"Serviceanfragen","appointments":"Termine","customer":"Kunde","email":"E-Mail","phone":"Telefon","customerEnquiries":"Kundenanfragen","searchFilterRequests":"Anfragen suchen und filtern","requestSearchPlaceholder":"Kunde oder Anfrage suchen...","allStatuses":"Alle Status","pending":"Ausstehend","inProgress":"In Bearbeitung","completed":"Abgeschlossen","cancelled":"Storniert","allPriorities":"Alle Prioritäten","high":"Hoch","medium":"Mittel","low":"Niedrig","allServices":"Alle Services","service":"Service","status":"Status","priority":"Priorität","aiSummary":"KI-Zusammenfassung","suggestedReply":"Antwortvorschlag","action":"Aktion","aiManagerTitle":"KI-Manager","highPriorityRequests":"Anfragen mit hoher Priorität","overdueFollowUps":"Überfällige Nachfassaktionen (48h+)","notAnalyzed":"Nicht analysiert","openRequests":"Offene Anfragen","priorityAttention":"Dringende Aufmerksamkeit","followUpRecommendations":"Empfehlungen zur Nachverfolgung","requestsToReview":"Zu prüfende Anfragen"}};
+const finalViewTranslations={"en":{"automationsTitle":"Automations","automationsSubtitle":"Automate and monitor your business workflows.","pendingFollowUp":"Pending request follow-up","pendingFollowUpHelp":"Automatically identify pending requests that have been waiting for more than 48 hours.","requestsNeedingFollowUp":"Requests needing follow-up","refreshFollowUps":"Refresh follow-ups","loadingFollowUps":"Loading follow-up requests...","customerResponseReminders":"Customer response reminders","waitingCustomerHelp":"Requests currently waiting for a customer response.","waitingForCustomer":"Waiting for customer","refreshReminders":"Refresh reminders","loadingReminders":"Loading customer reminders...","calendarTitle":"Calendar","calendarSubtitle":"Manage appointments, technical visits and scheduled jobs.","createAppointment":"Create appointment","appointmentTitleLabel":"Appointment title","appointmentTitlePlaceholder":"e.g. Plumbing inspection","noCustomerSelected":"No customer selected","dateAndTime":"Date and time","description":"Description","appointmentDescriptionPlaceholder":"Appointment details","saveAppointment":"Save appointment","upcomingAppointments":"Upcoming appointments","loadingAppointments":"Loading appointments...","analyticsTitle":"Business Analytics","analyticsSubtitle":"Understand your business performance.","pendingRequests":"Pending requests","completedRequests":"Completed requests","requestsByPriority":"Requests by priority","loadingAnalytics":"Loading analytics...","requestsByService":"Requests by service"},"es":{"automationsTitle":"Automatizaciones","automationsSubtitle":"Automatiza y supervisa los procesos de tu empresa.","pendingFollowUp":"Seguimiento de solicitudes pendientes","pendingFollowUpHelp":"Identifica automáticamente las solicitudes pendientes que llevan más de 48 horas esperando.","requestsNeedingFollowUp":"Solicitudes que requieren seguimiento","refreshFollowUps":"Actualizar seguimientos","loadingFollowUps":"Cargando solicitudes pendientes de seguimiento...","customerResponseReminders":"Recordatorios de respuesta del cliente","waitingCustomerHelp":"Solicitudes que están esperando actualmente una respuesta del cliente.","waitingForCustomer":"En espera del cliente","refreshReminders":"Actualizar recordatorios","loadingReminders":"Cargando recordatorios de clientes...","calendarTitle":"Calendario","calendarSubtitle":"Gestiona citas, visitas técnicas y trabajos programados.","createAppointment":"Crear cita","appointmentTitleLabel":"Título de la cita","appointmentTitlePlaceholder":"Ej.: revisión de fontanería","noCustomerSelected":"Ningún cliente seleccionado","dateAndTime":"Fecha y hora","description":"Descripción","appointmentDescriptionPlaceholder":"Detalles de la cita","saveAppointment":"Guardar cita","upcomingAppointments":"Próximas citas","loadingAppointments":"Cargando citas...","analyticsTitle":"Analítica empresarial","analyticsSubtitle":"Comprueba el rendimiento de tu empresa.","pendingRequests":"Solicitudes pendientes","completedRequests":"Solicitudes completadas","requestsByPriority":"Solicitudes por prioridad","loadingAnalytics":"Cargando analítica...","requestsByService":"Solicitudes por servicio"},"fr":{"automationsTitle":"Automatisations","automationsSubtitle":"Automatisez et suivez les processus de votre entreprise.","pendingFollowUp":"Suivi des demandes en attente","pendingFollowUpHelp":"Repérez automatiquement les demandes en attente depuis plus de 48 heures.","requestsNeedingFollowUp":"Demandes nécessitant un suivi","refreshFollowUps":"Actualiser les suivis","loadingFollowUps":"Chargement des demandes à suivre...","customerResponseReminders":"Rappels de réponse client","waitingCustomerHelp":"Demandes en attente d’une réponse du client.","waitingForCustomer":"En attente du client","refreshReminders":"Actualiser les rappels","loadingReminders":"Chargement des rappels clients...","calendarTitle":"Calendrier","calendarSubtitle":"Gérez les rendez-vous, les visites techniques et les interventions planifiées.","createAppointment":"Créer un rendez-vous","appointmentTitleLabel":"Titre du rendez-vous","appointmentTitlePlaceholder":"Ex. : inspection de plomberie","noCustomerSelected":"Aucun client sélectionné","dateAndTime":"Date et heure","description":"Description","appointmentDescriptionPlaceholder":"Détails du rendez-vous","saveAppointment":"Enregistrer le rendez-vous","upcomingAppointments":"Prochains rendez-vous","loadingAppointments":"Chargement des rendez-vous...","analyticsTitle":"Analyses de l’entreprise","analyticsSubtitle":"Suivez les performances de votre entreprise.","pendingRequests":"Demandes en attente","completedRequests":"Demandes terminées","requestsByPriority":"Demandes par priorité","loadingAnalytics":"Chargement des analyses...","requestsByService":"Demandes par service"},"it":{"automationsTitle":"Automazioni","automationsSubtitle":"Automatizza e monitora i flussi di lavoro aziendali.","pendingFollowUp":"Follow-up delle richieste in sospeso","pendingFollowUpHelp":"Individua automaticamente le richieste in sospeso da più di 48 ore.","requestsNeedingFollowUp":"Richieste che richiedono un follow-up","refreshFollowUps":"Aggiorna follow-up","loadingFollowUps":"Caricamento delle richieste da seguire...","customerResponseReminders":"Promemoria di risposta del cliente","waitingCustomerHelp":"Richieste attualmente in attesa di una risposta del cliente.","waitingForCustomer":"In attesa del cliente","refreshReminders":"Aggiorna promemoria","loadingReminders":"Caricamento dei promemoria clienti...","calendarTitle":"Calendario","calendarSubtitle":"Gestisci appuntamenti, visite tecniche e lavori programmati.","createAppointment":"Crea appuntamento","appointmentTitleLabel":"Titolo dell’appuntamento","appointmentTitlePlaceholder":"Es.: controllo idraulico","noCustomerSelected":"Nessun cliente selezionato","dateAndTime":"Data e ora","description":"Descrizione","appointmentDescriptionPlaceholder":"Dettagli dell’appuntamento","saveAppointment":"Salva appuntamento","upcomingAppointments":"Prossimi appuntamenti","loadingAppointments":"Caricamento appuntamenti...","analyticsTitle":"Analisi aziendale","analyticsSubtitle":"Monitora le prestazioni della tua azienda.","pendingRequests":"Richieste in sospeso","completedRequests":"Richieste completate","requestsByPriority":"Richieste per priorità","loadingAnalytics":"Caricamento analisi...","requestsByService":"Richieste per servizio"},"de":{"automationsTitle":"Automatisierungen","automationsSubtitle":"Automatisieren und überwachen Sie Ihre Geschäftsabläufe.","pendingFollowUp":"Nachverfolgung ausstehender Anfragen","pendingFollowUpHelp":"Erkennen Sie automatisch ausstehende Anfragen, die länger als 48 Stunden warten.","requestsNeedingFollowUp":"Anfragen mit Nachverfolgungsbedarf","refreshFollowUps":"Nachverfolgung aktualisieren","loadingFollowUps":"Anfragen werden geladen...","customerResponseReminders":"Erinnerungen an Kundenantworten","waitingCustomerHelp":"Anfragen, die derzeit auf eine Antwort des Kunden warten.","waitingForCustomer":"Wartet auf Kunden","refreshReminders":"Erinnerungen aktualisieren","loadingReminders":"Kundenerinnerungen werden geladen...","calendarTitle":"Kalender","calendarSubtitle":"Verwalten Sie Termine, technische Besuche und geplante Arbeiten.","createAppointment":"Termin erstellen","appointmentTitleLabel":"Termintitel","appointmentTitlePlaceholder":"z. B. Sanitärinspektion","noCustomerSelected":"Kein Kunde ausgewählt","dateAndTime":"Datum und Uhrzeit","description":"Beschreibung","appointmentDescriptionPlaceholder":"Termindetails","saveAppointment":"Termin speichern","upcomingAppointments":"Bevorstehende Termine","loadingAppointments":"Termine werden geladen...","analyticsTitle":"Unternehmensanalysen","analyticsSubtitle":"Behalten Sie die Unternehmensleistung im Blick.","pendingRequests":"Ausstehende Anfragen","completedRequests":"Abgeschlossene Anfragen","requestsByPriority":"Anfragen nach Priorität","loadingAnalytics":"Analysen werden geladen...","requestsByService":"Anfragen nach Service"}};
 const savedInterfaceLanguage=localStorage.getItem('autonomiq-interface-language');
 let currentInterfaceLanguage=interfaceTranslations[savedInterfaceLanguage]?savedInterfaceLanguage:'en';
 function applyInterfaceLanguage(language){
@@ -697,11 +697,11 @@ function applyInterfaceLanguage(language){
  document.documentElement.lang=selected;
  document.querySelectorAll('[data-i18n]').forEach(element=>{
   const key=element.dataset.i18n;
-  const translation=interfaceTranslations[selected][key] || extendedInterfaceTranslations[selected]?.[key];
+  const translation=interfaceTranslations[selected][key] || extendedInterfaceTranslations[selected]?.[key] || finalViewTranslations[selected]?.[key];
   if(translation) element.textContent=translation;
  });
  document.querySelectorAll('[data-i18n-placeholder]').forEach(element=>{
-  const translation=extendedInterfaceTranslations[selected]?.[element.dataset.i18nPlaceholder];
+  const translation=extendedInterfaceTranslations[selected]?.[element.dataset.i18nPlaceholder] || finalViewTranslations[selected]?.[element.dataset.i18nPlaceholder];
   if(translation) element.placeholder=translation;
  });
  const selector=$('interfaceLanguage');
