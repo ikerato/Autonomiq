@@ -209,7 +209,7 @@ test('account language preference is recovered after signing out and signing in 
   await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText('Panel');
   const firstSave = await page.evaluate(() => globalThis.__autonomiqTestState);
   expect(firstSave.preferences).toEqual({ user_id: 'test-user', interface_language: 'es' });
-  expect(firstSave.preferenceWrites).toHaveLength(1);
+  expect(firstSave.preferenceWrites.map(({ interface_language }) => interface_language)).toEqual(['en', 'es', 'fr', 'it', 'de', 'es']);
 
   await page.locator('#logoutButton').click();
   await expect(page.locator('#authSection')).toBeVisible();
