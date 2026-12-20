@@ -64,6 +64,8 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await page.getByRole('button', { name: 'Open in Requests' }).first().click();
   await expect(page.locator('#requestsView')).not.toHaveClass(/hidden/);
   await expect(page.locator('tr[data-request-id="r1"]')).toBeVisible();
+  await page.getByRole('button', { name: 'AI Manager' }).click();
+  await expect(page.locator('#aiManagerView')).toBeVisible();
   await page.screenshot({ path: 'artifacts/ai-manager-desktop.png', fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
