@@ -9,9 +9,9 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
         const oldDate = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
         const recentDate = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
         const requests = [
-          { id: 'r1', service_type: 'Plumbing', status: 'pending', ai_category: 'Plumbing', ai_priority: 'high', ai_summary: 'Urgent leak reported', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, waiting_for_customer: false, customers: { name: 'Test High Priority' } },
-          { id: 'r2', service_type: 'Electrical', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, follow_up_completed: false, waiting_for_customer: false, customers: { name: 'Test Review Request' } },
-          { id: 'r3', service_type: 'Heating', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: true, waiting_for_customer: false, customers: { name: 'Completed Request' } }
+          { id: 'r1', service_type: 'Plumbing', status: 'pending', ai_category: 'Plumbing', ai_priority: 'high', ai_summary: 'Urgent leak reported', ai_processed_at: recentDate, created_at: oldDate, customers: { name: 'Test High Priority' } },
+          { id: 'r2', service_type: 'Electrical', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, customers: { name: 'Test Review Request' } },
+          { id: 'r3', service_type: 'Heating', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, customers: { name: 'Completed Request' } }
         ];
         function createClient() {
           const auth = {
