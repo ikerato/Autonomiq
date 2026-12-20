@@ -9,9 +9,9 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
         const oldDate = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
         const recentDate = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
         const requests = [
-          { id: 'r1', service_type: 'Plumbing', description: 'Water is leaking under the kitchen sink.', status: 'pending', ai_category: 'Plumbing', ai_priority: 'high', ai_summary: 'Urgent leak reported', ai_processed_at: recentDate, created_at: oldDate, customers: { name: 'Test High Priority' } },
+          { id: 'r1', service_type: 'Plumbing', description: 'Water is leaking under the kitchen sink.', status: 'pending', ai_category: 'Plumbing', ai_priority: 'high', ai_summary: 'Urgent leak reported', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Test High Priority' } },
           { id: 'r2', service_type: 'Electrical', description: 'The outlet is not working.', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, customers: { name: 'Test Review Request' } },
-          { id: 'r3', service_type: 'Heating', description: 'The completed heating repair.', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, customers: { name: 'Completed Request' } }
+          { id: 'r3', service_type: 'Heating', description: 'The completed heating repair.', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Completed Request' } }
         ];
         function createClient() {
           const auth = {
@@ -25,16 +25,21 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
             functions: { invoke: async () => ({ data: {}, error: null }) },
             from(table) {
               const query = {
+                filters: {},
                 select() { return this; },
-                eq() { return this; },
+                eq(column, value) { this.filters[column] = value; return this; },
                 order() { return this; },
                 limit() { return this; },
                 insert() { return this; },
-                update() { return this; },
+                update(values) { this.updateValues = values; return this; },
                 delete() { return this; },
                 maybeSingle: async () => ({ data: table === 'companies' ? { id: 'test-company', name: 'AUTONOMIQ Test Co' } : null, error: null }),
                 single: async () => ({ data: { id: 'test-row' }, error: null }),
                 then(resolve, reject) {
+                  if (table === 'service_requests' && this.updateValues) {
+                    const target = requests.find(item => item.id === this.filters.id);
+                    if (target) Object.assign(target, this.updateValues);
+                  }
                   const data = table === 'service_requests' ? requests : [];
                   return Promise.resolve({ data, error: null }).then(resolve, reject);
                 }
@@ -60,6 +65,8 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('#aiPriorityList')).toContainText('Test High Priority');
   await expect(page.locator('#aiFollowUpList')).toContainText('Test High Priority');
   await expect(page.locator('#aiOpportunityList')).toContainText('Test Review Request');
+  await page.getByRole('button', { name: 'Mark follow-up as completed' }).click();
+  await expect(page.locator('#aiOverdueCount')).toHaveText('0');
   await expect(page.locator('#aiPriorityList')).toContainText('Original request: Water is leaking under the kitchen sink.');
   await page.getByRole('button', { name: 'Open in Requests' }).first().click();
   await expect(page.locator('#requestsView')).not.toHaveClass(/hidden/);
