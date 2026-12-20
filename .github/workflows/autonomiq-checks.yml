@@ -169,4 +169,4 @@ jobs:
         run: npm install --no-save @playwright/test
 
       - name: Run live AUTONOMIQ-TEST Edge Function smoke tests
-        run: npx playwright test tests/deployed-edge-function-smoke.cjs
+        run: npx playwright test tests/deployed-edge-function-smoke.spec.cjs
