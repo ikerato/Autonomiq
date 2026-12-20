@@ -1295,7 +1295,7 @@ $('notAnalyzed').textContent =
 
       try {
         const { data: result, error: aiError } =
-          await supabase.functions.invoke('autonom-a-ai', {
+          await supabase.functions.invoke('autonomiq-ai', {
             body: { request_id: lead.id }
           });
 
@@ -2265,7 +2265,7 @@ message('leadMessage', 'Request saved. Analyzing automatically...');
 try {
   const { data: analysisResult, error: analysisError } =
     await supabase.functions.invoke(
-      'autonom-a-ai',
+      'autonomiq-ai',
       {
         body: {
           request_id: newRequest.id
@@ -2307,7 +2307,7 @@ supabase.auth.onAuthStateChange(() => {
 });
 window.testAutonomiqAI = async (requestId) => {
   const { data, error } = await supabase.functions.invoke(
-    'autonom-a-ai',
+    'autonomiq-ai',
     {
       body: { request_id: requestId }
     }
