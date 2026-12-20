@@ -288,7 +288,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   // Verify interface and dynamically rendered AI Manager text in all supported languages.
   const languageCases = [
     { code: 'en', nav: 'AI Manager', title: 'AI Manager', refresh: 'Refresh insights', open: 'Open in Requests' },
-    { code: 'es', nav: 'Gestor IA', title: 'Gestor de IA', refresh: 'Actualizar recomendaciones', open: 'Abrir en Solicitudes' },
+    { code: 'es', nav: 'Gestor IA', title: 'Gestor de IA', refresh: 'Actualizar análisis', open: 'Abrir en Solicitudes' },
     { code: 'fr', nav: 'Gestionnaire IA', title: 'Gestionnaire IA', refresh: 'Actualiser les analyses', open: 'Ouvrir les demandes' },
     { code: 'it', nav: 'Gestore IA', title: 'Gestore IA', refresh: 'Aggiorna analisi', open: 'Apri richieste' },
     { code: 'de', nav: 'KI-Manager', title: 'KI-Manager', refresh: 'Einblicke aktualisieren', open: 'Anfragen öffnen' }
