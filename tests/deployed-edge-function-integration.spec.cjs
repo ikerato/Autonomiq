@@ -1,15 +1,15 @@
 const { test, expect } = require("@playwright/test");
 const { createClient } = require("@supabase/supabase-js");
 
-const supabaseUrl = process.env.AUTONOMIQ_TEST_SUPABASE_URL || "https://agizfwkfguahrkjxedrc.supabase.co";
-const publishableKey = process.env.AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_QwDF1GpcRF0B5Ou1voeqPA_OQxuolOY";
+const supabaseUrl = process.env.AUTONOMIQ_TEST_SUPABASE_URL;
+const publishableKey = process.env.AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY;
 const testEmail = process.env.AUTONOMIQ_TEST_EMAIL;
 const testPassword = process.env.AUTONOMIQ_TEST_PASSWORD;
 
 test("authenticated AUTONOMIQ-TEST request is analyzed by Gemini and saved", async () => {
   test.skip(
-    !supabaseUrl || !publishableKey || !testEmail || !testPassword,
-    "Configure AUTONOMIQ_TEST_EMAIL and AUTONOMIQ_TEST_PASSWORD in GitHub Actions secrets to enable the live integration test.",
+    !supabaseUrl || !publishableKey || !testEmail || !testPassword || process.env.AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED !== "true",
+    "Set AUTONOMIQ_TEST_* credentials and explicitly confirm a no-billing Gemini free-tier setup with AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true to enable this test.",
   );
 
   const supabase = createClient(supabaseUrl, publishableKey, {
@@ -56,7 +56,7 @@ test("authenticated AUTONOMIQ-TEST request is analyzed by Gemini and saved", asy
     expect(requestError, "A temporary integration-test request should be created").toBeNull();
     requestId = request.id;
 
-    const { data: analysis, error: analysisError } = await supabase.functions.invoke("autonom-a-ai", {
+    const { data: analysis, error: analysisError } = await supabase.functions.invoke("autonomiq-ai", {
       body: { request_id: requestId },
     });
     expect(analysisError, "Deployed Edge Function should accept the authenticated test session").toBeNull();
