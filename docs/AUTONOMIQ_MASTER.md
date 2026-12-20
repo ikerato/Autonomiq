@@ -411,7 +411,8 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - `supabase/functions/_shared/gemini_test.ts` añade cuatro grupos de pruebas unitarias: respuesta válida y límites; payload vacío/malformado; campos ausentes, tipos incorrectos y enums no permitidos; mapeo de errores 429 y otros errores del proveedor.
 - `supabase/functions/autonomiq-ai/index.ts` usa el validador estricto, aplica timeout de 20 segundos a la llamada HTTP y responde con error 502 ante fallo de red/timeout; mantiene 429 específico para rate limit y 502 para otros errores del proveedor. No guarda respuestas incompletas o con esquema incorrecto.
 - `tests/edge-function-contract.spec.cjs` verifica el contrato actualizado.
-- `.github/workflows/autonomiq-checks.yml` ejecuta los tests Deno nuevos. Se añade también comprobación de tipos del código de la Edge Function mediante `deno check` (pendiente de resultado del run que incluye este último paso).
+- `.github/workflows/autonomiq-checks.yml` ejecuta los tests Deno nuevos y comprueba tipos del código de la Edge Function mediante `deno check`.
+- Para evitar llamadas Gemini automáticas en cada push (consumo de cuota), la prueba E2E con generación real queda limitada a `workflow_dispatch` manual y a la variable `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`. Los smoke y la persistencia live continúan en CI. Los cambios exclusivamente documentales (`docs/**`) no disparan el workflow.
 
 ### Evidencia real del run #144
 - Run: https://github.com/ikerato/Autonomiq/actions/runs/50696451681 — commit que disparó el run: `fb6cebc17f44c3cfa2bae0c41e13777ff5b6d9d7`.
@@ -424,9 +425,16 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La validación estricta evita convertir valores ausentes o enums desconocidos en defaults silenciosos, que antes podían ocultar respuestas defectuosas.
 - Los tests unitarios cubren el parser y el mapeo de errores, pero no simulan todavía el transporte real para verificar el timeout, los errores de red, ni las respuestas HTTP 429/5xx en una Edge Function desplegada. Tampoco se ha probado una batería de solicitudes en los cinco idiomas.
 - La prueba E2E real actual usa una solicitud de fontanería en inglés; confirma el camino positivo, no la calidad multilingüe ni todas las clases de servicio.
-- El run #144 confirma la versión anterior del workflow antes de añadir `deno check`; el siguiente run debe verificar también la compilación/tipado de la Edge Function.
+- Run #145 (workflow actualizado con `deno check`): `static-checks=success` y `deployed-test-smoke=success`. `deno check supabase/functions/autonomiq-ai/index.ts` terminó correctamente; Deno unit tests: 12 passed; suite Playwright: 10 passed; integración Gemini E2E en TEST: 1 passed (8.0 s).
 - No se ha desplegado el código fuente modificado en Supabase. El test remoto del run #144 ejercitó la versión ya desplegada en AUTONOMIQ-TEST, mientras los tests estáticos probaron el código nuevo del repositorio. Por tanto, no afirmar que el nuevo validador/timeout esté ya activo en Supabase hasta desplegarlo en TEST con autorización y volver a ejecutar E2E.
 - No se ha tocado producción, no se ha hecho merge, no se ha activado facturación.
 
 ### Siguiente paso
 - Confirmar `deno check` en CI. Después, revisar el cambio pendiente de desplegar solo a AUTONOMIQ-TEST: solicitar autorización explícita antes del despliegue. Tras desplegar en TEST, repetir la prueba E2E controlada y cerrar la validación del bloque 1. No iniciar Resend hasta cerrar ese bloque.
+
+
+### Confirmación adicional — run #145
+- Run: https://github.com/ikerato/Autonomiq/actions/runs/50696563745.
+- Los dos jobs finalizaron `success`. El nuevo paso `deno check supabase/functions/autonomiq-ai/index.ts` pasó sin errores. Los tests Deno sumaron 12/12; los tests de navegador/contrato/i18n sumaron 10/10; smoke CORS/401 y persistencia de preferencias pasaron; Gemini E2E en AUTONOMIQ-TEST pasó 1/1 (8.0 s).
+- Se ajustó el workflow para que la generación Gemini remota solo se ejecute bajo lanzamiento manual (`workflow_dispatch`) y confirmación de Free Tier. Así se evita consumir cuota en cada push. Los cambios únicamente documentales ya no disparan CI.
+- Estado de despliegue: el código nuevo de validación estricta y timeout sigue solo en GitHub; la Edge Function desplegada en AUTONOMIQ-TEST no se ha actualizado. Es imprescindible autorización expresa antes de desplegar a TEST.
