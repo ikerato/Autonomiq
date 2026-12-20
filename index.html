@@ -377,8 +377,28 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
   <div class="card">
     <h2>Customer CRM</h2>
     <p class="sub">Manage all your customers in one place.</p>
+<div id="customerProfileView" class="card hidden">
+  <button id="backToCustomers" type="button">← Back to customers</button>
 
-    <div style="overflow-x:auto">
+  <h2 id="profileCustomerName">Customer profile</h2>
+
+  <div class="card">
+    <h3>Contact information</h3>
+    <p id="profileCustomerEmail"></p>
+    <p id="profileCustomerPhone"></p>
+  </div>
+
+  <div class="card">
+    <h3>Service requests</h3>
+    <div id="profileCustomerRequests"></div>
+  </div>
+
+  <div class="card">
+    <h3>Appointments</h3>
+    <div id="profileCustomerAppointments"></div>
+  </div>
+</div>
+    <div id="customersTableContainer" style="overflow-x:auto">
       <table>
         <thead>
           <tr>
@@ -945,28 +965,46 @@ list.appendChild(item);
     return;
   }
 
-  const details = [
-    'CUSTOMER PROFILE',
-    '',
-    'Name: ' + customer.name,
-    'Email: ' + (customer.email || '—'),
-    'Phone: ' + (customer.phone || '—'),
-    '',
-    'SERVICE REQUESTS',
-    ...(requests || []).map(request =>
-      '- ' + request.service_type + ' | ' + request.status +
-      ' | ' + request.description
-    ),
-    '',
-    'APPOINTMENTS',
-    ...(appointments || []).map(appointment =>
-      '- ' + appointment.title + ' | ' +
-      new Date(appointment.appointment_date).toLocaleString() +
-      ' | ' + appointment.status
-    )
-  ];
+  $('profileCustomerName').textContent = customer.name;
+$('profileCustomerEmail').textContent =
+  'Email: ' + (customer.email || '—');
+$('profileCustomerPhone').textContent =
+  'Phone: ' + (customer.phone || '—');
 
-  alert(details.join('\n'));
+const requestsContainer = $('profileCustomerRequests');
+requestsContainer.replaceChildren();
+
+if (!requests || requests.length === 0) {
+  requestsContainer.textContent = 'No service requests yet.';
+} else {
+  requests.forEach(request => {
+    const item = document.createElement('p');
+    item.textContent =
+      request.service_type + ' | ' +
+      request.status + ' | ' +
+      request.description;
+    requestsContainer.appendChild(item);
+  });
+}
+
+const appointmentsContainer = $('profileCustomerAppointments');
+appointmentsContainer.replaceChildren();
+
+if (!appointments || appointments.length === 0) {
+  appointmentsContainer.textContent = 'No appointments yet.';
+} else {
+  appointments.forEach(appointment => {
+    const item = document.createElement('p');
+    item.textContent =
+      appointment.title + ' | ' +
+      new Date(appointment.appointment_date).toLocaleString() +
+      ' | ' + appointment.status;
+    appointmentsContainer.appendChild(item);
+  });
+}
+
+$('customersTableContainer').classList.add('hidden');
+$('customerProfileView').classList.remove('hidden');
 }
   async function loadCustomers() {
   const { data, error } = await supabase
@@ -1080,6 +1118,10 @@ if (view === 'requestsView') {
 
   button.disabled = false;
   button.textContent = 'Refresh reminders';
+});
+  $('backToCustomers').addEventListener('click', () => {
+  $('customerProfileView').classList.add('hidden');
+  $('customersTableContainer').classList.remove('hidden');
 });
   $('appointmentForm').addEventListener('submit', async event => {
   event.preventDefault();
