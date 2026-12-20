@@ -99,7 +99,6 @@ ${description}
               },
               required: ["language", "category", "priority", "summary", "reply"],
             },
-            temperature: 0.2,
           },
         }),
       },
