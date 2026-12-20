@@ -126,7 +126,7 @@ No adelantar integraciones si el bloque anterior no está cerrado.
 - El Dashboard de AUTONOMIQ-TEST muestra el nombre visible `autonomiq-ai`, pero el usuario ha copiado la URL real `https://agizfwkfguahrkjxedrc.supabase.co/functions/v1/autonom-a-ai`; el slug desplegado es `autonom-a-ai`.
 - Causa identificada del HTTP 404 anterior: frontend y tests llamaban al slug distinto `autonomiq-ai`.
 - En el bloque actual se han corregido las tres invocaciones frontend, el test smoke, el test autenticado Gemini y las aserciones i18n para usar `autonom-a-ai`.
-- Pendiente: ejecutar CI y repetir smoke CORS/401 contra la URL exacta para confirmar el endpoint; aún no se afirma que la función ya responda correctamente.
+- Run #121: `deployed-test-smoke=success` y `static-checks=success`. El smoke live completó CORS preflight y POST sin sesión (401 esperado); la prueba de persistencia live de idioma también pasó. La prueba Gemini quedó `skipped` por falta de confirmación explícita de Free Tier sin billing.
 - El modelo declarado en código es `gemini-3.5-flash-lite`. Google lo documenta como modelo GA y válido para clasificación/extracción: https://docs.cloud.google.com/gemini/platform/models/guides/gemini-3-5-flash-lite
 - No se ha realizado ninguna llamada de generación a Gemini. El test de generación queda bloqueado salvo que exista una confirmación explícita de entorno sin facturación mediante `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`. No activar facturación ni usar opciones de pago.
 
@@ -238,4 +238,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Archivos actualizados en `feature/complete-interface-i18n`: `index.html`, `tests/deployed-edge-function-smoke.spec.cjs`, `tests/deployed-edge-function-integration.spec.cjs` y `tests/i18n.spec.cjs`.
 - La carpeta del código fuente sigue llamándose `supabase/functions/autonomiq-ai/`; no se ha renombrado ni redeplegado la función.
 - No se ha desplegado nada, no se ha tocado producción, no se ha llamado a Gemini y no se ha activado facturación.
-- Siguiente paso: ejecutar CI y comprobar que el smoke test recibe CORS válido y HTTP 401 sin sesión desde el endpoint real. Si falla, inspeccionar configuración antes de cualquier despliegue.
+- Validación CI #121 (commit de ejecución `14da4ebaf2c0e5a462d03d36155b71de2bda2736`): `static-checks=success`, `deployed-test-smoke=success`; CORS y 401 live correctos y persistencia de idioma live correcta. Gemini se omitió intencionadamente. No se desplegó la función ni se tocó producción.
+
+
+### Evidencia final del bloque — GitHub Actions run #121
+- Run: https://github.com/ikerato/Autonomiq/actions/runs/50684545175
+- `deployed-test-smoke`: success; CORS preflight y POST no autenticado completados con los resultados esperados.
+- `tests/deployed-user-preferences.spec.cjs`: success en AUTONOMIQ-TEST.
+- `static-checks`: success; incluye Deno security tests, estructura HTML, sintaxis JS, integración AI Manager y pruebas de navegador.
+- Gemini integration test: skipped, porque no se ha confirmado Free Tier sin billing. No se envió ninguna petición de generación.
+- Estado de seguridad: sin despliegue, sin cambios de producción, sin facturación y sin merge.
