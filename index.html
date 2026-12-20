@@ -180,10 +180,20 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
     <small>Pending requests</small>
     <div class="number" id="pending">0</div>
    </div>
+  
   </div>
 
   <section class="card">
+    <h2>Upcoming appointments</h2>
+    <p class="sub">Your next scheduled customer visits.</p>
+    <div id="dashboardAppointments">
+      Loading upcoming appointments...
+    </div>
+  </section>
+
+  <section class="card">
    <h2>New customer request</h2>
+
    <form id="leadForm">
     <input id="customerName" placeholder="Customer name" required>
     <input id="customerEmail" type="email" placeholder="Customer email">
@@ -431,6 +441,7 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
   <h3>Contact information</h3>
   <p id="profileCustomerEmail"></p>
   <p id="profileCustomerPhone"></p>
+    <p id="profileLastActivity">Last activity: —</p>
 <div class="stats">
   <div class="stat">
     <span>Total requests</span>
@@ -520,6 +531,7 @@ function message(id, text) {
   $(id).textContent = text;
 }
 
+
 async function loadDashboard() {
   const { data: { session } } = await supabase.auth.getSession();
 
@@ -549,7 +561,50 @@ async function loadDashboard() {
   currentCompany = company;
   $('companyLabel').textContent = 'Company: ' + company.name;
   show('dashboard');
+
   await loadLeads();
+  await loadDashboardAppointments();
+}
+
+
+async function loadDashboardAppointments() {
+  if (!currentCompany) return;
+
+  const container = $('dashboardAppointments');
+
+  const { data, error } = await supabase
+    .from('appointments')
+    .select('title, appointment_date, status, customers(name)')
+    .eq('company_id', currentCompany.id)
+    .eq('status', 'scheduled')
+    .gte('appointment_date', new Date().toISOString())
+    .order('appointment_date', { ascending: true })
+    .limit(5);
+
+  container.replaceChildren();
+
+  if (error) {
+    container.textContent = 'Could not load upcoming appointments.';
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    container.textContent = 'No upcoming appointments.';
+    return;
+  }
+
+  data.forEach(appointment => {
+    const item = document.createElement('p');
+
+    item.textContent =
+      appointment.title +
+      ' | ' +
+      (appointment.customers?.name || 'No customer assigned') +
+      ' | ' +
+      new Date(appointment.appointment_date).toLocaleString();
+
+    container.appendChild(item);
+  });
 }
 
 async function toggleCustomerWaiting(requestId, waiting) {
@@ -825,7 +880,8 @@ async function loadAnalytics() {
   createChart('servicesChart', services);
 }
 
-  async function loadFollowUps() {
+  
+async function loadFollowUps() {
   if (!currentCompany) return;
 
   const cutoff = new Date(
@@ -834,9 +890,17 @@ async function loadAnalytics() {
 
   const { data, error } = await supabase
     .from('service_requests')
-    .select('id, service_type, description, created_at, customers(name)')
+    .select(`
+      id,
+      service_type,
+      description,
+      created_at,
+      follow_up_completed,
+      customers(name)
+    `)
     .eq('company_id', currentCompany.id)
     .eq('status', 'pending')
+    .eq('follow_up_completed', false)
     .lt('created_at', cutoff)
     .order('created_at', { ascending: true });
 
@@ -845,7 +909,8 @@ async function loadAnalytics() {
 
   if (error) {
     countElement.textContent = '—';
-    listElement.textContent = 'Could not load follow-up requests: ' + error.message;
+    listElement.textContent =
+      'Could not load follow-up requests: ' + error.message;
     return;
   }
 
@@ -853,7 +918,8 @@ async function loadAnalytics() {
   listElement.replaceChildren();
 
   if (data.length === 0) {
-    listElement.textContent = 'No pending requests older than 48 hours.';
+    listElement.textContent =
+      'No pending requests older than 48 hours.';
     return;
   }
 
@@ -862,7 +928,8 @@ async function loadAnalytics() {
     item.className = 'card';
 
     const customer = document.createElement('h3');
-    customer.textContent = request.customers?.name || 'Unknown customer';
+    customer.textContent =
+      request.customers?.name || 'Unknown customer';
 
     const service = document.createElement('p');
     service.textContent = 'Service: ' + request.service_type;
@@ -872,13 +939,47 @@ async function loadAnalytics() {
 
     const date = document.createElement('p');
     date.className = 'sub';
-    date.textContent = 'Created: ' +
-      new Date(request.created_at).toLocaleString();
+    date.textContent =
+      'Created: ' + new Date(request.created_at).toLocaleString();
 
-    item.append(customer, service, description, date);
+    const completeButton = document.createElement('button');
+    completeButton.textContent = 'Mark follow-up as completed';
+
+    completeButton.addEventListener('click', async () => {
+      completeButton.disabled = true;
+      completeButton.textContent = 'Saving...';
+
+      const { error: updateError } = await supabase
+        .from('service_requests')
+        .update({
+          follow_up_completed: true,
+          follow_up_completed_at: new Date().toISOString()
+        })
+        .eq('id', request.id)
+        .eq('company_id', currentCompany.id);
+
+      if (updateError) {
+        alert('Could not complete follow-up: ' + updateError.message);
+        completeButton.disabled = false;
+        completeButton.textContent = 'Mark follow-up as completed';
+        return;
+      }
+
+      await loadFollowUps();
+    });
+
+    item.append(
+      customer,
+      service,
+      description,
+      date,
+      completeButton
+    );
+
     listElement.appendChild(item);
   });
 }
+
   async function loadCustomerResponses() {
   if (!currentCompany) return;
 
@@ -1075,6 +1176,18 @@ list.appendChild(item);
   $('profileCustomerName').textContent = customer.name;
     $('profileRequestCount').textContent = requests?.length || 0;
 $('profileAppointmentCount').textContent = appointments?.length || 0;
+    const activityDates = [
+  ...(requests || []).map(item => new Date(item.created_at)),
+  ...(appointments || []).map(item => new Date(item.appointment_date))
+];
+
+const lastActivity = activityDates.length
+  ? new Date(Math.max(...activityDates))
+  : null;
+
+$('profileLastActivity').textContent = lastActivity
+  ? 'Last activity: ' + lastActivity.toLocaleString()
+  : 'No activity yet.';
     $('editCustomerName').value = customer.name || '';
 $('editCustomerEmail').value = customer.email || '';
 $('editCustomerPhone').value = customer.phone || '';
