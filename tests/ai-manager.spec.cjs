@@ -1,0 +1,66 @@
+const { test, expect } = require('@playwright/test');
+
+test('AI Manager opens and renders mocked request insights', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: `
+        const oldDate = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+        const recentDate = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+        const requests = [
+          { id: 'r1', service_type: 'Plumbing', status: 'pending', ai_category: 'Plumbing', ai_priority: 'high', ai_summary: 'Urgent leak reported', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, waiting_for_customer: false, customers: { name: 'Test High Priority' } },
+          { id: 'r2', service_type: 'Electrical', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, follow_up_completed: false, waiting_for_customer: false, customers: { name: 'Test Review Request' } },
+          { id: 'r3', service_type: 'Heating', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: true, waiting_for_customer: false, customers: { name: 'Completed Request' } }
+        ];
+        function createClient() {
+          const auth = {
+            getSession: async () => ({ data: { session: { access_token: 'test-token', user: { id: 'test-user' } } } }),
+            getUser: async () => ({ data: { user: { id: 'test-user' } } }),
+            onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+            signOut: async () => ({ error: null })
+          };
+          return {
+            auth,
+            functions: { invoke: async () => ({ data: {}, error: null }) },
+            from(table) {
+              const query = {
+                select() { return this; },
+                eq() { return this; },
+                order() { return this; },
+                limit() { return this; },
+                insert() { return this; },
+                update() { return this; },
+                delete() { return this; },
+                maybeSingle: async () => ({ data: table === 'companies' ? { id: 'test-company', name: 'AUTONOMIQ Test Co' } : null, error: null }),
+                single: async () => ({ data: { id: 'test-row' }, error: null }),
+                then(resolve, reject) {
+                  const data = table === 'service_requests' ? requests : [];
+                  return Promise.resolve({ data, error: null }).then(resolve, reject);
+                }
+              };
+              return query;
+            }
+          };
+        }
+        export { createClient };
+      `
+    })
+  );
+
+  await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' });
+  await expect(page.locator('#dashboard')).not.toHaveClass(/hidden/);
+  await page.getByRole('button', { name: 'AI Manager' }).click();
+
+  await expect(page.locator('#aiManagerView')).not.toHaveClass(/hidden/);
+  await expect(page.locator('#aiHighPriorityCount')).toHaveText('1');
+  await expect(page.locator('#aiOverdueCount')).toHaveText('1');
+  await expect(page.locator('#aiUnanalyzedCount')).toHaveText('1');
+  await expect(page.locator('#aiOpenCount')).toHaveText('2');
+  await expect(page.locator('#aiPriorityList')).toContainText('Test High Priority');
+  await expect(page.locator('#aiFollowUpList')).toContainText('Test High Priority');
+  await expect(page.locator('#aiOpportunityList')).toContainText('Test Review Request');
+
+  await page.getByRole('button', { name: 'Refresh insights' }).click();
+  await expect(page.locator('#aiHighPriorityCount')).toHaveText('1');
+});
