@@ -111,7 +111,7 @@ jobs:
           PY
 
       - name: Install Playwright
-        run: npm install --no-save playwright
+        run: npm install --no-save @playwright/test
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
@@ -122,4 +122,4 @@ jobs:
           echo $! >/tmp/autonomiq-server.pid
 
       - name: Run AI Manager browser smoke test
-        run: node tests/ai-manager.spec.cjs
+        run: npx playwright test tests/ai-manager.spec.cjs
