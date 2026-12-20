@@ -190,6 +190,21 @@ test('account language preference is recovered after signing out and signing in 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   await page.locator('.nav-button[data-view="settingsView"]').click();
+
+  const localeChecks = [
+    { value: 'en', dashboard: 'Dashboard', requests: 'Requests' },
+    { value: 'es', dashboard: 'Panel', requests: 'Solicitudes' },
+    { value: 'fr', dashboard: 'Tableau de bord', requests: 'Demandes' },
+    { value: 'it', dashboard: 'Dashboard', requests: 'Richieste' },
+    { value: 'de', dashboard: 'Dashboard', requests: 'Anfragen' }
+  ];
+  for (const locale of localeChecks) {
+    await page.locator('#interfaceLanguage').selectOption(locale.value);
+    await expect(page.locator('html')).toHaveAttribute('lang', locale.value);
+    await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText(locale.dashboard);
+    await expect(page.locator('.nav-button[data-view="requestsView"]')).toHaveText(locale.requests);
+  }
+
   await page.locator('#interfaceLanguage').selectOption('es');
   await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText('Panel');
   const firstSave = await page.evaluate(() => globalThis.__autonomiqTestState);
