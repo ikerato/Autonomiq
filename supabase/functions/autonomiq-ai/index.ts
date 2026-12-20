@@ -52,9 +52,19 @@ serve(async (req) => {
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
 
-    const body = await req.json();
-    const requestId = body?.request_id;
-    if (typeof requestId !== "string" || !requestId.trim()) {
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Request body must contain valid JSON" }, 400);
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({ error: "Request body must be a JSON object" }, 400);
+    }
+
+    const requestId = (body as Record<string, unknown>).request_id;
+    if (typeof requestId !== "string" || !requestId.trim() || requestId.length > 100) {
       return json({ error: "A valid request_id is required" }, 400);
     }
 
