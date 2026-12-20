@@ -137,8 +137,22 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('#aiManagerView')).toBeVisible();
-  const mobileWidths = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+  const mobileWidths = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    page: document.documentElement.scrollWidth,
+    navButtons: Array.from(document.querySelectorAll('.sidebar .nav-button')).map(button => {
+      const rect = button.getBoundingClientRect();
+      return { top: rect.top, height: rect.height };
+    }),
+    sidebar: (() => {
+      const element = document.querySelector('.sidebar');
+      return { clientWidth: element.clientWidth, scrollWidth: element.scrollWidth, overflowX: getComputedStyle(element).overflowX };
+    })()
+  }));
   expect(mobileWidths.page).toBeLessThanOrEqual(mobileWidths.viewport);
+  expect(mobileWidths.sidebar.overflowX).toBe('auto');
+  expect(mobileWidths.sidebar.scrollWidth).toBeGreaterThan(mobileWidths.sidebar.clientWidth);
+  expect(Math.max(...mobileWidths.navButtons.map(item => item.top)) - Math.min(...mobileWidths.navButtons.map(item => item.top))).toBeLessThanOrEqual(2);
   await page.screenshot({ path: 'artifacts/ai-manager-mobile.png', fullPage: true });
 
   await page.getByRole('button', { name: 'Refresh insights' }).click();
