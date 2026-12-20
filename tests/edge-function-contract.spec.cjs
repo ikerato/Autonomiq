@@ -26,6 +26,9 @@ test('Gemini Edge Function keeps its server-side safety and error contract', asy
   expect(source).toContain('Deno.env.get("GEMINI_API_KEY")');
   expect(source).toContain('const MAX_TEXT_LENGTH = 6000');
   expect(source).toContain('typeof requestId !== "string"');
+  expect(source).toContain('Request body must contain valid JSON');
+  expect(source).toContain('Request body must be a JSON object');
+  expect(source).toContain('requestId.length > 100');
   expect(source).toContain('.slice(0, MAX_TEXT_LENGTH)');
   expect(source).toContain('Request not found or access denied');
 
