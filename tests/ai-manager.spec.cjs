@@ -62,6 +62,12 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('#aiOpportunityList')).toContainText('Test Review Request');
   await page.screenshot({ path: 'artifacts/ai-manager-desktop.png', fullPage: true });
 
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#aiManagerView')).toBeVisible();
+  const mobileWidths = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+  expect(mobileWidths.page).toBeLessThanOrEqual(mobileWidths.viewport);
+  await page.screenshot({ path: 'artifacts/ai-manager-mobile.png', fullPage: true });
+
   await page.getByRole('button', { name: 'Refresh insights' }).click();
   await expect(page.locator('#aiHighPriorityCount')).toHaveText('1');
 });
