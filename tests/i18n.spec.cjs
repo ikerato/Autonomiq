@@ -87,9 +87,9 @@ test('dynamic interface message keys are translated in all five locales', async 
 
 test('dynamic message and alert calls do not contain untranslated string literals', async () => {
   const runtimeSource = source.slice(source.indexOf('function tr('));
-  expect(runtimeSource).not.toMatch(/message\\(\\s*['"][^'"]+['"]\\s*,\\s*['"][A-Za-zÀ-ÿ]/);
-  expect(runtimeSource).not.toMatch(/alert\\(\\s*['"][A-Za-zÀ-ÿ]/);
-  expect(runtimeSource).not.toMatch(/confirm\\(\\s*['"][A-Za-zÀ-ÿ]/);
+  expect(runtimeSource).not.toMatch(/message\(\s*['"][^'"]+['"]\s*,\s*['"][A-Za-zÀ-ÿ]/);
+  expect(runtimeSource).not.toMatch(/alert\(\s*['"][A-Za-zÀ-ÿ]/);
+  expect(runtimeSource).not.toMatch(/confirm\(\s*['"][A-Za-zÀ-ÿ]/);
 });
 
 test('Edge Function slug is consistent in frontend and every deployed test', async () => {
