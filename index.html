@@ -2107,22 +2107,35 @@ if (error) {
 $('leadForm').reset();
 message('leadMessage', 'Request saved. Analyzing automatically...');
 
-const { error: analysisError } = await supabase.functions.invoke(
-  'autonom-a-ai',
-  {
-    body: {
-      request_id: newRequest.id
-    }
-  }
-);
+try {
+  const { data: analysisResult, error: analysisError } =
+    await supabase.functions.invoke(
+      'autonom-a-ai',
+      {
+        body: {
+          request_id: newRequest.id
+        }
+      }
+    );
 
-if (analysisError) {
+  if (analysisError || !analysisResult?.success) {
+    console.error(
+      'AUTONOMIQ automatic analysis failed:',
+      analysisError || analysisResult?.error
+    );
+    message(
+      'leadMessage',
+      'Request saved, but automatic analysis failed. You can analyze it manually.'
+    );
+  } else {
+    message('leadMessage', 'Request saved and analyzed successfully.');
+  }
+} catch (analysisException) {
+  console.error('AUTONOMIQ automatic analysis could not connect:', analysisException);
   message(
     'leadMessage',
     'Request saved, but automatic analysis failed. You can analyze it manually.'
   );
-} else {
-  message('leadMessage', 'Request saved and analyzed successfully.');
 }
 
 await loadLeads();
