@@ -377,6 +377,14 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
   <div class="card">
     <h2>Customer CRM</h2>
     <p class="sub">Manage all your customers in one place.</p>
+    <div style="margin: 15px 0;">
+  <input
+    id="customerSearch"
+    type="search"
+    placeholder="Search customers by name, email or phone..."
+    style="width:100%;"
+  >
+</div>
 <div id="customerProfileView" class="card hidden">
   <button id="backToCustomers" type="button">← Back to customers</button>
 
@@ -428,7 +436,7 @@ footer{text-align:center;padding:35px;color:#64748b;font-size:12px}
           </tr>
         </thead>
         <tbody id="customersTable">
-          <tr><td colspan="3">Loading customers...</td></tr>
+          <tr><td colspan="4">Loading customers...</td></tr>
         </tbody>
       </table>
     </div>
@@ -1083,6 +1091,44 @@ if (!appointments || appointments.length === 0) {
 $('customersTableContainer').classList.add('hidden');
 $('customerProfileView').classList.remove('hidden');
 }
+  async function deleteCustomer(customerId) {
+  if (!currentCompany) return;
+
+  const { count, error: countError } = await supabase
+    .from('service_requests')
+    .select('id', { count: 'exact', head: true })
+    .eq('customer_id', customerId)
+    .eq('company_id', currentCompany.id);
+
+  if (countError) {
+    alert('Could not check customer requests.');
+    return;
+  }
+
+  if (count > 0) {
+    alert('This customer has service requests and cannot be deleted. Their history is protected.');
+    return;
+  }
+
+  const confirmed = confirm(
+    'Are you sure you want to delete this customer? This action cannot be undone.'
+  );
+
+  if (!confirmed) return;
+
+  const { error } = await supabase
+    .from('customers')
+    .delete()
+    .eq('id', customerId)
+    .eq('company_id', currentCompany.id);
+
+  if (error) {
+    alert('Could not delete customer: ' + error.message);
+    return;
+  }
+
+  await loadCustomers();
+}
   async function loadCustomers() {
   const { data, error } = await supabase
     .from('customers')
@@ -1092,14 +1138,22 @@ $('customerProfileView').classList.remove('hidden');
 
   const table = $('customersTable');
   table.replaceChildren();
+    $('customerSearch').oninput = () => {
+  const search = $('customerSearch').value.toLowerCase().trim();
+
+  Array.from(table.rows).forEach(row => {
+    const matches = row.textContent.toLowerCase().includes(search);
+    row.style.display = matches ? '' : 'none';
+  });
+};
 
   if (error) {
-    table.innerHTML = '<tr><td colspan="3">Could not load customers.</td></tr>';
+    table.innerHTML = '<tr><td colspan="4">Could not load customers.</td></tr>';
     return;
   }
 
   if (!data || data.length === 0) {
-    table.innerHTML = '<tr><td colspan="3">No customers registered yet.</td></tr>';
+    table.innerHTML = '<tr><td colspan="4">No customers registered yet.</td></tr>';
     return;
   }
 
@@ -1123,7 +1177,15 @@ viewButton.addEventListener('click', async () => {
   await viewCustomerProfile(customer.id);
 });
 
-actions.appendChild(viewButton);
+const deleteButton = document.createElement('button');
+deleteButton.textContent = 'Delete';
+deleteButton.style.marginLeft = '8px';
+
+deleteButton.addEventListener('click', async () => {
+  await deleteCustomer(customer.id);
+});
+
+actions.append(viewButton, deleteButton);
 
 row.append(name, email, phone, actions);
 table.appendChild(row);
