@@ -13,7 +13,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
           { id: 'r2', service_type: 'Electrical', description: 'The outlet is not working.', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, customers: { name: 'Test Review Request' } },
           { id: 'r3', service_type: 'Heating', description: 'The completed heating repair.', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Completed Request' } }
         ];
-        globalThis.__autonomiqTestState = { requests, updates: [], invokeCalls: 0, failNextInvoke: false, nextInvokeMode: null };
+        globalThis.__autonomiqTestState = { requests, updates: [], preferences: null, preferenceWrites: [], invokeCalls: 0, failNextInvoke: false, nextInvokeMode: null };
         function createClient() {
           const auth = {
             getSession: async () => ({ data: { session: { access_token: 'test-token', user: { id: 'test-user' } } } }),
@@ -65,12 +65,13 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                 order() { return this; },
                 limit() { return this; },
                 insert() { return this; },
+                upsert(values) { this.upsertValues = values; return this; },
                 update(values) { this.updateValues = values; return this; },
                 delete() { return this; },
-                maybeSingle: async () => ({ data: table === 'companies' ? { id: 'test-company', name: 'AUTONOMIQ Test Co' } : null, error: null }),
+                maybeSingle: async () => ({ data: table === 'companies' ? { id: 'test-company', name: 'AUTONOMIQ Test Co' } : (table === 'user_preferences' ? globalThis.__autonomiqTestState.preferences : null), error: null }),
                 single: async () => ({ data: { id: 'test-row' }, error: null }),
                 then(resolve, reject) {
-                  if (table === 'service_requests' && this.updateValues) {
+                  if (table === 'user_preferences' && this.upsertValues) {\n                    globalThis.__autonomiqTestState.preferences = { ...this.upsertValues };\n                    globalThis.__autonomiqTestState.preferenceWrites.push({ ...this.upsertValues });\n                  }\n                  if (table === 'service_requests' && this.updateValues) {
                     globalThis.__autonomiqTestState.updates.push({
                       values: { ...this.updateValues },
                       filters: { ...this.filters }
@@ -195,6 +196,13 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
 
   const finalInvocationCount = await page.evaluate(() => globalThis.__autonomiqTestState.invokeCalls);
   expect(finalInvocationCount).toBe(6);
+
+  // Interface language is stored against the signed-in account, not only this browser.
+  await page.locator('.nav-button[data-view="settingsView"]').click();
+  await page.locator('#interfaceLanguage').selectOption('es');
+  await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText('Panel');
+  const savedPreference = await page.evaluate(() => globalThis.__autonomiqTestState.preferences);
+  expect(savedPreference).toEqual({ user_id: 'test-user', interface_language: 'es' });
 
   // Return to the Dashboard so the new-request form is visible and interactable.
   await page.getByRole('button', { name: 'Dashboard' }).click();
