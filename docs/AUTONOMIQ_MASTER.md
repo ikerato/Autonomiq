@@ -372,3 +372,18 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Estado del bloque 1: traducciones y pruebas de interfaz multidioma verificadas en CI; persistencia real de idioma en AUTONOMIQ-TEST verificada. El bloque global aún no se cierra porque la integración E2E autenticada Gemini falló en #135 y debe diagnosticarse.
 - Siguiente paso: recuperar el artifact/error-context de la prueba fallida o consultar logs de la Edge Function AUTONOMIQ-TEST para obtener el status/body de respuesta. Después corregir la causa en TEST y repetir únicamente la prueba necesaria.
 - No se tocó producción, no se desplegó, no se modificó Supabase en esta ejecución ni se activó facturación.
+
+
+## 20. Diagnóstico ampliado de Gemini E2E — 2026-12-20
+
+- Revisión directa de logs del run `50686876138` (commit `7d1a65f`):
+  - `static-checks`: SUCCESS; Playwright/browser validation completa.
+  - Smoke HTTP Edge Function: 2/2 SUCCESS.
+  - Preferencias reales AUTONOMIQ-TEST: 1/1 SUCCESS.
+  - Integración autenticada Gemini: FAILURE en la llamada con una solicitud temporal real; Supabase JS informa `FunctionsHttpError` (respuesta HTTP no-2xx).
+- Los controles negativos autenticados anteriores a la generación (request_id ausente → 400; ID inaccesible → 404) pasaron. Esto acredita que el endpoint es alcanzable y que la sesión autenticada llega a la función. El error ocurre más adelante, durante el análisis o guardado.
+- El log de GitHub no expone el cuerpo HTTP de la respuesta de la función. No se puede atribuir aún el fallo a API key, cuota/modelo Gemini, permisos o columnas de base de datos.
+- Código fuente comprobado: `supabase/functions/autonomiq-ai/index.ts`, modelo configurado `gemini-3.5-flash-lite`; la función puede devolver 503 si falta `GEMINI_API_KEY`, 429/502 ante error de proveedor, 502 por respuesta vacía/JSON no válido, o 500 si falla la escritura. La respuesta incluye `provider_status` para fallos HTTP de Gemini.
+- El test invoca el slug `autonom-a-ai`; coincide con la URL desplegada que se vio en el Dashboard, aunque el nombre visible de la función/carpeta fuente es `autonomiq-ai`. No cambiar el slug sin verificar el endpoint real.
+- Siguiente paso requerido: revisar los logs de la Edge Function en Supabase AUTONOMIQ-TEST alrededor de la hora del run y capturar el mensaje/status del error. No cambiar secrets, no desplegar ni activar billing hasta conocer el diagnóstico.
+- Nota de coste: el test Gemini estaba habilitado por la variable explícita `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true` y sí envió una petición al proveedor. No se observó ninguna activación de facturación por esta acción; no repetir llamadas de generación hasta revisar logs/cuotas.
