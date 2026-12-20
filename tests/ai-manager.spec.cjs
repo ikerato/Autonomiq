@@ -13,7 +13,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
           { id: 'r2', service_type: 'Electrical', description: 'The outlet is not working.', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, customers: { name: 'Test Review Request' } },
           { id: 'r3', service_type: 'Heating', description: 'The completed heating repair.', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Completed Request' } }
         ];
-        globalThis.__autonomiqTestState = { requests, updates: [], invokeCalls: 0, failNextInvoke: false };
+        globalThis.__autonomiqTestState = { requests, updates: [], invokeCalls: 0, failNextInvoke: false, nextInvokeMode: null };
         function createClient() {
           const auth = {
             getSession: async () => ({ data: { session: { access_token: 'test-token', user: { id: 'test-user' } } } }),
@@ -25,10 +25,22 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
             auth,
             functions: {
               invoke: async () => {
-                globalThis.__autonomiqTestState.invokeCalls += 1;
-                if (globalThis.__autonomiqTestState.failNextInvoke) {
-                  globalThis.__autonomiqTestState.failNextInvoke = false;
+                const state = globalThis.__autonomiqTestState;
+                state.invokeCalls += 1;
+                const mode = state.nextInvokeMode;
+                state.nextInvokeMode = null;
+                if (state.failNextInvoke || mode === 'returned-error') {
+                  state.failNextInvoke = false;
                   return { data: null, error: { message: 'Simulated temporary network failure' } };
+                }
+                if (mode === 'unsuccessful-result') {
+                  return {
+                    data: { success: false, error: 'Gemini quota temporarily unavailable' },
+                    error: null
+                  };
+                }
+                if (mode === 'thrown-exception') {
+                  throw new Error('Simulated connection interruption');
                 }
                 return {
                   data: { success: true, analysis: { ai_priority: 'medium' } },
@@ -137,4 +149,27 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('#leadMessage')).toContainText('Request analyzed successfully.');
   const invocationCount = await page.evaluate(() => globalThis.__autonomiqTestState.invokeCalls);
   expect(invocationCount).toBe(2);
+
+  await page.evaluate(() => {
+    globalThis.__autonomiqTestState.nextInvokeMode = 'unsuccessful-result';
+  });
+  await page.getByRole('button', { name: 'Analyze with AI' }).first().click();
+  const quotaRetry = page.getByRole('button', { name: 'Retry analysis' }).first();
+  await expect(quotaRetry).toBeEnabled();
+  await expect(page.locator('#leadMessage')).toContainText('Gemini quota temporarily unavailable');
+  await quotaRetry.click();
+  await expect(page.locator('#leadMessage')).toContainText('Request analyzed successfully.');
+
+  await page.evaluate(() => {
+    globalThis.__autonomiqTestState.nextInvokeMode = 'thrown-exception';
+  });
+  await page.getByRole('button', { name: 'Analyze with AI' }).first().click();
+  const connectionRetry = page.getByRole('button', { name: 'Retry analysis' }).first();
+  await expect(connectionRetry).toBeEnabled();
+  await expect(page.locator('#leadMessage')).toContainText('Check your connection and retry.');
+  await connectionRetry.click();
+  await expect(page.locator('#leadMessage')).toContainText('Request analyzed successfully.');
+
+  const finalInvocationCount = await page.evaluate(() => globalThis.__autonomiqTestState.invokeCalls);
+  expect(finalInvocationCount).toBe(6);
 });
