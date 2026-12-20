@@ -104,7 +104,7 @@ jobs:
               'id="refreshAiManager"',
               "Original request:",
               "Open in Requests",
-              "data-request-id",
+              "row.dataset.requestId",
               "request-highlight",
           ]
           missing = [item for item in required if item not in source]
