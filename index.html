@@ -205,6 +205,7 @@ table {
   }
 }
 
+.request-highlight{outline:2px solid #60a5fa;outline-offset:-2px;background:#1d2b45}
 </style>
 </head>
 <body>
@@ -722,7 +723,7 @@ async function loadAiManager() {
   const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
   const { data, error } = await supabase
     .from('service_requests')
-    .select('id, service_type, status, ai_category, ai_priority, ai_summary, ai_processed_at, created_at, customers(name)')
+    .select('id, service_type, description, status, ai_category, ai_priority, ai_summary, ai_processed_at, created_at, customers(name)')
     .eq('company_id', currentCompany.id)
     .order('created_at', { ascending: false });
 
@@ -761,10 +762,35 @@ async function loadAiManager() {
       const detail = document.createElement('p');
       detail.textContent = (request.ai_category || request.service_type || 'Service') +
         ' · ' + (request.ai_summary || 'No AI summary available');
+      const original = document.createElement('p');
+      original.className = 'sub';
+      original.textContent = 'Original request: ' + (request.description || 'No original description available');
       const reason = document.createElement('p');
       reason.className = 'sub';
       reason.textContent = getReason(request);
-      item.append(title, detail, reason);
+      const openButton = document.createElement('button');
+      openButton.type = 'button';
+      openButton.textContent = 'Open in Requests';
+      openButton.addEventListener('click', async () => {
+        document.querySelectorAll('.view-section').forEach(section => section.classList.add('hidden'));
+        $('requestsView').classList.remove('hidden');
+        document.querySelectorAll('.nav-button').forEach(nav => {
+          nav.classList.toggle('active', nav.dataset.view === 'requestsView');
+        });
+        $('requestSearch').value = '';
+        $('requestStatusFilter').value = '';
+        $('requestPriorityFilter').value = '';
+        $('requestServiceFilter').value = '';
+        await loadLeads();
+        const targetRow = Array.from($('leads').rows).find(row => row.dataset.requestId === request.id);
+        if (targetRow) {
+          targetRow.classList.add('request-highlight');
+          targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          message('leadMessage', 'The request could not be located in the Requests list.');
+        }
+      });
+      item.append(title, detail, original, reason, openButton);
       container.appendChild(item);
     });
   };
@@ -1008,6 +1034,7 @@ $('notAnalyzed').textContent =
 
   filteredLeads.forEach(lead => {
     const row = document.createElement('tr');
+    row.dataset.requestId = lead.id;
 
     const name = document.createElement('td');
     const service = document.createElement('td');
