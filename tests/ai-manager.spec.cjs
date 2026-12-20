@@ -39,6 +39,15 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                     error: null
                   };
                 }
+                if (mode === 'rate-limit') {
+                  return {
+                    data: null,
+                    error: { message: 'Rate limit exceeded (429). Retry later.' }
+                  };
+                }
+                if (mode === 'unexpected-response') {
+                  return { data: { unexpected: true }, error: null };
+                }
                 if (mode === 'thrown-exception') {
                   throw new Error('Simulated connection interruption');
                 }
@@ -203,4 +212,30 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
 
   const automaticInvocationCount = await page.evaluate(() => globalThis.__autonomiqTestState.invokeCalls);
   expect(automaticInvocationCount).toBe(8);
+
+  // A rate-limit response should remain recoverable and allow a later retry.
+  await page.evaluate(() => {
+    globalThis.__autonomiqTestState.nextInvokeMode = 'rate-limit';
+  });
+  await page.locator('.nav-button[data-view="requestsView"]').click();
+  await page.getByRole('button', { name: 'Analyze with AI' }).first().click();
+  const rateLimitRetry = page.getByRole('button', { name: 'Retry analysis' }).first();
+  await expect(rateLimitRetry).toBeEnabled();
+  await expect(page.locator('#leadMessage')).toContainText('429');
+  await rateLimitRetry.click();
+  await expect(page.locator('#leadMessage')).toContainText('Request analyzed successfully.');
+
+  // An unexpected but valid JSON shape must not be treated as a successful analysis.
+  await page.evaluate(() => {
+    globalThis.__autonomiqTestState.nextInvokeMode = 'unexpected-response';
+  });
+  await page.getByRole('button', { name: 'Analyze with AI' }).first().click();
+  const unexpectedRetry = page.getByRole('button', { name: 'Retry analysis' }).first();
+  await expect(unexpectedRetry).toBeEnabled();
+  await expect(page.locator('#leadMessage')).toContainText('Analysis failed. You can retry.');
+  await unexpectedRetry.click();
+  await expect(page.locator('#leadMessage')).toContainText('Request analyzed successfully.');
+
+  const hardenedInvocationCount = await page.evaluate(() => globalThis.__autonomiqTestState.invokeCalls);
+  expect(hardenedInvocationCount).toBe(12);
 });
