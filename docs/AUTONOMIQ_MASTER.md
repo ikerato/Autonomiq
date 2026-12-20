@@ -146,9 +146,9 @@ No repetir las correcciones anteriores salvo que una nueva evidencia demuestre u
 
 ## 9. Siguiente paso exacto
 
-**Continuar en `feature/complete-interface-i18n` con una auditoría de cobertura i18n en `index.html` y de persistencia de `user_preferences`.** Inspeccionar primero el código y los tests existentes para evitar repetir cobertura. Corregir únicamente huecos confirmados, añadir pruebas cuando proceda y volver a ejecutar CI.
+**Terminar la i18n de mensajes dinámicos que siguen escritos directamente en JavaScript.** Usar el inventario registrado en la actualización del 20-12-2026; convertir solo los textos propios de interfaz (no contenido escrito por clientes ni datos de servicio) a claves traducidas en los cinco idiomas y añadir pruebas de navegador.
 
-Después, validar la migración y la Edge Function contra `AUTONOMIQ-TEST` de forma controlada. Solo cuando la rama esté completamente verificada, plantear revisión de PR/merge (con autorización) y pasar a Resend.
+Después, verificar si la migración 202612200003_user_interface_preferences.sql está aplicada en AUTONOMIQ-TEST y probar lectura/escritura real con una cuenta de prueba, sin tocar producción. La prueba automatizada actual solo usa mock. A continuación, revisar la discrepancia detectada en los tests de despliegue (autonom-a-ai frente a autonomiq-ai) antes de validar Gemini en TEST. Solo cuando la rama esté completamente verificada, plantear revisión de PR/merge (con autorización) y pasar a Resend.
 
 ## 10. Plantilla obligatoria para futuras actualizaciones
 
@@ -162,3 +162,44 @@ Al cerrar cada bloque importante, añadir una entrada al historial con:
 - Siguiente paso concreto.
 
 Mantener este documento conciso pero suficiente para que otro chat pueda reanudar el trabajo sin reconstruirlo de memoria.
+
+
+
+## 11. Actualización de continuidad — auditoría i18n y preferencias (2026-12-20)
+
+### Resultado del inventario y correcciones
+- Inspección realizada sobre index.html, tests/ai-manager.spec.cjs, la migración 202612200003_user_interface_preferences.sql y el workflow CI.
+- Se identificaron y etiquetaron textos estáticos visibles que carecían de traducción: títulos de autenticación y perfil de empresa, notificaciones y estados de carga, nueva solicitud, filtros de servicios, etiquetas/acciones de perfil de cliente, textos de carga de tablas y placeholders de campos.
+- Se añadieron traducciones EN/ES/FR/IT/DE para esas claves y soporte para traducir aria-label mediante data-i18n-aria-label.
+- Se corrigió una clave usada por tr() que faltaba en los diccionarios: languageSaved.
+- El inventario también detectó textos dinámicos hardcoded en JavaScript aún pendientes de traducir: mensajes de autenticación/creación de empresa; estados de guardado/errores de solicitudes, respuestas y citas; errores/estados vacíos de notificaciones, citas y perfil de clientes; acciones View profile/Delete y el prefijo Company:. Mantener este punto abierto; no confundirlo con contenido del cliente o nombres de servicios que son datos y pueden conservar su idioma original.
+
+### Código y pruebas
+- index.html: etiquetas data-i18n y data-i18n-placeholder para los textos estáticos, traducciones para los cinco idiomas y aplicación de data-i18n-aria-label.
+- tests/i18n.spec.cjs: prueba de cobertura uniforme de claves y referencias tr(), auditoría del HTML estático/atributos y flujo de cierre de sesión e inicio de sesión de nuevo.
+- La prueba de re-login selecciona español, guarda la preferencia en el mock, cierra sesión, elimina autonomiq-interface-language de localStorage, inicia sesión otra vez y verifica que se recupera español desde el registro simulado de cuenta.
+- .github/workflows/autonomiq-checks.yml: incorpora tests/i18n.spec.cjs a la ejecución Playwright.
+- Migración revisada: clave primaria user_id referenciada a auth.users, check de idiomas en/es/fr/it/de, RLS activado, políticas select/insert/update limitadas a auth.uid() y grants solo para authenticated.
+- Se añadió comprobación estática del contrato de RLS en tests/i18n.spec.cjs (commit b387a538...); ejecución CI asociada pendiente de resultado en el momento de esta actualización.
+
+### CI y límites de evidencia
+- Run #81: falló al introducir la auditoría; reveló la clave ausente languageSaved y dos estados de carga sin data-i18n.
+- Run #82: volvió a fallar porque todavía faltaba languageSaved y un elemento de marca AUTONOMIQ se detectaba como texto traducible.
+- Run #83: resolvió la clave ausente; falló solo por el falso positivo de la marca.
+- Run #84 (commit 65531d50...): static-checks success; los 6 tests Playwright ejecutados quedaron superados. deployed-test-smoke skipped.
+- La persistencia está probada en mock, no en Supabase remoto. No se ha confirmado que la migración esté aplicada en AUTONOMIQ-TEST ni se ha probado RLS real. No se ha tocado producción.
+
+### Hallazgo lateral para la siguiente validación Gemini
+- Los archivos tests/deployed-edge-function-integration.spec.cjs y tests/deployed-edge-function-smoke.spec.cjs aún apuntan a autonom-a-ai, mientras que el nombre de la función en el repositorio y las llamadas corregidas del frontend son autonomiq-ai. No se ha modificado en este bloque; corregirlo antes de intentar la prueba real de la Edge Function.
+
+### Rama, commits y seguridad
+- Rama: feature/complete-interface-i18n.
+- Commits de este bloque: eedd042... (traducción de textos estáticos), 3a6ce9d... (tests i18n), dd27cf7... (workflow), 0582651... (estados de carga AI Manager), 9c2125f... (clave languageSaved), 65531d5... (diagnósticos y exclusión de marca), b387a53... (contrato RLS en test).
+- Comparación comprobada con main: 105 commits ahead, 0 behind.
+- Sin merge, sin despliegue, sin llamadas a producción ni cambios en el backend remoto.
+
+### Próximas acciones
+1. Traducir los mensajes dinámicos pendientes y ampliar pruebas de navegador.
+2. Esperar CI del commit b387a538... y registrar resultado.
+3. Verificar aplicación de la migración y persistencia real en AUTONOMIQ-TEST, con cuenta de prueba y sin revelar secretos.
+4. Corregir el slug de la Edge Function en los tests de despliegue antes de validar Gemini en TEST.
