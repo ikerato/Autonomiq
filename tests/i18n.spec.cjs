@@ -1,0 +1,132 @@
+const { test, expect } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const source = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+
+test('every translation key is present in all five supported languages', async () => {
+  const start = source.indexOf('const interfaceTranslations =');
+  const end = source.indexOf('function tr(', start);
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(end).toBeGreaterThan(start);
+  const dictionariesSource = source.slice(start, end) + '\n' +
+    'globalThis.__i18nDictionaries = { interfaceTranslations, extendedInterfaceTranslations, finalViewTranslations };';
+  const sandbox = {};
+  vm.runInNewContext(dictionariesSource, sandbox);
+  const dictionaries = sandbox.__i18nDictionaries;
+  const languages = ['en', 'es', 'fr', 'it', 'de'];
+  const merged = Object.fromEntries(languages.map(language => [
+    language,
+    Object.assign({}, dictionaries.interfaceTranslations[language],
+      dictionaries.extendedInterfaceTranslations[language],
+      dictionaries.finalViewTranslations[language])
+  ]));
+  const allKeys = new Set(languages.flatMap(language => Object.keys(merged[language])));
+  const missing = Object.fromEntries(languages.map(language => [
+    language, [...allKeys].filter(key => !merged[language][key])
+  ]));
+  expect(missing).toEqual({ en: [], es: [], fr: [], it: [], de: [] });
+  const runtimeKeys = [...source.matchAll(/tr\(['"]([^'"]+)['"]/g)].map(match => match[1]);
+  for (const language of languages) {
+    for (const key of runtimeKeys) expect(merged[language][key]).toBeTruthy();
+  }
+});
+
+test('static interface copy and user-facing attributes are translation-tagged', async ({ page }) => {
+  const html = source.replace(/<script type="module">[\s\S]*?<\/script>/, '');
+  await page.setContent(html);
+  const audit = await page.evaluate(() => {
+    const untranslatedText = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const value = node.nodeValue.replace(/\s+/g, ' ').trim();
+      if (!value || !/[A-Za-zÀ-ÿ]/.test(value)) continue;
+      const parent = node.parentElement;
+      if (!parent || parent.closest('script,style,footer,.logo,.status,#interfaceLanguage')) continue;
+      if (parent.closest('[data-i18n]')) continue;
+      untranslatedText.push({ text: value, element: parent.tagName.toLowerCase(), id: parent.id || '' });
+    }
+    const untranslatedAttributes = [];
+    document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(element => {
+      if (!element.hasAttribute('data-i18n-placeholder')) {
+        untranslatedAttributes.push({ attribute: 'placeholder', id: element.id, value: element.placeholder });
+      }
+    });
+    document.querySelectorAll('[aria-label]').forEach(element => {
+      if (!element.hasAttribute('data-i18n-aria-label')) {
+        untranslatedAttributes.push({ attribute: 'aria-label', id: element.id, value: element.getAttribute('aria-label') });
+      }
+    });
+    return { untranslatedText, untranslatedAttributes };
+  });
+  expect(audit.untranslatedText).toEqual([]);
+  expect(audit.untranslatedAttributes).toEqual([]);
+});
+
+test('account language preference is recovered after signing out and signing in again', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: [
+        'globalThis.__autonomiqTestState = { session: null, preferences: null, preferenceReads: 0, preferenceWrites: [] };',
+        'function createClient() {',
+        ' const state = globalThis.__autonomiqTestState;',
+        ' const auth = {',
+        '  getSession: async () => ({ data: { session: state.session } }),',
+        '  getUser: async () => ({ data: { user: state.session?.user || null } }),',
+        '  signInWithPassword: async () => { state.session = { access_token: "test-token", user: { id: "test-user" } }; return { error: null }; },',
+        '  signOut: async () => { state.session = null; return { error: null }; },',
+        '  onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })',
+        ' };',
+        ' return { auth, functions: { invoke: async () => ({ data: { success: true }, error: null }) },',
+        '  from(table) {',
+        '   const query = { values: null, select() { return this; }, eq() { return this; }, order() { return this; }, limit() { return this; }, insert() { return this; }, update() { return this; }, delete() { return this; }, upsert(values) { this.values = values; return this; },',
+        '    maybeSingle: async () => {',
+        '     if (table === "user_preferences") { state.preferenceReads += 1; return { data: state.preferences, error: null }; }',
+        '     if (table === "companies") return { data: { id: "test-company", name: "AUTONOMIQ Test Co" }, error: null };',
+        '     return { data: null, error: null };',
+        '    },',
+        '    then(resolve, reject) {',
+        '     if (table === "user_preferences" && this.values) { state.preferences = { ...this.values }; state.preferenceWrites.push({ ...this.values }); }',
+        '     return Promise.resolve({ data: [], error: null }).then(resolve, reject);',
+        '    }',
+        '   }; return query;',
+        '  }',
+        ' };',
+        '}',
+        'export { createClient };'
+      ].join('\n')
+    })
+  );
+  await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' });
+  await expect(page.locator('#authSection')).toBeVisible();
+  await page.locator('#email').fill('i18n-test@example.com');
+  await page.locator('#password').fill('test-password');
+  await page.locator('#authForm').evaluate(form => form.requestSubmit());
+  await expect(page.locator('#dashboard')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+  await page.locator('.nav-button[data-view="settingsView"]').click();
+  await page.locator('#interfaceLanguage').selectOption('es');
+  await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText('Panel');
+  const firstSave = await page.evaluate(() => globalThis.__autonomiqTestState);
+  expect(firstSave.preferences).toEqual({ user_id: 'test-user', interface_language: 'es' });
+  expect(firstSave.preferenceWrites).toHaveLength(1);
+
+  await page.locator('#logoutButton').click();
+  await expect(page.locator('#authSection')).toBeVisible();
+  await page.evaluate(() => localStorage.removeItem('autonomiq-interface-language'));
+  await page.locator('#email').fill('i18n-test@example.com');
+  await page.locator('#password').fill('test-password');
+  await page.locator('#authForm').evaluate(form => form.requestSubmit());
+  await expect(page.locator('#dashboard')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.locator('.nav-button[data-view="dashboardView"]')).toHaveText('Panel');
+  await page.locator('.nav-button[data-view="settingsView"]').click();
+  await expect(page.locator('#interfaceLanguage')).toHaveValue('es');
+  const finalState = await page.evaluate(() => globalThis.__autonomiqTestState);
+  expect(finalState.preferenceReads).toBe(2);
+  expect(finalState.preferences.interface_language).toBe('es');
+});
