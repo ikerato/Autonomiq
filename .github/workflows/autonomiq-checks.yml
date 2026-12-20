@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/ai-manager-v1
+      - feature/ai-manager-request-navigation
   workflow_dispatch:
 
 permissions:
@@ -101,6 +102,10 @@ jobs:
               'id="aiFollowUpList"',
               'id="aiOpportunityList"',
               'id="refreshAiManager"',
+              "Original request:",
+              "Open in Requests",
+              "data-request-id",
+              "request-highlight",
           ]
           missing = [item for item in required if item not in source]
           if missing:
