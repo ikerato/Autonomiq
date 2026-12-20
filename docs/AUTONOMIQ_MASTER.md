@@ -267,3 +267,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El panel de uso total muestra 216 solicitudes y errores 429/503/504. No se puede atribuir cada error a un modelo únicamente con estas capturas.
 - Decisión: se mantiene prohibido activar facturación. El modelo objetivo Flash Lite tiene margen de cuota visible, pero todavía no se ha enviado una petición desde AUTONOMIQ-TEST. La prueba de integración existente crea una solicitud temporal en TEST, invoca la Edge Function, verifica el análisis guardado y elimina la solicitud; requiere habilitar explícitamente la variable de repositorio `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`.
 - El conector GitHub disponible en esta sesión no expone una acción para crear/actualizar variables de repositorio ni para despachar manualmente workflows. No se ha modificado la variable ni se ha ejecutado generación de IA. Próximo paso: el usuario puede añadir la variable de confirmación en Settings → Secrets and variables → Actions → Variables, sin configurar Billing ni añadir tarjeta; después se podrá lanzar el test autenticado de Gemini.
+
+
+### Validación real de Gemini completada — 2026-12-20
+- El usuario confirmó la variable de repositorio `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true` tras comprobar en AI Studio que `Default Gemini Project` estaba en `Nivel gratuito` y que `Gemini 3.5 Flash Lite` mostraba margen de cuota (4/15 RPM, 9.59K/250K TPM, 58/500 RPD en la captura).
+- Se reejecutó únicamente el job `deployed-test-smoke` del run #121 (job de reintento ID `156400279657`).
+- Resultado: smoke Edge Function 2 passed; persistencia de preferencias 1 passed; integración autenticada Gemini + base de datos 1 passed (7.5 s). El job y el workflow estático finalizaron en success.
+- La integración real ejecutó una petición Gemini a través de la Edge Function `autonom-a-ai` en AUTONOMIQ-TEST y verificó el análisis y persistencia de resultado. No se habilitó billing ni se tocó producción.
+- Run: https://github.com/ikerato/Autonomiq/actions/runs/50684545175
+- Nota: el panel mostraba cuota diaria de Gemini 4 Hydrogen superada (22/20), pero el modelo de AUTONOMIQ, Gemini 3.5 Flash Lite, tenía cuota visible disponible. La prueba de Flash Lite pasó.
+- Estado de Gemini: integración funcional validada de extremo a extremo en TEST para una solicitud de prueba. Aún quedan pruebas de robustez, errores/cuotas y validación de comportamiento con distintos tipos de solicitudes antes de considerarla lista para producción.
