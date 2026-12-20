@@ -166,7 +166,15 @@ jobs:
           node-version: '22'
 
       - name: Install Playwright
-        run: npm install --no-save @playwright/test
+        run: npm install --no-save @playwright/test @supabase/supabase-js
 
       - name: Run live AUTONOMIQ-TEST Edge Function smoke tests
         run: npx playwright test tests/deployed-edge-function-smoke.spec.cjs
+
+      - name: Run authenticated Gemini and database integration test
+        env:
+          AUTONOMIQ_TEST_SUPABASE_URL: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_URL }}
+          AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY }}
+          AUTONOMIQ_TEST_EMAIL: ${{ secrets.AUTONOMIQ_TEST_EMAIL }}
+          AUTONOMIQ_TEST_PASSWORD: ${{ secrets.AUTONOMIQ_TEST_PASSWORD }}
+        run: npx playwright test tests/deployed-edge-function-integration.spec.cjs
