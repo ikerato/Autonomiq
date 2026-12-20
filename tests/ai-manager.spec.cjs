@@ -9,7 +9,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
         const oldDate = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
         const recentDate = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
         const requests = [
-          { id: 'r1', service_type: 'Plumbing', description: 'Water is leaking under the kitchen sink.', status: 'pending', ai_category: 'Plumbing', ai_priority: 'high', ai_summary: 'Urgent leak reported', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Test High Priority' } },
+          { id: 'r1', service_type: 'Plumbing', description: 'Water is leaking under the kitchen sink.', status: 'pending', ai_category: 'Plumbing', ai_priority: 'high', ai_summary: 'Urgent leak reported', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, reviewed_at: null, customers: { name: 'Test High Priority' } },
           { id: 'r2', service_type: 'Electrical', description: 'The outlet is not working.', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, customers: { name: 'Test Review Request' } },
           { id: 'r3', service_type: 'Heating', description: 'The completed heating repair.', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Completed Request' } }
         ];
@@ -65,6 +65,8 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('#aiPriorityList')).toContainText('Test High Priority');
   await expect(page.locator('#aiFollowUpList')).toContainText('Test High Priority');
   await expect(page.locator('#aiOpportunityList')).toContainText('Test Review Request');
+  await page.getByRole('button', { name: 'Mark as reviewed' }).click();
+  await expect(page.locator('#aiOpportunityList')).not.toContainText('Test Review Request');
   await page.getByRole('button', { name: 'Mark follow-up as completed' }).click();
   await expect(page.locator('#aiOverdueCount')).toHaveText('0');
   await expect(page.locator('#aiPriorityList')).toContainText('Original request: Water is leaking under the kitchen sink.');
