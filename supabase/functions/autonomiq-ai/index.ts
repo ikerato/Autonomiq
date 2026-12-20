@@ -1,32 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildCorsHeaders, parseAllowedOrigins, parseJsonObject, validateRequestId } from "../_shared/security.ts";
 
 const MODEL = "gemini-3.5-flash-lite";
 const MAX_TEXT_LENGTH = 6000;
 
-const allowedOrigins = (Deno.env.get("APP_ALLOWED_ORIGINS") || "http://localhost:8005")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-
-function corsHeadersFor(req: Request) {
-  const origin = req.headers.get("Origin");
-  const headers: Record<string, string> = {
-    "Vary": "Origin",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Content-Type": "application/json",
-  };
-
-  if (origin && allowedOrigins.includes(origin)) {
-    headers["Access-Control-Allow-Origin"] = origin;
-  }
-
-  return headers;
-}
+const allowedOrigins = parseAllowedOrigins(Deno.env.get("APP_ALLOWED_ORIGINS"));
 
 serve(async (req) => {
-  const corsHeaders = corsHeadersFor(req);
+  const corsHeaders = buildCorsHeaders(req, allowedOrigins);
 
   function json(data: unknown, status = 200) {
     return new Response(JSON.stringify(data), { status, headers: corsHeaders });
@@ -52,21 +34,12 @@ serve(async (req) => {
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
 
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return json({ error: "Request body must contain valid JSON" }, 400);
-    }
+    const parsedBody = parseJsonObject(await req.text());
+    if (!parsedBody.ok) return json({ error: parsedBody.error }, 400);
 
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return json({ error: "Request body must be a JSON object" }, 400);
-    }
-
-    const requestId = (body as Record<string, unknown>).request_id;
-    if (typeof requestId !== "string" || !requestId.trim() || requestId.length > 100) {
-      return json({ error: "A valid request_id is required" }, 400);
-    }
+    const validatedRequestId = validateRequestId(parsedBody.value);
+    if (!validatedRequestId.ok) return json({ error: validatedRequestId.error }, 400);
+    const requestId = validatedRequestId.value;
 
     const { data: request, error: requestError } = await supabase
       .from("service_requests")
