@@ -939,7 +939,7 @@ async function loadAiManager() {
       const item = document.createElement('div');
       item.className = 'card';
       const title = document.createElement('strong');
-      title.textContent = request.customers?.name || tr('customerFallback', tr('customerFallback', 'Customer'));
+      title.textContent = request.customers?.name || tr('customerFallback', 'Customer');
       const detail = document.createElement('p');
       detail.textContent = (request.ai_category || request.service_type || tr('serviceFallback', 'Service')) +
         ' · ' + (request.ai_summary || tr('noAISummary', 'No AI summary available'));
@@ -998,7 +998,7 @@ async function loadAiManager() {
       if (action === 'review') {
         const reviewButton = document.createElement('button');
         reviewButton.type = 'button';
-        reviewButton.textContent = tr('markAsReviewed', tr('markAsReviewed', 'Mark as reviewed'));
+        reviewButton.textContent = tr('markAsReviewed', 'Mark as reviewed');
         reviewButton.addEventListener('click', async () => {
           reviewButton.disabled = true;
           reviewButton.textContent = tr('saving', 'Saving...');
@@ -2184,7 +2184,7 @@ $('companySettingsForm').addEventListener('submit', async event => {
     .eq('id', currentCompany.id);
 
   if (error) {
-    message('settingsMessage', tr('companySaveFailedPrefix', tr('companySaveFailedPrefix', 'Could not save changes: ')) + error.message);
+    message('settingsMessage', tr('companySaveFailedPrefix', 'Could not save changes: ') + error.message);
     return;
   }
 
@@ -2321,7 +2321,7 @@ try {
     );
     message(
       'leadMessage',
-      tr('requestSavedAnalysisFailed', 'Request saved, but automatic analysis failed. You can analyze it manually.')
+      tr('requestSavedAnalysisFailed', tr('requestSavedAnalysisFailed', 'Request saved, but automatic analysis failed. You can analyze it manually.'))
     );
   } else {
     message('leadMessage', tr('requestSavedAnalyzed', 'Request saved and analyzed successfully.'));
@@ -2330,7 +2330,7 @@ try {
   console.error('AUTONOMIQ automatic analysis could not connect:', analysisException);
   message(
     'leadMessage',
-    'Request saved, but automatic analysis failed. You can analyze it manually.'
+    tr('requestSavedAnalysisFailed', 'Request saved, but automatic analysis failed. You can analyze it manually.')
   );
 }
 
