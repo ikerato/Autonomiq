@@ -6,6 +6,7 @@ on:
       - feature/ai-manager-v1
       - feature/ai-manager-request-navigation
       - feature/ai-manager-follow-up-actions
+      - feature/ai-manager-test-hardening
   workflow_dispatch:
 
 permissions:
