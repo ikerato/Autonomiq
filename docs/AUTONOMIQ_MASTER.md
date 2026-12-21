@@ -3,7 +3,7 @@
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-21 (UTC/fecha del repositorio).
 > Repositorio: https://github.com/ikerato/Autonomiq
-> Rama de trabajo actual: `feature/resend-integration`
+> Rama de trabajo actual: `feature/auth-recovery-test`
 > Entorno de pruebas: `AUTONOMIQ-TEST` (separado de producción).
 
 ## 1. Misión y objetivo de producto
@@ -621,3 +621,17 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El commit #176 corrigió el delimitador dollar-quote de `finalize_email_send` en la migración.
 - Alcance: CI confirma sintaxis/tipos, tests unitarios y checks de contrato; todavía no valida la ejecución real de la migración/RPC en PostgreSQL ni el flujo autenticado de `autonomiq-email`.
 - Siguiente paso: inspección local de rama/configuración y estado remoto, vincular explícitamente Supabase CLI a `agizfwkfguahrkjxedrc` (AUTONOMIQ-TEST), revisar dry-run y aplicar migración solo tras confirmar destino. No desplegar ni enviar correo todavía. Producción `avnedfegdiswigsnoyie` queda fuera de alcance.
+
+
+## 38. AUTONOMIQ-TEST — recuperación de contraseña en rama aislada (2026-12-21)
+
+- Se verificó el repositorio `ikerato/Autonomiq`, la rama base `feature/resend-integration` (219 commits por delante de `main`, 0 por detrás) y el proyecto Supabase de pruebas `agizfwkfguahrkjxedrc`. No se modificó `main`.
+- La cuenta de prueba existe y está confirmada en Supabase Auth. La causa inmediata del enlace fallido era la URL de retorno `http://localhost:3000`, que no tiene servidor disponible en el ordenador del usuario; además, la configuración mostrada no contenía Redirect URLs.
+- Se creó la rama aislada `feature/auth-recovery-test` desde `feature/resend-integration`. No se ha fusionado ni desplegado.
+- `index.html`: añadido botón de solicitud de recuperación mediante `resetPasswordForEmail`, con retorno calculado desde la ruta actual (compatible con GitHub Pages bajo `/Autonomiq/`); formulario de nueva contraseña; validación de coincidencia y longitud mínima de 8 caracteres; actualización con `updateUser`; cierre de sesión después de actualizar; manejo del evento `PASSWORD_RECOVERY`. Se añadieron traducciones EN/ES/FR/IT/DE.
+- `tests/auth-recovery.spec.cjs`: nuevas pruebas de navegador con Supabase simulado para comprobar URL de retorno, evento de recuperación, validación de contraseñas y actualización.
+- `tests/i18n.spec.cjs`: se añadieron las nuevas claves a la comprobación de cobertura de traducciones.
+- `.github/workflows/autonomiq-checks.yml`: se añadió la rama aislada al disparador de comprobaciones estáticas y el nuevo test Playwright. El job de smoke live no se ejecuta en esta rama.
+- Commits del bloque: `83ede4f2` (flujo UI), `2cf62b8d` (cobertura i18n), `73607d6b` (tests), `e02111cf` (workflow), `595d3ed6` (ruta de test), `bfa871f7` (texto de estado), `7a458b51` (assert de traducción).
+- Pendiente: confirmar CI verde; verificar el origen de GitHub Pages antes de cualquier publicación; añadir en Supabase TEST la URL de retorno exacta `https://ikerato.github.io/Autonomiq/` a Redirect URLs; solicitar un nuevo correo y validar el flujo en AUTONOMIQ-TEST. No cambiar Site URL todavía: el flujo usa `redirectTo` explícito. No desplegar, fusionar ni tocar producción.
+- No se ha cambiado ninguna configuración de Supabase, no se ha enviado correo desde Resend, no se ha aplicado migración Resend ni se ha activado facturación.
