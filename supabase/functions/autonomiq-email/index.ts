@@ -1,10 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildCorsHeaders, parseAllowedOrigins, parseJsonObject } from "../_shared/security.ts";
+import { buildCorsHeaders, parseJsonObject, parseRequiredAllowedOrigins } from "../_shared/security.ts";
 import { sendResendEmail } from "../_shared/resend.ts";
 
 const MAX_CONTENT_LENGTH = 20000;
-const allowedOrigins = parseAllowedOrigins(Deno.env.get("APP_ALLOWED_ORIGINS"));
+const allowedOrigins = parseRequiredAllowedOrigins(Deno.env.get("APP_ALLOWED_ORIGINS"));
 
 serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req, allowedOrigins);
@@ -78,6 +78,7 @@ serve(async (req) => {
           html_body: typeof htmlBody === "string" && htmlBody.trim() ? htmlBody : null,
           created_by: userData.user.id,
           status: "draft",
+          purpose: "service_request_reply",
         })
         .select("id, status, created_at")
         .single();
@@ -89,7 +90,7 @@ serve(async (req) => {
       return json({ success: true, draft });
     }
 
-    if (action === "send") {
+    if (action === "approve_and_send") {
       const emailId = parsed.value.email_id;
       if (typeof emailId !== "string" || !emailId.trim() || emailId.length > 100) {
         return json({ error: "A valid email_id is required" }, 400);
@@ -156,7 +157,7 @@ serve(async (req) => {
       return json({ success: true, email_id: emailId, status: "sent" });
     }
 
-    return json({ error: "Action must be draft or send" }, 400);
+    return json({ error: "Action must be draft or approve_and_send" }, 400);
   } catch (error) {
     console.error("Unexpected autonomiq-email error:", error instanceof Error ? error.name : "unknown");
     return json({ error: "Internal server error" }, 500);
