@@ -1,0 +1,161 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildCorsHeaders, parseAllowedOrigins, parseJsonObject } from "../_shared/security.ts";
+import { sendResendEmail } from "../_shared/resend.ts";
+
+const MAX_CONTENT_LENGTH = 20000;
+const allowedOrigins = parseAllowedOrigins(Deno.env.get("APP_ALLOWED_ORIGINS"));
+
+serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req, allowedOrigins);
+  const json = (data: unknown, status = 200) =>
+    new Response(JSON.stringify(data), { status, headers: corsHeaders });
+
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!supabaseUrl || !anonKey) return json({ error: "Supabase is not configured" }, 500);
+
+    const authorization = req.headers.get("Authorization");
+    if (!authorization) return json({ error: "Authentication required" }, 401);
+
+    const supabase = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
+
+    const rawBody = await req.text();
+    if (rawBody.length > MAX_CONTENT_LENGTH + 1000) return json({ error: "Request is too large" }, 413);
+    const parsed = parseJsonObject(rawBody);
+    if (!parsed.ok) return json({ error: parsed.error }, 400);
+
+    const action = parsed.value.action;
+    if (action === "draft") {
+      const requestId = parsed.value.request_id;
+      const subject = parsed.value.subject;
+      const textBody = parsed.value.text;
+      const htmlBody = parsed.value.html;
+
+      if (typeof requestId !== "string" || !requestId.trim() || requestId.length > 100) {
+        return json({ error: "A valid request_id is required" }, 400);
+      }
+      if (typeof subject !== "string" || !subject.trim() || subject.length > 200) {
+        return json({ error: "A valid subject is required" }, 400);
+      }
+      if ((typeof textBody !== "string" || !textBody.trim()) &&
+          (typeof htmlBody !== "string" || !htmlBody.trim())) {
+        return json({ error: "Email content is required" }, 400);
+      }
+      if ((typeof textBody === "string" && textBody.length > MAX_CONTENT_LENGTH) ||
+          (typeof htmlBody === "string" && htmlBody.length > MAX_CONTENT_LENGTH)) {
+        return json({ error: "Email content is too long" }, 400);
+      }
+
+      const { data: request, error: requestError } = await supabase
+        .from("service_requests")
+        .select("id, company_id, customer_id, customer:customers!service_requests_customer_company_fkey(id, email)")
+        .eq("id", requestId)
+        .single();
+
+      if (requestError || !request) return json({ error: "Request not found or access denied" }, 404);
+      const customer = Array.isArray(request.customer) ? request.customer[0] : request.customer;
+      if (!customer || typeof customer.email !== "string" || !customer.email.includes("@")) {
+        return json({ error: "The linked customer has no valid email address" }, 400);
+      }
+
+      const { data: draft, error: insertError } = await supabase
+        .from("email_outbox")
+        .insert({
+          company_id: request.company_id,
+          service_request_id: request.id,
+          customer_id: request.customer_id,
+          subject: subject.trim(),
+          text_body: typeof textBody === "string" && textBody.trim() ? textBody : null,
+          html_body: typeof htmlBody === "string" && htmlBody.trim() ? htmlBody : null,
+          created_by: userData.user.id,
+          status: "draft",
+        })
+        .select("id, status, created_at")
+        .single();
+
+      if (insertError || !draft) {
+        console.error("Could not create email draft:", insertError?.code || "unknown");
+        return json({ error: "Could not create email draft" }, 500);
+      }
+      return json({ success: true, draft });
+    }
+
+    if (action === "send") {
+      const emailId = parsed.value.email_id;
+      if (typeof emailId !== "string" || !emailId.trim() || emailId.length > 100) {
+        return json({ error: "A valid email_id is required" }, 400);
+      }
+
+      // This RPC atomically records the user's approval and claims the draft.
+      // It derives the recipient from the linked customer row, never from input.
+      const { data: claimedRows, error: claimError } = await supabase.rpc(
+        "approve_and_claim_email",
+        { p_email_id: emailId },
+      );
+      const claimed = Array.isArray(claimedRows) ? claimedRows[0] : null;
+      if (claimError || !claimed) {
+        return json({ error: "Draft unavailable, already processed, or customer email invalid" }, 409);
+      }
+
+      const apiKey = Deno.env.get("RESEND_API_KEY");
+      const from = Deno.env.get("RESEND_FROM_EMAIL");
+      if (!apiKey || !from) {
+        await supabase.rpc("finalize_email_send", {
+          p_email_id: emailId,
+          p_provider_message_id: null,
+          p_error: "Email provider is not configured",
+        });
+        return json({ error: "Email provider is not configured" }, 503);
+      }
+
+      const result = await sendResendEmail({
+        from,
+        to: claimed.recipient_email,
+        subject: claimed.email_subject,
+        text: claimed.email_text || undefined,
+        html: claimed.email_html || undefined,
+        idempotencyKey: claimed.idempotency_key,
+      }, apiKey);
+
+      if (!result.ok) {
+        await supabase.rpc("finalize_email_send", {
+          p_email_id: emailId,
+          p_provider_message_id: null,
+          p_error: result.error,
+        });
+        return json({ error: result.error }, result.status);
+      }
+
+      const { data: finalized, error: finalizeError } = await supabase.rpc(
+        "finalize_email_send",
+        {
+          p_email_id: emailId,
+          p_provider_message_id: result.id,
+          p_error: null,
+        },
+      );
+      if (finalizeError || finalized !== true) {
+        // Provider accepted the message, but persistence failed. Do not retry:
+        // the provider idempotency key protects a deliberate recovery attempt.
+        console.error("Email accepted but outbox finalization failed:", emailId);
+        return json({ error: "Email was accepted but its status could not be saved" }, 502);
+      }
+
+      return json({ success: true, email_id: emailId, status: "sent" });
+    }
+
+    return json({ error: "Action must be draft or send" }, 400);
+  } catch (error) {
+    console.error("Unexpected autonomiq-email error:", error instanceof Error ? error.name : "unknown");
+    return json({ error: "Internal server error" }, 500);
+  }
+});
