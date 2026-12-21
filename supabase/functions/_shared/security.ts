@@ -49,3 +49,9 @@ export function buildCorsHeaders(req: Request, allowedOrigins: string[]): Record
 
   return headers;
 }
+
+
+/** Email delivery must not inherit the localhost fallback used by local AI development. */
+export function parseRequiredAllowedOrigins(configured: string | undefined): string[] {
+  return (configured || "").split(",").map((origin) => origin.trim()).filter(Boolean);
+}
