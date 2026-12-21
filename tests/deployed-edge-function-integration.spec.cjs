@@ -96,6 +96,15 @@ test("authenticated AUTONOMIQ-TEST request is analyzed by Gemini and saved", asy
         .delete()
         .eq("id", requestId);
       expect(cleanupError, "The temporary integration-test request should be removed").toBeNull();
+
+      // Verify that this exact temporary row is no longer visible after deletion.
+      const { data: remainingRequest, error: verificationError } = await supabase
+        .from("service_requests")
+        .select("id")
+        .eq("id", requestId)
+        .maybeSingle();
+      expect(verificationError, "The temporary request deletion should be verifiable").toBeNull();
+      expect(remainingRequest, "The temporary integration-test request must no longer exist").toBeNull();
     }
     await supabase.auth.signOut();
   }
