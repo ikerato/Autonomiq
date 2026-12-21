@@ -34,7 +34,8 @@ async function mockSupabaseModule(page) {
 
 test('password reset request uses the exact deployed app URL as redirect target', async ({ page }) => {
   await mockSupabaseModule(page);
-  await page.goto('http://127.0.0.1:4173/Autonomiq/', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => history.replaceState({}, document.title, '/Autonomiq/'));
   await page.locator('#email').fill('qa@example.com');
   await page.locator('#resetPasswordButton').click();
 
@@ -47,7 +48,8 @@ test('password reset request uses the exact deployed app URL as redirect target'
 
 test('PASSWORD_RECOVERY event opens the password form and updates the password safely', async ({ page }) => {
   await mockSupabaseModule(page);
-  await page.goto('http://127.0.0.1:4173/Autonomiq/#type=recovery', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:4173/#type=recovery', { waitUntil: 'networkidle' });
+  await page.evaluate(() => history.replaceState({}, document.title, '/Autonomiq/#type=recovery'));
   await page.evaluate(() => globalThis.__authRecoveryState.callback('PASSWORD_RECOVERY', null));
 
   await expect(page.locator('#passwordRecoverySection')).toBeVisible();
