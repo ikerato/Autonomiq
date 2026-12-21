@@ -73,7 +73,17 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                 upsert(values) { this.upsertValues = values; return this; },
                 update(values) { this.updateValues = values; return this; },
                 delete() { return this; },
-                maybeSingle: async () => ({ data: table === 'companies' ? { id: 'test-company', name: 'AUTONOMIQ Test Co' } : (table === 'user_preferences' ? globalThis.__autonomiqTestState.preferences : null), error: null }),
+                maybeSingle: async () => {
+                  if (table === 'companies') return { data: { id: 'test-company', name: 'AUTONOMIQ Test Co' }, error: null };
+                  if (table === 'user_preferences') return { data: globalThis.__autonomiqTestState.preferences, error: null };
+                  if (table === 'service_requests' && this.filters.id) {
+                    return { data: requests.find(item => item.id === this.filters.id) || null, error: null };
+                  }
+                  if (table === 'customers' && this.filters.id) {
+                    return { data: { name: 'Test High Priority', email: 'customer@example.test', phone: '+34000000000' }, error: null };
+                  }
+                  return { data: null, error: null };
+                },
                 single: async () => ({ data: { id: 'test-row' }, error: null }),
                 then(resolve, reject) {
                   if (table === 'user_preferences' && this.upsertValues) {
@@ -141,6 +151,21 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await page.getByRole('button', { name: 'Open in Requests' }).first().click();
   await expect(page.locator('#requestsView')).not.toHaveClass(/hidden/);
   await expect(page.locator('tr[data-request-id="r1"]')).toBeVisible();
+
+  const detailButton = page.getByRole('button', { name: 'View details' }).first();
+  await detailButton.click();
+  await expect(page.locator('#requestDetailPanel')).toBeVisible();
+  await expect(page.locator('#detailDescription')).toHaveText('Water is leaking under the kitchen sink.');
+  await expect(page.locator('#detailCustomer')).toHaveText('Test High Priority');
+  await expect(page.locator('#detailEmail')).toHaveText('customer@example.test');
+  const detailSafety = await page.evaluate(() => ({
+    invokes: globalThis.__autonomiqTestState.invokeCalls,
+    updates: globalThis.__autonomiqTestState.updates.length
+  }));
+  expect(detailSafety).toEqual({ invokes: 0, updates: 2 });
+  await page.locator('#closeRequestDetail').click();
+  await expect(page.locator('#requestDetailPanel')).toBeHidden();
+
   await page.getByRole('button', { name: 'AI Manager' }).click();
   await expect(page.locator('#aiManagerView')).toBeVisible();
   await page.screenshot({ path: 'artifacts/ai-manager-desktop.png', fullPage: true });
