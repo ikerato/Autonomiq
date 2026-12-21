@@ -149,7 +149,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = public
-as $
+as $function$
 declare
   changed integer;
 begin
@@ -187,7 +187,7 @@ begin
   get diagnostics changed = row_count;
   return changed = 1;
 end;
-$;
+$function$;
 
 revoke all on function public.approve_and_claim_email(uuid) from public;
 revoke all on function public.finalize_email_send(uuid, uuid, text, text, text) from public, anon, authenticated;
