@@ -474,3 +474,10 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se ejecutó despliegue. No se modificó `main`, el proyecto Supabase principal ni datos ajenos a la solicitud temporal.
 - Pendiente: añadir comprobación post-DELETE en el test, registrar resultado de revisión visual completa de i18n y completar la validación final de interfaz antes de pasar a Resend.
 - Mejora posterior: commit `1c2a403b3ed5bfd5816c8aa94cae24b53a8c8b4e` modifica `tests/deployed-edge-function-integration.spec.cjs` para consultar `service_requests` después del DELETE, usando exactamente el mismo `requestId`, y exigir que `maybeSingle()` devuelva `null`. Esto permitirá verificar de forma explícita la ausencia de la fila en próximas ejecuciones. La modificación aún está pendiente de validación CI; no se ha repetido la llamada Gemini ni se ha borrado ningún otro registro.
+
+## 25. CI tras añadir verificación post-DELETE — 2026-12-21
+
+- Commit de test: `1c2a403b3ed5bfd5816c8aa94cae24b53a8c8b4e` (`tests/deployed-edge-function-integration.spec.cjs`): añade una consulta `maybeSingle()` por el mismo `requestId` tras el DELETE y exige que el resultado sea `null`.
+- CI run #155, run ID `50702843295`: `static-checks=success` y `deployed-test-smoke=success`. Las pruebas Deno, type-check, sintaxis, AI Manager/browser validation y smoke/persistencia live terminaron correctamente.
+- La prueba autenticada Gemini aparece como `skipped` en este run porque el commit no incluía la marca explícita `[run-gemini-test]`. Por tanto, la nueva aserción post-DELETE estática/sintácticamente validada, pero **todavía no se ha ejecutado en una prueba live**. No se repitió Gemini ni se realizó otra escritura en la base de datos.
+- Enlace CI: https://github.com/ikerato/Autonomiq/actions/runs/50702843295
