@@ -1,6 +1,6 @@
 const { test } = require("@playwright/test");
 
-const FUNCTION_NAME = "autonom-a-ai";
+const FUNCTION_NAME = "autonomiq-ai";
 const TEST_SUPABASE_URL = "https://agizfwkfguahrkjxedrc.supabase.co";
 const FUNCTION_URL =
   process.env.AUTONOMIQ_TEST_FUNCTION_URL ||
@@ -11,7 +11,7 @@ const SUPABASE_PUBLISHABLE_KEY =
 
 test("deployed AUTONOMIQ-TEST function responds to CORS preflight", async ({ request }) => {
   if (!FUNCTION_URL.endsWith(`/functions/v1/${FUNCTION_NAME}`)) {
-    throw new Error("AUTONOMIQ_TEST_FUNCTION_URL must point to the autonom-a-ai function in AUTONOMIQ-TEST.");
+    throw new Error("AUTONOMIQ_TEST_FUNCTION_URL must point to the autonomiq-ai function in AUTONOMIQ-TEST.");
   }
   const response = await request.fetch(FUNCTION_URL, {
     method: "OPTIONS",
