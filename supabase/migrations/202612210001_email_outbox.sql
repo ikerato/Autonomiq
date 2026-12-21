@@ -149,6 +149,12 @@ begin
   if auth.uid() is null then
     raise exception 'Authentication required' using errcode = '28000';
   end if;
+  if p_outcome not in ('rejected', 'uncertain', 'sent') then
+    raise exception 'Invalid email outcome' using errcode = '22023';
+  end if;
+  if p_outcome = 'sent' and p_provider_message_id is null then
+    raise exception 'Provider message ID required for sent outcome' using errcode = '22023';
+  end if;
 
   update public.email_outbox eo
   set status = case
