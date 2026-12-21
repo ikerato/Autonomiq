@@ -785,3 +785,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Se considera resuelto el problema visual inicial a nivel de comprobación del usuario, aunque no se afirma una validación exhaustiva en todos los tamaños de pantalla.
 - La ficha de detalle sigue siendo de solo lectura: no invoca Gemini, no cambia estados ni envía comunicaciones al abrirse.
 - Siguiente paso: continuar la verificación funcional de Requests desde la preview TEST, sin repetir las comprobaciones ya realizadas y evitando acciones que cambien datos o consuman cuota IA.
+
+
+### Cobertura automatizada de búsqueda y filtros de Requests (21-12-2026)
+
+- Se revisó `loadLeads()`: búsqueda por nombre de cliente, servicio, resumen IA y respuesta sugerida; filtros por estado, prioridad y servicio. Las cuatro operaciones son de lectura y filtran los registros en memoria tras recuperar solicitudes de la empresa actual.
+- Se añadió cobertura Playwright en `tests/ai-manager.spec.cjs` para búsqueda por cliente y filtros de estado, prioridad y servicio. La prueba verifica además que estas interacciones no invocan la Edge Function de IA ni generan escrituras adicionales.
+- Commit de test: `696864dbd50ddf87f0f5406ee91338daed7755aa`.
+- No se modificó el código de producto ni se interactuó con datos reales de Supabase; la prueba usa el mock local del cliente Supabase.
+- No apareció una ejecución nueva de GitHub Actions asociada al commit en la consulta de runs/commit. Por tanto, la nueva cobertura está añadida pero todavía no validada por CI; no afirmar que pasó hasta obtener un run exitoso.
+- Las acciones de cambio de estado, edición de respuesta y recordatorio de espera modifican `service_requests`; Analyze again invoca `autonomiq-ai`. No se probaron en la instancia real.
+- Siguiente paso: obtener ejecución de CI para la nueva prueba. Si pasa, publicar el test/código de producto validado en preview solo si hubo cambios de producto; después realizar comprobación manual de filtros con los registros QA existentes, sin pulsar acciones de escritura o IA.
