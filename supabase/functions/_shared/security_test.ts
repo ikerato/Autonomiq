@@ -1,6 +1,7 @@
 import {
   buildCorsHeaders,
   parseAllowedOrigins,
+  parseRequiredAllowedOrigins,
   parseJsonObject,
   validateRequestId,
 } from "./security.ts";
@@ -61,4 +62,13 @@ Deno.test("adds CORS allow-origin only for an exact configured origin", () => {
   assert(accepted["Access-Control-Allow-Origin"] === "https://app.example.com", "allowed origin missing");
   assert(!("Access-Control-Allow-Origin" in rejected), "unlisted origin must not be allowed");
   assert(!("Access-Control-Allow-Origin" in buildCorsHeaders(new Request("https://edge.example.com"), allowed)), "requests without Origin must not receive allow-origin");
+});
+
+
+Deno.test("email CORS configuration fails closed when no origins are configured", () => {
+  const missing = parseRequiredAllowedOrigins(undefined);
+  const configured = parseRequiredAllowedOrigins("https://ikerato.github.io/Autonomiq-preview/, https://app.example.test");
+  assert(missing.length === 0, "email origins must not silently fall back to localhost");
+  assert(configured.length === 2, "configured origins should be parsed");
+  assert(configured[0] === "https://ikerato.github.io/Autonomiq-preview/", "preview origin mismatch");
 });
