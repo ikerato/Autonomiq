@@ -152,6 +152,34 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('#requestsView')).not.toHaveClass(/hidden/);
   await expect(page.locator('tr[data-request-id="r1"]')).toBeVisible();
 
+  // Requests search and filters must narrow the list without writing data or invoking AI.
+  await page.locator('#requestSearch').fill('Test Review Request');
+  await expect(page.locator('tr[data-request-id="r2"]')).toBeVisible();
+  await expect(page.locator('tr[data-request-id="r1"]')).toHaveCount(0);
+  await page.locator('#requestSearch').fill('');
+
+  await page.locator('#requestStatusFilter').selectOption('completed');
+  await expect(page.locator('tr[data-request-id="r3"]')).toBeVisible();
+  await expect(page.locator('tr[data-request-id="r1"]')).toHaveCount(0);
+  await page.locator('#requestStatusFilter').selectOption('');
+
+  await page.locator('#requestPriorityFilter').selectOption('high');
+  await expect(page.locator('tr[data-request-id="r1"]')).toBeVisible();
+  await expect(page.locator('tr[data-request-id="r3"]')).toBeVisible();
+  await expect(page.locator('tr[data-request-id="r2"]')).toHaveCount(0);
+  await page.locator('#requestPriorityFilter').selectOption('');
+
+  await page.locator('#requestServiceFilter').selectOption('Plumbing');
+  await expect(page.locator('tr[data-request-id="r1"]')).toBeVisible();
+  await expect(page.locator('tr[data-request-id="r2"]')).toHaveCount(0);
+  await page.locator('#requestServiceFilter').selectOption('');
+
+  const filterSafety = await page.evaluate(() => ({
+    invokes: globalThis.__autonomiqTestState.invokeCalls,
+    updates: globalThis.__autonomiqTestState.updates.length
+  }));
+  expect(filterSafety).toEqual({ invokes: 0, updates: 2 });
+
   await page.evaluate(() => {
     globalThis.__autonomiqTestState.requests.find(item => item.id === 'r1').description = '<img src=x onerror=alert(1)> Original details';
   });
