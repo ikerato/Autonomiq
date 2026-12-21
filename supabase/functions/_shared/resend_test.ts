@@ -18,7 +18,7 @@ Deno.test("does not call Resend when the API key is missing", async () => {
     called = true;
     return new Response("{}");
   });
-  assert(!result.ok && result.status === 503, "missing key should be a safe configuration error");
+  assert(!result.ok && result.status === 503 && result.outcome === "rejected", "missing key should be a safe configuration error");
   assert(!called, "provider must not be called without a key");
 });
 
@@ -28,14 +28,14 @@ Deno.test("rejects incomplete email content before network access", async () => 
     called = true;
     return new Response("{}");
   });
-  assert(!result.ok && result.status === 400, "empty content should be rejected");
+  assert(!result.ok && result.status === 400 && result.outcome === "rejected", "empty content should be rejected");
   assert(!called, "invalid payload must not reach provider");
 });
 
 Deno.test("rejects invalid idempotency keys", async () => {
   for (const idempotencyKey of [" ", "x".repeat(257)]) {
     const result = await sendResendEmail({ ...validInput, idempotencyKey }, "test-key", async () => new Response("{}"));
-    assert(!result.ok && result.status === 400, "invalid key should be rejected");
+    assert(!result.ok && result.status === 400 && result.outcome === "rejected", "invalid key should be rejected");
   }
 });
 
@@ -57,19 +57,26 @@ Deno.test("sends authenticated request with stable idempotency header", async ()
 Deno.test("maps rate limits and provider failures without leaking response bodies", async () => {
   const rateLimited = await sendResendEmail(validInput, "test-secret", async () =>
     new Response(JSON.stringify({ message: "private provider detail" }), { status: 429 }));
-  assert(!rateLimited.ok && rateLimited.status === 429, "rate limit should remain retry-aware");
+  assert(!rateLimited.ok && rateLimited.status === 429 && rateLimited.outcome === "rejected", "rate limit is a definitive rejection");
   assert(!rateLimited.error.includes("private provider detail"), "provider body must not leak");
   const providerFailure = await sendResendEmail(validInput, "test-secret", async () =>
     new Response("unavailable", { status: 503 }));
-  assert(!providerFailure.ok && providerFailure.status === 502, "provider 5xx should map to gateway error");
+  assert(!providerFailure.ok && providerFailure.status === 502 && providerFailure.outcome === "uncertain", "provider 5xx has an uncertain outcome");
 });
 
 Deno.test("handles network errors and malformed successful responses", async () => {
   const network = await sendResendEmail(validInput, "test-secret", async () => {
     throw new Error("network secret detail");
   });
-  assert(!network.ok && network.status === 502, "network failure should be recoverable");
+  assert(!network.ok && network.status === 502 && network.outcome === "uncertain", "network failure has an uncertain outcome");
   const malformed = await sendResendEmail(validInput, "test-secret", async () =>
     new Response(JSON.stringify({ unexpected: true }), { status: 200 }));
-  assert(!malformed.ok && malformed.status === 502, "missing provider id should fail");
+  assert(!malformed.ok && malformed.status === 502 && malformed.outcome === "uncertain", "missing provider id has an uncertain outcome");
+});
+
+
+Deno.test("treats a provider 4xx response as a definitive rejection", async () => {
+  const result = await sendResendEmail(validInput, "test-secret", async () =>
+    new Response(JSON.stringify({ message: "invalid recipient" }), { status: 400 }));
+  assert(!result.ok && result.status === 400 && result.outcome === "rejected", "provider 4xx should be definitive");
 });
