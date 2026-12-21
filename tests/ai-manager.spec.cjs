@@ -73,7 +73,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                 upsert(values) { this.upsertValues = values; return this; },
                 update(values) { this.updateValues = values; return this; },
                 delete() { return this; },
-                maybeSingle: async () => {
+                maybeSingle: async function () {
                   if (table === 'companies') return { data: { id: 'test-company', name: 'AUTONOMIQ Test Co' }, error: null };
                   if (table === 'user_preferences') return { data: globalThis.__autonomiqTestState.preferences, error: null };
                   if (table === 'service_requests' && this.filters.id) {
