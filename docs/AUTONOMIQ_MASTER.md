@@ -747,3 +747,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - CI #185 (`50786993381`) está ejecutándose; comprobaciones estáticas y contratos previos completados correctamente, instalación de Chromium en curso en la última consulta. Playwright aún no ha emitido resultado.
 - No se ha actualizado la vista previa ni se han realizado operaciones en Supabase/producción.
 - Siguiente paso: esperar resultado de CI #185. Si pasa, publicar solo en el repo separado `Autonomiq-preview` para prueba visual del usuario; si falla, corregir según logs y repetir.
+
+
+### Validación Playwright y publicación en preview TEST (21-12-2026)
+
+- CI #185 (`50786993381`) finalizó con éxito: todas las etapas de `static-checks`, incluida la ejecución Playwright de navegador y el test integrado de AI Manager, terminaron en `success`. `deployed-test-smoke` quedó omitido por la condición configurada para esta rama.
+- La corrección del mock de `maybeSingle` permitió recuperar los datos de solicitud y cliente durante la prueba. El test también verifica que el contenido HTML-like se presenta como texto literal, sin crear elementos HTML, y que abrir el detalle no incrementa invocaciones IA ni actualizaciones adicionales.
+- Se publicó el `index.html` probado desde `feature/auth-recovery-test` en el repositorio separado `ikerato/Autonomiq-preview`, rama `main`. Commit preview: `6b7c8a536ed3d7a31150826770dba53df4655585`.
+- Se comprobó que tanto el código origen como el preview apuntan al proyecto Supabase AUTONOMIQ-TEST (`agizfwkfguahrkjxedrc`), no a producción.
+- La publicación de código en el repositorio preview está confirmada; el último registro consultado de Pages aún mostraba el despliegue anterior, por lo que queda pendiente confirmar que GitHub Pages haya terminado de publicar el commit nuevo y que el usuario compruebe visualmente la ficha.
+- No se ha fusionado la rama feature, no se ha modificado el repositorio principal `main`, no se han aplicado migraciones ni desplegado Edge Functions, no se han enviado comunicaciones ni se ha tocado producción.
+- Siguiente paso: comprobar la publicación efectiva de Pages y pedir al usuario que entre en la preview, abra Requests y pulse `Ver detalles` en una solicitud QA.
