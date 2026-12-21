@@ -855,3 +855,15 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Incidencia CI #194: el test CORS falló porque la aserción esperaba por error una URL con ruta, mientras que el navegador envía el origen únicamente como esquema + host. Los logs identificaron el error exacto (`preview origin mismatch`); 19 tests pasaron y 1 falló.
 - Corrección aplicada en `supabase/functions/_shared/security_test.ts`: ahora la aserción compara con el origen real `https://ikerato.github.io`. Commit `e0e1d37e9227af52ce5ceb022f6844f8dba54f9f`.
 - CI #196, run `50789629299`, corresponde al commit corregido y estaba en ejecución en la última consulta. No declarar el bloque validado hasta su conclusión.
+
+
+### CI #196 y segunda revisión SQL de Resend (21-12-2026)
+
+- CI #196, run `50789629299`, commit `e0e1d37e9227af52ce5ceb022f6844f8dba54f9f`: `success`. Pasaron tests Deno de seguridad/Resend/Gemini, contrato SQL de privilegios y alcance, type-check de Edge Function, comprobaciones HTML/JS y Playwright de navegador. `deployed-test-smoke` quedó `skipped`; no se ejecutó contra Supabase desplegado.
+- Revisión SQL adicional: `approve_and_claim_email(uuid)` es `SECURITY DEFINER`, exige `auth.uid()`, cambia atómicamente solo filas `draft`, comprueba que la empresa pertenece al usuario autenticado, valida email vinculado y limita a tres intentos. El destinatario se obtiene de `customers`, no de parámetros del navegador.
+- `finalize_email_send` exige actor, outcome permitido y provider ID para `sent`; actualiza solo registros `sending` cuyo aprobador/propietario coincide con el actor. Su ejecución se revoca a `public/anon/authenticated` y se concede a `service_role`.
+- La política de inserción de borradores exige empresa propietaria, solicitud y cliente enlazados, creador autenticado y estado inicial `draft`; los usuarios autenticados no tienen permiso directo de UPDATE/DELETE en la outbox. RLS está habilitada.
+- Riesgo residual/decisión: la aprobación queda registrada en el momento de llamar a `approve_and_send`; por tanto, la interfaz futura debe mostrar destinatario, asunto y cuerpo exactos y pedir confirmación antes de invocar esa acción. No existe aún esa interfaz ni se ha activado el endpoint en Supabase.
+- El alcance se limita a respuesta a una solicitud iniciada por el cliente (`service_request_reply`); no se permitirá marketing/campañas en esta integración. La empresa debe mantener el contenido estrictamente relacionado con la solicitud y respetar las preferencias/oposiciones del contacto. No se ha añadido una tabla/flag genérico de consentimiento porque no debe confundirse la respuesta solicitada con consentimiento de marketing.
+- No se ha aplicado migración, desplegado Edge Function, configurado secretos, creado borrador en Supabase, contactado Resend ni enviado correo. Producción sigue intacta.
+- Siguiente paso seguro: preparar una guía para que el usuario aplique manualmente la migración solo en AUTONOMIQ-TEST; después desplegar únicamente en TEST y probar `action=draft` con un registro QA existente. No ejecutar `approve_and_send`, no configurar Resend ni enviar correo sin autorización explícita posterior.
