@@ -915,3 +915,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La captura no muestra completa la sección Default secrets; no se ha inspeccionado ni modificado su contenido en esta revisión.
 - JWT legacy permanece activado en Settings de `autonomiq-email`; no se cambió la configuración.
 - Próximo paso seguro: localizar en AUTONOMIQ-TEST una solicitud QA vinculada a un cliente con email válido y preparar una invocación autenticada de `action=draft` solamente. No ejecutar `approve_and_send`, no configurar claves de Resend y no enviar mensajes.
+
+### Diagnóstico de fallo al crear borrador Resend (21-12-2026)
+
+- En AUTONOMIQ-TEST, la invocación autenticada de `autonomiq-email` con `action=draft` llegó a la función, pero respondió HTTP 500. El log de Edge Function mostró PostgreSQL `42501` (`insufficient_privilege`) al insertar en `email_outbox`.
+- Consultas de solo lectura confirmaron que la solicitud QA existe, que cliente y solicitud comparten `company_id`, que el cliente tiene email, que el propietario de la empresa existe y que su UID coincide con el usuario `ikeracero5@gmail.com` en AUTONOMIQ-TEST.
+- Se revisaron los grants de lectura en `companies`, `customers` y `service_requests`, así como las políticas RLS de esas tablas y `email_outbox`. No se ha desactivado RLS ni cambiado ningún permiso. La causa exacta sigue sin identificarse porque el log original solo registraba el código SQL.
+- Se añadió en la rama `feature/auth-recovery-test` un diagnóstico interno más detallado para el error de inserción (código, mensaje, detalles y hint de PostgreSQL). Estos datos se escriben solo en los logs de la Edge Function; la respuesta HTTP al cliente sigue siendo genérica y no expone detalles de la base de datos.
+- Commit de instrumentación: `7f7a5c08c4e4f0080902def72ad25be54880b260`.
+- Estado: cambio preparado en GitHub; todavía no está desplegado en AUTONOMIQ-TEST ni probado. No repetir la petición hasta sincronizar/desplegar esta versión en TEST.
+- No se modificaron tablas, políticas, grants, datos, secretos ni producción. No se configuró Resend, no se ejecutó `approve_and_send` y no se envió ningún correo.
+- Siguiente paso: actualizar únicamente el archivo `index.ts` de `autonomiq-email` en Supabase AUTONOMIQ-TEST con la versión de esta rama, desplegar TEST y repetir una sola vez `action=draft`; inspeccionar el mensaje SQL detallado en los logs para aplicar una corrección mínima.
