@@ -591,3 +591,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Commits de este bloque: `faecb2c9` (clasificación en adaptador), `7c417ef7` (tests), `ed41ab59` (estado/RPC de migración), `94805d32` (Edge Function).
 - Pendiente de CI: ejecutar y revisar tests Deno y `deno check`. Pendiente de revisión SQL: validar la firma nueva de RPC y la restricción de estados antes de aplicar en AUTONOMIQ-TEST.
 - No se ha aplicado la migración, no se ha desplegado la función, no se ha configurado Resend ni se han enviado correos. Producción y facturación siguen intactas.
+
+
+## 35. Resend: endurecimiento de la finalización de envíos (21-12-2026)
+
+- En la revisión previa a aplicar la migración se detectó que un usuario autenticado podía invocar directamente `finalize_email_send` y falsificar el estado `sent` sin una aceptación real de Resend.
+- Se ha cerrado esa vía: la RPC de finalización ahora requiere `service_role`; se revoca su ejecución a `public`, `anon` y `authenticated`.
+- La Edge Function obtiene primero el usuario mediante `auth.getUser()`, conserva la aprobación/claim con el JWT del usuario y utiliza el cliente de servicio exclusivamente para finalizar el resultado en servidor, pasando el ID del usuario ya verificado. La RPC vuelve a comprobar que ese actor es propietario de la empresa y quien aprobó el borrador.
+- Se evita reclamar/consumir el borrador si faltan `RESEND_API_KEY`, `RESEND_FROM_EMAIL` o `SUPABASE_SERVICE_ROLE_KEY`.
+- Commits: `cbf802dc90710058a310961cbb6f3c67cb563197` (RPC restringida), `d273a95d1710cc441e30b2fb517857029878aa2c` (Edge Function), `bf412ce8015da04d3c4f8b6ea204096666dc5e4a` (firma exacta del REVOKE).
+- Pendiente: CI posterior a estos cambios; revisión final de privilegios SQL y pruebas de migración/RPC en AUTONOMIQ-TEST. La migración no está aplicada, la función no está desplegada y no se ha enviado correo.
