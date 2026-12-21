@@ -580,3 +580,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Hallazgo de pruebas: CI valida tipos y pruebas del adaptador Resend, pero todavía no prueba las RPCs ni el comportamiento de `autonomiq-email` con sesión, RLS, fallos y reintentos contra AUTONOMIQ-TEST.
 - Antes de aplicar la migración se diseñará un reintento explícito y seguro que mantenga aprobación humana, respete la ventana de idempotencia del proveedor y evite duplicados ante respuestas de red ambiguas. No se implementarán reintentos automáticos a ciegas.
 - No hay cuenta/clave Resend configurada ni se han enviado correos. Producción y facturación siguen intactas.
+
+
+## 34. Resend — clasificación segura de resultados inciertos — 2026-12-21
+
+- El adaptador `_shared/resend.ts` distingue ahora `rejected` (fallo local de validación, configuración ausente o rechazo HTTP 4xx/429) de `uncertain` (error de red/timeout, respuesta ilegible, respuesta 5xx o respuesta 2xx sin ID válido).
+- La migración aún no aplicada amplía los estados de outbox con `needs_review`. La RPC `finalize_email_send` acepta `p_outcome` y registra los resultados inciertos como revisión necesaria, en lugar de presentarlos como fallo confirmado.
+- La Edge Function transmite esa clasificación a la RPC. No hay reenvío automático: una entrega incierta debe investigarse y resolverse manualmente antes de cualquier nuevo intento.
+- Se han ampliado las pruebas unitarias del adaptador para comprobar 4xx/429 como rechazo definitivo y red/5xx/respuestas malformadas como resultado incierto.
+- Commits de este bloque: `faecb2c9` (clasificación en adaptador), `7c417ef7` (tests), `ed41ab59` (estado/RPC de migración), `94805d32` (Edge Function).
+- Pendiente de CI: ejecutar y revisar tests Deno y `deno check`. Pendiente de revisión SQL: validar la firma nueva de RPC y la restricción de estados antes de aplicar en AUTONOMIQ-TEST.
+- No se ha aplicado la migración, no se ha desplegado la función, no se ha configurado Resend ni se han enviado correos. Producción y facturación siguen intactas.
