@@ -611,3 +611,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Commit migración: `9cf3f8cea43657231a541de2d108164f5247d4b6`. Commit CI: `a671fd28f1555c3c7a055706e38382b99568c815`.
 - CI run #175, ID `50706604838`: el guard de privilegios, tests Deno, `deno check`, validaciones HTML/JS y smoke live de AUTONOMIQ-TEST han pasado en la última consulta; `static-checks` seguía ejecutando Playwright. Gemini E2E se omitió deliberadamente.
 - La migración no está aplicada, `autonomiq-email` no está desplegada y no se ha enviado correo. Próximo paso: esperar resultado final del CI y, después, ejecutar validación real de migración/RPC exclusivamente en AUTONOMIQ-TEST. Producción y facturación siguen intactas.
+
+
+## 37. Resend — CI #176 y siguiente validación (21-12-2026)
+
+- CI run #176, ID `50706808838`, commit `83ad855f010f2bb9d1e25c0422cdfc4d0d0bae95`: `static-checks=success` y `deployed-test-smoke=success`.
+- Superados: tests unitarios de seguridad Edge Functions, guardia CI del contrato de permisos de outbox, `deno check`, validaciones HTML/JS, Playwright/browser validation y smoke tests live de AUTONOMIQ-TEST (incluida persistencia de idioma).
+- Gemini E2E se omitió deliberadamente; no hubo envío de correos.
+- El commit #176 corrigió el delimitador dollar-quote de `finalize_email_send` en la migración.
+- Alcance: CI confirma sintaxis/tipos, tests unitarios y checks de contrato; todavía no valida la ejecución real de la migración/RPC en PostgreSQL ni el flujo autenticado de `autonomiq-email`.
+- Siguiente paso: inspección local de rama/configuración y estado remoto, vincular explícitamente Supabase CLI a `agizfwkfguahrkjxedrc` (AUTONOMIQ-TEST), revisar dry-run y aplicar migración solo tras confirmar destino. No desplegar ni enviar correo todavía. Producción `avnedfegdiswigsnoyie` queda fuera de alcance.
