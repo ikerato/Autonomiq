@@ -713,3 +713,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Alcance: comprobación manual de un caso existente en la vista previa; no demuestra todavía comportamiento para todos los idiomas, solicitudes nuevas, detección de idiomas mixtos ni todos los componentes de la aplicación.
 - No se crearon ni editaron registros, no se invocó IA durante esta comprobación, no se enviaron comunicaciones, no se aplicaron cambios en Supabase y no se tocó producción.
 - Siguiente paso: continuar la prueba de lectura de Requests (listado y apertura de detalle) con registros QA existentes, sin crear, editar ni eliminar datos. Después, revisar cobertura automatizada de i18n/contenido antes de cerrar por completo el bloque de internacionalización.
+
+
+### Revisión de apertura del detalle de Requests (21-12-2026)
+
+- El usuario comprobó que hacer clic en el cliente o servicio de una fila de Requests no abre ninguna vista. Se inspeccionó index.html en la rama feature/auth-recovery-test.
+- Hallazgo confirmado en código: la tabla #leads construida por loadLeads() crea filas y celdas de texto, pero no asigna un evento de clic ni una acción de apertura de detalle a la fila o a las celdas. Por tanto, no existe actualmente una navegación implementada desde el listado al detalle de una solicitud.
+- La columna de estado sí contiene un selector que actualiza el estado en Supabase al cambiarlo; los botones de análisis ejecutan la Edge Function autonomiq-ai. No deben usarse como sustituto de la apertura de detalle durante las pruebas de lectura.
+- El usuario no modificó solicitudes ni invocó IA durante esta comprobación.
+- Mejora pendiente: diseñar e implementar una vista/panel de detalle de solicitud que muestre, como mínimo, descripción original, cliente, servicio, estado, prioridad, resumen IA y respuesta sugerida. Debe conservar el aislamiento por company_id, escapar el contenido mostrado y no disparar análisis ni comunicaciones al abrir.
+- Siguiente paso: revisar el resto de la lógica de Requests y los tests existentes para diseñar la implementación mínima y sus pruebas, antes de modificar código. Mantener el cambio en feature/auth-recovery-test y la preview TEST; no fusionar ni desplegar a producción.
