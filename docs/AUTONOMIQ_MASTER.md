@@ -723,3 +723,16 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El usuario no modificó solicitudes ni invocó IA durante esta comprobación.
 - Mejora pendiente: diseñar e implementar una vista/panel de detalle de solicitud que muestre, como mínimo, descripción original, cliente, servicio, estado, prioridad, resumen IA y respuesta sugerida. Debe conservar el aislamiento por company_id, escapar el contenido mostrado y no disparar análisis ni comunicaciones al abrir.
 - Siguiente paso: revisar el resto de la lógica de Requests y los tests existentes para diseñar la implementación mínima y sus pruebas, antes de modificar código. Mantener el cambio en feature/auth-recovery-test y la preview TEST; no fusionar ni desplegar a producción.
+
+
+### Implementación inicial de detalle de Requests (21-12-2026)
+
+- En la rama aislada `feature/auth-recovery-test` se implementó un panel de lectura de detalle para cada solicitud del listado Requests, con botón `View details` / traducciones en ES, EN, FR, IT y DE.
+- El panel recupera la solicitud mediante consulta a `service_requests` filtrada por `id` y `company_id`; después recupera el contacto relacionado desde `customers`, también filtrado por `id` y `company_id`.
+- Campos mostrados: descripción original, cliente, email, teléfono, servicio, estado, prioridad, resumen IA y respuesta sugerida.
+- El contenido de la base de datos se asigna con `textContent`; no se interpreta como HTML. Abrir/cerrar el panel no invoca Gemini, no actualiza estados, no edita respuestas ni envía comunicaciones.
+- Archivos modificados: `index.html` (panel, consultas de lectura, acción de apertura y traducciones) y `tests/ai-manager.spec.cjs` (mock de consultas de detalle y prueba de apertura, datos del cliente, ausencia de invocaciones IA/actualizaciones adicionales y renderizado literal de contenido HTML-like).
+- Commits de implementación y test: `29d08b345c651f81d97b8c420bbc4009d000b096`, `d39fe71d4025d3d859173b345cc3367fb1bc49ad`, `bb677c2c5fc23654f9979be9e95a929df332f673`, `e2af2d733d0de5dbf28880b19e48e6e9d9a38770`.
+- CI asociado al último commit: run #184, ID `50786835047`; al registrar esta nota el job `static-checks` estaba en cola y `deployed-test-smoke` estaba omitido deliberadamente por la condición de la rama. Resultado de pruebas aún pendiente; no declarar validado hasta consultar el resultado final.
+- No se ha publicado el cambio en `Autonomiq-preview`, no se ha fusionado la rama, no se han aplicado migraciones ni desplegado funciones, no se han modificado datos reales de Supabase y no se ha tocado producción.
+- Próximo paso: revisar el resultado final de CI #184. Si pasa, decidir si copiar la versión validada a la preview aislada para que el usuario compruebe visualmente la ficha con datos QA; mantener la rama sin fusionar y producción intacta.
