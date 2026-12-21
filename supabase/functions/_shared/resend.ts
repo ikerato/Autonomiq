@@ -9,7 +9,7 @@ export type ResendEmailInput = {
 
 export type ResendSendResult =
   | { ok: true; id: string }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; outcome: "rejected" | "uncertain" };
 
 type FetchLike = typeof fetch;
 
@@ -19,17 +19,17 @@ export async function sendResendEmail(
   fetcher: FetchLike = fetch,
 ): Promise<ResendSendResult> {
   if (!apiKey?.trim()) {
-    return { ok: false, status: 503, error: "Email provider is not configured" };
+    return { ok: false, status: 503, error: "Email provider is not configured", outcome: "rejected" };
   }
 
   if (!input.from.trim() || !input.to.trim() || !input.subject.trim()) {
-    return { ok: false, status: 400, error: "Sender, recipient, and subject are required" };
+    return { ok: false, status: 400, error: "Sender, recipient, and subject are required", outcome: "rejected" };
   }
   if ((!input.html || !input.html.trim()) && (!input.text || !input.text.trim())) {
-    return { ok: false, status: 400, error: "Email content is required" };
+    return { ok: false, status: 400, error: "Email content is required", outcome: "rejected" };
   }
   if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 256) {
-    return { ok: false, status: 400, error: "A valid idempotency key is required" };
+    return { ok: false, status: 400, error: "A valid idempotency key is required", outcome: "rejected" };
   }
 
   const payload: Record<string, unknown> = {
@@ -53,25 +53,25 @@ export async function sendResendEmail(
       signal: AbortSignal.timeout(15000),
     });
   } catch {
-    return { ok: false, status: 502, error: "Email provider is temporarily unavailable" };
+    return { ok: false, status: 502, error: "Email provider is temporarily unavailable", outcome: "uncertain" };
   }
 
   let body: unknown;
   try {
     body = await response.json();
   } catch {
-    return { ok: false, status: 502, error: "Email provider returned an unreadable response" };
+    return { ok: false, status: 502, error: "Email provider returned an unreadable response", outcome: "uncertain" };
   }
 
   if (!response.ok) {
     const status = response.status === 429 ? 429 : response.status >= 500 ? 502 : 400;
-    return { ok: false, status, error: "Email provider rejected the request" };
+    return { ok: false, status, error: "Email provider rejected the request", outcome: response.status >= 500 ? "uncertain" : "rejected" };
   }
 
   if (!body || typeof body !== "object" || Array.isArray(body) ||
       typeof (body as Record<string, unknown>).id !== "string" ||
       !(body as Record<string, unknown>).id) {
-    return { ok: false, status: 502, error: "Email provider returned an invalid response" };
+    return { ok: false, status: 502, error: "Email provider returned an invalid response", outcome: "uncertain" };
   }
 
   return { ok: true, id: (body as Record<string, string>).id };
