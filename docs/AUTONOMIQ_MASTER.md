@@ -505,3 +505,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Resultado: revisión visual base desktop/móvil completada sin defectos bloqueantes detectados en estas capturas. `feature/complete-interface-i18n` todavía no se considera cerrada: queda la pasada de idioma por los ocho módulos, más la comprobación final de consistencia de textos dinámicos, antes de iniciar Resend.
 - No se modificó `main`, no se desplegó producción ni se activó ningún servicio de pago.
 
+
+
+## 28. CI: recorrido de los ocho módulos en cinco idiomas — 2026-12-21
+
+- Commit `dbc4fab445c5a3b81ac728e726b60994f2e75378` amplía `tests/ai-manager.spec.cjs` para recorrer Dashboard, Customers, Requests, AI Manager, Automations, Calendar, Analytics y Settings en EN, ES, FR, IT y DE.
+- En cada recorrido se comprueba que el módulo y su encabezado estén visibles, que el atributo `html lang` coincida con el idioma elegido, y que los nodos `data-i18n` no estén vacíos ni expongan la clave de traducción.
+- CI run #159, ID `50703982789`: `static-checks=success` y `deployed-test-smoke=success`. Playwright: 10 pruebas aprobadas (6.0 s). Persistencia de preferencias en AUTONOMIQ-TEST correcta. Prueba Gemini autenticada omitida deliberadamente.
+- Alcance: quedan cubiertos los recorridos DOM de los ocho módulos en los cinco idiomas. Esto no equivale a una inspección visual mediante capturas para cada combinación idioma/módulo, ni garantiza por sí solo la calidad lingüística de cada traducción. La paridad de claves y las pruebas específicas de AI Manager complementan esta cobertura.
+- Resultado: la validación automatizada de recorrido multilingüe pasa. No se detectaron nodos traducidos vacíos ni claves visibles en los módulos recorridos. Antes de declarar la feature cerrada, queda una revisión final dirigida de textos estáticos/dinámicos y atributos accesibles para identificar posibles cadenas en inglés residuales, además de confirmar estado limpio de rama y pruebas.
+- No se ejecutó Gemini E2E, no se tocó producción, no se modificó `main` y no se activó ningún servicio de pago.
+
