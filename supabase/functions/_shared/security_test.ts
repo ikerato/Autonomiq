@@ -67,7 +67,7 @@ Deno.test("adds CORS allow-origin only for an exact configured origin", () => {
 
 Deno.test("email CORS configuration fails closed when no origins are configured", () => {
   const missing = parseRequiredAllowedOrigins(undefined);
-  const configured = parseRequiredAllowedOrigins("https://ikerato.github.io/Autonomiq-preview/, https://app.example.test");
+  const configured = parseRequiredAllowedOrigins("https://ikerato.github.io, https://app.example.test");
   assert(missing.length === 0, "email origins must not silently fall back to localhost");
   assert(configured.length === 2, "configured origins should be parsed");
   assert(configured[0] === "https://ikerato.github.io/Autonomiq-preview/", "preview origin mismatch");
