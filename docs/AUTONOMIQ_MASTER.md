@@ -796,3 +796,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No apareció una ejecución nueva de GitHub Actions asociada al commit en la consulta de runs/commit. Por tanto, la nueva cobertura está añadida pero todavía no validada por CI; no afirmar que pasó hasta obtener un run exitoso.
 - Las acciones de cambio de estado, edición de respuesta y recordatorio de espera modifican `service_requests`; Analyze again invoca `autonomiq-ai`. No se probaron en la instancia real.
 - Siguiente paso: obtener ejecución de CI para la nueva prueba. Si pasa, publicar el test/código de producto validado en preview solo si hubo cambios de producto; después realizar comprobación manual de filtros con los registros QA existentes, sin pulsar acciones de escritura o IA.
+
+
+### CI #186: búsqueda y filtros de Requests superados (21-12-2026)
+
+- Ejecución GitHub Actions `50788159647`, commit `696864dbd50ddf87f0f5406ee91338daed7755aa`: `static-checks` completado con `success`.
+- Pasaron tests de seguridad Edge Functions, contrato de privilegios Resend, tipado, estructura HTML, sintaxis JS, puntos de integración AI Manager, instalación Chromium, servidor local y validación Playwright de navegador.
+- La nueva prueba cubre búsqueda por cliente y filtros de estado, prioridad y servicio; verifica que no se producen invocaciones IA ni escrituras adicionales.
+- `deployed-test-smoke` quedó `skipped` intencionadamente en esta rama; no se ejecutó prueba contra Supabase desplegado.
+- No se modificaron datos de Supabase ni el frontend de producto en este bloque; solo se añadieron tests y documentación.
+- Siguiente paso: publicar la versión validada de tests/documentación solo en la preview si procede y realizar comprobación manual de búsqueda/filtros en AUTONOMIQ-TEST. No probar aún controles que escriben estado o respuesta ni Analyze again.
