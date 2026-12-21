@@ -37,6 +37,37 @@ jobs:
       - name: Run Edge Function security unit tests
         run: deno test supabase/functions/_shared/security_test.ts supabase/functions/_shared/gemini_test.ts supabase/functions/_shared/resend_test.ts
 
+      - name: Verify Resend migration privilege contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          migration = Path("supabase/migrations/202612210001_email_outbox.sql").read_text()
+          edge = Path("supabase/functions/autonomiq-email/index.ts").read_text()
+          required_sql = [
+              "alter table public.email_outbox enable row level security;",
+              "revoke all on table public.email_outbox from public, anon, authenticated;",
+              "grant select, insert on table public.email_outbox to authenticated;",
+              "grant all on table public.email_outbox to service_role;",
+              "grant execute on function public.approve_and_claim_email(uuid) to authenticated;",
+              "revoke all on function public.finalize_email_send(uuid, uuid, text, text, text) from public, anon, authenticated;",
+              "grant execute on function public.finalize_email_send(uuid, uuid, text, text, text) to service_role;",
+          ]
+          missing = [item for item in required_sql if item not in migration]
+          if missing:
+              print("Missing Resend SQL security contract:")
+              print("\\n".join(missing))
+              sys.exit(1)
+          if 'supabase.rpc("finalize_email_send"' in edge:
+              print("Authenticated client must not call the service-only finalization RPC.")
+              sys.exit(1)
+          if 'admin.rpc("finalize_email_send"' not in edge:
+              print("Server-side service client finalization call is missing.")
+              sys.exit(1)
+          print("Resend migration privilege contract verified.")
+          PY
+
       - name: Type-check deployed Edge Function source
         run: deno check supabase/functions/autonomiq-ai/index.ts supabase/functions/autonomiq-email/index.ts
 
