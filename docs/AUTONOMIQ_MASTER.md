@@ -490,3 +490,18 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Móvil: contenido apilado y legible, tarjetas en una columna; navegación superior horizontalmente desplazable, mostrando solo parte de las opciones en el ancho inicial. El CSS configura `overflow-x: auto`, por lo que este recorte corresponde al patrón de navegación desplazable y no a un desbordamiento de la página.
 - Alcance de esta inspección: únicamente AI Manager en inglés, en las dos capturas disponibles. No demuestra todavía la revisión visual de los otros módulos ni de los cinco idiomas. Las pruebas automatizadas de traducción siguen siendo la evidencia para los idiomas; falta una inspección visual más amplia.
 - Resultado: AI Manager no presenta un defecto visual bloqueante en las capturas revisadas. Mantener como pendiente la revisión visual del resto de módulos antes de cerrar `feature/complete-interface-i18n` y pasar a Resend.
+
+
+## 27. Revisión visual ampliada de interfaz — 2026-12-21
+
+- Se corrigió la prueba de capturas para fijar explícitamente el viewport de escritorio a 1440 × 1000 antes de capturar los módulos. El viewport móvil se fija a 390 × 844.
+- Capturas inspeccionadas: Dashboard, Customers, Requests, AI Manager, Automations, Calendar, Analytics y Settings, tanto escritorio como móvil, en inglés.
+- Revisión visual de escritorio: los ocho módulos se muestran dentro del layout principal; no se aprecia recorte lateral ni desbordamiento horizontal. La jerarquía de navegación y tarjetas es consistente. Customers muestra el estado vacío previsto en el entorno de prueba.
+- Revisión visual móvil: los módulos se apilan en una columna y mantienen los controles dentro del ancho de página. La navegación superior es desplazable horizontalmente y muestra una parte de las opciones a la vez; es el comportamiento actual del diseño.
+- La prueba Playwright comprueba que el ancho de documento en móvil no supera 391 px en cada uno de los ocho módulos. CI run #158 confirmó 10 pruebas Playwright aprobadas, incluidas las capturas y validaciones existentes.
+- CI run #158, ID `50703689904`, commit `8b78cc9331f9995ff229f44cacf6e88b8f2f4114`: `static-checks=success` y `deployed-test-smoke=success`. La prueba Gemini autenticada se omitió deliberadamente; no hubo nueva llamada a Gemini ni nuevas escrituras de integración.
+- Se corrigió la ruta de subida del artifact para incluir todas las capturas PNG. Artifact ID: `17397452839`.
+- Alcance y límites: esta inspección visual cubre los ocho módulos en inglés, no una revisión visual de cada módulo en los cinco idiomas. Las comprobaciones automatizadas de traducciones y del AI Manager en cinco idiomas siguen siendo evidencia funcional, pero falta recorrer visualmente la interfaz completa en ES/FR/IT/DE y revisar posibles textos residuales.
+- Resultado: revisión visual base desktop/móvil completada sin defectos bloqueantes detectados en estas capturas. `feature/complete-interface-i18n` todavía no se considera cerrada: queda la pasada de idioma por los ocho módulos, más la comprobación final de consistencia de textos dinámicos, antes de iniciar Resend.
+- No se modificó `main`, no se desplegó producción ni se activó ningún servicio de pago.
+
