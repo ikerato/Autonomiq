@@ -3,7 +3,7 @@
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-21 (UTC/fecha del repositorio).
 > Repositorio: https://github.com/ikerato/Autonomiq
-> Rama de trabajo actual: `feature/complete-interface-i18n`
+> Rama de trabajo actual: `feature/resend-integration`
 > Entorno de pruebas: `AUTONOMIQ-TEST` (separado de producción).
 
 ## 1. Misión y objetivo de producto
@@ -536,3 +536,15 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La API de Resend acepta `Idempotency-Key`; la documentación indica que una repetición con la misma clave durante 24 horas devuelve la respuesta original para evitar duplicados.
 - Diseño obligatorio para AUTONOMIQ: credencial solo en secreto de Edge Function; mensajes transaccionales vinculados a una solicitud; borrador revisable; aprobación explícita por usuario autorizado antes de enviar; destinatario tomado del registro de cliente y nunca arbitrario desde el navegador; límite de envíos, logs, errores y reintentos controlados; no campañas ni marketing sin consentimiento y autorización separados.
 - La primera implementación se desarrollará y probará en código y AUTONOMIQ-TEST sin credenciales reales ni envíos externos. La activación de Resend, verificación de dominio, incorporación de secretos y cualquier envío real quedan pendientes de autorización expresa.
+
+
+## 30. Resend — CI de base y auditoría del esquema — 2026-12-21
+
+- Rama activa comprobada: `feature/resend-integration`. La cabecera de este documento se actualiza para reflejarla; `main` y producción permanecen intactas.
+- CI run #160, ID `50704358519`, commit `3949b151c12ced5404990fab36a250d0ec29badf`: `static-checks=success` y `deployed-test-smoke=success`.
+- En `static-checks`: tests unitarios Deno (incluidos los seis casos de Resend), `deno check`, validaciones HTML/JavaScript, AI Manager y Playwright terminaron correctamente. La suite de navegador completó 10 pruebas.
+- En `deployed-test-smoke`: smoke de Edge Function y persistencia live de preferencias en AUTONOMIQ-TEST pasaron. Gemini E2E se omitió deliberadamente.
+- Auditoría del esquema actual: `companies.owner_id` identifica al propietario; `customers` contiene `company_id` y `email`; `service_requests` relaciona cliente y empresa mediante FK compuesta. RLS actual limita clientes y solicitudes a propietarios de empresa. No existe aún tabla de borradores/outbox de correo ni función Edge Function de envío.
+- Adaptador `supabase/functions/_shared/resend.ts` y sus pruebas están presentes, pero el adaptador todavía no está conectado a una Edge Function ni a una cola persistente. No hay envío real ni credencial Resend configurada.
+- Siguiente trabajo: diseñar una migración aditiva para borradores/outbox y auditoría, con aprobación explícita, destinatario derivado del cliente en base de datos, control atómico de duplicados y permisos de propietario. Después implementar la Edge Function y pruebas mock. Aplicar/desplegar solo en AUTONOMIQ-TEST y no realizar envíos externos sin autorización expresa.
+- No se ha modificado Supabase en esta fase, no se ha aplicado ninguna migración nueva, no se ha tocado producción, no se ha hecho merge y no se ha activado facturación.
