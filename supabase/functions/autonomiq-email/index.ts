@@ -84,7 +84,12 @@ serve(async (req) => {
         .single();
 
       if (insertError || !draft) {
-        console.error("Could not create email draft:", insertError?.code || "unknown");
+        console.error("Could not create email draft:", {
+          code: insertError?.code || "unknown",
+          message: insertError?.message || "unknown",
+          details: insertError?.details || null,
+          hint: insertError?.hint || null,
+        });
         return json({ error: "Could not create email draft" }, 500);
       }
       return json({ success: true, draft });
