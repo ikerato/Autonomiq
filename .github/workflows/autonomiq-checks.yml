@@ -190,7 +190,7 @@ jobs:
         run: npx playwright test tests/deployed-user-preferences.spec.cjs
 
       - name: Run authenticated Gemini and database integration test
-        if: ${{ github.event_name == 'workflow_dispatch' && vars.AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED == 'true' }}
+        if: ${{ vars.AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-gemini-test]'))) }}
         env:
           AUTONOMIQ_TEST_SUPABASE_URL: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_URL }}
           AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_PUBLISHABLE_KEY }}
