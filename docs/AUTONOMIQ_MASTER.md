@@ -867,3 +867,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El alcance se limita a respuesta a una solicitud iniciada por el cliente (`service_request_reply`); no se permitirá marketing/campañas en esta integración. La empresa debe mantener el contenido estrictamente relacionado con la solicitud y respetar las preferencias/oposiciones del contacto. No se ha añadido una tabla/flag genérico de consentimiento porque no debe confundirse la respuesta solicitada con consentimiento de marketing.
 - No se ha aplicado migración, desplegado Edge Function, configurado secretos, creado borrador en Supabase, contactado Resend ni enviado correo. Producción sigue intacta.
 - Siguiente paso seguro: preparar una guía para que el usuario aplique manualmente la migración solo en AUTONOMIQ-TEST; después desplegar únicamente en TEST y probar `action=draft` con un registro QA existente. No ejecutar `approve_and_send`, no configurar Resend ni enviar correo sin autorización explícita posterior.
+
+### Aplicación y verificación de migración Resend en AUTONOMIQ-TEST (21-12-2026)
+
+- El usuario ejecutó manualmente el contenido completo de `supabase/migrations/202612210001_email_outbox.sql` desde el SQL Editor del proyecto AUTONOMIQ-TEST.
+- Supabase devolvió `Success. No rows returned`.
+- Verificación posterior de catálogo mediante `to_regclass('public.email_outbox')`, `to_regprocedure('public.approve_and_claim_email(uuid)')` y `to_regprocedure('public.finalize_email_send(uuid,uuid,text,text,text)')`: los tres objetos aparecen presentes con las firmas esperadas.
+- Esta es una verificación real de existencia de tabla y funciones en AUTONOMIQ-TEST; no prueba todavía RLS mediante sesiones de usuario, comportamiento de las RPC, ni el envío de correo.
+- No se desplegó `autonomiq-email`, no se configuraron secretos ni `APP_ALLOWED_ORIGINS`, no se creó ningún borrador real, no se llamó a Resend, no se envió correo y no se tocó producción.
+- Rama documental: `feature/auth-recovery-test`. No se ha hecho merge ni despliegue.
+- Siguiente paso: verificar permisos efectivos/RLS y desplegar la Edge Function únicamente en AUTONOMIQ-TEST cuando el procedimiento y las credenciales de TEST estén preparados; después probar solo `action=draft` con un registro QA. Mantener bloqueado `approve_and_send` y cualquier envío real hasta disponer de una pantalla de revisión y autorización explícita.
