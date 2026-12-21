@@ -113,6 +113,7 @@ serve(async (req) => {
           p_email_id: emailId,
           p_provider_message_id: null,
           p_error: "Email provider is not configured",
+          p_outcome: "rejected",
         });
         return json({ error: "Email provider is not configured" }, 503);
       }
@@ -131,6 +132,7 @@ serve(async (req) => {
           p_email_id: emailId,
           p_provider_message_id: null,
           p_error: result.error,
+          p_outcome: result.outcome,
         });
         return json({ error: result.error }, result.status);
       }
@@ -141,6 +143,7 @@ serve(async (req) => {
           p_email_id: emailId,
           p_provider_message_id: result.id,
           p_error: null,
+          p_outcome: "sent",
         },
       );
       if (finalizeError || finalized !== true) {
