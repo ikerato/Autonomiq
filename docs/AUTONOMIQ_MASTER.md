@@ -886,3 +886,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Estas verificaciones de catálogo confirman la configuración declarada de grants, funciones y RLS en AUTONOMIQ-TEST. No sustituyen todavía una prueba de comportamiento con sesiones reales de distintos usuarios.
 - No se ha desplegado la Edge Function, configurado Resend ni secretos, creado borradores reales ni enviado correos. Producción no se ha tocado.
 - Siguiente paso: revisar el código y los requisitos de despliegue de `autonomiq-email` en la rama `feature/auth-recovery-test`; preparar despliegue únicamente en AUTONOMIQ-TEST y probar la acción `draft`, sin habilitar `approve_and_send`.
+
+### Configuración CORS de autonomiq-email en AUTONOMIQ-TEST (21-12-2026)
+
+- El usuario confirma que ha añadido el secreto personalizado `APP_ALLOWED_ORIGINS` con valor `https://ikerato.github.io` en Edge Functions → Secrets del proyecto AUTONOMIQ-TEST.
+- Pendiente de comprobación visual de que el nombre aparece guardado; no se ha compartido ni solicitado ningún valor sensible.
+- No se han añadido `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`.
+- La función sigue con el despliegue existente (aprox. 10 horas de antigüedad según la pantalla Overview); no se ha pulsado Deploy updates.
+- No se ha invocado la función ni enviado correo.
+- Antes de desplegar: confirmar APP_ALLOWED_ORIGINS visible, revisar configuración de verificación JWT (actualmente ON en pantalla) y compatibilidad del código con secretos legacy disponibles. El código de la rama usa SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY, ambos visibles como secretos predeterminados deprecated en Supabase; no asumir que es seguro migrar sin validar.
