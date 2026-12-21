@@ -683,3 +683,11 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Esto confirma visualización y disponibilidad del selector de idioma en la vista previa. No equivale todavía a una prueba exhaustiva de operaciones CRUD, persistencia, permisos RLS, automatizaciones, llamadas IA ni integraciones externas.
 - Mantener como entorno de prueba AUTONOMIQ-TEST; evitar datos reales y operaciones que envíen comunicaciones o impliquen pagos.
 - Próxima validación recomendada: comprobar que al cambiar ES/EN se traducen también los textos de Dashboard, Customers, Requests, AI Manager y Settings, y que la preferencia se mantiene tras recargar; después probar una operación inocua de lectura/creación con datos QA existentes, sin duplicar registros ni enviar comunicaciones.
+
+
+### Actualización: i18n comprobado manualmente en vista previa (21-12-2026)
+
+- El usuario confirma que al cambiar el idioma a inglés desde Settings se traducen los módulos principales y que, tras recargar la página, la aplicación conserva el inglés.
+- Se considera validado manualmente el cambio de idioma y su persistencia en la vista previa `Autonomiq-preview`, con el alcance visual observado por el usuario.
+- Esto no sustituye pruebas automatizadas exhaustivas de todas las cadenas ni valida operaciones backend.
+- Siguiente bloque: inspeccionar el código y los tests existentes de Customers/Requests para seleccionar una prueba funcional inocua sobre datos QA en AUTONOMIQ-TEST, evitando duplicados, envíos externos o cambios en producción.
