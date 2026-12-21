@@ -895,3 +895,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La función sigue con el despliegue existente (aprox. 10 horas de antigüedad según la pantalla Overview); no se ha pulsado Deploy updates.
 - No se ha invocado la función ni enviado correo.
 - Antes de desplegar: confirmar APP_ALLOWED_ORIGINS visible, revisar configuración de verificación JWT (actualmente ON en pantalla) y compatibilidad del código con secretos legacy disponibles. El código de la rama usa SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY, ambos visibles como secretos predeterminados deprecated en Supabase; no asumir que es seguro migrar sin validar.
+
+
+### Despliegue inicial de autonomiq-email en AUTONOMIQ-TEST (21-12-2026)
+
+- El usuario confirmó que pulsó **Deploy updates** desde Edge Functions → `autonomiq-email` en el proyecto cuyo nombre es `AUTONOMIQ-TEST` y cuyo Project ID verificado en Project Settings → General es `agizfwkfguahrkjxedrc`.
+- Antes del despliegue se compararon los tres archivos del editor de Supabase con la rama `feature/auth-recovery-test` del repositorio `ikerato/Autonomiq`: `supabase/functions/autonomiq-email/index.ts`, `supabase/functions/_shared/security.ts` y `supabase/functions/_shared/resend.ts`. Se comprobó que el contenido mostrado por el usuario coincidía con GitHub; `security.ts` se completó con `parseRequiredAllowedOrigins` para coincidir con la versión de la rama.
+- Tras pulsar Deploy updates, la pantalla Overview mostró el despliegue reciente (aprox. 4 minutos), **0 invocaciones desde el último despliegue y 0 errores**. La pantalla Logs no mostró resultados.
+- Interpretación: el Dashboard indica que el despliegue se realizó y no reporta errores de invocación; como no hubo invocaciones, la ejecución funcional de la nueva versión sigue sin probarse. No afirmar todavía que la función funciona de extremo a extremo.
+- No se añadieron `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`; no se ejecutó Test, no se invocó la función, no se creó borrador, no se llamó a Resend ni se envió correo. No se modificó producción.
+- Riesgo/precaución: la cabecera de Supabase mostró la etiqueta `PRODUCTION` junto a la rama `main`, aunque el Project ID coincide con AUTONOMIQ-TEST. El ID del proyecto es la referencia de entorno confirmada; no confundir esa etiqueta de rama con el entorno de producción real.
+- Siguiente paso: verificar la configuración efectiva de la función y preparar una prueba autenticada exclusivamente de `action=draft` con un registro QA, sin ejecutar `approve_and_send`. Antes de ello, confirmar que la UI no puede activar envíos y mantener las claves de Resend ausentes. No ejecutar pruebas que puedan enviar correos.
