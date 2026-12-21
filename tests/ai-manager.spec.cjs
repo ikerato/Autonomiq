@@ -198,6 +198,53 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await page.locator('#closeRequestDetail').click();
   await expect(page.locator('#requestDetailPanel')).toBeHidden();
 
+  // Requests actions that write data are exercised only against the in-memory Supabase mock.
+  // Change status and verify the update is scoped to the current company.
+  await page.locator('tr[data-request-id="r2"] select').selectOption('in_progress');
+  await expect(page.locator('#leadMessage')).toContainText('Request status updated successfully.');
+  let requestActions = await page.evaluate(() => ({
+    requests: globalThis.__autonomiqTestState.requests,
+    updates: globalThis.__autonomiqTestState.updates
+  }));
+  let statusUpdate = requestActions.updates.find(item =>
+    item.filters.id === 'r2' && Object.hasOwn(item.values, 'status')
+  );
+  expect(statusUpdate.values.status).toBe('in_progress');
+  expect(statusUpdate.filters.company_id).toBe('test-company');
+  expect(requestActions.requests.find(item => item.id === 'r2').status).toBe('in_progress');
+
+  // Edit reply through the native prompt; no message is sent.
+  page.once('dialog', dialog => dialog.accept('Revised reply for QA'));
+  await page.getByRole('button', { name: 'Edit reply' }).first().click();
+  await expect(page.locator('#leadMessage')).toContainText('Reply updated successfully.');
+  requestActions = await page.evaluate(() => ({
+    requests: globalThis.__autonomiqTestState.requests,
+    updates: globalThis.__autonomiqTestState.updates
+  }));
+  const replyUpdate = requestActions.updates.find(item =>
+    item.filters.id === 'r1' && Object.hasOwn(item.values, 'ai_reply')
+  );
+  expect(replyUpdate.values.ai_reply).toBe('Revised reply for QA');
+  expect(replyUpdate.filters.company_id).toBe('test-company');
+  expect(requestActions.requests.find(item => item.id === 'r1').ai_reply).toBe('Revised reply for QA');
+
+  // Toggle the customer-response reminder and verify tenant scoping.
+  await page.getByRole('button', { name: 'Waiting for customer' }).first().click();
+  await expect(page.locator('#leadMessage')).toContainText('Request marked as waiting for customer.');
+  requestActions = await page.evaluate(() => ({
+    requests: globalThis.__autonomiqTestState.requests,
+    updates: globalThis.__autonomiqTestState.updates,
+    invokeCalls: globalThis.__autonomiqTestState.invokeCalls
+  }));
+  const waitingUpdate = requestActions.updates.find(item =>
+    item.filters.id === 'r1' && Object.hasOwn(item.values, 'waiting_for_customer')
+  );
+  expect(waitingUpdate.values.waiting_for_customer).toBe(true);
+  expect(waitingUpdate.filters.company_id).toBe('test-company');
+  expect(requestActions.requests.find(item => item.id === 'r1').waiting_for_customer).toBe(true);
+  expect(requestActions.invokeCalls).toBe(0);
+  expect(requestActions.updates).toHaveLength(5);
+
   await page.getByRole('button', { name: 'AI Manager' }).click();
   await expect(page.locator('#aiManagerView')).toBeVisible();
   await page.screenshot({ path: 'artifacts/ai-manager-desktop.png', fullPage: true });
