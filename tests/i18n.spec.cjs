@@ -93,8 +93,8 @@ test('dynamic message and alert calls do not contain untranslated string literal
 });
 
 test('deployed Edge Function endpoint slug is consistent in frontend and every deployed test', async () => {
-  const deployedSlug = 'autonom-a-ai';
-  expect(source).toContain("'autonom-a-ai'");
+  const deployedSlug = 'autonomiq-ai';
+  expect(source).toContain("'autonomiq-ai'");
   const testFiles = fs.readdirSync(path.join(process.cwd(), 'tests'))
     .filter(file => file.endsWith('.spec.cjs'));
   for (const file of testFiles) {
@@ -106,11 +106,11 @@ test('deployed Edge Function endpoint slug is consistent in frontend and every d
   const integrationTest = fs.readFileSync(
     path.join(process.cwd(), 'tests/deployed-edge-function-integration.spec.cjs'), 'utf8'
   );
-  expect(integrationTest).toContain('functions.invoke("autonom-a-ai"');
+  expect(integrationTest).toContain('functions.invoke("autonomiq-ai"');
   const smokeTest = fs.readFileSync(
     path.join(process.cwd(), 'tests/deployed-edge-function-smoke.spec.cjs'), 'utf8'
   );
-  expect(smokeTest).toContain('const FUNCTION_NAME = "autonom-a-ai"');
+  expect(smokeTest).toContain('const FUNCTION_NAME = "autonomiq-ai"');
 });
 
 test('static interface copy and user-facing attributes are translation-tagged', async ({ page }) => {
