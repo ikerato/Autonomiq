@@ -152,10 +152,14 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('#requestsView')).not.toHaveClass(/hidden/);
   await expect(page.locator('tr[data-request-id="r1"]')).toBeVisible();
 
+  await page.evaluate(() => {
+    globalThis.__autonomiqTestState.requests.find(item => item.id === 'r1').description = '<img src=x onerror=alert(1)> Original details';
+  });
   const detailButton = page.getByRole('button', { name: 'View details' }).first();
   await detailButton.click();
   await expect(page.locator('#requestDetailPanel')).toBeVisible();
-  await expect(page.locator('#detailDescription')).toHaveText('Water is leaking under the kitchen sink.');
+  await expect(page.locator('#detailDescription')).toHaveText('<img src=x onerror=alert(1)> Original details');
+  await expect(page.locator('#detailDescription img')).toHaveCount(0);
   await expect(page.locator('#detailCustomer')).toHaveText('Test High Priority');
   await expect(page.locator('#detailEmail')).toHaveText('customer@example.test');
   const detailSafety = await page.evaluate(() => ({
