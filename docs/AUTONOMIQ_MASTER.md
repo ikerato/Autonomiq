@@ -426,8 +426,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Los tests unitarios cubren el parser y el mapeo de errores, pero no simulan todavía el transporte real para verificar el timeout, los errores de red, ni las respuestas HTTP 429/5xx en una Edge Function desplegada. Tampoco se ha probado una batería de solicitudes en los cinco idiomas.
 - La prueba E2E real actual usa una solicitud de fontanería en inglés; confirma el camino positivo, no la calidad multilingüe ni todas las clases de servicio.
 - Run #145 (workflow actualizado con `deno check`): `static-checks=success` y `deployed-test-smoke=success`. `deno check supabase/functions/autonomiq-ai/index.ts` terminó correctamente; Deno unit tests: 12 passed; suite Playwright: 10 passed; integración Gemini E2E en TEST: 1 passed (8.0 s).
-- No se ha desplegado el código fuente modificado en Supabase. El test remoto del run #144 ejercitó la versión ya desplegada en AUTONOMIQ-TEST, mientras los tests estáticos probaron el código nuevo del repositorio. Por tanto, no afirmar que el nuevo validador/timeout esté ya activo en Supabase hasta desplegarlo en TEST con autorización y volver a ejecutar E2E.
-- No se ha tocado producción, no se ha hecho merge, no se ha activado facturación.
+- No se ha desplegado el código fuente modificado en Supabase. El test remoto del run #144 ejercitó la versión ya desplegada en AUTONOMIQ-TEST, mientras los tests estáticos probaron el código nuevo del repositorio. Por tanto, no afirmar que el nuevo validador/timeout esté ya activo en Supabase hasta desplegarlo en TEST con autorización y volver a ejecutar E2E.- No se ha tocado producción, no se ha hecho merge, no se ha activado facturación.
 
 ### Siguiente paso
 - Confirmar `deno check` en CI. Después, revisar el cambio pendiente de desplegar solo a AUTONOMIQ-TEST: solicitar autorización explícita antes del despliegue. Tras desplegar en TEST, repetir la prueba E2E controlada y cerrar la validación del bloque 1. No iniciar Resend hasta cerrar ese bloque.
@@ -805,4 +804,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La nueva prueba cubre búsqueda por cliente y filtros de estado, prioridad y servicio; verifica que no se producen invocaciones IA ni escrituras adicionales.
 - `deployed-test-smoke` quedó `skipped` intencionadamente en esta rama; no se ejecutó prueba contra Supabase desplegado.
 - No se modificaron datos de Supabase ni el frontend de producto en este bloque; solo se añadieron tests y documentación.
-- Siguiente paso: publicar la versión validada de tests/documentación solo en la preview si procede y realizar comprobación manual de búsqueda/filtros en AUTONOMIQ-TEST. No probar aún controles que escriben estado o respuesta ni Analyze again.
+- Siguiente paso: revisar las acciones de Requests que escriben datos (cambio de estado, edición de respuesta y Waiting for customer) mediante pruebas Playwright con mocks, sin modificar registros reales. `Analyze again` seguirá excluido de las pruebas manuales porque invoca Gemini y puede consumir cuota.
+
+### Confirmación manual de búsqueda y filtros de Requests (21-12-2026)
+
+- El usuario confirma que ha probado en la vista previa la búsqueda y los filtros de Requests y que funcionan correctamente.
+- Con esta confirmación queda cerrada la comprobación manual de la búsqueda y los filtros por estado, prioridad y servicio, junto con la cobertura automatizada ya superada en CI #186.
+- Alcance: confirmación manual del usuario en la preview conectada a AUTONOMIQ-TEST. No implica que se hayan probado las acciones que escriben en Supabase ni el análisis IA.
+- No se han cambiado estados, editado respuestas, activado recordatorios, ejecutado `Analyze again`, enviado comunicaciones ni tocado producción durante esta comprobación.
+- Siguiente paso: revisar las acciones de Requests que escriben datos (cambio de estado, edición de respuesta y Waiting for customer) mediante pruebas Playwright con mocks, sin modificar registros reales. `Analyze again` seguirá excluido de las pruebas manuales porque invoca Gemini y puede consumir cuota.
