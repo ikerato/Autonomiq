@@ -702,3 +702,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El test Playwright existente `tests/request-validation.spec.cjs` solo valida atributos HTML y longitud de descripción; no prueba persistencia Supabase ni RLS. El contrato de Edge Function es una prueba estática, no una prueba funcional de IA.
 - No se han creado, editado ni eliminado registros; no se ha invocado Gemini; no se ha enviado ninguna comunicación ni tocado producción.
 - Siguiente paso seguro: iniciar con lectura de Customers/Requests y apertura del perfil de un registro QA ya existente. Para probar escritura, reutilizar un registro QA identificable y reversible o pedir autorización específica antes de crear una solicitud que active Gemini.
+
+
+### Validación manual de idioma del contenido de solicitudes (21-12-2026)
+
+- En la vista previa de AUTONOMIQ-TEST, el usuario confirmó que puede abrir el perfil de un cliente desde Customers.
+- El usuario confirmó que, con la interfaz configurada en español, el texto original de una solicitud escrita en inglés permanece en inglés.
+- El usuario también confirmó que esa solicitud muestra el resumen de IA y la respuesta sugerida en inglés mientras la interfaz continúa en español.
+- Resultado observado: la separación entre idioma de interfaz y contenido de una solicitud se comporta correctamente en el caso comprobado. La IA produjo/mostró el contenido en el idioma del cliente en ese ejemplo.
+- Alcance: comprobación manual de un caso existente en la vista previa; no demuestra todavía comportamiento para todos los idiomas, solicitudes nuevas, detección de idiomas mixtos ni todos los componentes de la aplicación.
+- No se crearon ni editaron registros, no se invocó IA durante esta comprobación, no se enviaron comunicaciones, no se aplicaron cambios en Supabase y no se tocó producción.
+- Siguiente paso: continuar la prueba de lectura de Requests (listado y apertura de detalle) con registros QA existentes, sin crear, editar ni eliminar datos. Después, revisar cobertura automatizada de i18n/contenido antes de cerrar por completo el bloque de internacionalización.
