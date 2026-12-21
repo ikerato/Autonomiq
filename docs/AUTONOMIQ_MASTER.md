@@ -691,3 +691,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Se considera validado manualmente el cambio de idioma y su persistencia en la vista previa `Autonomiq-preview`, con el alcance visual observado por el usuario.
 - Esto no sustituye pruebas automatizadas exhaustivas de todas las cadenas ni valida operaciones backend.
 - Siguiente bloque: inspeccionar el código y los tests existentes de Customers/Requests para seleccionar una prueba funcional inocua sobre datos QA en AUTONOMIQ-TEST, evitando duplicados, envíos externos o cambios en producción.
+
+
+### Revisión de código previa a pruebas Customers/Requests (21-12-2026)
+
+- Inspeccionados `index.html`, `tests/request-validation.spec.cjs`, `tests/edge-function-contract.spec.cjs` y la lógica de perfiles/listado.
+- Customers: el módulo carga clientes filtrando por `currentCompany.id`; permite abrir perfil, consultar solicitudes/citas y editar nombre/email/teléfono. La eliminación comprueba antes si existen solicitudes y pide confirmación.
+- Requests: el formulario `leadForm` no crea una solicitud aislada: primero inserta un registro en `customers`, después inserta en `service_requests` y, tras guardar, invoca `supabase.functions.invoke('autonomiq-ai')` para analizarla.
+- Riesgo identificado: si se crea el cliente y falla la inserción de la solicitud, puede quedar un cliente sin solicitud. Además, una prueba de alta dispara una llamada real a la Edge Function de IA y puede consumir cuota de Gemini. No se debe usar el formulario para una prueba inocua sin tener presente ese efecto.
+- El test Playwright existente `tests/request-validation.spec.cjs` solo valida atributos HTML y longitud de descripción; no prueba persistencia Supabase ni RLS. El contrato de Edge Function es una prueba estática, no una prueba funcional de IA.
+- No se han creado, editado ni eliminado registros; no se ha invocado Gemini; no se ha enviado ninguna comunicación ni tocado producción.
+- Siguiente paso seguro: iniciar con lectura de Customers/Requests y apertura del perfil de un registro QA ya existente. Para probar escritura, reutilizar un registro QA identificable y reversible o pedir autorización específica antes de crear una solicitud que active Gemini.
