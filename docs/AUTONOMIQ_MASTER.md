@@ -826,3 +826,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 
 - Cierre de bloque: CI #189 finalizó correctamente. Las tres acciones de escritura de Requests quedan cubiertas por pruebas Playwright con mocks, sin escrituras reales ni llamadas a Gemini.
+
+
+### Inicio de revisión de seguridad de Resend (21-12-2026)
+
+- Confirmado CI #189: run `50788960814`, conclusión `success`; `static-checks` y la ejecución Playwright de navegador completadas correctamente. `deployed-test-smoke` quedó `skipped`; no se ha probado contra Supabase desplegado.
+- Revisados `supabase/migrations/202612210001_email_outbox.sql`, `supabase/functions/autonomiq-email/index.ts`, `supabase/functions/_shared/resend.ts`, sus tests y el baseline TEST.
+- La migración referencia correctamente la clave única compuesta `customers(id, company_id)` y la FK compuesta de `service_requests` existente en el baseline TEST. La tabla `email_outbox` activa RLS, permite a usuarios autenticados solo SELECT/INSERT con política de propietario y reserva las transiciones de estado a RPCs; `finalize_email_send` está concedida solo a `service_role`.
+- La Edge Function autentica la sesión con `auth.getUser()`; el destinatario se obtiene del cliente vinculado, no del body; el claim es atómico y usa clave de idempotencia; los errores del proveedor no filtran el cuerpo de respuesta. Los tests unitarios del helper Resend cubren configuración ausente, payload inválido, idempotencia, rate limit, errores de red y respuestas malformadas.
+- Pendientes de resolver antes de cualquier envío real: (1) no se ha comprobado una señal explícita de consentimiento/preferencia o base de contacto para el cliente; el claim debe impedir envíos cuando no exista autorización aplicable, según el uso transaccional/comercial previsto; (2) no se ha comprobado configuración de `APP_ALLOWED_ORIGINS` para la preview; el valor por defecto solo permite localhost; (3) la ruta de envío aún no se ha probado ni debe activarse hasta validar migración/RPC y la configuración TEST; (4) falta verificar la integración de interfaz y el flujo de aprobación explícita por el usuario antes del envío.
+- No se aplicó la migración, no se desplegó `autonomiq-email`, no se configuraron secretos, no se envió ningún correo y no se tocó producción.
+- Siguiente paso: completar revisión de consentimiento, aprobación y CORS; añadir tests de contrato para los casos negativos y comprobar que la UI solo crea borradores/requiere aprobación explícita. Después preparar una aplicación manual de la migración únicamente en AUTONOMIQ-TEST y una prueba de borrador sin envío. No pedir ni copiar claves secretas en el chat.
