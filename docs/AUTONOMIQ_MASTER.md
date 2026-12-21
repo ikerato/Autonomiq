@@ -877,3 +877,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se desplegó `autonomiq-email`, no se configuraron secretos ni `APP_ALLOWED_ORIGINS`, no se creó ningún borrador real, no se llamó a Resend, no se envió correo y no se tocó producción.
 - Rama documental: `feature/auth-recovery-test`. No se ha hecho merge ni despliegue.
 - Siguiente paso: verificar permisos efectivos/RLS y desplegar la Edge Function únicamente en AUTONOMIQ-TEST cuando el procedimiento y las credenciales de TEST estén preparados; después probar solo `action=draft` con un registro QA. Mantener bloqueado `approve_and_send` y cualquier envío real hasta disponer de una pantalla de revisión y autorización explícita.
+
+### Verificación de permisos y políticas RLS de Resend en AUTONOMIQ-TEST (21-12-2026)
+
+- Consulta de `information_schema.role_table_grants` y `information_schema.routine_privileges`: `authenticated` dispone únicamente de SELECT/INSERT en `email_outbox` y EXECUTE en `approve_and_claim_email`; no dispone de UPDATE/DELETE ni EXECUTE en `finalize_email_send`. `service_role` dispone de EXECUTE en `finalize_email_send` y privilegios de tabla necesarios para la función de servidor.
+- Consulta de `pg_proc`: ambas RPC tienen `SECURITY DEFINER=true` y `search_path=public`.
+- Consulta de `pg_policies`: existen exactamente las políticas esperadas para `authenticated`: INSERT con comprobación de borrador no aprobado, creador autenticado y relación de propiedad empresa/solicitud/cliente; SELECT limitado a empresas cuyo `owner_id=auth.uid()`.
+- Estas verificaciones de catálogo confirman la configuración declarada de grants, funciones y RLS en AUTONOMIQ-TEST. No sustituyen todavía una prueba de comportamiento con sesiones reales de distintos usuarios.
+- No se ha desplegado la Edge Function, configurado Resend ni secretos, creado borradores reales ni enviado correos. Producción no se ha tocado.
+- Siguiente paso: revisar el código y los requisitos de despliegue de `autonomiq-email` en la rama `feature/auth-recovery-test`; preparar despliegue únicamente en AUTONOMIQ-TEST y probar la acción `draft`, sin habilitar `approve_and_send`.
