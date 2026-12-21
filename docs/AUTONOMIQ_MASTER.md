@@ -777,3 +777,11 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Commit código rama feature: `283c9639434608a415641598b260a585c621efb1`.
 - Publicado en preview independiente `ikerato/Autonomiq-preview` rama `main`, commit `8d24040007dc3ca41d1d215e55aeb39a6cbd3b70`.
 - Pendiente de nueva comprobación visual por el usuario. La regla anterior no resolvió el caso mostrado; no declarar validado el aspecto hasta recibir nueva captura/confirmación.
+
+
+### Confirmación visual del detalle de Requests (21-12-2026)
+
+- El usuario confirma que, tras reducir el breakpoint responsive específico a 480 px y actualizar la preview, la presentación del panel de detalle ahora está mejor.
+- Se considera resuelto el problema visual inicial a nivel de comprobación del usuario, aunque no se afirma una validación exhaustiva en todos los tamaños de pantalla.
+- La ficha de detalle sigue siendo de solo lectura: no invoca Gemini, no cambia estados ni envía comunicaciones al abrirse.
+- Siguiente paso: continuar la verificación funcional de Requests desde la preview TEST, sin repetir las comprobaciones ya realizadas y evitando acciones que cambien datos o consuman cuota IA.
