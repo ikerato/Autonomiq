@@ -813,3 +813,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Alcance: confirmación manual del usuario en la preview conectada a AUTONOMIQ-TEST. No implica que se hayan probado las acciones que escriben en Supabase ni el análisis IA.
 - No se han cambiado estados, editado respuestas, activado recordatorios, ejecutado `Analyze again`, enviado comunicaciones ni tocado producción durante esta comprobación.
 - Siguiente paso: revisar las acciones de Requests que escriben datos (cambio de estado, edición de respuesta y Waiting for customer) mediante pruebas Playwright con mocks, sin modificar registros reales. `Analyze again` seguirá excluido de las pruebas manuales porque invoca Gemini y puede consumir cuota.
+
+
+### Cobertura automatizada de acciones de escritura en Requests (21-12-2026)
+
+- Se amplió `tests/ai-manager.spec.cjs` para probar con un mock local de Supabase tres acciones de Requests: cambio de estado, edición de `ai_reply` mediante el diálogo del navegador y activación de `waiting_for_customer`.
+- Las aserciones verifican el contenido de cada actualización, el identificador de solicitud, el filtro `company_id` y la actualización del estado en memoria. También verifican que estas acciones no invocan la Edge Function de Gemini.
+- Commit: `287b635f0c5f0bd86dfb5958f0e806373ff5e72a`.
+- CI run #189, ID `50788960814`: `static-checks` en ejecución en la última consulta; instalación de Chromium en curso. `deployed-test-smoke` quedó `skipped` deliberadamente porque esta rama no ejecuta pruebas live. No declarar superadas las nuevas pruebas hasta consultar el resultado final.
+- No se modificó `index.html`, no se modificaron datos de AUTONOMIQ-TEST ni producción, no se envió ninguna comunicación y no se invocó Gemini.
+- Siguiente paso: consultar el resultado de CI #189. Si falla, corregir según el log y repetir; si pasa, registrar el resultado y cerrar esta comprobación simulada antes de preparar la validación segura de Resend en AUTONOMIQ-TEST.
