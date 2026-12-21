@@ -26,13 +26,13 @@ test("authenticated AUTONOMIQ-TEST request is analyzed by Gemini and saved", asy
   let requestId;
   try {
     // Authenticated invalid-input checks must fail before any provider request is made.
-    const { error: missingIdError } = await supabase.functions.invoke("autonom-a-ai", {
+    const { error: missingIdError } = await supabase.functions.invoke("autonomiq-ai", {
       body: {},
     });
     expect(missingIdError, "A request without request_id must be rejected").toBeTruthy();
     expect(missingIdError.context?.status).toBe(400);
 
-    const { error: unknownRequestError } = await supabase.functions.invoke("autonom-a-ai", {
+    const { error: unknownRequestError } = await supabase.functions.invoke("autonomiq-ai", {
       body: { request_id: "00000000-0000-4000-8000-000000000000" },
     });
     expect(unknownRequestError, "An inaccessible request must be rejected").toBeTruthy();
@@ -69,7 +69,7 @@ test("authenticated AUTONOMIQ-TEST request is analyzed by Gemini and saved", asy
     expect(requestError, "A temporary integration-test request should be created").toBeNull();
     requestId = request.id;
 
-    const { data: analysis, error: analysisError } = await supabase.functions.invoke("autonom-a-ai", {
+    const { data: analysis, error: analysisError } = await supabase.functions.invoke("autonomiq-ai", {
       body: { request_id: requestId },
     });
     expect(analysisError, "Deployed Edge Function should accept the authenticated test session").toBeNull();
