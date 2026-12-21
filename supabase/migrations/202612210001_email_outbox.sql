@@ -184,6 +184,6 @@ end;
 $;
 
 revoke all on function public.approve_and_claim_email(uuid) from public;
-revoke all on function public.finalize_email_send(uuid, text, text, text, text) from public, anon, authenticated;
+revoke all on function public.finalize_email_send(uuid, uuid, text, text, text) from public, anon, authenticated;
 grant execute on function public.approve_and_claim_email(uuid) to authenticated;
 grant execute on function public.finalize_email_send(uuid, uuid, text, text, text) to service_role;
