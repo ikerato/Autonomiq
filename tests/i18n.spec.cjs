@@ -72,6 +72,7 @@ test('dynamic interface message keys are translated in all five locales', async 
     'noAppointmentsYet','noCustomersRegistered','refreshing','refreshInsights',
     'refreshFollowUps','refreshReminders','aiConnectionFailed','aiConnectionSuccess',
     'analysisSuccess','requestSaveFailedPrefix','accountCreateFailedPrefix',
+        'passwordResetEmailSent','passwordResetEmailFailedPrefix','newPasswordTitle','newPasswordLabel','confirmNewPasswordLabel','passwordsDoNotMatch','passwordMinLength','updatePassword','passwordUpdated','passwordUpdateFailedPrefix','resetPassword','resetPasswordHelp','sendResetLink','requestingPasswordReset',
     'languageSaveFailedPrefix','requestWaitingForCustomer','customerReminderRemoved',
     'requestSavedAnalysisFailed','analysisFailedWithDetailPrefix','analysisFailedSuffix','analysisFailedRetry'
   ];
