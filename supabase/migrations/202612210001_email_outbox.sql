@@ -75,3 +75,94 @@ create policy "Company owners can create email drafts"
 -- No direct UPDATE or DELETE policy is granted to authenticated users.
 -- State transitions will be performed only by narrowly scoped owner-checked RPCs
 -- added alongside the sending Edge Function.
+
+
+create or replace function public.approve_and_claim_email(p_email_id uuid)
+returns table (
+  email_id uuid,
+  recipient_email text,
+  email_subject text,
+  email_text text,
+  email_html text,
+  idempotency_key text
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  return query
+  with claimed as (
+    update public.email_outbox eo
+    set status = 'sending',
+        approved_by = auth.uid(),
+        approved_at = now(),
+        attempt_count = eo.attempt_count + 1,
+        updated_at = now()
+    where eo.id = p_email_id
+      and eo.status = 'draft'
+      and eo.attempt_count < 3
+      and exists (
+        select 1 from public.companies c
+        where c.id = eo.company_id and c.owner_id = auth.uid()
+      )
+    returning eo.id, eo.customer_id, eo.subject, eo.text_body, eo.html_body
+  )
+  select claimed.id,
+         cu.email,
+         claimed.subject,
+         claimed.text_body,
+         claimed.html_body,
+         'autonomiq-email-' || claimed.id::text
+  from claimed
+  join public.customers cu on cu.id = claimed.customer_id
+  where cu.email is not null
+    and position('@' in cu.email) > 1;
+end;
+$$;
+
+create or replace function public.finalize_email_send(
+  p_email_id uuid,
+  p_provider_message_id text default null,
+  p_error text default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  changed integer;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  update public.email_outbox eo
+  set status = case when p_provider_message_id is not null then 'sent' else 'failed' end,
+      provider_message_id = case when p_provider_message_id is not null
+        then left(p_provider_message_id, 200) else null end,
+      last_error = case when p_provider_message_id is null
+        then left(coalesce(p_error, 'Email provider failed'), 500) else null end,
+      updated_at = now()
+  where eo.id = p_email_id
+    and eo.status = 'sending'
+    and eo.approved_by = auth.uid()
+    and exists (
+      select 1 from public.companies c
+      where c.id = eo.company_id and c.owner_id = auth.uid()
+    );
+
+  get diagnostics changed = row_count;
+  return changed = 1;
+end;
+$$;
+
+revoke all on function public.approve_and_claim_email(uuid) from public;
+revoke all on function public.finalize_email_send(uuid, text, text) from public;
+grant execute on function public.approve_and_claim_email(uuid) to authenticated;
+grant execute on function public.finalize_email_send(uuid, text, text) to authenticated;
