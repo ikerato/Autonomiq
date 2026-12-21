@@ -667,3 +667,11 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se ha solicitado un correo de recuperación, no se ha cambiado contraseña y no se ha validado el evento `PASSWORD_RECOVERY` contra Supabase real. El usuario ya accedió con su contraseña actual; no debe pulsar `Forgot your password?` salvo que quiera probar expresamente ese flujo.
 - No se ha modificado ni desplegado `main` del repositorio principal, no se han aplicado migraciones ni desplegado Edge Functions, no se ha tocado producción ni se han activado servicios de pago.
 - Siguiente paso: mantener la sesión de vista previa y realizar una comprobación funcional segura de módulos con datos exclusivamente de TEST. La recuperación de contraseña queda como prueba pendiente separada; Resend sigue sin envío real validado.
+
+
+### Actualización: revisión visual de módulos e idioma (21-12-2026)
+
+- El usuario confirma que en la vista previa publicada puede ver el contenido de los módulos de AUTONOMIQ y que desde Settings puede cambiar el idioma.
+- Esto confirma disponibilidad visual/navegación percibida por el usuario y el control de idioma en la vista previa. No equivale todavía a validar operaciones CRUD, persistencia, permisos RLS, automatizaciones, llamadas reales a IA ni integraciones externas.
+- No se solicitaron correos de recuperación ni se cambió la contraseña.
+- Siguiente paso: ejecutar pruebas funcionales controladas exclusivamente con datos de AUTONOMIQ-TEST, módulo por módulo, empezando por Customers y Requests; registrar resultados observados sin afirmar funcionamiento de operaciones no probadas.
