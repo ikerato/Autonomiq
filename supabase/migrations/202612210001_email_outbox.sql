@@ -11,7 +11,7 @@ create table if not exists public.email_outbox (
   text_body text,
   html_body text,
   status text not null default 'draft'
-    check (status in ('draft', 'sending', 'sent', 'failed')),
+    check (status in ('draft', 'sending', 'sent', 'failed', 'needs_review')),
   created_by uuid not null references auth.users(id) on delete restrict,
   approved_by uuid references auth.users(id) on delete set null,
   approved_at timestamptz,
@@ -135,7 +135,8 @@ $$;
 create or replace function public.finalize_email_send(
   p_email_id uuid,
   p_provider_message_id text default null,
-  p_error text default null
+  p_error text default null,
+  p_outcome text default 'rejected'
 )
 returns boolean
 language plpgsql
@@ -150,7 +151,11 @@ begin
   end if;
 
   update public.email_outbox eo
-  set status = case when p_provider_message_id is not null then 'sent' else 'failed' end,
+  set status = case
+        when p_provider_message_id is not null or p_outcome = 'sent' then 'sent'
+        when p_outcome = 'uncertain' then 'needs_review'
+        else 'failed'
+      end,
       provider_message_id = case when p_provider_message_id is not null
         then left(p_provider_message_id, 200) else null end,
       last_error = case when p_provider_message_id is null
@@ -170,6 +175,6 @@ end;
 $$;
 
 revoke all on function public.approve_and_claim_email(uuid) from public;
-revoke all on function public.finalize_email_send(uuid, text, text) from public;
+revoke all on function public.finalize_email_send(uuid, text, text, text) from public;
 grant execute on function public.approve_and_claim_email(uuid) to authenticated;
-grant execute on function public.finalize_email_send(uuid, text, text) to authenticated;
+grant execute on function public.finalize_email_send(uuid, text, text, text) to authenticated;
