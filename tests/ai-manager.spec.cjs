@@ -304,4 +304,33 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
     await expect(page.locator('#refreshAiManager')).toHaveText(language.refresh);
     await expect(page.locator('#aiPriorityList')).toContainText(language.open);
   }
+
+  // Capture every primary module at desktop and mobile widths, and guard against page-level overflow.
+  await page.locator('.nav-button[data-view="settingsView"]').click();
+  await page.locator('#interfaceLanguage').selectOption('en');
+  const modules = [
+    ['dashboardView', 'dashboard'],
+    ['customersView', 'customers'],
+    ['requestsView', 'requests'],
+    ['aiManagerView', 'ai-manager'],
+    ['automationsView', 'automations'],
+    ['calendarView', 'calendar'],
+    ['analyticsView', 'analytics'],
+    ['settingsView', 'settings']
+  ];
+
+  for (const [view, name] of modules) {
+    await page.locator(`.nav-button[data-view="${view}"]`).click();
+    await expect(page.locator(`#${view}`)).toBeVisible();
+    await page.screenshot({ path: `artifacts/interface-${name}-desktop.png`, fullPage: true });
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [view, name] of modules) {
+    await page.locator(`.nav-button[data-view="${view}"]`).click();
+    await expect(page.locator(`#${view}`)).toBeVisible();
+    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(pageWidth, `Unexpected page-level horizontal overflow in ${view}`).toBeLessThanOrEqual(391);
+    await page.screenshot({ path: `artifacts/interface-${name}-mobile.png`, fullPage: true });
+  }
 });
