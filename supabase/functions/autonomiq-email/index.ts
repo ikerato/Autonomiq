@@ -95,6 +95,16 @@ serve(async (req) => {
         return json({ error: "A valid email_id is required" }, 400);
       }
 
+      const apiKey = Deno.env.get("RESEND_API_KEY");
+      const from = Deno.env.get("RESEND_FROM_EMAIL");
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!apiKey || !from) return json({ error: "Email provider is not configured" }, 503);
+      if (!serviceRoleKey) return json({ error: "Email delivery finalization is not configured" }, 503);
+
+      // The service-role client is used only for the server-side finalization RPC.
+      // The actor ID always comes from the verified session above.
+      const admin = createClient(supabaseUrl, serviceRoleKey);
+
       // This RPC atomically records the user's approval and claims the draft.
       // It derives the recipient from the linked customer row, never from input.
       const { data: claimedRows, error: claimError } = await supabase.rpc(
@@ -104,18 +114,6 @@ serve(async (req) => {
       const claimed = Array.isArray(claimedRows) ? claimedRows[0] : null;
       if (claimError || !claimed) {
         return json({ error: "Draft unavailable, already processed, or customer email invalid" }, 409);
-      }
-
-      const apiKey = Deno.env.get("RESEND_API_KEY");
-      const from = Deno.env.get("RESEND_FROM_EMAIL");
-      if (!apiKey || !from) {
-        await supabase.rpc("finalize_email_send", {
-          p_email_id: emailId,
-          p_provider_message_id: null,
-          p_error: "Email provider is not configured",
-          p_outcome: "rejected",
-        });
-        return json({ error: "Email provider is not configured" }, 503);
       }
 
       const result = await sendResendEmail({
@@ -128,7 +126,8 @@ serve(async (req) => {
       }, apiKey);
 
       if (!result.ok) {
-        await supabase.rpc("finalize_email_send", {
+        await admin.rpc("finalize_email_send", {
+          p_actor_id: userData.user.id,
           p_email_id: emailId,
           p_provider_message_id: null,
           p_error: result.error,
@@ -137,9 +136,10 @@ serve(async (req) => {
         return json({ error: result.error }, result.status);
       }
 
-      const { data: finalized, error: finalizeError } = await supabase.rpc(
+      const { data: finalized, error: finalizeError } = await admin.rpc(
         "finalize_email_send",
         {
+          p_actor_id: userData.user.id,
           p_email_id: emailId,
           p_provider_message_id: result.id,
           p_error: null,
