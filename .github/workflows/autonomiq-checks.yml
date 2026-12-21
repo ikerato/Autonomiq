@@ -9,6 +9,7 @@ on:
       - feature/ai-manager-test-hardening
       - feature/request-error-tests
       - feature/complete-interface-i18n
+      - feature/resend-integration
     paths-ignore:
       - 'docs/**'
   workflow_dispatch:
@@ -34,7 +35,7 @@ jobs:
           deno-version: v2.x
 
       - name: Run Edge Function security unit tests
-        run: deno test supabase/functions/_shared/security_test.ts supabase/functions/_shared/gemini_test.ts
+        run: deno test supabase/functions/_shared/security_test.ts supabase/functions/_shared/gemini_test.ts supabase/functions/_shared/resend_test.ts
 
       - name: Type-check deployed Edge Function source
         run: deno check supabase/functions/autonomiq-ai/index.ts
@@ -160,7 +161,7 @@ jobs:
           if-no-files-found: ignore
 
   deployed-test-smoke:
-    if: github.ref == 'refs/heads/feature/request-error-tests' || github.ref == 'refs/heads/feature/complete-interface-i18n'
+    if: github.ref == 'refs/heads/feature/request-error-tests' || github.ref == 'refs/heads/feature/complete-interface-i18n' || github.ref == 'refs/heads/feature/resend-integration'
     runs-on: ubuntu-latest
     steps:
       - name: Check out feature branch
