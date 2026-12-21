@@ -445,3 +445,15 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - `static-checks` y `deployed-test-smoke`: ambos `success`. Smoke live de la Edge Function y persistencia de preferencias: correctos. Tests unitarios Deno, `deno check`, validación HTML/JS y Playwright: correctos.
 - La generación Gemini remota quedó omitida en este run por el gate de ejecución manual, para no consumir cuota de forma automática.
 - El usuario autorizó actualizar exclusivamente AUTONOMIQ-TEST. No hay herramienta de despliegue Supabase disponible en esta sesión; por tanto, el despliegue aún no se ha ejecutado. Se requiere acción en Supabase Dashboard o habilitar un mecanismo de deploy seguro. Producción permanece intacta.
+
+
+## 23. Despliegue del endpoint canónico autonomiq-ai — 2026-12-21
+
+- El usuario inició sesión con Supabase CLI en su Mac y verificó acceso a los proyectos. La carpeta local quedó vinculada al proyecto de pruebas mediante la referencia `agizfwkfguahrkjxedrc`; `supabase/config.toml` apunta al mismo proyecto.
+- Se comprobó que `supabase/functions/autonomiq-ai/index.ts` y los módulos compartidos `_shared/security.ts` y `_shared/gemini.ts` estaban presentes.
+- Despliegue confirmado por la salida de Supabase CLI: `Deployed Functions on project agizfwkfguahrkjxedrc: autonomiq-ai`. Se desplegó exclusivamente en AUTONOMIQ-TEST; no se tocó el proyecto principal ni producción.
+- Auditoría posterior del código de la rama detectó tres invocaciones frontend y los tests smoke/integración/i18n todavía apuntando al slug histórico `autonom-a-ai`, incompatible con el endpoint recién desplegado `autonomiq-ai`.
+- Se actualizan esas referencias para que frontend y tests utilicen `autonomiq-ai`. Los registros históricos anteriores se conservan como evidencia de la discrepancia previa y no se reescriben.
+- Pendiente: actualizar el secreto GitHub Actions `AUTONOMIQ_TEST_FUNCTION_URL` para que termine en `/functions/v1/autonomiq-ai` (sin compartir su valor en el chat), ejecutar CI y probar CORS/401 en el endpoint nuevo. La prueba Gemini E2E solo se ejecutará manualmente si sigue confirmado el nivel gratuito sin facturación.
+- La CLI mostró la etiqueta `production` como entorno de funciones dentro del proyecto seleccionado; el identificador de destino verificado fue AUTONOMIQ-TEST `agizfwkfguahrkjxedrc`. No equivale al proyecto autónomo principal.
+- Estado: despliegue TEST realizado; integración frontend pendiente de CI y prueba remota. Sin merge, sin cambios en `main`, sin producción ni facturación.
