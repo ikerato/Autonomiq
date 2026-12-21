@@ -768,3 +768,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Publicado el mismo `index.html` en `ikerato/Autonomiq-preview` rama `main`, commit `082a776eea229b29a5825cf9029c80436afc8dc6`. La actualización de Pages está pendiente de aparecer como nuevo run/propagarse.
 - Es un cambio exclusivamente visual; no altera consultas, permisos, datos ni llamadas IA. No se modificó Supabase ni producción.
 - Pendiente: comprobar visualmente la nueva distribución en preview. No marcar el diseño como validado hasta recibir confirmación del usuario.
+
+
+### Corrección adicional de breakpoint responsive del detalle (21-12-2026)
+
+- La captura posterior del usuario mostró que la ficha seguía en disposición vertical. Al revisar el CSS se confirmó que la regla responsive de una columna se activaba en viewports de hasta 600 px; el navegador/zoom del usuario estaba entrando en ese breakpoint.
+- Se redujo el breakpoint específico del panel de detalle a 480 px para mantener las dos columnas en pantallas más amplias y conservar la disposición vertical en móviles estrechos.
+- Commit código rama feature: `283c9639434608a415641598b260a585c621efb1`.
+- Publicado en preview independiente `ikerato/Autonomiq-preview` rama `main`, commit `8d24040007dc3ca41d1d215e55aeb39a6cbd3b70`.
+- Pendiente de nueva comprobación visual por el usuario. La regla anterior no resolvió el caso mostrado; no declarar validado el aspecto hasta recibir nueva captura/confirmación.
