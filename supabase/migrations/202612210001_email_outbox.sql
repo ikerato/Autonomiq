@@ -8,6 +8,7 @@ create table if not exists public.email_outbox (
   service_request_id uuid not null references public.service_requests(id) on delete cascade,
   customer_id uuid not null,
   subject text not null check (char_length(btrim(subject)) between 1 and 200),
+  purpose text not null default 'service_request_reply' check (purpose = 'service_request_reply'),
   text_body text,
   html_body text,
   status text not null default 'draft'
@@ -111,6 +112,7 @@ begin
         updated_at = now()
     where eo.id = p_email_id
       and eo.status = 'draft'
+      and eo.purpose = 'service_request_reply'
       and eo.attempt_count < 3
       and exists (
         select 1 from public.customers cu
