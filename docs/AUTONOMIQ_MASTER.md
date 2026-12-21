@@ -548,3 +548,16 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Adaptador `supabase/functions/_shared/resend.ts` y sus pruebas están presentes, pero el adaptador todavía no está conectado a una Edge Function ni a una cola persistente. No hay envío real ni credencial Resend configurada.
 - Siguiente trabajo: diseñar una migración aditiva para borradores/outbox y auditoría, con aprobación explícita, destinatario derivado del cliente en base de datos, control atómico de duplicados y permisos de propietario. Después implementar la Edge Function y pruebas mock. Aplicar/desplegar solo en AUTONOMIQ-TEST y no realizar envíos externos sin autorización expresa.
 - No se ha modificado Supabase en esta fase, no se ha aplicado ninguna migración nueva, no se ha tocado producción, no se ha hecho merge y no se ha activado facturación.
+
+
+## 31. Resend — outbox y Edge Function inicial — 2026-12-21
+
+- Migración nueva `supabase/migrations/202612210001_email_outbox.sql`: tabla `email_outbox` con relación tenant-scoped a empresa/solicitud/cliente, contenido de borrador, estado, autor, aprobador, marca temporal, ID del proveedor, error y contador de intentos. El destinatario no se almacena en la outbox: se resuelve desde el email del cliente vinculado.
+- La migración activa RLS, permite al propietario consultar sus borradores y crear únicamente borradores propios ligados a una solicitud y cliente de su empresa. No concede UPDATE/DELETE directo a usuarios autenticados.
+- Añade RPCs `approve_and_claim_email` y `finalize_email_send`, con comprobación de `auth.uid()` y propiedad de empresa. La primera reclama atómicamente un borrador y registra aprobación explícita; la segunda finaliza el estado. Se rechaza reclamar si el cliente no tiene email válido.
+- Nueva Edge Function `supabase/functions/autonomiq-email/index.ts`: requiere sesión Supabase; permite crear borradores ligados a solicitudes visibles por RLS; la acción `send` requiere ID del borrador y pasa por la RPC de aprobación/claim. El destinatario se deriva de la base de datos. El secreto y remitente se leen solo del entorno servidor (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`). No hay valores reales configurados ni envíos efectuados.
+- Workflow actualizado para ejecutar `deno check` sobre `autonomiq-ai` y `autonomiq-email`.
+- Commits de implementación: `eba0dcaf` (outbox), `0b824367` (RPCs), `c2727364` (validación email previo al claim), `0ce62760` (Edge Function), `c99d7b50` (type-check CI).
+- CI de estos commits está en curso/cola en el momento de esta anotación; no declarar validada la nueva función hasta comprobar el run correspondiente.
+- **No aplicar todavía la migración ni desplegar la función.** Falta validar SQL/RPC con pruebas en AUTONOMIQ-TEST, ampliar tests de función (incluyendo auth, draft, aprobación, errores de proveedor y no duplicación), revisar la política de reintentos y probar el flujo con Resend mock. No crear cuenta ni enviar correo real sin autorización.
+- No se ha tocado producción, no se ha hecho merge y no se ha activado facturación.
