@@ -758,3 +758,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La publicación de código en el repositorio preview está confirmada; el último registro consultado de Pages aún mostraba el despliegue anterior, por lo que queda pendiente confirmar que GitHub Pages haya terminado de publicar el commit nuevo y que el usuario compruebe visualmente la ficha.
 - No se ha fusionado la rama feature, no se ha modificado el repositorio principal `main`, no se han aplicado migraciones ni desplegado Edge Functions, no se han enviado comunicaciones ni se ha tocado producción.
 - Siguiente paso: comprobar la publicación efectiva de Pages y pedir al usuario que entre en la preview, abra Requests y pulse `Ver detalles` en una solicitud QA.
+
+
+### Ajuste visual del panel de detalle de Requests (21-12-2026)
+
+- Tras la comprobación visual del usuario, se confirmó que la ficha abría y recuperaba los datos, pero la presentación del elemento `dl` conservaba el margen/indentación predeterminados del navegador y no organizaba bien etiquetas y valores.
+- Se mejoró el CSS de `#requestDetailPanel` y `#requestDetailFields`: cuadrícula de dos columnas en escritorio, etiquetas diferenciadas, valores alineados, separadores discretos, ajuste de texto largo y disposición vertical en móvil.
+- Commit de código en `feature/auth-recovery-test`: `1b6be588f602f6a382a70b5c80d08fb225e6f06c`.
+- Publicado el mismo `index.html` en `ikerato/Autonomiq-preview` rama `main`, commit `082a776eea229b29a5825cf9029c80436afc8dc6`. La actualización de Pages está pendiente de aparecer como nuevo run/propagarse.
+- Es un cambio exclusivamente visual; no altera consultas, permisos, datos ni llamadas IA. No se modificó Supabase ni producción.
+- Pendiente: comprobar visualmente la nueva distribución en preview. No marcar el diseño como validado hasta recibir confirmación del usuario.
