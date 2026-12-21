@@ -635,3 +635,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Commits del bloque: `83ede4f2` (flujo UI), `2cf62b8d` (cobertura i18n), `73607d6b` (tests), `e02111cf` (workflow), `595d3ed6` (ruta de test), `bfa871f7` (texto de estado), `7a458b51` (assert de traducción).
 - Pendiente: confirmar CI verde; verificar el origen de GitHub Pages antes de cualquier publicación; añadir en Supabase TEST la URL de retorno exacta `https://ikerato.github.io/Autonomiq/` a Redirect URLs; solicitar un nuevo correo y validar el flujo en AUTONOMIQ-TEST. No cambiar Site URL todavía: el flujo usa `redirectTo` explícito. No desplegar, fusionar ni tocar producción.
 - No se ha cambiado ninguna configuración de Supabase, no se ha enviado correo desde Resend, no se ha aplicado migración Resend ni se ha activado facturación.
+
+
+### Resultado CI recuperación de contraseña (2026-12-21, actualización)
+
+- GitHub Actions run `50782094304` (run #180), commit `7a458b51af2fc25df11a694ec96c742f79ad49e8`: job `static-checks` completado con resultado `success`.
+- Pasos completados correctamente: pruebas de seguridad Edge Functions, contrato de privilegios de migración Resend, comprobación de tipos Deno, estructura HTML, sintaxis JavaScript, integración AI Manager, instalación Playwright/Chromium, servidor local de pruebas y validación de navegador.
+- El job `deployed-test-smoke` quedó `skipped` deliberadamente; no se ha probado Supabase TEST en vivo ni se ha desplegado GitHub Pages.
+- El cambio de recuperación queda validado por las comprobaciones automatizadas de CI, pero el acceso real del usuario sigue pendiente. La aplicación publicada no contiene todavía estos cambios hasta que se autorice y realice un despliegue.
+- Próximo paso: verificar la configuración de Pages y publicar/validar el cambio únicamente en el entorno acordado; añadir `https://ikerato.github.io/Autonomiq/` a Redirect URLs de AUTONOMIQ-TEST; enviar nuevo enlace de recuperación y comprobar que el usuario puede establecer contraseña e iniciar sesión. Mantener `Site URL` sin cambios por ahora y no tocar producción.
