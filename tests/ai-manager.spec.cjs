@@ -308,6 +308,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   // Capture every primary module at desktop and mobile widths, and guard against page-level overflow.
   await page.locator('.nav-button[data-view="settingsView"]').click();
   await page.locator('#interfaceLanguage').selectOption('en');
+  await page.setViewportSize({ width: 1440, height: 1000 });
   const modules = [
     ['dashboardView', 'dashboard'],
     ['customersView', 'customers'],
