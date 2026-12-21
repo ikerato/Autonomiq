@@ -481,3 +481,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - CI run #155, run ID `50702843295`: `static-checks=success` y `deployed-test-smoke=success`. Las pruebas Deno, type-check, sintaxis, AI Manager/browser validation y smoke/persistencia live terminaron correctamente.
 - La prueba autenticada Gemini aparece como `skipped` en este run porque el commit no incluía la marca explícita `[run-gemini-test]`. Por tanto, la nueva aserción post-DELETE estática/sintácticamente validada, pero **todavía no se ha ejecutado en una prueba live**. No se repitió Gemini ni se realizó otra escritura en la base de datos.
 - Enlace CI: https://github.com/ikerato/Autonomiq/actions/runs/50702843295
+
+
+## 26. Revisión visual AI Manager — 2026-12-21
+
+- Se inspeccionaron visualmente las capturas reales de Playwright del run CI #155 para escritorio y móvil (viewport móvil de 390 px).
+- Escritorio: panel AI Manager legible, métricas en cuatro columnas, bloques de prioridad/seguimiento/solicitudes y acciones visibles; no se aprecia desbordamiento horizontal.
+- Móvil: contenido apilado y legible, tarjetas en una columna; navegación superior horizontalmente desplazable, mostrando solo parte de las opciones en el ancho inicial. El CSS configura `overflow-x: auto`, por lo que este recorte corresponde al patrón de navegación desplazable y no a un desbordamiento de la página.
+- Alcance de esta inspección: únicamente AI Manager en inglés, en las dos capturas disponibles. No demuestra todavía la revisión visual de los otros módulos ni de los cinco idiomas. Las pruebas automatizadas de traducción siguen siendo la evidencia para los idiomas; falta una inspección visual más amplia.
+- Resultado: AI Manager no presenta un defecto visual bloqueante en las capturas revisadas. Mantener como pendiente la revisión visual del resto de módulos antes de cerrar `feature/complete-interface-i18n` y pasar a Resend.
