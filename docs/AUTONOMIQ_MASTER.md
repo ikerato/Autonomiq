@@ -906,3 +906,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se añadieron `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`; no se ejecutó Test, no se invocó la función, no se creó borrador, no se llamó a Resend ni se envió correo. No se modificó producción.
 - Riesgo/precaución: la cabecera de Supabase mostró la etiqueta `PRODUCTION` junto a la rama `main`, aunque el Project ID coincide con AUTONOMIQ-TEST. El ID del proyecto es la referencia de entorno confirmada; no confundir esa etiqueta de rama con el entorno de producción real.
 - Siguiente paso: verificar la configuración efectiva de la función y preparar una prueba autenticada exclusivamente de `action=draft` con un registro QA, sin ejecutar `approve_and_send`. Antes de ello, confirmar que la UI no puede activar envíos y mantener las claves de Resend ausentes. No ejecutar pruebas que puedan enviar correos.
+
+
+### Revisión de secretos de autonomiq-email tras el despliegue (21-12-2026)
+
+- Captura de Supabase → Edge Functions → Secrets en AUTONOMIQ-TEST: en Custom secrets aparecen `GEMINI_API_KEY` y `APP_ALLOWED_ORIGINS`; no aparecen `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`.
+- No se añadieron ni modificaron secretos. Por tanto, el proveedor Resend sigue sin estar configurado y no se han habilitado envíos reales.
+- La captura no muestra completa la sección Default secrets; no se ha inspeccionado ni modificado su contenido en esta revisión.
+- JWT legacy permanece activado en Settings de `autonomiq-email`; no se cambió la configuración.
+- Próximo paso seguro: localizar en AUTONOMIQ-TEST una solicitud QA vinculada a un cliente con email válido y preparar una invocación autenticada de `action=draft` solamente. No ejecutar `approve_and_send`, no configurar claves de Resend y no enviar mensajes.
