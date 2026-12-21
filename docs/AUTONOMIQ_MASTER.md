@@ -561,3 +561,11 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - CI de estos commits está en curso/cola en el momento de esta anotación; no declarar validada la nueva función hasta comprobar el run correspondiente.
 - **No aplicar todavía la migración ni desplegar la función.** Falta validar SQL/RPC con pruebas en AUTONOMIQ-TEST, ampliar tests de función (incluyendo auth, draft, aprobación, errores de proveedor y no duplicación), revisar la política de reintentos y probar el flujo con Resend mock. No crear cuenta ni enviar correo real sin autorización.
 - No se ha tocado producción, no se ha hecho merge y no se ha activado facturación.
+
+
+## 32. CI del endpoint Resend — resultado — 2026-12-21
+
+- CI run #161? GitHub run ID `50705275763`, commit `c99d7b50c66988629876642136777cfe364133ce`: conclusión global `success`.
+- `static-checks=success`: pruebas Deno (incluido adaptador Resend), `deno check` de `autonomiq-ai` y `autonomiq-email`, checks HTML/JS y 10 pruebas Playwright completadas correctamente.
+- `deployed-test-smoke=success`: smoke de Edge Function y persistencia de preferencias en AUTONOMIQ-TEST completados correctamente. Gemini E2E omitido deliberadamente.
+- Esta CI valida los tests y tipos de código, pero no aplica la migración `email_outbox`, no prueba las RPCs contra la base de datos real y no ejecuta envíos externos. Estas verificaciones siguen pendientes antes de desplegar/activar el endpoint.
