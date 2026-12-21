@@ -736,3 +736,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - CI asociado al último commit: run #184, ID `50786835047`; al registrar esta nota el job `static-checks` estaba en cola y `deployed-test-smoke` estaba omitido deliberadamente por la condición de la rama. Resultado de pruebas aún pendiente; no declarar validado hasta consultar el resultado final.
 - No se ha publicado el cambio en `Autonomiq-preview`, no se ha fusionado la rama, no se han aplicado migraciones ni desplegado funciones, no se han modificado datos reales de Supabase y no se ha tocado producción.
 - Próximo paso: revisar el resultado final de CI #184. Si pasa, decidir si copiar la versión validada a la preview aislada para que el usuario compruebe visualmente la ficha con datos QA; mantener la rama sin fusionar y producción intacta.
+
+
+### Resultado de primera prueba de navegador y corrección del mock (21-12-2026)
+
+- CI #184 (`50786835047`) ejecutó las comprobaciones estáticas correctamente, pero falló en el test Playwright de AI Manager/detalle: la descripción no llegaba al panel porque el mock de `maybeSingle` usaba una arrow function y no conservaba el contexto de la consulta (`this.filters`).
+- Resultado: 11 pruebas pasaron y 1 falló. El fallo se localizó en el mock de prueba, no se ha demostrado un fallo de la consulta real ni se ha probado aún contra Supabase.
+- Corrección aplicada en `tests/ai-manager.spec.cjs`: `maybeSingle` ahora es una función normal para conservar `this` de la consulta.
+- Commit de corrección: `22094db4a91db07623066f4b1fc90e1b467b0528`.
+- CI #185 (`50786993381`) está ejecutándose; comprobaciones estáticas y contratos previos completados correctamente, instalación de Chromium en curso en la última consulta. Playwright aún no ha emitido resultado.
+- No se ha actualizado la vista previa ni se han realizado operaciones en Supabase/producción.
+- Siguiente paso: esperar resultado de CI #185. Si pasa, publicar solo en el repo separado `Autonomiq-preview` para prueba visual del usuario; si falla, corregir según logs y repetir.
