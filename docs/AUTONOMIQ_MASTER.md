@@ -569,3 +569,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - `static-checks=success`: pruebas Deno (incluido adaptador Resend), `deno check` de `autonomiq-ai` y `autonomiq-email`, checks HTML/JS y 10 pruebas Playwright completadas correctamente.
 - `deployed-test-smoke=success`: smoke de Edge Function y persistencia de preferencias en AUTONOMIQ-TEST completados correctamente. Gemini E2E omitido deliberadamente.
 - Esta CI valida los tests y tipos de código, pero no aplica la migración `email_outbox`, no prueba las RPCs contra la base de datos real y no ejecuta envíos externos. Estas verificaciones siguen pendientes antes de desplegar/activar el endpoint.
+
+
+## 33. Auditoría previa de migración y reintentos Resend — 2026-12-21
+
+- Revisados `202612210001_email_outbox.sql`, `autonomiq-email/index.ts`, `_shared/security.ts`, `_shared/resend_test.ts`, workflow y esquema base `202612200002_test_environment_baseline.sql`.
+- Confirmado en el esquema base: `customers(id, company_id)` tiene clave única compuesta y `service_requests_customer_company_fkey` relaciona solicitud/cliente/empresa. La relación PostgREST usada por el endpoint coincide con ese nombre.
+- Confirmado que la migración Resend no está aplicada por ninguna acción de este bloque; no se ha ejecutado SQL ni desplegado `autonomiq-email`.
+- Hallazgo funcional: `approve_and_claim_email` solo reclama filas en estado `draft`; cualquier fallo se finaliza como `failed`. Por tanto, aunque `attempt_count` permite hasta 3, no existe RPC/flujo que permita reintentar un envío fallido. El segundo y tercer intento no son alcanzables.
+- Hallazgo de pruebas: CI valida tipos y pruebas del adaptador Resend, pero todavía no prueba las RPCs ni el comportamiento de `autonomiq-email` con sesión, RLS, fallos y reintentos contra AUTONOMIQ-TEST.
+- Antes de aplicar la migración se diseñará un reintento explícito y seguro que mantenga aprobación humana, respete la ventana de idempotencia del proveedor y evite duplicados ante respuestas de red ambiguas. No se implementarán reintentos automáticos a ciegas.
+- No hay cuenta/clave Resend configurada ni se han enviado correos. Producción y facturación siguen intactas.
