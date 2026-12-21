@@ -644,3 +644,15 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El job `deployed-test-smoke` quedó `skipped` deliberadamente; no se ha probado Supabase TEST en vivo ni se ha desplegado GitHub Pages.
 - El cambio de recuperación queda validado por las comprobaciones automatizadas de CI, pero el acceso real del usuario sigue pendiente. La aplicación publicada no contiene todavía estos cambios hasta que se autorice y realice un despliegue.
 - Próximo paso: verificar la configuración de Pages y publicar/validar el cambio únicamente en el entorno acordado; añadir `https://ikerato.github.io/Autonomiq/` a Redirect URLs de AUTONOMIQ-TEST; enviar nuevo enlace de recuperación y comprobar que el usuario puede establecer contraseña e iniciar sesión. Mantener `Site URL` sin cambios por ahora y no tocar producción.
+
+
+## 39. Vista previa aislada de recuperación de contraseña (21-12-2026)
+
+- Se creó el repositorio público independiente `ikerato/Autonomiq-preview` para preparar una vista previa sin alterar el repositorio principal.
+- Se confirmó que el repositorio estaba vacío y que la integración GitHub disponía de permisos de escritura tras la autorización del usuario.
+- Se copiaron desde `feature/auth-recovery-test` los archivos `index.html`, `tests/auth-recovery.spec.cjs`, `tests/i18n.spec.cjs`, `tests/ai-manager.spec.cjs`, `tests/request-validation.spec.cjs` y `tests/edge-function-contract.spec.cjs`.
+- Se añadió `README.md` con límites de seguridad: vista previa estática; no despliegue de migraciones ni Edge Functions; no secretos; frontend dirigido a AUTONOMIQ-TEST; no usar datos reales.
+- No se copiaron workflows del repositorio principal ni configuración CLI de Supabase. No se desplegó nada a Supabase.
+- Commits iniciales del repositorio preview: `84fbaae` (index), `6ad72a3` (auth recovery test), `ac6a727` (i18n test), `7f97587` (AI Manager test), `0b071c8` (request validation), `7a4ce5a` (edge contract test), `3412134` (README).
+- Estado de validación: creación y escritura de archivos confirmadas por GitHub; todavía no se ha habilitado GitHub Pages ni verificado la web publicada en navegador.
+- Siguiente paso: habilitar Pages únicamente en `Autonomiq-preview`, usando `main` y `/(root)`; después comprobar que la URL de preview carga y revisar que el frontend apunta exclusivamente al proyecto AUTONOMIQ-TEST.
