@@ -850,3 +850,8 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - CI #194, run `50789530302`, commit `645ddf19e2e1a17be48f0da4dfe61ffc1ef4eba3`: en cola en la última consulta. Los runs #190–#193 se dispararon por commits intermedios; usar el run #194 para verificar el conjunto final.
 - No se aplicó migración, no se desplegó Edge Function, no se configuró ningún secreto, no se creó borrador real ni se envió correo. Producción no fue tocada.
 - Siguiente paso: comprobar CI #194. Si pasa, hacer una revisión SQL adicional (incluida la seguridad del RPC y sus privilegios), preparar instrucciones de aplicación manual exclusivamente en AUTONOMIQ-TEST y comprobar la creación de borradores sin llamar al proveedor. No habilitar envío real todavía.
+
+
+- Incidencia CI #194: el test CORS falló porque la aserción esperaba por error una URL con ruta, mientras que el navegador envía el origen únicamente como esquema + host. Los logs identificaron el error exacto (`preview origin mismatch`); 19 tests pasaron y 1 falló.
+- Corrección aplicada en `supabase/functions/_shared/security_test.ts`: ahora la aserción compara con el origen real `https://ikerato.github.io`. Commit `e0e1d37e9227af52ce5ceb022f6844f8dba54f9f`.
+- CI #196, run `50789629299`, corresponde al commit corregido y estaba en ejecución en la última consulta. No declarar el bloque validado hasta su conclusión.
