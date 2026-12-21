@@ -44,6 +44,12 @@ create index if not exists email_outbox_request_idx
 
 alter table public.email_outbox enable row level security;
 
+-- Least-privilege table grants: authenticated users can only read and create
+-- drafts; RLS further scopes both operations to the company owner.
+revoke all on table public.email_outbox from public, anon, authenticated;
+grant select, insert on table public.email_outbox to authenticated;
+grant all on table public.email_outbox to service_role;
+
 drop policy if exists "Company owners can view email drafts" on public.email_outbox;
 create policy "Company owners can view email drafts"
   on public.email_outbox for select to authenticated
