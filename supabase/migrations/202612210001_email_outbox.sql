@@ -133,6 +133,7 @@ end;
 $$;
 
 create or replace function public.finalize_email_send(
+  p_actor_id uuid,
   p_email_id uuid,
   p_provider_message_id text default null,
   p_error text default null,
@@ -142,45 +143,47 @@ returns boolean
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $
 declare
   changed integer;
 begin
-  if auth.uid() is null then
-    raise exception 'Authentication required' using errcode = '28000';
+  -- This RPC is service-role-only. The Edge Function supplies the actor ID
+  -- obtained from auth.getUser(); browser clients cannot forge delivery state.
+  if p_actor_id is null then
+    raise exception 'Actor required' using errcode = '22023';
   end if;
   if p_outcome not in ('rejected', 'uncertain', 'sent') then
     raise exception 'Invalid email outcome' using errcode = '22023';
   end if;
-  if p_outcome = 'sent' and p_provider_message_id is null then
+  if p_outcome = 'sent' and (p_provider_message_id is null or btrim(p_provider_message_id) = '') then
     raise exception 'Provider message ID required for sent outcome' using errcode = '22023';
   end if;
 
   update public.email_outbox eo
   set status = case
-        when p_provider_message_id is not null or p_outcome = 'sent' then 'sent'
+        when p_outcome = 'sent' then 'sent'
         when p_outcome = 'uncertain' then 'needs_review'
         else 'failed'
       end,
-      provider_message_id = case when p_provider_message_id is not null
+      provider_message_id = case when p_outcome = 'sent'
         then left(p_provider_message_id, 200) else null end,
-      last_error = case when p_provider_message_id is null
-        then left(coalesce(p_error, 'Email provider failed'), 500) else null end,
+      last_error = case when p_outcome = 'sent'
+        then null else left(coalesce(p_error, 'Email provider failed'), 500) end,
       updated_at = now()
   where eo.id = p_email_id
     and eo.status = 'sending'
-    and eo.approved_by = auth.uid()
+    and eo.approved_by = p_actor_id
     and exists (
       select 1 from public.companies c
-      where c.id = eo.company_id and c.owner_id = auth.uid()
+      where c.id = eo.company_id and c.owner_id = p_actor_id
     );
 
   get diagnostics changed = row_count;
   return changed = 1;
 end;
-$$;
+$;
 
 revoke all on function public.approve_and_claim_email(uuid) from public;
-revoke all on function public.finalize_email_send(uuid, text, text, text) from public;
+revoke all on function public.finalize_email_send(uuid, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.approve_and_claim_email(uuid) to authenticated;
-grant execute on function public.finalize_email_send(uuid, text, text, text) to authenticated;
+grant execute on function public.finalize_email_send(uuid, uuid, text, text, text) to service_role;
