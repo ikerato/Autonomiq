@@ -602,3 +602,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Commits: `cbf802dc90710058a310961cbb6f3c67cb563197` (RPC restringida), `d273a95d1710cc441e30b2fb517857029878aa2c` (Edge Function), `bf412ce8015da04d3c4f8b6ea204096666dc5e4a` (firma exacta del REVOKE).
 - CI run #173, ID `50706183169`, commit `bf412ce8015da04d3c4f8b6ea204096666dc5e4a`: `static-checks=success` y `deployed-test-smoke=success`; Deno tests, `deno check`, navegador y smoke live AUTONOMIQ-TEST pasaron. Gemini E2E se omitió deliberadamente. El smoke live no prueba la nueva migración/RPC ni despliega `autonomiq-email`.
 - Revisión adicional: la firma de la RPC de finalización y su `REVOKE` coinciden (`uuid, uuid, text, text, text`); la Edge Function la invoca con cliente service-role y actor procedente de la sesión verificada. La migración sigue sin aplicarse, la función no está desplegada y no se ha enviado correo.
+
+
+## 36. Resend — permisos explícitos de outbox y guardia CI (21-12-2026)
+
+- Se añadieron permisos explícitos de mínimo privilegio a `email_outbox`: se revocan permisos de `public`, `anon` y `authenticated`; luego se concede a `authenticated` únicamente SELECT e INSERT y a `service_role` acceso completo. RLS sigue limitando lectura/creación al propietario de la empresa y a borradores.
+- Se añadió al workflow una comprobación contractual que verifica los GRANT/REVOKE de la migración y comprueba que la Edge Function finaliza envíos mediante el cliente administrativo de servidor, no con el cliente autenticado.
+- Commit migración: `9cf3f8cea43657231a541de2d108164f5247d4b6`. Commit CI: `a671fd28f1555c3c7a055706e38382b99568c815`.
+- CI run #175, ID `50706604838`: el guard de privilegios, tests Deno, `deno check`, validaciones HTML/JS y smoke live de AUTONOMIQ-TEST han pasado en la última consulta; `static-checks` seguía ejecutando Playwright. Gemini E2E se omitió deliberadamente.
+- La migración no está aplicada, `autonomiq-email` no está desplegada y no se ha enviado correo. Próximo paso: esperar resultado final del CI y, después, ejecutar validación real de migración/RPC exclusivamente en AUTONOMIQ-TEST. Producción y facturación siguen intactas.
