@@ -334,4 +334,33 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
     expect(pageWidth, `Unexpected page-level horizontal overflow in ${view}`).toBeLessThanOrEqual(391);
     await page.screenshot({ path: `artifacts/interface-${name}-mobile.png`, fullPage: true });
   }
+
+  // Visit all eight modules in every supported locale, not only the AI Manager.
+  const allLocales = ['en', 'es', 'fr', 'it', 'de'];
+  for (const locale of allLocales) {
+    await page.locator('.nav-button[data-view="settingsView"]').click();
+    await page.locator('#interfaceLanguage').selectOption(locale);
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+
+    for (const [view, name] of modules) {
+      const nav = page.locator(`.nav-button[data-view="${view}"]`);
+      await expect(nav).toBeVisible();
+      await nav.click();
+      const section = page.locator(`#${view}`);
+      await expect(section).toBeVisible();
+      const heading = section.locator('h2').first();
+      await expect(heading).toBeVisible();
+      await expect(heading).not.toBeEmpty();
+      const translationAudit = await section.evaluate(element => ({
+        emptyTranslatedNodes: [...element.querySelectorAll('[data-i18n]')]
+          .filter(node => !node.textContent.trim()).length,
+        untranslatedKeyLeaks: [...element.querySelectorAll('[data-i18n]')]
+          .filter(node => node.textContent.trim() === node.getAttribute('data-i18n')).length,
+        language: document.documentElement.lang
+      }));
+      expect(translationAudit.language, `${name} language attribute`).toBe(locale);
+      expect(translationAudit.emptyTranslatedNodes, `${name} has empty translated text in ${locale}`).toBe(0);
+      expect(translationAudit.untranslatedKeyLeaks, `${name} exposes translation keys in ${locale}`).toBe(0);
+    }
+  }
 });
