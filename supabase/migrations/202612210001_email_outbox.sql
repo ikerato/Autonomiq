@@ -107,6 +107,13 @@ begin
       and eo.status = 'draft'
       and eo.attempt_count < 3
       and exists (
+        select 1 from public.customers cu
+        where cu.id = eo.customer_id
+          and cu.company_id = eo.company_id
+          and cu.email is not null
+          and position('@' in cu.email) > 1
+      )
+      and exists (
         select 1 from public.companies c
         where c.id = eo.company_id and c.owner_id = auth.uid()
       )
