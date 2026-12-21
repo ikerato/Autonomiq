@@ -656,3 +656,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Commits iniciales del repositorio preview: `84fbaae` (index), `6ad72a3` (auth recovery test), `ac6a727` (i18n test), `7f97587` (AI Manager test), `0b071c8` (request validation), `7a4ce5a` (edge contract test), `3412134` (README).
 - Estado de validación: creación y escritura de archivos confirmadas por GitHub; todavía no se ha habilitado GitHub Pages ni verificado la web publicada en navegador.
 - Siguiente paso: habilitar Pages únicamente en `Autonomiq-preview`, usando `main` y `/(root)`; después comprobar que la URL de preview carga y revisar que el frontend apunta exclusivamente al proyecto AUTONOMIQ-TEST.
+
+
+### Actualización: vista previa publicada y acceso comprobado (21-12-2026)
+
+- El usuario confirmó que GitHub Actions `pages build and deployment` del repositorio `ikerato/Autonomiq-preview`, commit `3412134`, terminó con `Success` en los jobs `build`, `report-build-status` y `deploy`. GitHub mostró un aviso de obsolescencia de Node.js 20 que no bloqueó el despliegue.
+- Se confirmó visualmente que `https://ikerato.github.io/Autonomiq-preview/` carga la pantalla de acceso y muestra el botón `Forgot your password?`.
+- El usuario confirmó que pudo iniciar sesión y que ve el Dashboard/servicios y el contenido de la aplicación. Esto valida el acceso normal en la vista previa; no valida todavía el flujo de recuperación de contraseña.
+- La vista previa se preparó apuntando al proyecto AUTONOMIQ-TEST `agizfwkfguahrkjxedrc`. El usuario confirmó haber añadido la URL `https://ikerato.github.io/Autonomiq-preview/` a Redirect URLs en Authentication → URL Configuration del proyecto TEST. No se modificó Site URL.
+- No se ha solicitado un correo de recuperación, no se ha cambiado contraseña y no se ha validado el evento `PASSWORD_RECOVERY` contra Supabase real. El usuario ya accedió con su contraseña actual; no debe pulsar `Forgot your password?` salvo que quiera probar expresamente ese flujo.
+- No se ha modificado ni desplegado `main` del repositorio principal, no se han aplicado migraciones ni desplegado Edge Functions, no se ha tocado producción ni se han activado servicios de pago.
+- Siguiente paso: mantener la sesión de vista previa y realizar una comprobación funcional segura de módulos con datos exclusivamente de TEST. La recuperación de contraseña queda como prueba pendiente separada; Resend sigue sin envío real validado.
