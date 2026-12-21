@@ -516,3 +516,23 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Resultado: la validación automatizada de recorrido multilingüe pasa. No se detectaron nodos traducidos vacíos ni claves visibles en los módulos recorridos. Antes de declarar la feature cerrada, queda una revisión final dirigida de textos estáticos/dinámicos y atributos accesibles para identificar posibles cadenas en inglés residuales, además de confirmar estado limpio de rama y pruebas.
 - No se ejecutó Gemini E2E, no se tocó producción, no se modificó `main` y no se activó ningún servicio de pago.
 
+
+
+## 29. Cierre de internacionalización y preparación Resend — 2026-12-21
+
+### Cierre de `feature/complete-interface-i18n`
+- CI run #159 (`50703982789`) terminó con éxito: `static-checks=success`, `deployed-test-smoke=success`, 10 pruebas Playwright aprobadas.
+- La suite i18n comprueba paridad de claves de traducción y claves usadas por `tr()` en EN/ES/FR/IT/DE; audita textos estáticos y atributos de usuario (`placeholder`, `aria-label`); y comprueba mensajes dinámicos definidos por clave.
+- La suite AI Manager recorre los ocho módulos en los cinco idiomas y comprueba visibilidad, encabezados, atributo `lang`, ausencia de nodos traducidos vacíos y ausencia de claves expuestas. También se conserva la revisión visual de los ocho módulos a 1440 × 1000 y 390 × 844 en inglés.
+- Preferencias de idioma recuperadas tras cerrar sesión y volver a entrar en AUTONOMIQ-TEST.
+- Límites: no se ha hecho revisión humana profesional de cada traducción ni captura visual de las 40 combinaciones módulo/idioma. Los datos escritos por clientes/usuarios no se traducen, correctamente, como contenido de negocio.
+- No se ejecutó Gemini E2E en run #159; se omitió para evitar consumo adicional. No se modificó producción.
+- Comparación consultada: `feature/complete-interface-i18n` está 190 commits por delante y 0 por detrás de `main` en la base de comparación actual. Esto requiere revisar el conjunto de cambios y no equivale a aprobación para merge. No se creó PR ni se fusionó nada.
+- Resultado: internacionalización validada por CI para el alcance automatizado. La rama se conserva sin merge ni despliegue.
+
+### Inicio de Resend
+- Se creó `feature/resend-integration` desde `feature/complete-interface-i18n`; `main` permanece intacta.
+- Resend publica un plan Free de 0 USD/mes con 3.000 emails/mes y un límite de 100 al día. No se ha creado cuenta, añadido tarjeta, configurado dominio, generado API key ni enviado correo.
+- La API de Resend acepta `Idempotency-Key`; la documentación indica que una repetición con la misma clave durante 24 horas devuelve la respuesta original para evitar duplicados.
+- Diseño obligatorio para AUTONOMIQ: credencial solo en secreto de Edge Function; mensajes transaccionales vinculados a una solicitud; borrador revisable; aprobación explícita por usuario autorizado antes de enviar; destinatario tomado del registro de cliente y nunca arbitrario desde el navegador; límite de envíos, logs, errores y reintentos controlados; no campañas ni marketing sin consentimiento y autorización separados.
+- La primera implementación se desarrollará y probará en código y AUTONOMIQ-TEST sin credenciales reales ni envíos externos. La activación de Resend, verificación de dominio, incorporación de secretos y cualquier envío real quedan pendientes de autorización expresa.
