@@ -1,0 +1,142 @@
+import { createStripeBillingHandler } from "./stripe_billing_api.ts";
+
+const companyId = "52000000-0000-4000-8000-000000000001";
+const ownerId = "51000000-0000-4000-8000-000000000001";
+const baseEnv: Record<string, string> = {
+  SUPABASE_URL: "https://test.supabase.co",
+  SUPABASE_ANON_KEY: "test-anon",
+  SUPABASE_SERVICE_ROLE_KEY: "test-service",
+  STRIPE_SECRET_KEY: "sk_test_unit",
+  STRIPE_CHECKOUT_ENABLED: "true",
+  STRIPE_PORTAL_ENABLED: "true",
+  STRIPE_PRICE_MONTHLY: "price_monthly_test",
+  STRIPE_PRICE_ANNUAL: "price_annual_test",
+  APP_ALLOWED_ORIGINS: "https://app.example.test",
+  APP_BASE_URL: "https://app.example.test/",
+};
+
+function setup(options: {
+  env?: Record<string, string | undefined>;
+  user?: any;
+  company?: any;
+  billing?: any;
+  stripe?: (url: string, init?: RequestInit) => Promise<Response>;
+} = {}) {
+  const env = { ...baseEnv, ...options.env };
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
+  const company = options.company === undefined ? { id: companyId, name: "Test Co" } : options.company;
+  const billing = options.billing === undefined ? null : options.billing;
+  const user = options.user === undefined ? { id: ownerId, email: "owner@example.test" } : options.user;
+  const userClient = {
+    auth: { getUser: async () => ({ data: { user }, error: null }) },
+    from: (table: string) => {
+      const query: any = {
+        select: () => query,
+        eq: () => query,
+        single: async () => ({ data: table === "companies" ? company : null, error: company ? null : { code: "PGRST116" } }),
+        maybeSingle: async () => ({ data: null, error: null }),
+      };
+      return query;
+    },
+  };
+  const admin = {
+    auth: { getUser: async () => ({ data: { user: null }, error: null }) },
+    from: (table: string) => {
+      const query: any = {
+        select: () => query,
+        eq: () => query,
+        maybeSingle: async () => ({ data: table === "company_billing" ? billing : null, error: null }),
+        single: async () => ({ data: null, error: null }),
+      };
+      return query;
+    },
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      rpcCalls.push({ name, args });
+      return { data: true, error: null };
+    },
+  };
+  const fetchStripe = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (options.stripe) return options.stripe(url, init);
+    if (url.endsWith("/customers")) return Response.json({ id: "cus_unit123" });
+    if (url.endsWith("/checkout/sessions")) return Response.json({ id: "cs_test_unit", url: "https://checkout.stripe.com/c/pay/cs_test_unit" });
+    if (url.endsWith("/billing_portal/sessions")) return Response.json({ id: "bps_unit", url: "https://billing.stripe.com/p/session/unit" });
+    return new Response("not found", { status: 404 });
+  };
+  const handler = createStripeBillingHandler({
+    env: (name) => env[name],
+    createUserClient: () => userClient as any,
+    createAdmin: () => admin as any,
+    fetchStripe,
+  });
+  const request = (body: unknown, authorization = "Bearer user-jwt") => new Request("https://edge.example.test", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: authorization,
+      Origin: "https://app.example.test",
+    },
+    body: JSON.stringify(body),
+  });
+  return { handler, request, calls, rpcCalls };
+}
+
+Deno.test("Checkout uses only server-configured price and test-mode Stripe key", async () => {
+  const test = setup();
+  const response = await test.handler(test.request({
+    action: "checkout", company_id: companyId, interval: "monthly", price_id: "price_attacker",
+  }));
+  const result = await response.json();
+  if (response.status !== 200 || result.url !== "https://checkout.stripe.com/c/pay/cs_test_unit") {
+    throw new Error("Checkout session was not returned");
+  }
+  if (test.calls.length !== 2) throw new Error("Expected one customer and one Checkout API call");
+  const checkout = test.calls[1];
+  const form = new URLSearchParams(String(checkout.init?.body));
+  if (form.get("line_items[0][price]") !== "price_monthly_test") throw new Error("Client price override was accepted");
+  if (form.get("customer") !== "cus_unit123") throw new Error("Checkout customer mapping missing");
+  if (form.get("mode") !== "subscription") throw new Error("Checkout mode must be subscription");
+  if (String((checkout.init?.headers as Record<string, string>)["Idempotency-Key"]) !== `autonomiq-checkout-${companyId}-monthly`) {
+    throw new Error("Checkout idempotency key is missing");
+  }
+  if (!test.rpcCalls.some((call) => call.name === "set_stripe_customer_for_company")) {
+    throw new Error("Stripe customer mapping was not persisted");
+  }
+});
+
+Deno.test("Checkout fails closed unless the explicit TEST feature flag is true", async () => {
+  const test = setup({ env: { STRIPE_CHECKOUT_ENABLED: "false" } });
+  const response = await test.handler(test.request({ action: "checkout", company_id: companyId, interval: "monthly" }));
+  if (response.status !== 503 || test.calls.length !== 0) throw new Error("Disabled Checkout reached Stripe");
+});
+
+Deno.test("live Stripe secret keys are rejected before any provider request", async () => {
+  const test = setup({ env: { STRIPE_SECRET_KEY: "sk_live_never" } });
+  const response = await test.handler(test.request({ action: "checkout", company_id: companyId, interval: "monthly" }));
+  if (response.status !== 503 || test.calls.length !== 0) throw new Error("Live Stripe key was accepted");
+});
+
+Deno.test("Customer Portal requires an existing mapped customer", async () => {
+  const test = setup({ billing: { stripe_customer_id: "cus_existing123", stripe_subscription_id: "sub_existing123", subscription_status: "active" } });
+  const response = await test.handler(test.request({ action: "portal", company_id: companyId }));
+  const result = await response.json();
+  if (response.status !== 200 || result.url !== "https://billing.stripe.com/p/session/unit") {
+    throw new Error("Customer Portal session was not returned");
+  }
+  const form = new URLSearchParams(String(test.calls[0]?.init?.body));
+  if (form.get("customer") !== "cus_existing123") throw new Error("Portal used an untrusted customer ID");
+});
+
+Deno.test("non-owner company access is rejected before contacting Stripe", async () => {
+  const test = setup({ company: null });
+  const response = await test.handler(test.request({ action: "checkout", company_id: companyId, interval: "monthly" }));
+  if (response.status !== 404 || test.calls.length !== 0) throw new Error("Non-owner was allowed to create a Checkout session");
+});
+
+Deno.test("unauthenticated requests are rejected", async () => {
+  const test = setup();
+  const response = await test.handler(test.request({ action: "checkout", company_id: companyId, interval: "monthly" }, ""));
+  if (response.status !== 401 || test.calls.length !== 0) throw new Error("Unauthenticated request reached billing logic");
+});
