@@ -1,14 +1,14 @@
 import { buildCorsHeaders, parseJsonObject, parseRequiredAllowedOrigins } from "./security.ts";
 
-type Query = {
-  select: (columns: string) => Query;
-  eq: (column: string, value: unknown) => Query;
+type SelectedQuery = {
+  eq: (column: string, value: unknown) => SelectedQuery;
   maybeSingle: () => PromiseLike<{ data: any; error: any }>;
   single: () => PromiseLike<{ data: any; error: any }>;
 };
+type TableQuery = { select: (columns: string) => SelectedQuery };
 type SupabaseClient = {
   auth: { getUser: () => PromiseLike<{ data: { user: any }; error: any }> };
-  from: (table: string) => Query;
+  from: (table: string) => TableQuery;
   rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: any; error: any }>;
 };
 export type StripeBillingDependencies = {
