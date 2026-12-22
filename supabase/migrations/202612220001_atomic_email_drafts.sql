@@ -10,7 +10,8 @@ create or replace function public.create_or_get_service_request_email_draft(
 returns table (
   id uuid,
   status text,
-  created_at timestamptz
+  created_at timestamptz,
+  created boolean
 )
 language plpgsql
 security definer
@@ -69,7 +70,7 @@ begin
   limit 1;
 
   if found then
-    return query select existing_draft.id, existing_draft.status, existing_draft.created_at;
+    return query select existing_draft.id, existing_draft.status, existing_draft.created_at, false;
     return;
   end if;
 
@@ -83,7 +84,7 @@ begin
   )
   returning * into created_draft;
 
-  return query select created_draft.id, created_draft.status, created_draft.created_at;
+  return query select created_draft.id, created_draft.status, created_draft.created_at, true;
 end;
 $$;
 
