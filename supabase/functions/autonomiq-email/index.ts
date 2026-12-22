@@ -163,6 +163,17 @@ serve(async (req) => {
         return json({ error: "Email was accepted but its status could not be saved" }, 502);
       }
 
+      // A provider webhook can arrive before this finalization and be held pending.
+      // Reconcile it now that the provider message ID and sent state are persisted.
+      const { error: reconcileError } = await admin.rpc("reconcile_pending_resend_events", {
+        p_email_id: emailId,
+      });
+      if (reconcileError) {
+        // The email is already accepted and marked sent. Never resend because of
+        // a reconciliation failure; the webhook's next delivery can retry it.
+        console.error("Email sent but pending webhook reconciliation failed:", emailId);
+      }
+
       return json({ success: true, email_id: emailId, status: "sent" });
     }
 
