@@ -1,6 +1,7 @@
 name: AUTONOMIQ branch checks
 
 # Explicit [run-preferences-test] pushes run the AUTONOMIQ-TEST preference persistence diagnostic.
+# [run-preferences-test] Authorized live preference cleanup verification in AUTONOMIQ-TEST.
 
 on:
   push:
