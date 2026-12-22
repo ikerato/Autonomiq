@@ -2574,3 +2574,28 @@ npx playwright test \
 
 ### Siguiente paso exacto
 - Esperar y verificar el resultado final del job `resend-postgres-isolated` del run #318. Si pasa, Resend quedará validado para el ciclo de borradores sin envío. Después revisar los pendientes de integración de entrega/webhook y el control explícito de activación; no realizar ningún envío real sin autorización expresa. Solo entonces pasar al bloque Stripe en modo test, sin cargos ni billing.
+
+## 109. Auditoría inicial de Stripe tras validar Resend (2026-12-22)
+
+### Estado de código verificado
+- Rama: `feature/auth-recovery-test`; repositorio `ikerato/Autonomiq`.
+- Migraciones presentes: `202612220005_company_billing.sql`, `202612220006_stripe_trial_and_webhook_ledger.sql` y `202612220007_stripe_subscription_reconciliation.sql`.
+- Edge Function presente: `supabase/functions/stripe-webhook/index.ts`, con verificación de firma sobre el cuerpo HTTP sin modificar, tolerancia temporal de 5 minutos, ledger idempotente, cola de reconciliación por generación/lease y consulta de la suscripción canónica a Stripe antes de aplicar su estado.
+- Política de acceso de facturación en `supabase/functions/_shared/billing.ts`: trial con fecha de expiración, acceso activo, gracia de 7 días para `past_due`, cancelación al final del periodo y cierre seguro para estados no pagados/incompletos.
+- Tests existentes: contratos de migraciones de billing/trial/ledger/reconciliación/webhook y tests Deno de firma, handler y reglas de acceso. Run #318 pasó todos los tests existentes y aplicó las migraciones 005–007 en la base local efímera.
+
+### Carencias detectadas (Stripe aún no es integración completa)
+- La inspección de `index.html` (blob `2c7922b5d7e03fe6e79eba671f18b072d5e30e09`) no encontró referencias a Stripe, suscripciones, checkout ni billing; no hay interfaz de facturación conectada.
+- El inventario de `supabase/functions` contiene solo `stripe-webhook` como función Stripe. No existe todavía una función de creación de Checkout Session, Customer Portal, alta de cliente o inicio de suscripción.
+- No se encontró un workflow de despliegue de Stripe; el workflow actual de rama solo aplica migraciones a Supabase local efímero. Las migraciones 005–007 indican que no deben aplicarse al proyecto remoto sin revisión/autorización.
+- No hay pruebas pgTAP específicas de Stripe para las RPC/tablas; los contratos actuales son estáticos y los tests Deno simulan el handler. La base local se reconstruyó con estas migraciones, pero el pgTAP ejecutado en #318 cubrió exclusivamente Resend (10 assertions).
+- No se ha comprobado ni configurado una cuenta Stripe, claves de test, Price IDs ni webhook secret. No inventar valores ni activar billing.
+
+### Seguridad y límites
+- No se llamó a Stripe, no se crearon clientes/productos/suscripciones, no se procesaron pagos, no se modificaron secretos y no se aplicaron migraciones al Supabase remoto.
+- No se ha desplegado `stripe-webhook`; el código presente no equivale a una integración activa.
+- Mantener modo test únicamente cuando se disponga de credenciales/Price IDs de prueba y autorización para configurarlos. No introducir datos de tarjeta ni ejecutar cargos reales.
+
+### Siguiente paso exacto
+- Añadir pruebas pgTAP locales para Stripe (sin credenciales ni llamadas externas): claim de trial una sola vez por propietario; registro idempotente de eventos y conflicto por reutilización de ID con payload distinto; claim/lease/reintento del ledger; incremento de generación y fencing de snapshots obsoletos; validación de correspondencia customer/subscription y privilegios/RLS. Ejecutar reset local y toda la suite.
+- Después diseñar Checkout Session y Customer Portal server-side, con precios/configuración exclusivamente de test y controles de autorización. Antes de enlazar una cuenta Stripe o añadir secretos/Price IDs, pedir al usuario solo los datos/permisos imprescindibles. Sin cargos, billing real ni despliegue a producción.
