@@ -548,6 +548,7 @@ table {
         <label for="emailDraftText" data-i18n="emailContent">Email content</label>
         <textarea id="emailDraftText" rows="6" maxlength="20000"></textarea>
         <button id="saveEmailDraft" type="button" data-i18n="saveEmailDraft">Save draft</button>
+        <button id="replaceEmailDraft" type="button" class="secondary hidden" data-i18n="replaceEmailDraft">Replace draft</button>
         <p id="emailDraftMessage" class="message" aria-live="polite"></p>
       </div>
     </section>
@@ -882,6 +883,13 @@ Object.assign(extendedInterfaceTranslations.es, {"scheduled":"Programada"});
 Object.assign(extendedInterfaceTranslations.fr, {"scheduled":"Planifié"});
 Object.assign(extendedInterfaceTranslations.it, {"scheduled":"Programmato"});
 Object.assign(extendedInterfaceTranslations.de, {"scheduled":"Geplant"});
+
+
+Object.assign(extendedInterfaceTranslations.en, { replaceEmailDraft: "Replace draft", confirmReplaceEmailDraft: "Replace the current draft with the content in these fields? The previous draft text will be overwritten.", emailDraftReplaced: "Draft replaced and saved for review." });
+Object.assign(extendedInterfaceTranslations.es, { replaceEmailDraft: "Reemplazar borrador", confirmReplaceEmailDraft: "¿Quieres sustituir el borrador actual por el contenido de estos campos? Se sobrescribirá el texto anterior.", emailDraftReplaced: "Borrador sustituido y guardado para revisión." });
+Object.assign(extendedInterfaceTranslations.fr, { replaceEmailDraft: "Remplacer le brouillon", confirmReplaceEmailDraft: "Remplacer le brouillon actuel par le contenu de ces champs ? Le texte précédent sera écrasé.", emailDraftReplaced: "Brouillon remplacé et enregistré pour vérification." });
+Object.assign(extendedInterfaceTranslations.it, { replaceEmailDraft: "Sostituisci bozza", confirmReplaceEmailDraft: "Sostituire la bozza attuale con il contenuto di questi campi? Il testo precedente verrà sovrascritto.", emailDraftReplaced: "Bozza sostituita e salvata per la revisione." });
+Object.assign(extendedInterfaceTranslations.de, { replaceEmailDraft: "Entwurf ersetzen", confirmReplaceEmailDraft: "Den aktuellen Entwurf durch den Inhalt dieser Felder ersetzen? Der bisherige Text wird überschrieben.", emailDraftReplaced: "Entwurf ersetzt und zur Prüfung gespeichert." });
 
 Object.assign(extendedInterfaceTranslations.en, { emailDraftCheckFailed: "Could not verify the draft state. Reopen this request before retrying." });
 Object.assign(extendedInterfaceTranslations.es, { emailDraftCheckFailed: "No se pudo verificar el estado del borrador. Vuelve a abrir la solicitud antes de intentarlo de nuevo." });
@@ -1639,12 +1647,18 @@ async function openRequestDetails(requestId) {
       $('emailDraftSubject').value = existingDraft.subject || $('emailDraftSubject').value;
       $('emailDraftText').value = existingDraft.text_body || $('emailDraftText').value;
       $('saveEmailDraft').disabled = true;
-      $('emailDraftMessage').textContent = tr('emailDraftExists', 'An existing draft is available. Review it below.');
+      $('replaceEmailDraft').classList.remove('hidden');
+      $('replaceEmailDraft').disabled = false;
+      $('emailDraftMessage').textContent = tr('emailDraftExists', 'An existing draft is loaded in the fields above.');
     } else {
       if (draftLookupError) {
         $('saveEmailDraft').disabled = true;
+        $('replaceEmailDraft').classList.add('hidden');
+        $('replaceEmailDraft').disabled = true;
         $('emailDraftMessage').textContent = tr('emailDraftCheckFailed', 'Could not verify whether a draft already exists. Reopen this request to try again.');
       } else {
+        $('replaceEmailDraft').classList.add('hidden');
+        $('replaceEmailDraft').disabled = true;
         $('emailDraftMessage').textContent = '';
       }
     }
@@ -1653,9 +1667,10 @@ async function openRequestDetails(requestId) {
   panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-$('saveEmailDraft')?.addEventListener('click', async () => {
-  const button = $('saveEmailDraft');
+async function submitEmailDraft(replaceExisting = false) {
+  const button = replaceExisting ? $('replaceEmailDraft') : $('saveEmailDraft');
   if (!activeEmailDraftRequestId || emailDraftSaveInProgress || button.disabled) return;
+  if (replaceExisting && !window.confirm(tr('confirmReplaceEmailDraft', 'Replace the current draft with the content in these fields? The previous draft text will be overwritten.'))) return;
   const recipient = $('emailDraftTo').value.trim();
   const subject = $('emailDraftSubject').value.trim();
   const text = $('emailDraftText').value.trim();
@@ -1668,17 +1683,21 @@ $('saveEmailDraft')?.addEventListener('click', async () => {
   $('emailDraftMessage').textContent = tr('emailDraftLoading', 'Checking existing drafts...');
   try {
     const { data, error } = await supabase.functions.invoke('autonomiq-email', {
-      body: { action: 'draft', request_id: activeEmailDraftRequestId, subject, text }
+      body: { action: 'draft', request_id: activeEmailDraftRequestId, subject, text, replace_existing: replaceExisting }
     });
     if (error || !data?.success || data.draft?.status !== 'draft') {
       throw error || new Error('Draft creation was not confirmed');
     }
-    if (data.draft.created === false) {
+    if (data.draft.created === false && !replaceExisting) {
       await openRequestDetails(activeEmailDraftRequestId);
-      $('emailDraftMessage').textContent = tr('emailDraftExists', 'An existing draft is available. Review it below.');
+      $('emailDraftMessage').textContent = tr('emailDraftExists', 'An existing draft is loaded in the fields above.');
     } else {
-      $('emailDraftMessage').textContent = tr('emailDraftSaved', 'Draft saved for review.');
-      button.textContent = tr('emailDraftSaved', 'Draft saved for review.');
+      $('emailDraftMessage').textContent = replaceExisting
+        ? tr('emailDraftReplaced', 'Draft replaced and saved for review.')
+        : tr('emailDraftSaved', 'Draft saved for review.');
+      $('saveEmailDraft').disabled = true;
+      $('replaceEmailDraft').classList.remove('hidden');
+      $('replaceEmailDraft').disabled = false;
     }
   } catch (error) {
     console.error('Could not save email draft:', error);
@@ -1688,7 +1707,10 @@ $('saveEmailDraft')?.addEventListener('click', async () => {
   } finally {
     emailDraftSaveInProgress = false;
   }
-});
+}
+
+$('saveEmailDraft')?.addEventListener('click', () => submitEmailDraft(false));
+$('replaceEmailDraft')?.addEventListener('click', () => submitEmailDraft(true));
 
 $('closeRequestDetail')?.addEventListener('click', () => {
   $('requestDetailPanel').classList.add('hidden');
