@@ -1566,3 +1566,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Resultado: recepción, persistencia y actualización del estado de entrega quedan verificadas para el correo de prueba en AUTONOMIQ-TEST. No se modificaron filas ni se repitieron envíos.
 - Límites de esta comprobación: solo se observaron los eventos email.sent y email.delivered; no se probaron rebotes, quejas ni retrasos. No se comprobó aquí el valor de RESEND_SEND_ENABLED ni se habilitó el envío saliente. Producción no fue tocada.
 - Siguiente paso: auditar el gate de envío saliente y las pruebas/contratos de Resend antes de considerar cerrada la integración; mantener los envíos desactivados hasta autorización explícita.
+
+## 71. Auditoría estática del gate de envío saliente Resend — 2026-12-22
+
+- Rama inspeccionada: feature/auth-recovery-test. Se leyeron autonomiq-email/index.ts, _shared/resend.ts y _shared/resend_test.ts.
+- autonomiq-email comprueba isResendSendEnabled(RESEND_SEND_ENABLED) antes de leer la clave del proveedor, reclamar el borrador o llamar a Resend. Si el gate no está habilitado devuelve HTTP 503 con Email sending is disabled.
+- _shared/resend.ts habilita únicamente con el valor literal exacto true. undefined, cadena vacía, false, mayúsculas y espacios antes/después fallan de forma cerrada.
+- Las pruebas Deno existentes cubren esos valores, ausencia de API key sin llamada de red, contenido incompleto sin llamada de red, validación de idempotencia/correlación y tratamiento de errores del proveedor. En este bloque se inspeccionó el código de pruebas, pero no se ejecutó Deno localmente ni se obtuvo una nueva ejecución CI.
+- La función contiene además un bloqueo temporal de un único mensaje de prueba, que compara destinatario, asunto y texto guardados en la base de datos antes del envío. No se modificó ni se eliminó ese bloqueo.
+- Límite importante: esta auditoría del código no permite conocer el valor real de RESEND_SEND_ENABLED en los secretos del proyecto AUTONOMIQ-TEST ni demostrar por sí sola qué versión está desplegada ahora. No se leyó ni modificó ningún secreto, no se invocó la función, no se envió correo y no se tocó producción.
+- Estado: protección fail-closed confirmada en el código fuente; configuración efectiva del entorno y versión desplegada pendientes de verificación segura.
+- Siguiente paso: verificar desde Supabase AUTONOMIQ-TEST el estado de despliegue y la configuración de la variable sin revelar su valor. Mantener el gate desactivado; no habilitar envíos reales.
