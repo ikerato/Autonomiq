@@ -2622,3 +2622,28 @@ npx playwright test \
 
 ### Siguiente paso exacto
 - Diseñar la capa server-side de Checkout Session y Customer Portal en modo test, definiendo de forma explícita los límites de empresa/usuario, catálogo/Price IDs, URL de retorno, idempotencia, autorización y validación de webhook. No activar ni desplegar hasta disponer de configuración de test confirmada y permisos necesarios. No crear cargos ni activar billing.
+
+## 111. Corrección del vínculo entre cliente y suscripción Stripe (2026-12-22)
+
+### Diagnóstico
+- El webhook anterior solo buscaba `company_billing` por `stripe_subscription_id`. En el alta inicial desde Checkout, la empresa ya puede tener `stripe_customer_id`, pero el ID de suscripción todavía no está asociado; el primer evento `customer.subscription.created` habría quedado sin mapeo y sería reintentado sin poder reconciliar.
+- Se confirmó leyendo `supabase/functions/_shared/stripe_webhook_handler.ts`, el parser `stripe_webhook.ts` y la migración de reconciliación.
+
+### Cambios
+- Nueva migración `supabase/migrations/202612220009_stripe_subscription_customer_binding.sql`: RPC `bind_stripe_subscription_to_customer(text,text)`, solo ejecutable por `service_role`. Vincula un `sub_...` únicamente con el registro `company_billing` que ya contiene el `cus_...`; permite repetición idempotente del mismo vínculo y no permite sustituir una suscripción ya asociada.
+- `stripe_webhook.ts`: el parser exige un customer ID válido y admite customer expandido o string.
+- `stripe_webhook_handler.ts`: tras verificar firma y registrar/claimar el evento, llama al RPC de vínculo con el customer ID del evento firmado; después consulta el registro de billing y recupera la suscripción canónica de Stripe, comprobando customer y price antes de aplicar el snapshot.
+- Tests Deno de parser/handler ampliados; contrato estático de webhook ampliado; `supabase/tests/stripe_billing.test.sql` ampliado de 32 a 38 aserciones para vínculo inicial, idempotencia, customer no mapeado, intento de rebind e IDs malformados.
+- Commits del bloque: `5ce176320db9bd854e340253769e17901861e00f`, `e9e6a8418dcca573aad56b0c4a33bd3321fd0bfc`, `6747e72ee2db7cfb9e089859cd84bfb9bb371110`, `167aa9d44a5faa1e42eab8e7f17aab4b9727675a`, `09d4e0f9a34c0616a2667517e599ef2cdf52c4fe`, `64e7dc5a32e0cd29a8b69812e28324c2a0a7c511`, `87acf5ea525d097072c21087792f0e73e35bc917`.
+
+### Verificación observada hasta ahora
+- Workflow #329, run ID `51150202117`, commit `87acf5ea525d097072c21087792f0e73e35bc917`: **in_progress** en la última consulta.
+- `static-checks`: contratos Stripe/Resend y tests Deno de seguridad/firma/handler completados correctamente; type-check completado correctamente; pruebas de navegador aún en ejecución en la última consulta.
+- `deployed-test-smoke`: **success**; smoke remoto de solo lectura. No se activaron tests live de preferencias/Gemini.
+- `resend-postgres-isolated`: aún en arranque de Supabase local en la última consulta; la prueba pgTAP de 38 aserciones todavía no está confirmada.
+- Workflows de despliegue email/webhook asociados a este commit: **skipped**. No se desplegó ninguna función.
+
+### Seguridad y siguiente paso
+- La migración solo se ha ejecutado en el harness local efímero de CI; no se ha aplicado al Supabase remoto.
+- No se conectó con Stripe, no se crearon clientes/suscripciones, no se hicieron pagos ni se modificaron secretos.
+- Siguiente paso: confirmar el resultado del run #329 y corregir cualquier fallo de pgTAP. Después continuar con Checkout Session/Customer Portal en modo test, usando configuración de precio exclusivamente server-side y sin crear cargos ni activar billing.
