@@ -2458,3 +2458,23 @@ npx playwright test \
 - Siguiente paso técnico: inspeccionar configuración Supabase y migraciones para determinar si se puede levantar una base local aislada y probar allí la RPC de borradores con dos usuarios, recuperación idempotente, reemplazo condicionado al estado draft y aislamiento RLS. Si el entorno local no existe o requiere cambios de herramientas, preparar primero un plan seguro; no usar la base remota como sustituto.
 - Mantener Resend sin nuevos envíos y no invocar `approve_and_send`. Cerrar Resend solo tras validar el ciclo de borradores y permisos con PostgreSQL/Auth reales en entorno aislado.
 - Tras cerrar Resend, continuar con la integración Stripe en modo de pruebas y sin activar billing ni realizar cargos. La captación comercial, landing pages y publicidad automatizada se desarrollarán después de asegurar el flujo del producto y sus controles de consentimiento, presupuesto y revisión humana.
+
+
+## 104. Viabilidad de pruebas PostgreSQL locales para borradores Resend (2026-12-22)
+
+### Configuración y migraciones inspeccionadas
+- `supabase/config.toml` (blob `6b83d665eca4388cd0888db66a456dc2165bcbf0`) declara `project_id = "agizfwkfguahrkjxedrc"`, el identificador de AUTONOMIQ-TEST. La configuración no contiene credenciales ni una URL remota.
+- Existe `supabase/migrations/202612200002_test_environment_baseline.sql`, que crea el esquema mínimo de empresas, clientes, solicitudes y citas, con relaciones y RLS por propietario.
+- Existe `supabase/migrations/202612210001_email_outbox.sql` y las migraciones posteriores `202612220001` a `202612220004` para borradores atómicos, reemplazo condicionado, restricción de INSERT y eventos webhook.
+- No existe actualmente el directorio `supabase/tests/`; tampoco hay un paquete de pruebas SQL pgTAP en el repositorio.
+- Las migraciones de Stripe `202612220005` a `202612220007` están presentes, pero indican expresamente que requieren revisión/autorización para aplicarse a AUTONOMIQ-TEST. CI no las aplica automáticamente.
+
+### Conclusión técnica
+- El repositorio sí contiene una migración baseline suficiente para plantear un entorno local Supabase aislado y aplicar la cadena de migraciones desde cero, sin conectarse al proyecto remoto.
+- Es viable añadir pruebas SQL pgTAP para dos usuarios autenticados que validen creación y recuperación del mismo borrador, reemplazo explícito, rechazo de acceso cruzado y restricción de escritura directa.
+- No se ha comprobado disponibilidad de Docker en el Mac ni se ha ejecutado `supabase start`, `supabase db reset` o `supabase test db`. Por tanto, la viabilidad está respaldada por la configuración/migraciones, pero el entorno local aún no está probado.
+
+### Seguridad y siguiente paso
+- Solo se inspeccionaron archivos de GitHub. No se conectó al proyecto Supabase remoto, no se aplicaron migraciones, no se escribieron datos, no se enviaron correos, no se desplegó y no se tocó producción ni billing.
+- Siguiente bloque: añadir un conjunto pequeño de pruebas pgTAP y un job de CI que arranque Supabase local efímero, aplique las migraciones y ejecute las pruebas; el job no debe recibir secretos ni URL remota. No incluir migraciones ni acciones de Stripe en el job.
+- Si el arranque local/CI no puede completarse de forma reproducible, detenerse y corregir el harness antes de considerar cualquier prueba remota. No utilizar AUTONOMIQ-TEST remoto para sustituir este entorno local.
