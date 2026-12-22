@@ -53,6 +53,8 @@ jobs:
         run: node tests/stripe-billing-api-contract.spec.cjs
       - name: Verify gated Stripe billing UI contract
         run: node tests/stripe-billing-ui-contract.spec.cjs
+      - name: Verify TEST-only Resend draft integration contract
+        run: node tests/deployed-resend-drafts-contract.spec.cjs
       - name: Verify email composer UI contract
         run: node tests/email-composer-ui-contract.spec.cjs
 
