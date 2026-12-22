@@ -1806,3 +1806,34 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - `tests/stripe-webhook-endpoint-contract.spec.cjs` exige ambas protecciones. Commit `b5725920382c8b47f50e43f8cbf35282aaa76a90`.
 - CI del cambio de timeout (run #299, ID `51119858980`) estaba en curso al registrar esta nota; el contrato actualizado se incorporó en el commit posterior y requiere que CI recoja ese HEAD.
 - No se hicieron llamadas a Stripe durante estas pruebas, ni se cambió configuración externa.
+
+
+## 84. Stripe — handler inyectable y pruebas con dobles (2026-12-22)
+
+### Cambios
+- `supabase/functions/_shared/stripe_webhook_handler.ts`: extrae la lógica HTTP a `createStripeWebhookHandler(deps)`, con inyección de lectura de entorno, cliente Supabase y fetch de Stripe. Permite ejecutar el flujo completo sin red ni credenciales reales.
+- `supabase/functions/stripe-webhook/index.ts`: queda como adaptador de producción que conecta `serve`, Supabase y fetch reales con el handler inyectable.
+- `supabase/functions/_shared/stripe_webhook_handler_test.ts`: cinco pruebas con cliente/RPC y Stripe simulados: firma inválida antes de inicializar cliente privilegiado, duplicado ya procesado sin llamada a Stripe, reconciliación correcta, fallo de Stripe con respuesta reintentable y generación obsoleta con respuesta reintentable.
+- `tests/stripe-webhook-endpoint-contract.spec.cjs`: actualizado para validar la lógica en el handler extraído y que la Edge Function lo expone mediante `serve`.
+- `.github/workflows/autonomiq-checks.yml`: ejecuta los tests simulados nuevos y hace type-check del handler.
+
+### Commits de implementación
+- `5d8f76d13b827219b3c50f6e4a065f5d439352c7`: extracción del handler.
+- `cdcb58d6b67da035d56a44cb9578c9ab71e98ce7`: adaptador Edge Function.
+- `933e50b0451175550a7716d645f7c0752fdacac1`: ajuste inicial de tipos del cliente.
+- `f7f88585b39e8f8afd922ae83e244ec891080014`: tests simulados.
+- `8041f0614cd731d70265b76e47eab04a30bb801c`: CI ejecuta pruebas y type-check del handler.
+- `1b29b167f4098cf34385c7046c3f7de9376b41fd`: contrato estático actualizado para el handler inyectable.
+- `efb3f596f715c21c162d8368127c85ac17815e03`: firma de tests usa timestamp actual para respetar la ventana anti-replay.
+- `f4fa6684cdb478b687c6168ec42e841e6e043fd6`: tipo RPC corregido para aceptar el builder thenable de Supabase.
+
+### Resultados y correcciones observadas
+- CI #304 y #305 fallaron en el contrato porque corrían sobre commits anteriores a la actualización del test; el smoke de AUTONOMIQ-TEST fue correcto.
+- CI #306 pasó el contrato y el smoke, pero detectó que las firmas simuladas usaban un timestamp fijo ya fuera de la ventana de 300 segundos. Se corrigieron para usar el reloj actual.
+- CI #307 pasó los tests unitarios/simulados y el contrato, y el smoke de TEST pasó; falló el type-check porque el builder RPC de Supabase es `PromiseLike`, no `Promise`. Se corrigió el tipo del adaptador a `PromiseLike` en el commit `f4fa6684cdb478b687c6168ec42e841e6e043fd6`.
+- La validación CI del HEAD actual `f4fa6684cdb478b687c6168ec42e841e6e043fd6` está pendiente; no declarar el bloque validado hasta comprobar todos los jobs.
+
+### Límites
+- Estas pruebas son simulaciones locales en CI; no sustituyen pruebas PostgreSQL reales ni concurrencia integrada.
+- No se ha desplegado `stripe-webhook`, no se han aplicado migraciones, no se han creado secretos ni endpoints en Stripe, y no se han efectuado llamadas reales a Stripe.
+- Siguiente paso: confirmar CI del HEAD actual, resolver fallos si aparecen y ampliar escenarios de seguridad/reintentos. Después preparar una revisión de las tres migraciones Stripe y solicitar autorización expresa antes de aplicarlas en AUTONOMIQ-TEST.
