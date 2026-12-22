@@ -16,7 +16,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
           { id: 'r2', service_type: 'Electrical', description: 'The outlet is not working.', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, customers: { name: 'Test Review Request' } },
           { id: 'r3', service_type: 'Heating', description: 'The completed heating repair.', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Completed Request' } }
         ];
-        globalThis.__autonomiqTestState = { requests, updates: [], preferences: null, preferenceWrites: [], invokeCalls: 0, failNextInvoke: false, nextInvokeMode: null, failDraftLookup: false, existingEmailDraft: null };
+        globalThis.__autonomiqTestState = { requests, updates: [], preferences: null, preferenceWrites: [], invokeCalls: 0, failNextInvoke: false, nextInvokeMode: null, failDraftLookup: false, existingEmailDraft: null, emailSendCalls: [] };
         function createClient() {
           const auth = {
             getSession: async () => ({ data: { session: { access_token: 'test-token', user: { id: 'test-user' } } } }),
@@ -36,6 +36,11 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                     state.existingEmailDraft = { id: 'draft-1', status: 'draft', subject: options.body.subject, text_body: options.body.text };
                   }
                   return { data: { success: true, draft: { id: 'draft-1', status: 'draft', created } }, error: null };
+                }
+                if (functionName === 'autonomiq-email' && options?.body?.action === 'approve_and_send') {
+                  state.emailSendCalls.push(options.body);
+                  state.existingEmailDraft.status = 'sent';
+                  return { data: { success: true, email_id: options.body.email_id, status: 'sent' }, error: null };
                 }
                 state.invokeCalls += 1;
                 const mode = state.nextInvokeMode;
@@ -266,6 +271,20 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await page.locator('#closeRequestDetail').click();
   await expect(page.locator('#requestDetailPanel')).toBeHidden();
   await page.evaluate(() => { globalThis.__autonomiqTestState.failDraftLookup = false; });
+
+  // Approval and sending are tested only against the in-memory function mock.
+  await detailButton.click();
+  await expect(page.locator('#approveAndSendEmail')).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#approveAndSendEmail').click();
+  await expect(page.locator('#emailDraftMessage')).toContainText('Email sent successfully.');
+  await expect(page.locator('#approveAndSendEmail')).toBeHidden();
+  const sendCall = await page.evaluate(() => ({
+    calls: globalThis.__autonomiqTestState.emailSendCalls,
+    draft: globalThis.__autonomiqTestState.existingEmailDraft
+  }));
+  expect(sendCall.calls).toEqual([{ action: 'approve_and_send', email_id: 'draft-1' }]);
+  expect(sendCall.draft.status).toBe('sent');
 
   // Requests actions that write data are exercised only against the in-memory Supabase mock.
   // Change status and verify the update is scoped to the current company.
