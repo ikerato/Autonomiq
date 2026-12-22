@@ -1606,3 +1606,16 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se modificó el webhook, no se pulsó Replay, no se expuso el Signing Secret, no se enviaron correos y no se tocó producción.
 - Conclusión: configuración de suscripción del webhook verificada para los cinco eventos; circuito de recepción/persistencia probado parcialmente para `sent` y `delivered`. Mantener `RESEND_SEND_ENABLED` ausente y el envío saliente bloqueado.
 - Siguiente paso: considerar cerrada la configuración básica de Resend, dejando explícitamente pendiente la prueba controlada de los tres eventos no ejercitados. Antes de avanzar a Stripe, comprobar si el usuario quiere realizar esas pruebas adicionales en TEST; no generarlas mediante envíos reales ni cambiar el gate de envío sin autorización específica.
+
+
+## 75. Inicio del bloque Stripe — auditoría de estado en repositorio (2026-12-22)
+
+- El usuario autorizó iniciar el bloque Stripe con presupuesto 0 €, únicamente en AUTONOMIQ-TEST; no se autoriza activar pagos reales, contratar servicios, introducir tarjetas ni tocar producción.
+- Rama comprobada: `feature/auth-recovery-test`; HEAD antes de esta actualización: `488fa0ac6bd05eeec81982debd13c1026b06ab46`.
+- Se inspeccionó el árbol completo del repositorio en esa rama buscando rutas relacionadas con Stripe, pagos, billing, suscripciones, checkout e invoices. No hay funciones, migraciones, workflows ni tests Stripe existentes.
+- Se revisó `index.html`: no contiene referencias a Stripe, pagos, suscripciones o checkout. `supabase/config.toml` tampoco contiene configuración Stripe.
+- Se revisó `supabase/migrations/202612200002_test_environment_baseline.sql`: el esquema base incluye `companies`, `customers`, `service_requests` y `appointments`, con RLS por propietario/empresa; no define clientes Stripe, suscripciones, productos, precios, facturas ni eventos de webhook.
+- No existe `package.json` en la raíz (la consulta devolvió 404); no se asume una dependencia Stripe ya instalada.
+- Resultado: Stripe no está integrado todavía en el código de esta rama. No se hicieron cambios de aplicación, no se crearon secretos ni recursos Stripe, no se aplicaron migraciones, no se ejecutaron cobros ni se tocó Supabase/producción.
+- Decisión técnica inicial: diseñar una integración de suscripciones con Stripe en modo test, usando Edge Functions y webhooks firmados; el navegador nunca recibirá la secret key. Persistencia multi-tenant vinculada a `companies`, RLS para lectura de estado y cambios de suscripción únicamente desde eventos verificados del proveedor. No crear ni activar recursos de Stripe ni desplegar hasta revisar contratos, seguridad e idempotencia.
+- Siguiente paso: auditar el modelo de empresa/autenticación y los patrones actuales de Edge Functions/migraciones para definir el esquema mínimo y los contratos de checkout/webhook en TEST, sin pedir todavía claves ni modificar servicios externos.
