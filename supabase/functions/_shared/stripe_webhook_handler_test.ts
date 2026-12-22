@@ -1,0 +1,153 @@
+import { createStripeWebhookHandler } from "./stripe_webhook_handler.ts";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+function base64(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+async function signedRequest(secretBytes: Uint8Array, payload: Record<string, unknown>, timestamp: number) {
+  const secret = `whsec_${base64(secretBytes)}`;
+  const body = JSON.stringify(payload);
+  const keyData = new ArrayBuffer(secretBytes.length);
+  new Uint8Array(keyData).set(secretBytes);
+  const key = await crypto.subtle.importKey("raw", keyData, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${body}`)));
+  const signature = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return new Request("https://local.test/stripe-webhook", {
+    method: "POST",
+    headers: { "content-type": "application/json", "stripe-signature": `t=${timestamp},v1=${signature}` },
+    body,
+  });
+}
+function event() {
+  return {
+    id: "evt_123",
+    type: "customer.subscription.updated",
+    created: 1_800_000_000,
+    data: { object: { object: "subscription", id: "sub_123" } },
+  };
+}
+function makeDependencies(overrides: {
+  recordedStatus?: string;
+  stripeStatus?: number;
+  applied?: boolean;
+  signatureSecret?: string;
+} = {}) {
+  const calls: string[] = [];
+  const secretBytes = new Uint8Array(32).fill(7);
+  const secret = `whsec_${base64(secretBytes)}`;
+  const admin = {
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      calls.push(name);
+      if (name === "record_stripe_webhook_event") return { data: [{ recorded_status: overrides.recordedStatus || "received", is_new: true }], error: null };
+      if (name === "claim_stripe_webhook_event") return { data: 1, error: null };
+      if (name === "enqueue_stripe_subscription_reconciliation") return { data: 1, error: null };
+      if (name === "claim_stripe_subscription_reconciliation") return { data: 1, error: null };
+      if (name === "apply_stripe_subscription_snapshot") return { data: overrides.applied === false ? false : true, error: null };
+      if (name === "finish_stripe_webhook_event") return { data: null, error: null };
+      throw new Error(`Unexpected RPC: ${name}`);
+    },
+    from: (_table: string) => ({
+      select: (_columns: string) => ({
+        eq: (_column: string, _value: string) => ({
+          maybeSingle: async () => ({
+            data: {
+              stripe_customer_id: "cus_123",
+              stripe_price_id: "price_123",
+              subscription_status: "active",
+              past_due_since: null,
+            },
+            error: null,
+          }),
+        }),
+      }),
+    }),
+  };
+  const deps = {
+    env: (name: string) => ({
+      STRIPE_WEBHOOK_SECRET: secret,
+      SUPABASE_URL: "https://supabase.test",
+      SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
+      STRIPE_SECRET_KEY: "sk_test_mock_only",
+    } as Record<string, string>)[name],
+    createAdmin: (_url: string, _key: string, _options: any) => admin,
+    fetchStripe: async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push("stripe_fetch");
+      assert(String(input).includes("/v1/subscriptions/sub_123"), "unexpected Stripe URL");
+      assert(init?.redirect === "error", "redirect policy missing");
+      const status = overrides.stripeStatus ?? 200;
+      return new Response(status === 200 ? JSON.stringify({
+        id: "sub_123",
+        customer: "cus_123",
+        status: "active",
+        items: { data: [{ price: { id: "price_123", recurring: { interval: "month" } } }] },
+        trial_start: null,
+        trial_end: null,
+        current_period_start: 1_800_000_000,
+        current_period_end: 1_802_592_000,
+        cancel_at_period_end: false,
+      }) : "Stripe unavailable", { status });
+    },
+  };
+  return { deps, calls, secretBytes, secret };
+}
+
+Deno.test("handler rejects invalid signatures before creating a privileged client", async () => {
+  const setup = makeDependencies();
+  const handler = createStripeWebhookHandler(setup.deps);
+  const request = new Request("https://local.test/stripe-webhook", {
+    method: "POST",
+    headers: { "content-type": "application/json", "stripe-signature": "t=1800000000,v1=bad" },
+    body: JSON.stringify(event()),
+  });
+  const response = await handler(request);
+  assert(response.status === 401, "invalid signature should be rejected");
+  assert(setup.calls.length === 0, "database or Stripe must not be called");
+});
+
+Deno.test("handler acknowledges already-processed duplicate without Stripe API access", async () => {
+  const setup = makeDependencies({ recordedStatus: "processed" });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const request = await signedRequest(setup.secretBytes, event(), 1_800_000_000);
+  const response = await handler(request);
+  assert(response.status === 200, "processed duplicate should be acknowledged");
+  assert(!setup.calls.includes("stripe_fetch"), "duplicate must not call Stripe API");
+  assert(!setup.calls.includes("claim_stripe_webhook_event"), "duplicate must not claim again");
+});
+
+Deno.test("handler reconciles a valid subscription using the canonical mocked Stripe snapshot", async () => {
+  const setup = makeDependencies();
+  const handler = createStripeWebhookHandler(setup.deps);
+  const request = await signedRequest(setup.secretBytes, event(), 1_800_000_000);
+  const response = await handler(request);
+  assert(response.status === 200, "valid event should reconcile");
+  assert(setup.calls.includes("record_stripe_webhook_event"), "event ledger was not written");
+  assert(setup.calls.includes("claim_stripe_webhook_event"), "event was not claimed");
+  assert(setup.calls.includes("enqueue_stripe_subscription_reconciliation"), "reconciliation was not enqueued");
+  assert(setup.calls.includes("claim_stripe_subscription_reconciliation"), "generation was not claimed");
+  assert(setup.calls.includes("stripe_fetch"), "canonical Stripe object was not fetched");
+  assert(setup.calls.includes("apply_stripe_subscription_snapshot"), "canonical snapshot was not applied");
+  assert(setup.calls.includes("finish_stripe_webhook_event"), "event ledger was not finalized");
+});
+
+Deno.test("handler leaves event retryable when Stripe API fails", async () => {
+  const setup = makeDependencies({ stripeStatus: 503 });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const request = await signedRequest(setup.secretBytes, event(), 1_800_000_000);
+  const response = await handler(request);
+  assert(response.status === 503, "Stripe API failure should be retryable");
+  assert(setup.calls.includes("finish_stripe_webhook_event"), "failed attempt should be recorded");
+  assert(!setup.calls.includes("apply_stripe_subscription_snapshot"), "failed Stripe response must not be applied");
+});
+
+Deno.test("handler retries stale generation instead of acknowledging it", async () => {
+  const setup = makeDependencies({ applied: false });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const request = await signedRequest(setup.secretBytes, event(), 1_800_000_000);
+  const response = await handler(request);
+  assert(response.status === 503, "stale generation must be retried");
+  assert(setup.calls.includes("finish_stripe_webhook_event"), "stale attempt should be recorded as failed");
+});
