@@ -13,7 +13,7 @@ assert.match(sql, /grant all on table public\.resend_webhook_events to service_r
 assert.match(sql, /record_resend_webhook_event[\s\S]*?on conflict \(svix_id\) do nothing/i, "duplicate webhook deliveries must be idempotent");
 assert.match(sql, /reconcile_pending_resend_events/i, "events received before send finalization must be reconcilable");
 assert.match(sql, /recipient_email = null/i, "temporary recipient PII must be cleared after processing");
-assert.match(sql, /provider_message_id is distinct from p_provider_email_id/i, "provider message ID must be verified");
+assert.match(sql, /stored_provider_id is distinct from p_provider_email_id/i, "provider message ID must be verified");
 assert.match(sql, /customer_email is distinct from lower\(btrim\(p_recipient_email\)\)/i, "recipient must be checked against the current customer record");
 assert.match(sql, /delivery_status not in \('bounced', 'complained'\)[\s\S]*?'delivered'/i, "delivery must not overwrite bounce/complaint");
 assert.match(sql, /delivery_status <> 'complained'[\s\S]*?'bounced'/i, "bounce must not overwrite complaint");
