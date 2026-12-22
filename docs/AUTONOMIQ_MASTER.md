@@ -1881,3 +1881,29 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 ### Siguiente paso
 - Obtener acceso acotado y autorizado para ejecutar la validación en AUTONOMIQ-TEST (preferiblemente SQL Editor del proyecto TEST o credencial temporal de mínimo privilegio). Antes de la ejecución, confirmar el historial real de migraciones y acordar el plan de recuperación. Mantener producción intacta.
+
+
+## 86. Auditoría de esquema Resend en AUTONOMIQ-TEST (2026-12-22)
+
+### Entorno y evidencia consultada
+- Repositorio: `ikerato/Autonomiq`; rama verificada: `feature/auth-recovery-test`; HEAD antes de esta anotación: `8f02022e5314698ae72b8cfa04c584b8d4526e78`.
+- Proyecto Supabase comprobado por el usuario: AUTONOMIQ-TEST, ref `agizfwkfguahrkjxedrc`. No se modificó producción.
+- El historial `supabase_migrations.schema_migrations` contiene `202612210001` y las tres migraciones base de diciembre 20; no contiene `202612220001`–`202612220007`.
+- El usuario confirmó que existen `email_outbox` y `resend_webhook_events`, con las columnas esperadas; `email_outbox.delivery_status` también existe.
+
+### Comparación de Resend con GitHub
+- Se revisaron en la rama las migraciones `202612210001_email_outbox.sql` y `202612220001`–`202612220004`.
+- En TEST existen las restricciones e índices principales definidos por esas migraciones. RLS está habilitado en ambas tablas; las políticas visibles de `email_outbox` son las dos políticas de propietario. No aparecen políticas para `resend_webhook_events`.
+- Permisos observados: `authenticated` tiene SELECT pero no INSERT/UPDATE/DELETE en `email_outbox`; `service_role` conserva permisos de escritura.
+- Las seis funciones examinadas existen con firmas y permisos coherentes con el diseño esperado. Las definiciones completas de `create_or_get_service_request_email_draft`, `record_resend_webhook_event` y `reconcile_pending_resend_events` se compararon con los SQL de la rama y coinciden con las versiones esperadas (incluido `p_replace_existing` en la función de borradores).
+- `apply_resend_delivery_state` no concede EXECUTE directo a authenticated ni service_role; es invocada internamente desde funciones SECURITY DEFINER autorizadas. No se detecta discrepancia en los permisos observados.
+
+### Conclusión y límites
+- Evidencia suficiente para concluir que los cambios de Resend de `202612220001`–`202612220004` están presentes en el esquema TEST, aunque esas versiones no figuren en el historial de migraciones. No se conoce el procedimiento por el que se aplicaron; no inferir que se ejecutaron mediante Supabase CLI.
+- La migración base `202612210001` sí aparece en el historial.
+- No se ha modificado manualmente el historial, ni se han vuelto a ejecutar migraciones. No se ha enviado correo ni activado `RESEND_SEND_ENABLED`.
+- RLS está habilitado, pero no forzado para el propietario de las tablas (`relforcerowsecurity=false`); esto no constituye por sí solo un fallo. La revisión de SECURITY DEFINER/grants debe mantenerse al evaluar futuras funciones.
+- Esta auditoría no sustituye pruebas de ejecución transaccional, concurrencia ni pruebas end-to-end del proveedor. Tampoco confirma entrega real de correo.
+
+### Siguiente paso
+- Preparar una reconciliación documental/operativa del historial de migraciones para TEST sin insertar filas artificiales ni reejecutar SQL a ciegas. Primero determinar el procedimiento soportado por Supabase para registrar/reconciliar migraciones ya aplicadas y conservar evidencia/recuperación. Las migraciones Stripe `202612220005`–`007` siguen pendientes y no deben aplicarse sin autorización expresa.
