@@ -82,6 +82,16 @@ jobs:
           if 'if (action === "approve_and_send")' not in edge or 'if (action === "send")' in edge:
               print("Email delivery must use the explicit approve_and_send action.")
               sys.exit(1)
+          if 'Deno.env.get("RESEND_SEND_ENABLED") !== "true"' not in edge:
+              print("Resend delivery must remain disabled unless explicitly enabled.")
+              sys.exit(1)
+          frontend = Path("index.html").read_text()
+          if 'body: { action: \'approve_and_send\', email_id: activeEmailDraftId }' not in frontend:
+              print("Frontend approval must call the explicit approve_and_send action with the stored draft ID.")
+              sys.exit(1)
+          if "emailSendUnconfirmed" not in frontend or "Do not retry" not in frontend:
+              print("Frontend must fail closed when email delivery cannot be confirmed.")
+              sys.exit(1)
           if 'purpose = \'service_request_reply\'' not in Path("supabase/migrations/202612220001_atomic_email_drafts.sql").read_text():
               print("Atomic email draft RPC must be restricted to service-request replies.")
               sys.exit(1)
