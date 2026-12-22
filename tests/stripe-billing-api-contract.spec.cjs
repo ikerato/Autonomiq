@@ -22,6 +22,7 @@ for (const [pattern, label] of [
   [/https:\/\/checkout\.stripe\.com\//, "validated Stripe Checkout URL"],
   [/https:\/\/billing\.stripe\.com\//, "validated Stripe Portal URL"],
   [/safeAppBase[\s\S]*?allowedOrigins\.includes\(url\.origin\)/, "allowlisted HTTPS return URL"],
+  [/reader\.read\(\)[\s\S]*?total > MAX_BODY_BYTES[\s\S]*?reader\.cancel\(\)/, "bounded request body streaming"],
   [/subscription_data\[metadata\]\[company_id\]/, "company metadata on created subscription"],
 ]) assert.match(handler, pattern, label);
 
