@@ -989,3 +989,17 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Resultado: el comportamiento fail-closed ante error de consulta de borrador y la prueba automática correspondiente pasan CI local simulado.
 - No se ha desplegado frontend, no se ha modificado Supabase, no se han configurado secretos Resend, no se ha ejecutado `approve_and_send` ni se ha enviado correo. Producción intacta.
 - Próximo paso técnico: estudiar la protección de concurrencia/idempotencia en la capa SQL/Edge Function para evitar duplicados entre sesiones, y preparar una validación controlada de lectura/creación de borrador en TEST sin habilitar envío externo.
+
+
+### Protección transaccional de borradores de correo — implementación en rama (2026-12-22)
+
+- Auditoría de 202612210001_email_outbox.sql y supabase/functions/autonomiq-email/index.ts: la acción draft insertaba directamente en email_outbox; no había constraint ni operación SQL que evitara duplicados concurrentes. La consulta previa del frontend no garantizaba exclusión entre pestañas/sesiones.
+- Nueva migración supabase/migrations/202612220001_atomic_email_drafts.sql: añade la RPC create_or_get_service_request_email_draft. La función requiere sesión autenticada, comprueba que la solicitud pertenece a una empresa cuyo propietario es auth.uid(), valida contenido y email asociado, y usa pg_advisory_xact_lock por ID de solicitud para serializar las peticiones concurrentes. Devuelve el borrador draft existente o crea uno; no sobrescribe el contenido de un borrador existente. Devuelve además created para distinguir creación de reutilización.
+- supabase/functions/autonomiq-email/index.ts: la acción draft usa la RPC en lugar de insertar directamente. No cambia la acción approve_and_send.
+- index.html: si una llamada concurrente devuelve un borrador existente, vuelve a cargar el detalle y muestra el borrador real en lugar de afirmar que los cambios locales se guardaron.
+- .github/workflows/autonomiq-checks.yml: añade comprobaciones estáticas del bloqueo advisory, verificación del propietario, alcance del borrador, permiso de ejecución y uso de la RPC desde Edge Function.
+- Commits del bloque: cda3b53 (migración inicial), d613fc7 (Edge Function), 5874f2e (resultado created/reused), a5d7e73 (UI ante reutilización), 6975dc5 (contrato CI) y 562049b (ajuste de aserción CI).
+- CI inicial run 51045746271 falló en el contrato estático porque esperaba el literal purpose en el Edge Function tras mover la inserción a SQL; no fue un fallo de ejecución SQL ni de Deno. Se corrigió la aserción para comprobar el alcance en la migración.
+- CI de seguimiento run 51045963359: pendiente en la última comprobación. Job deployed-test-smoke omitido intencionadamente; comprobar el resultado final de static-checks antes de considerar validado el cambio.
+- No se ha aplicado la nueva migración en Supabase, no se ha desplegado la Edge Function ni el frontend, no se han configurado secretos Resend, no se ha ejecutado approve_and_send, no se ha enviado correo, no se ha hecho merge y no se ha tocado producción.
+- Siguiente paso: confirmar CI. Si pasa, revisar la migración final y preparar su aplicación manual solo en AUTONOMIQ-TEST; después desplegar la Edge Function únicamente en TEST y ejecutar una prueba autenticada de concurrencia/reutilización sin envío externo. La migración no debe aplicarse a producción.
