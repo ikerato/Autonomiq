@@ -46,4 +46,4 @@ jobs:
             echo "::error::Missing GitHub Actions secret SUPABASE_ACCESS_TOKEN."
             exit 1
           fi
-          supabase functions deploy resend-webhook --project-ref agizfwkfguahrkjxedrc --use-api
+          supabase functions deploy resend-webhook --project-ref agizfwkfguahrkjxedrc --use-api --yes
