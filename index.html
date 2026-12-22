@@ -883,6 +883,11 @@ Object.assign(extendedInterfaceTranslations.fr, {"scheduled":"Planifié"});
 Object.assign(extendedInterfaceTranslations.it, {"scheduled":"Programmato"});
 Object.assign(extendedInterfaceTranslations.de, {"scheduled":"Geplant"});
 
+Object.assign(extendedInterfaceTranslations.en, { emailDraftCheckFailed: "Could not verify the draft state. Reopen this request before retrying." });
+Object.assign(extendedInterfaceTranslations.es, { emailDraftCheckFailed: "No se pudo verificar el estado del borrador. Vuelve a abrir la solicitud antes de intentarlo de nuevo." });
+Object.assign(extendedInterfaceTranslations.fr, { emailDraftCheckFailed: "Impossible de vérifier l’état du brouillon. Rouvrez la demande avant de réessayer." });
+Object.assign(extendedInterfaceTranslations.it, { emailDraftCheckFailed: "Impossibile verificare lo stato della bozza. Riapri la richiesta prima di riprovare." });
+Object.assign(extendedInterfaceTranslations.de, { emailDraftCheckFailed: "Der Entwurfsstatus konnte nicht überprüft werden. Öffne die Anfrage erneut, bevor du es erneut versuchst." });
 Object.assign(extendedInterfaceTranslations.en, { emailDraftTitle: "Prepare customer email", emailDraftNotice: "Save a draft for review. Nothing will be sent.", emailRecipient: "Recipient", emailSubject: "Subject", emailContent: "Email content", saveEmailDraft: "Save draft", emailDraftSaved: "Draft saved for review.", emailDraftExists: "An existing draft is available. Review it below.", emailDraftMissingData: "A valid customer email and a reply are required.", emailDraftFailed: "Could not save the draft. Please try again.", emailDraftLoading: "Checking existing drafts..." });
 Object.assign(extendedInterfaceTranslations.es, { emailDraftTitle: "Preparar correo para el cliente", emailDraftNotice: "Guarda un borrador para revisarlo. No se enviará nada.", emailRecipient: "Destinatario", emailSubject: "Asunto", emailContent: "Contenido del correo", saveEmailDraft: "Guardar borrador", emailDraftSaved: "Borrador guardado para revisión.", emailDraftExists: "Hay un borrador existente. Revísalo a continuación.", emailDraftMissingData: "Se necesita un correo válido del cliente y una respuesta.", emailDraftFailed: "No se pudo guardar el borrador. Inténtalo de nuevo.", emailDraftLoading: "Comprobando borradores existentes..." });
 Object.assign(extendedInterfaceTranslations.fr, { emailDraftTitle: "Préparer un e-mail client", emailDraftNotice: "Enregistrez un brouillon pour le vérifier. Rien ne sera envoyé.", emailRecipient: "Destinataire", emailSubject: "Objet", emailContent: "Contenu de l’e-mail", saveEmailDraft: "Enregistrer le brouillon", emailDraftSaved: "Brouillon enregistré pour vérification.", emailDraftExists: "Un brouillon existe déjà. Vérifiez-le ci-dessous.", emailDraftMissingData: "Une adresse e-mail valide et une réponse sont requises.", emailDraftFailed: "Impossible d’enregistrer le brouillon. Réessayez.", emailDraftLoading: "Vérification des brouillons existants..." });
@@ -1636,7 +1641,12 @@ async function openRequestDetails(requestId) {
       $('saveEmailDraft').disabled = true;
       $('emailDraftMessage').textContent = tr('emailDraftExists', 'An existing draft is available. Review it below.');
     } else {
-      $('emailDraftMessage').textContent = draftLookupError ? tr('emailDraftFailed', 'Could not save the draft. Please try again.') : '';
+      if (draftLookupError) {
+        $('saveEmailDraft').disabled = true;
+        $('emailDraftMessage').textContent = tr('emailDraftCheckFailed', 'Could not verify whether a draft already exists. Reopen this request to try again.');
+      } else {
+        $('emailDraftMessage').textContent = '';
+      }
     }
   }
   $('requestDetailMessage').textContent = '';
@@ -1667,8 +1677,9 @@ $('saveEmailDraft')?.addEventListener('click', async () => {
     button.textContent = tr('emailDraftSaved', 'Draft saved for review.');
   } catch (error) {
     console.error('Could not save email draft:', error);
-    $('emailDraftMessage').textContent = tr('emailDraftFailed', 'Could not save the draft. Please try again.');
-    button.disabled = false;
+    $('emailDraftMessage').textContent = tr('emailDraftCheckFailed', 'The save result could not be confirmed. Reopen this request to check for an existing draft before retrying.');
+    // Fail closed: the server may have created the draft even if the response was lost.
+    button.disabled = true;
   } finally {
     emailDraftSaveInProgress = false;
   }
