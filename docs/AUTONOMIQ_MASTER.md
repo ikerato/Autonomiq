@@ -1337,3 +1337,20 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
   - `needs_review` antiguo no se autoasocia ni se reenvía; reintento solo en caso explícitamente elegible, dentro de ventana, con payload/key idénticos.
 - Estado: diseño y plan documentados; no se ha creado endpoint, migración ni código de webhook. No se ha configurado `RESEND_WEBHOOK_SECRET`, no se ha creado webhook en Resend ni se han realizado llamadas reales. Envío continúa desactivado.
 - Siguiente paso: implementar primero pruebas unitarias puras para validación/correlación y diseñar la migración de auditoría/RPCs; revisar permisos y tests estáticos antes de cualquier aplicación en AUTONOMIQ-TEST.
+
+
+## 49. Validador de eventos Resend y primera CI — 2026-12-22
+
+- Rama confirmada: `feature/auth-recovery-test`; HEAD actual de código: `67c7c4bd5667f6b101ed0e7ef5ef163b554be6c5`.
+- Archivos añadidos:
+  - `supabase/functions/_shared/resend_webhook.ts`: parser puro para los cinco eventos de correo acordados; valida tipo, fecha, `data.email_id`, destinatario único y tag de correlación `autonomiq_outbox_id`. La función deja explícito que la verificación criptográfica Svix debe ocurrir antes de invocarla.
+  - `supabase/functions/_shared/resend_webhook_test.ts`: pruebas para evento válido, tipo no permitido, envoltorio/fecha inválidos, ID ausente, múltiples destinatarios, tag ausente/malformado y destinatario inválido.
+- Workflow `.github/workflows/autonomiq-checks.yml` actualizado para incluir `resend_webhook_test.ts` en la ejecución Deno.
+- Commits:
+  - `538ff62c5d5edb7a67315676cce58c70efdbbac5` — parser.
+  - `91fd31733370dd59a7f09563119819e7a09e9dd7` — pruebas.
+  - `67c7c4bd5667f6b101ed0e7ef5ef163b554be6c5` — workflow.
+- CI #235, run ID `51074122306`: `static-checks=success`, incluyendo pruebas Deno (nuevas incluidas), contrato de privilegios, deno check, validación HTML/JS y Playwright navegador. `deployed-test-smoke=failure` únicamente en el paso de persistencia de preferencias; el smoke de Edge Function fue success y Gemini/DB quedó skipped por dependencia del job. No se debe declarar el workflow completo verde.
+- No se ha añadido todavía verificación Svix, endpoint webhook, migración de eventos, correlación en el payload de envío ni RPC de conciliación. El parser es una primera capa y no debe usarse como endpoint público sin firma verificada.
+- No se configuraron secretos, no se creó webhook en Resend ni se enviaron correos. Envío sigue desactivado; sin cambios en producción ni en `main`.
+- Pendiente inmediato: investigar el fallo del test de persistencia de preferencias del run #235 sin repetir ni modificar pruebas exitosas innecesariamente; después diseñar la verificación Svix y ampliar pruebas de transiciones/deduplicación antes de migrar.
