@@ -277,7 +277,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('#approveAndSendEmail')).toBeVisible();
   await page.locator('#approveAndSendEmail').click();
   await expect(page.locator('#emailSendConfirmation')).toBeVisible();
-  await expect(page.locator('#emailConfirmationRecipient')).toHaveText('client@example.com');
+  await expect(page.locator('#emailConfirmationRecipient')).toHaveText('customer@example.test');
   await page.locator('#confirmEmailSend').click();
   await expect(page.locator('#emailDraftMessage')).toContainText('Email sent successfully.');
   await expect(page.locator('#approveAndSendEmail')).toBeHidden();
