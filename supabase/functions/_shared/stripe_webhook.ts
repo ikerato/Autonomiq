@@ -1,0 +1,99 @@
+export type StripeWebhookHeaders = { "stripe-signature": string };
+
+export type StripeWebhookEnvelope = {
+  id: string;
+  type: string;
+  created: number;
+  data: { object: Record<string, unknown> };
+};
+
+const MAX_BODY_BYTES = 256_000;
+const SIGNATURE_TOLERANCE_SECONDS = 300;
+
+function decodeHex(value: string): Uint8Array | null {
+  if (!/^[0-9a-f]{64}$/i.test(value)) return null;
+  const bytes = new Uint8Array(32);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = Number.parseInt(value.slice(i * 2, i * 2 + 2), 16);
+  return bytes;
+}
+
+function safeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+/** Verifies Stripe's t=...,v1=... signature over the exact raw request body. */
+export async function verifyStripeWebhookSignature(
+  rawBody: string,
+  signatureHeader: string | null | undefined,
+  secret: string | undefined,
+  nowSeconds = Math.floor(Date.now() / 1000),
+): Promise<boolean> {
+  if (!secret?.startsWith("whsec_") || rawBody.length === 0 ||
+      new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES ||
+      !signatureHeader || !Number.isSafeInteger(nowSeconds)) return false;
+
+  const fields = signatureHeader.split(",").map((part) => part.trim());
+  const timestampField = fields.find((part) => part.startsWith("t="));
+  const signatures = fields.filter((part) => part.startsWith("v1=")).map((part) => part.slice(3));
+  if (!timestampField || signatures.length === 0) return false;
+
+  const timestampText = timestampField.slice(2);
+  if (!/^\d{1,12}$/.test(timestampText)) return false;
+  const timestamp = Number(timestampText);
+  if (!Number.isSafeInteger(timestamp) || Math.abs(nowSeconds - timestamp) > SIGNATURE_TOLERANCE_SECONDS) return false;
+
+  let secretBytes: Uint8Array;
+  try {
+    const encoded = secret.slice("whsec_".length);
+    const binary = atob(encoded);
+    secretBytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  } catch {
+    return false;
+  }
+  if (secretBytes.length < 16) return false;
+
+  const key = await crypto.subtle.importKey("raw", secretBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signedPayload = new TextEncoder().encode(`${timestampText}.${rawBody}`);
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, signedPayload));
+  return signatures.some((signature) => {
+    const candidate = decodeHex(signature);
+    return candidate !== null && safeEqual(candidate, digest);
+  });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Only subscription lifecycle events are reconciliation triggers in this version. */
+export function parseStripeSubscriptionEvent(value: unknown):
+  | { ok: true; event: StripeWebhookEnvelope; subscriptionId: string }
+  | { ok: false; reason: string; ignored?: boolean } {
+  if (!isRecord(value) || typeof value.id !== "string" || !/^evt_[A-Za-z0-9]+$/.test(value.id) ||
+      typeof value.type !== "string" || !Number.isSafeInteger(value.created) ||
+      !isRecord(value.data) || !isRecord(value.data.object)) {
+    return { ok: false, reason: "invalid_event_envelope" };
+  }
+
+  const supported = new Set([
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+  ]);
+  if (!supported.has(value.type)) return { ok: false, reason: "unsupported_event_type", ignored: true };
+
+  const object = value.data.object;
+  if (object.object !== "subscription" || typeof object.id !== "string" ||
+      !/^sub_[A-Za-z0-9]+$/.test(object.id)) {
+    return { ok: false, reason: "invalid_subscription_object" };
+  }
+
+  return {
+    ok: true,
+    event: value as unknown as StripeWebhookEnvelope,
+    subscriptionId: object.id,
+  };
+}
