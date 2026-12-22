@@ -1074,3 +1074,11 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Corregido `tests/ai-manager.spec.cjs` en commit `51b0b9cb160c697fdda21e34ade943938cdbbf9e`: el mock conserva el borrador creado, devuelve `created` correctamente y lo devuelve al consultar `email_outbox`, permitiendo probar el ciclo guardar/cerrar/reabrir.
 - CI del commit `51b0b9c` pendiente de resultado. No se ha tocado `index.html`, Supabase, Edge Functions, preview ni producción. No se ha enviado correo ni activado Resend.
 - Siguiente paso: verificar el CI del nuevo commit; si pasa, continuar con la validación controlada de la RPC atómica en AUTONOMIQ-TEST.
+
+
+### Resultado CI del mock persistente — superado (2026-12-22)
+
+- CI run `51053751697` para el commit `51b0b9cb160c697fdda21e34ade943938cdbbf9e`: completed/success. La corrección del mock persistente queda validada por CI.
+- Revisada la migración `202612220001_atomic_email_drafts.sql` y la Edge Function `autonomiq-email/index.ts`: el flujo `draft` llama a `create_or_get_service_request_email_draft`; la RPC exige `auth.uid()`, valida propiedad/relaciones, serializa por request mediante advisory transaction lock y devuelve borrador existente sin sobrescribirlo.
+- No hay conector Supabase disponible en esta sesión. El CI no ejecuta la RPC contra la base TEST y el smoke deploy está omitido. Por tanto, todavía no se afirma que la RPC haya superado una prueba funcional autenticada o de concurrencia real.
+- Próxima validación: usar la interfaz ya autenticada de AUTONOMIQ-TEST con una solicitud QA nueva (no reutilizar la que ya tiene borrador) para crear un draft y comprobar después, desde SQL Editor de TEST, que solo existe un draft activo para esa solicitud y que una segunda invocación autenticada devuelve el mismo ID con `created=false`. No llamar a `approve_and_send`; no configurar secretos Resend ni enviar correo.
