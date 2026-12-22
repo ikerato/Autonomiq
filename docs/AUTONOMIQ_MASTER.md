@@ -1200,3 +1200,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Diagnóstico aún abierto: `autonomiq-ai` construye CORS a partir de `APP_ALLOWED_ORIGINS`; el test fija `http://localhost:8005`. No se ha comprobado el valor actual de esa variable en Supabase TEST, así que no asumir que la función esté rota ni modificar la allowlist a ciegas.
 - Siguiente paso: revisar en Supabase Dashboard, proyecto AUTONOMIQ-TEST, Edge Functions → Secrets, el valor de `APP_ALLOWED_ORIGINS` (solo los orígenes, sin copiar claves). Compararlo con el origen real de Preview `https://ikerato.github.io`. Después ajustar el test al origen realmente permitido o, si falta el origen necesario, corregir la variable únicamente en TEST y volver a ejecutar CI.
 - No se ha aplicado `202612220003_restrict_email_outbox_insert.sql`; no se ha configurado Resend, no se ha enviado correo, no se ha activado facturación y no se ha tocado producción.
+
+## 38. Cierre del smoke CORS y permisos de email_outbox — 2026-12-22
+
+- Se aplicó en AUTONOMIQ-TEST la migración `supabase/migrations/202612220003_restrict_email_outbox_insert.sql`. El usuario confirmó el resultado de la consulta de permisos: `authenticated` conserva `SELECT=true` y tiene `INSERT=false`.
+- En Supabase TEST, el usuario actualizó `APP_ALLOWED_ORIGINS` a `https://ikerato.github.io,http://localhost:8005`, para incluir el origen de Preview y el origen local esperado por el smoke.
+- Se reejecutó el job fallido del run de GitHub Actions `51064499073`. Consulta posterior del run asociado al commit `32ad30931a51934ad56f23ee4eb8412312d1803c`: `deployed-test-smoke=success` y `static-checks=success`. El fallo CORS observado anteriormente queda superado en esta ejecución.
+- El estado del flujo de borradores Resend ya tenía validación funcional previa: creación/reemplazo y recuperación del borrador desde Preview; firma/grants de RPC comprobados; ahora también queda confirmada la restricción de INSERT directo sobre `email_outbox`.
+- No se ha configurado `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`, no se ha invocado `approve_and_send`, no se ha enviado ningún correo y no se ha tocado producción. El envío real permanece desactivado y requiere autorización explícita.
+- No se ha desplegado ninguna actualización nueva de Edge Functions en este bloque. Antes de plantear un despliegue, comparar el código desplegado con los archivos versionados y revisar la configuración de TEST.
+- Siguiente paso: auditar el contrato y las pruebas de la ruta `approve_and_send` y sus RPC de claim/finalización, verificar que los fallos, idempotencia y reintentos están cubiertos sin enviar correo externo. Después, preparar la validación controlada en TEST; no configurar credenciales ni activar envíos sin autorización.
