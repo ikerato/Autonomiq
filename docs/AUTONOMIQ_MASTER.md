@@ -1003,3 +1003,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - CI de seguimiento run 51045963359: pendiente en la última comprobación. Job deployed-test-smoke omitido intencionadamente; comprobar el resultado final de static-checks antes de considerar validado el cambio.
 - No se ha aplicado la nueva migración en Supabase, no se ha desplegado la Edge Function ni el frontend, no se han configurado secretos Resend, no se ha ejecutado approve_and_send, no se ha enviado correo, no se ha hecho merge y no se ha tocado producción.
 - Siguiente paso: confirmar CI. Si pasa, revisar la migración final y preparar su aplicación manual solo en AUTONOMIQ-TEST; después desplegar la Edge Function únicamente en TEST y ejecutar una prueba autenticada de concurrencia/reutilización sin envío externo. La migración no debe aplicarse a producción.
+
+
+### Actualización de validación — borradores atómicos (2026-12-22)
+
+- Corregida la aserción de CI que buscaba la llamada RPC en una sola línea, aunque el código usa una llamada multilínea. Commit: d2e36942e08d2a249d10cbb2fc4806d80df0f8e0.
+- CI run 51046408757, commit d2e36942e08d2a249d10cbb2fc4806d80df0f8e0: completed/success. Job static-checks SUCCESS, incluyendo tests de seguridad Edge Functions, contrato de migración/privilegios, type-check Deno, estructura HTML, sintaxis JS, integración AI Manager y validación Playwright. Job deployed-test-smoke SKIPPED intencionadamente.
+- Esto valida los contratos estáticos y tests automatizados locales; no valida todavía la migración en PostgreSQL real ni concurrencia real en Supabase.
+- La migración 202612220001_atomic_email_drafts.sql y la nueva versión de autonomiq-email siguen sin desplegarse en AUTONOMIQ-TEST. No se ha tocado producción, no se ha enviado correo ni configurado Resend.
+- Próximo paso: revisión final de compatibilidad de la RPC con esquema/grants actuales y preparar la ejecución manual de la migración solo en AUTONOMIQ-TEST. Después desplegar Edge Function solo en TEST y probar creación/reutilización autenticada, incluyendo llamadas concurrentes. Mantener el envío real desactivado.
