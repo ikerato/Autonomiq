@@ -2065,3 +2065,33 @@ deno check \
 
 ### Siguiente paso
 - Ejecutar en local los contratos Node y las validaciones HTML/JavaScript/Playwright disponibles, evitando reinstalaciones/repeticiones innecesarias. Después, revisar el estado real de AUTONOMIQ-TEST para validar creación y aprobación de borradores sin permitir envío externo. Mantener servicios de pago y producción intactos.
+
+
+## 92. Contratos de migraciones de billing y Stripe superados (2026-12-22)
+
+### Rama y evidencia
+- Repositorio: `ikerato/Autonomiq`.
+- Rama: `feature/auth-recovery-test`.
+- HEAD previo verificado: `a1a446c89e348a7a8edbabebb1813bf20ec93ec5`.
+- El documento maestro fue leído antes de esta actualización.
+
+### Pruebas ejecutadas localmente por el usuario
+```bash
+node tests/company-billing-migration-contract.spec.cjs
+node tests/stripe-trial-webhook-migration-contract.spec.cjs
+node tests/stripe-subscription-reconciliation-contract.spec.cjs
+node tests/stripe-webhook-endpoint-contract.spec.cjs
+```
+Resultado reportado:
+- Company billing migration contract: PASS.
+- Stripe trial-claim and webhook-ledger migration contract: PASS.
+- Stripe subscription reconciliation migration contract: PASS.
+- Stripe webhook endpoint contract: PASS.
+- Total de este bloque: 4/4 PASS, 0 FAIL.
+
+### Alcance
+- Son pruebas de contrato locales sobre archivos del repositorio. No prueban cobros, suscripciones reales, recepción de webhooks en producción ni estado remoto de PostgreSQL.
+- No se han ejecutado pagos, cambiado configuración/secretos, activado billing, desplegado funciones ni tocado producción.
+
+### Siguiente paso
+- Ejecutar la validación local de estructura HTML, sintaxis JavaScript inline e integración AI Manager, y después Playwright. No repetir contratos ya superados salvo que cambien los archivos cubiertos.
