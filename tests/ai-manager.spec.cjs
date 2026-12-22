@@ -27,8 +27,12 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
           return {
             auth,
             functions: {
-              invoke: async () => {
+              invoke: async (functionName, options) => {
                 const state = globalThis.__autonomiqTestState;
+                if (functionName === 'autonomiq-email' && options?.body?.action === 'draft') {
+                  state.emailDraftCalls = (state.emailDraftCalls || []).concat([options.body]);
+                  return { data: { success: true, draft: { id: 'draft-1', status: 'draft' } }, error: null };
+                }
                 state.invokeCalls += 1;
                 const mode = state.nextInvokeMode;
                 state.nextInvokeMode = null;
@@ -79,6 +83,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                   if (table === 'service_requests' && this.filters.id) {
                     return { data: requests.find(item => item.id === this.filters.id) || null, error: null };
                   }
+                  if (table === 'email_outbox') return { data: null, error: null };
                   if (table === 'customers' && this.filters.id) {
                     return { data: { name: 'Test High Priority', email: 'customer@example.test', phone: '+34000000000' }, error: null };
                   }
@@ -195,6 +200,18 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
     updates: globalThis.__autonomiqTestState.updates.length
   }));
   expect(detailSafety).toEqual({ invokes: 0, updates: 2 });
+  await page.locator('#emailDraftSubject').fill('Your plumbing request');
+  await page.locator('#emailDraftText').fill('Thank you for contacting us. We will follow up shortly.');
+  await page.locator('#saveEmailDraft').click();
+  await expect(page.locator('#emailDraftMessage')).toContainText('Draft saved for review.');
+  const savedDraftCall = await page.evaluate(() => globalThis.__autonomiqTestState.emailDraftCalls?.[0]);
+  expect(savedDraftCall).toMatchObject({
+    action: 'draft',
+    request_id: 'r1',
+    subject: 'Your plumbing request',
+    text: 'Thank you for contacting us. We will follow up shortly.'
+  });
+  await expect(page.locator('#saveEmailDraft')).toBeDisabled();
   await page.locator('#closeRequestDetail').click();
   await expect(page.locator('#requestDetailPanel')).toBeHidden();
 
