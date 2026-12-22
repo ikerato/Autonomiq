@@ -10,7 +10,7 @@ values
 insert into public.companies (id, name, owner_id)
 values
   ('52000000-0000-4000-8000-000000000001', 'Stripe isolated company A', '51000000-0000-4000-8000-000000000001'),
-  ('52000000-0000-4000-8000-000000000002', 'Stripe isolated company B', '51000000-0000-4000-8000-000000000002');
+  ('52000000-0000-4000-8000-000000000002', 'Stripe isolated company B', '51000000-0000-4000-8000-000000000001');
 
 insert into public.company_billing (
   company_id, stripe_customer_id, stripe_subscription_id, stripe_price_id,
