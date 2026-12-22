@@ -2122,3 +2122,52 @@ HTML parsed; 131 IDs checked; 1 inline script(s) extracted.
 
 ### Siguiente paso
 - Ejecutar en local la validación de integración del AI Manager y, a continuación, Playwright. La suite Playwright contiene pruebas de interfaz, solicitudes, contrato de Edge Functions, i18n y recuperación de autenticación; puede revelar fallos que no detecta el análisis estático.
+
+
+## 94. Suite Playwright local superada (2026-12-22)
+
+### Rama y documento
+- Repositorio: `ikerato/Autonomiq`.
+- Rama de trabajo: `feature/auth-recovery-test`.
+- Documento maestro recuperado de la rama antes de actualizarlo; blob previo: `e634a9233f4f18fd1f3668157127e701f833b6f8`.
+- Último commit de referencia previamente sincronizado por el usuario: `9b3ea4b3733a152dd51b42aef593244ddce42713` (`docs: record HTML and inline JavaScript checks`). No se ha recibido una nueva salida local de `git status` ni `git log` tras esta ejecución.
+
+### Preparación del entorno local
+- Node.js/npm ya estaban instalados. El usuario instaló Playwright localmente con `npm install --no-save @playwright/test`; no se añadió como dependencia declarada del proyecto.
+- Playwright verificado: `1.66.1`.
+- Chromium, Chrome Headless Shell y FFmpeg descargados mediante `npx playwright install chromium`; `npx playwright install --list` confirmó sus rutas locales.
+- La primera ejecución de Playwright falló en cuatro pruebas por `ERR_CONNECTION_REFUSED` al no estar escuchando el servidor HTTP local en `127.0.0.1:4173`. No se atribuyó ese fallo al código de la aplicación.
+- Se inició el servidor local con `python3 -m http.server 4173 --bind 127.0.0.1` en una segunda Terminal y se repitió la suite.
+
+### Pruebas ejecutadas y resultado
+Comando ejecutado desde `/Users/ikerborjabad/Autonomiq`:
+```bash
+npx playwright test \
+  tests/ai-manager.spec.cjs \
+  tests/request-validation.spec.cjs \
+  tests/edge-function-contract.spec.cjs \
+  tests/i18n.spec.cjs \
+  tests/auth-recovery.spec.cjs
+```
+- Resultado final reportado por Playwright: `12 passed (8.8s)`, 0 fallidas.
+- AI Manager: PASS.
+- Contrato de seguridad de Edge Function: PASS.
+- Migración de preferencias/RLS y locales soportados: PASS.
+- Validación de descripción significativa de nuevas solicitudes: PASS.
+- Cobertura de claves y mensajes dinámicos en los cinco idiomas: PASS.
+- Ausencia de literales sin traducir en llamadas de mensajes/alertas: PASS.
+- Consistencia del slug de Edge Function: PASS.
+- Etiquetado de textos y atributos traducibles: PASS.
+- Recuperación de preferencia de idioma tras cerrar e iniciar sesión (mock frontend): PASS.
+- Solicitud de restablecimiento de contraseña y URL de redirección: PASS.
+- Evento PASSWORD_RECOVERY y actualización segura de contraseña (mock frontend): PASS.
+
+### Alcance, límites y seguridad
+- La primera ejecución con 4 fallos queda clasificada como intento inválido por servidor local no iniciado; la repetición con el servidor activo es la evidencia válida: 12/12 PASS.
+- Las pruebas de recuperación de contraseña y persistencia de idioma utilizan mocks del frontend; no sustituyen pruebas live con Auth/Supabase. La prueba del contrato de Edge Function tampoco acredita por sí sola el estado remoto del servicio.
+- No se ejecutó despliegue, no se enviaron correos, no se activó `RESEND_SEND_ENABLED`, no se hicieron pagos ni se habilitó billing, no se modificaron secretos y no se tocó producción.
+- La instalación local de Playwright fue no persistente (`--no-save`). No se ha comprobado todavía el estado de Git local después de la instalación ni si `node_modules` está ignorado; revisar antes de cualquier commit.
+
+### Resultado y siguiente paso
+- Suite Playwright local: 12/12 PASS.
+- Siguiente paso: comprobar en el Mac `git status --short --branch` y `git log -1 --oneline`, confirmar que la rama sigue `feature/auth-recovery-test` y que no hay cambios inesperados; mantener intacto `supabase/.temp/`. Después revisar la ejecución CI correspondiente y decidir qué pruebas TEST remotas faltan, sin activar servicios externos ni tocar producción.
