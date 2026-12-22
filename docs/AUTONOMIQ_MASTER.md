@@ -1410,3 +1410,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Próximo paso: verificar conclusión final de CI #239 y mejorar el `finally` para comprobar explícitamente la restauración de la preferencia previa, sin volver a mutar la cuenta innecesariamente.
 
 - Cierre final CI #239: consulta posterior confirma workflow `completed`, conclusión global `success`; ambos jobs `static-checks` y `deployed-test-smoke` terminaron success. Run: https://github.com/ikerato/Autonomiq/actions/runs/51076499034.
+
+## 53. Verificación explícita de limpieza del test de preferencias — 2026-12-22
+
+- Se modificó `tests/deployed-user-preferences.spec.cjs` para que el bloque `finally` compruebe el resultado de restaurar la preferencia anterior y realice una lectura posterior que verifique el valor original. Si no existía fila antes del test, comprueba el borrado y la ausencia posterior de la fila temporal.
+- Los errores de la prueba principal y los errores de limpieza se conservan conjuntamente mediante `AggregateError`, evitando ocultar el fallo original cuando también falla la restauración. También se comprueba el cierre de sesión.
+- Commit del test: `41f2ec2ecd6f1ac429bfe1bd3aa9bd1cd05c95d8`.
+- No se ha ejecutado de nuevo el test live ni se ha vuelto a modificar la cuenta AUTONOMIQ-TEST. La nueva verificación de restauración queda pendiente de una ejecución live expresamente autorizada; los controles estáticos/CI determinarán primero que el cambio es válido.
+- No se han cambiado migraciones, políticas, secretos, configuración Supabase, envío Resend ni producción. No hay despliegue a producción.
+- Siguiente paso: comprobar CI del commit y revisar los resultados. Solo después, solicitar autorización antes de volver a ejecutar el test live que modifica temporalmente la preferencia de la cuenta TEST.
