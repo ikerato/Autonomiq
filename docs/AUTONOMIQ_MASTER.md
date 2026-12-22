@@ -2095,3 +2095,30 @@ Resultado reportado:
 
 ### Siguiente paso
 - Ejecutar la validación local de estructura HTML, sintaxis JavaScript inline e integración AI Manager, y después Playwright. No repetir contratos ya superados salvo que cambien los archivos cubiertos.
+
+
+## 93. Validación de estructura HTML y sintaxis JavaScript (2026-12-22)
+
+### Rama y evidencia
+- Repositorio: `ikerato/Autonomiq`.
+- Rama: `feature/auth-recovery-test`.
+- HEAD previo comprobado: `5c07d12adf1de287d6b51a5eb6c5c34b4b38681f`.
+- Documento maestro leído antes de actualizarlo.
+
+### Comprobación local reportada
+El usuario sincronizó el commit `5c07d12` y ejecutó el validador Python de estructura de `index.html`, seguido de `node --check /tmp/autonomiq-inline.js`.
+Salida reportada:
+```
+HTML parsed; 131 IDs checked; 1 inline script(s) extracted.
+```
+- El analizador no informó IDs duplicados ni discrepancia entre aperturas/cierres de scripts.
+- `node --check` terminó y devolvió el prompt sin errores visibles.
+- Resultado: estructura HTML parseada correctamente; sintaxis del JavaScript inline aparentemente válida. No se ha inspeccionado un log de proceso independiente, por lo que se registra la salida exacta observada.
+
+### Alcance y límites
+- No se ha validado visualmente el renderizado ni comportamiento en navegador.
+- No se ha probado aún Playwright ni el smoke remoto de AUTONOMIQ-TEST.
+- No se modificó código de producto, no se desplegó, no se enviaron correos, no se activó billing y no se tocó producción.
+
+### Siguiente paso
+- Ejecutar en local la validación de integración del AI Manager y, a continuación, Playwright. La suite Playwright contiene pruebas de interfaz, solicitudes, contrato de Edge Functions, i18n y recuperación de autenticación; puede revelar fallos que no detecta el análisis estático.
