@@ -214,6 +214,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
     text: 'Thank you for contacting us. We will follow up shortly.'
   });
   await expect(page.locator('#saveEmailDraft')).toBeDisabled();
+  await expect(page.locator('#emailDraftMessage')).toContainText('An existing draft is loaded in the fields above.');
   await page.locator('#closeRequestDetail').click();
   await expect(page.locator('#requestDetailPanel')).toBeHidden();
 
