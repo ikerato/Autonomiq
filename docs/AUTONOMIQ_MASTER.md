@@ -198,7 +198,6 @@ Al cerrar cada bloque importante, añadir una entrada al historial con:
 - Siguiente paso concreto.
 
 Mantener este documento conciso pero suficiente para que otro chat pueda reanudar el trabajo sin reconstruirlo de memoria.
-
 ## 11. Actualización de continuidad — auditoría dinámica, validación TEST y bloqueos (2026-12-20)
 
 ### Cambios del bloque
@@ -399,7 +398,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Esta evidencia actualiza las conclusiones históricas de las secciones 19–20: la integración autenticada Gemini falló en el run #135, pero el run #138 ya demuestra que el flujo positivo y los controles negativos pasan en AUTONOMIQ-TEST.- Alcance: un único caso de solicitud. Aún faltan pruebas de robustez (variaciones de idioma/servicio, respuestas inesperadas, errores 429/5xx, límites y reintentos), revisión final de interfaz/i18n y cierre formal del bloque 1. No declarar producción lista.
 - Siguiente paso: auditar el resultado global del run #138 y cerrar los pendientes de robustez/i18n sin repetir la llamada Gemini ya aprobada. Después, preparar Resend únicamente en TEST, sin contratar planes ni activar gasto.
 
-
 ## 22. Robustez Gemini y nueva validación CI — run #144 (2026-12-21)
 
 ### Cambios en la rama feature/complete-interface-i18n
@@ -598,7 +596,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Revisión adicional: la firma de la RPC de finalización y su `REVOKE` coinciden (`uuid, uuid, text, text, text`); la Edge Function la invoca con cliente service-role y actor procedente de la sesión verificada. La migración sigue sin aplicarse, la función no está desplegada y no se ha enviado correo.
 
 ## 36. Resend — permisos explícitos de outbox y guardia CI (21-12-2026)
-
 - Se añadieron permisos explícitos de mínimo privilegio a `email_outbox`: se revocan permisos de `public`, `anon` y `authenticated`; luego se concede a `authenticated` únicamente SELECT e INSERT y a `service_role` acceso completo. RLS sigue limitando lectura/creación al propietario de la empresa y a borradores.
 - Se añadió al workflow una comprobación contractual que verifica los GRANT/REVOKE de la migración y comprueba que la Edge Function finaliza envíos mediante el cliente administrativo de servidor, no con el cliente autenticado.
 - Commit migración: `9cf3f8cea43657231a541de2d108164f5247d4b6`. Commit CI: `a671fd28f1555c3c7a055706e38382b99568c815`.
@@ -797,7 +794,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La nueva prueba cubre búsqueda por cliente y filtros de estado, prioridad y servicio; verifica que no se producen invocaciones IA ni escrituras adicionales.- `deployed-test-smoke` quedó `skipped` intencionadamente en esta rama; no se ejecutó prueba contra Supabase desplegado.
 - No se modificaron datos de Supabase ni el frontend de producto en este bloque; solo se añadieron tests y documentación.
 - Siguiente paso: revisar las acciones de Requests que escriben datos (cambio de estado, edición de respuesta y Waiting for customer) mediante pruebas Playwright con mocks, sin modificar registros reales. `Analyze again` seguirá excluido de las pruebas manuales porque invoca Gemini y puede consumir cuota.
-
 ### Confirmación manual de búsqueda y filtros de Requests (21-12-2026)
 
 - El usuario confirma que ha probado en la vista previa la búsqueda y los filtros de Requests y que funcionan correctamente.
@@ -997,8 +993,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 ### Actualización de validación — borradores atómicos (2026-12-22)
 
-- Corregida la aserción de CI que buscaba la llamada RPC en una sola línea, aunque el código usa una llamada multilínea. Commit: d2e36942e08d2a249d10cbb2fc4806d80df0f8e0.
-- CI run 51046408757, commit d2e36942e08d2a249d10cbb2fc4806d80df0f8e0: completed/success. Job static-checks SUCCESS, incluyendo tests de seguridad Edge Functions, contrato de migración/privilegios, type-check Deno, estructura HTML, sintaxis JS, integración AI Manager y validación Playwright. Job deployed-test-smoke SKIPPED intencionadamente.
+- Corregida la aserción de CI que buscaba la llamada RPC en una sola línea, aunque el código usa una llamada multilínea. Commit: d2e36942e08d2a249d10cbb2fc4806d80df0f8e0.- CI run 51046408757, commit d2e36942e08d2a249d10cbb2fc4806d80df0f8e0: completed/success. Job static-checks SUCCESS, incluyendo tests de seguridad Edge Functions, contrato de migración/privilegios, type-check Deno, estructura HTML, sintaxis JS, integración AI Manager y validación Playwright. Job deployed-test-smoke SKIPPED intencionadamente.
 - Esto valida los contratos estáticos y tests automatizados locales; no valida todavía la migración en PostgreSQL real ni concurrencia real en Supabase.
 - La migración 202612220001_atomic_email_drafts.sql y la nueva versión de autonomiq-email siguen sin desplegarse en AUTONOMIQ-TEST. No se ha tocado producción, no se ha enviado correo ni configurado Resend.
 - Próximo paso: revisión final de compatibilidad de la RPC con esquema/grants actuales y preparar la ejecución manual de la migración solo en AUTONOMIQ-TEST. Después desplegar Edge Function solo en TEST y probar creación/reutilización autenticada, incluyendo llamadas concurrentes. Mantener el envío real desactivado.
@@ -1196,8 +1191,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Se reejecutó el job fallido del run de GitHub Actions `51064499073`. Consulta posterior del run asociado al commit `32ad30931a51934ad56f23ee4eb8412312d1803c`: `deployed-test-smoke=success` y `static-checks=success`. El fallo CORS observado anteriormente queda superado en esta ejecución.
 - El estado del flujo de borradores Resend ya tenía validación funcional previa: creación/reemplazo y recuperación del borrador desde Preview; firma/grants de RPC comprobados; ahora también queda confirmada la restricción de INSERT directo sobre `email_outbox`.
 - No se ha configurado `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`, no se ha invocado `approve_and_send`, no se ha enviado ningún correo y no se ha tocado producción. El envío real permanece desactivado y requiere autorización explícita.
-- No se ha desplegado ninguna actualización nueva de Edge Functions en este bloque. Antes de plantear un despliegue, comparar el código desplegado con los archivos versionados y revisar la configuración de TEST.
-- Siguiente paso: auditar el contrato y las pruebas de la ruta `approve_and_send` y sus RPC de claim/finalización, verificar que los fallos, idempotencia y reintentos están cubiertos sin enviar correo externo. Después, preparar la validación controlada en TEST; no configurar credenciales ni activar envíos sin autorización.
+- No se ha desplegado ninguna actualización nueva de Edge Functions en este bloque. Antes de plantear un despliegue, comparar el código desplegado con los archivos versionados y revisar la configuración de TEST.- Siguiente paso: auditar el contrato y las pruebas de la ruta `approve_and_send` y sus RPC de claim/finalización, verificar que los fallos, idempotencia y reintentos están cubiertos sin enviar correo externo. Después, preparar la validación controlada en TEST; no configurar credenciales ni activar envíos sin autorización.
 
 ## 39. Auditoría de cobertura del flujo de envío Resend — 2026-12-22
 
@@ -1317,8 +1311,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
   7. La recuperación idempotente solo puede considerarse dentro de las 24 horas documentadas, con payload inmutable y misma clave. Fuera de ventana, no reintentar automáticamente.
 - Plan de pruebas sin proveedor real:
   - firma válida/inválida/ausente, cuerpo alterado, timestamp fuera de ventana;
-  - evento repetido (mismo `svix-id`), IDs de proveedor desconocidos y tag ausente/malformado;
-  - eventos duplicados y fuera de orden (`sent`, `delivered`, `bounced`, `complained`);
+  - evento repetido (mismo `svix-id`), IDs de proveedor desconocidos y tag ausente/malformado;  - eventos duplicados y fuera de orden (`sent`, `delivered`, `bounced`, `complained`);
   - aislamiento entre compañías, RPC no invocable por authenticated/anon y límites de tamaño;
   - `needs_review` antiguo no se autoasocia ni se reenvía; reintento solo en caso explícitamente elegible, dentro de ventana, con payload/key idénticos.
 - Estado: diseño y plan documentados; no se ha creado endpoint, migración ni código de webhook. No se ha configurado `RESEND_WEBHOOK_SECRET`, no se ha creado webhook en Resend ni se han realizado llamadas reales. Envío continúa desactivado.
@@ -1494,3 +1487,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Seguridad: no se ha desplegado la función, no se ha configurado `RESEND_WEBHOOK_SECRET`, no se ha registrado endpoint en Resend, no se ha activado `RESEND_SEND_ENABLED`, no se ha enviado correo, no se ha tocado producción ni se ha modificado `main`.
 - El usuario confirmó que el secreto GitHub Actions `SUPABASE_ACCESS_TOKEN` existe y autorizó expresamente desplegar únicamente `resend-webhook` en AUTONOMIQ-TEST. No se ha leído ni expuesto el valor del secreto.
 - Este commit incluye el marcador de activación `[deploy-resend-webhook-test]`; por el diseño del workflow, al publicarse en la rama autorizada inicia el despliegue de una sola Edge Function al proyecto TEST. No aplica migraciones ni configura secretos.
+
+## 61. Despliegue de resend-webhook en AUTONOMIQ-TEST — 2026-12-22
+
+- El usuario confirmó la existencia del secreto GitHub Actions `SUPABASE_ACCESS_TOKEN` y autorizó expresamente desplegar únicamente la Edge Function `resend-webhook` en AUTONOMIQ-TEST. El valor del secreto no se leyó ni se expuso.
+- Primer intento, run GitHub Actions `51089760103`: falló en el paso de despliegue porque Supabase CLI exigía confirmación no interactiva (`--yes`). Los controles previos de rama, configuración y archivos sí pasaron. El log confirmó que no se modificó el proyecto en ese intento.
+- Se corrigió el workflow `.github/workflows/deploy-resend-webhook-test.yml` para añadir `--yes` a la orden de despliegue. Commit: `b462789b66042b123a177420f0613a0d165b1f8f`. La lectura posterior confirmó la orden actualizada.
+- Segundo intento, run `51089916602`: conclusión global `success`. El log confirma: `Confirmed by --yes: Deploy 1 Function`; se cargaron `index.ts`, `_shared/resend_webhook_signature.ts` y `_shared/resend_webhook.ts`; Supabase confirmó `Deployed Functions ...: resend-webhook` para el proyecto `agizfwkfguahrkjxedrc` (AUTONOMIQ-TEST).
+- Resultado: la Edge Function `resend-webhook` está desplegada en AUTONOMIQ-TEST. El despliegue no aplicó migraciones ni desplegó otras funciones. La migración de eventos ya constaba aplicada y verificada en la sección 59.
+- No se ha configurado `RESEND_WEBHOOK_SECRET`, no se ha registrado el endpoint en Resend, no se ha activado `RESEND_SEND_ENABLED`, no se ha configurado `RESEND_API_KEY`/`RESEND_FROM_EMAIL` ni se ha enviado correo. Por tanto, el endpoint aún no está listo para aceptar webhooks firmados de Resend y no se ha validado recepción end-to-end. Producción y `main` permanecen intactas.
+- Pendiente inmediato: comprobar el estado de CI general del commit de despliegue; después preparar, con autorización específica, la configuración del secreto de firma y una prueba controlada de webhook firmado. Mantener el envío saliente desactivado.
