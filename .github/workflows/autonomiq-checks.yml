@@ -110,6 +110,10 @@ jobs:
           if '"create_or_get_service_request_email_draft"' not in edge or 'supabase.rpc(' not in edge:
               print("Email draft creation must use the atomic owner-scoped RPC.")
               sys.exit(1)
+          hardening_migration = Path("supabase/migrations/202612220003_restrict_email_outbox_insert.sql").read_text()
+          if "revoke insert on table public.email_outbox from authenticated;" not in hardening_migration:
+              print("Authenticated users must not bypass the atomic email-draft RPC with direct inserts.")
+              sys.exit(1)
           if '.from("email_outbox")' in edge and '.insert(' in edge:
               print("Email Edge Function must not insert drafts directly.")
               sys.exit(1)
