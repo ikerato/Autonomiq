@@ -1288,3 +1288,16 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se habilitó Resend, no se configuraron credenciales, no se envió correo real, no se activó facturación ni se tocó producción.
 - Estado: hardening del orden del gate validado en CI. Sigue pendiente diseñar y probar una conciliación segura de `needs_review` antes de habilitar envíos o reintentos.
 - Siguiente paso: inspeccionar el flujo de estados y los mecanismos de auditoría para definir una conciliación sin reenvíos ciegos; mantener el proveedor desactivado.
+
+
+## 46. Validación autenticada Gemini y corrección de URL TEST — 2026-12-22
+
+- Rama: `feature/auth-recovery-test`. Commit de código/workflow: `2b38a664e5091f445290e9ef258386781e2612bd` (`[run-gemini-test] Document explicit Free Tier integration-test trigger`).
+- El primer intento del run #233 falló en `Verify live AUTONOMIQ-TEST preference persistence` con `Invalid path specified in request URL`; por la secuencia del job, la prueba Gemini quedó omitida.
+- El usuario actualizó el secreto GitHub `AUTONOMIQ_TEST_SUPABASE_URL` con la URL base confirmada del proyecto AUTONOMIQ-TEST: `https://agizfwkfguahrkjxedrc.supabase.co`. No se expusieron claves ni contraseñas.
+- Se reejecutaron únicamente los jobs fallidos del run #233 (run ID `51072316375`), intento 2. Resultado final consultado en GitHub: `static-checks=success` y `deployed-test-smoke=success`.
+- En el job live del intento 2: smoke de Edge Function = success; persistencia de preferencias con login/re-login = success; prueba autenticada Gemini y base de datos = success. La prueba Gemini ya no quedó omitida y completó correctamente en AUTONOMIQ-TEST.
+- Conclusión: queda validada la integración básica autenticada Gemini/DB en TEST, bajo la variable explícita `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`. No equivale a validación de robustez completa ni autorización para producción.
+- Los controles estáticos también finalizaron en success. No se modificó `main`, no hubo merge ni despliegue a producción.
+- Resend sigue sin credenciales `RESEND_API_KEY`/`RESEND_FROM_EMAIL`, con `RESEND_SEND_ENABLED` desactivado; no se invocó el envío ni se mandó correo. No se habilitó facturación ni se activó ningún servicio de pago.
+- Siguiente paso: completar la revisión final de robustez/i18n de la rama y el procedimiento de conciliación `needs_review` de Resend. Mantener el proveedor desactivado; no pasar a Stripe hasta cerrar Resend y obtener autorización para cualquier acción externa.
