@@ -10631,3 +10631,27 @@ Antes de activar Stripe, cerrar la validación de Resend en AUTONOMIQ-TEST con e
 
 ### Siguiente paso exacto
 - Continuar con el despliegue controlado de `stripe-billing` únicamente en AUTONOMIQ-TEST, después de comprobar la disponibilidad de `SUPABASE_ACCESS_TOKEN`, la clave `sk_test_` y los Price IDs de prueba. Aplicar primero la migración `202612220010_stripe_customer_mapping.sql`; mantener `STRIPE_CHECKOUT_ENABLED=false` y `STRIPE_PORTAL_ENABLED=false` hasta completar la validación. No enviar correos ni activar cobros reales.
+
+## 114. Preparación de despliegue manual Stripe en AUTONOMIQ-TEST (2026-12-22)
+
+### Cambios
+- Nuevo workflow .github/workflows/deploy-stripe-billing-test.yml, exclusivamente workflow_dispatch y con confirmación booleana obligatoria (por defecto false).
+- Fija branch feature/auth-recovery-test y proyecto Supabase agizfwkfguahrkjxedrc. Verifica que existen ambos Edge Functions, config y migración 010.
+- Antes de desplegar, exige SUPABASE_ACCESS_TOKEN, enlaza únicamente el proyecto TEST y comprueba que 202612220010 ya figura aplicada en supabase migration list --linked. No aplica migraciones.
+- Fuerza STRIPE_CHECKOUT_ENABLED=false y STRIPE_PORTAL_ENABLED=false y despliega solo stripe-billing y stripe-webhook a AUTONOMIQ-TEST.
+- No configura STRIPE_SECRET_KEY, Price IDs, STRIPE_WEBHOOK_SECRET, URLs ni otros secretos; no permite target de producción.
+- Nuevo contrato estático tests/stripe-test-deploy-workflow-contract.spec.cjs, integrado en CI. Comprueba dispatch manual, confirmación por defecto desactivada, destino TEST fijo, guard de migración, flags false y ausencia de db push/configuración de credenciales Stripe.
+
+### Verificación y estado
+- Workflow #366, run ID 51156856157, commit 6bf4496ede3cd553442421dd8916f115f9717485: success en los tres jobs (static-checks, deployed-test-smoke, resend-postgres-isolated). El contrato del workflow de despliegue pasó.
+- El workflow manual no se ha ejecutado. No se ha aplicado migración remota, no se ha desplegado ninguna función Stripe y no se ha modificado ningún secreto.
+- Run #365 falló únicamente porque el setup del CLI Supabase recibió rate limit al resolver latest; run #366 repitió CI y finalizó correctamente.
+
+### Prerrequisitos para desplegar cuando se autorice
+1. GitHub Actions secret SUPABASE_ACCESS_TOKEN disponible. Históricamente se había detectado como pendiente; el workflow dará error explícito si sigue ausente.
+2. Migración 202612220010_stripe_customer_mapping.sql aplicada en AUTONOMIQ-TEST, con migraciones previas requeridas ya existentes. El workflow solo verifica 010; no cambia el esquema.
+3. Guardar en Supabase TEST la clave Stripe sk_test_, Price IDs de prueba mensual/anual, STRIPE_WEBHOOK_SECRET, APP_BASE_URL y APP_ALLOWED_ORIGINS. Nunca en GitHub ni en el repositorio. Los flags se mantendrán false.
+4. Ejecutar el workflow manual desde Actions y marcar confirm_test_deploy solo cuando se hayan comprobado esos prerrequisitos. Tras desplegar, validar que ambos endpoints permanecen cerrados mientras los flags estén false.
+
+### Siguiente paso exacto
+Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 010 en AUTONOMIQ-TEST. No ejecutar el workflow manual hasta confirmar la migración y la configuración TEST. No activar cobros ni enviar correos.
