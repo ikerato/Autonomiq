@@ -1419,3 +1419,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se ha ejecutado de nuevo el test live ni se ha vuelto a modificar la cuenta AUTONOMIQ-TEST. La nueva verificación de restauración queda pendiente de una ejecución live expresamente autorizada; los controles estáticos/CI determinarán primero que el cambio es válido.
 - No se han cambiado migraciones, políticas, secretos, configuración Supabase, envío Resend ni producción. No hay despliegue a producción.
 - Siguiente paso: comprobar CI del commit y revisar los resultados. Solo después, solicitar autorización antes de volver a ejecutar el test live que modifica temporalmente la preferencia de la cuenta TEST.
+
+- Resultado CI #240, run ID `51078882025`, commit `41f2ec2ecd6f1ac429bfe1bd3aa9bd1cd05c95d8`: workflow completado con conclusión global SUCCESS. `static-checks=success` y `deployed-test-smoke=success`. Los pasos estáticos de tests Deno de seguridad, contrato de privilegios Resend, deno check, validación HTML/JavaScript, integración AI Manager y Playwright navegador terminaron correctamente.
+- La ejecución live de persistencia no se lanzó en este CI; por tanto, el nuevo código de verificación del cleanup estático pasa, pero su comportamiento contra AUTONOMIQ-TEST aún no está validado en vivo. No se repitió la mutación de la preferencia.
+- Próximo paso: solicitar autorización explícita antes de ejecutar una vez el test live de preferencias para verificar restauración real. Después, cerrar el diagnóstico y retomar la hoja de ruta de robustez/i18n y Resend.
