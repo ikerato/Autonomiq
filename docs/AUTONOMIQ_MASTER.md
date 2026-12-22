@@ -2302,3 +2302,32 @@ npx playwright test \
 ### Resultado y siguiente paso
 - Auditoría visual de presencia, logs y configuración JWT de ambas funciones completada; integración Resend todavía no está cerrada.
 - Siguiente paso: inspeccionar el flujo de creación/recuperación/aprobación de borradores y sus RPCs en AUTONOMIQ-TEST mediante pruebas seguras y de solo lectura cuando sea posible. Antes de cualquier operación de escritura, aclarar el significado de la etiqueta `PRODUCTION` en la rama `main` del proyecto AUTONOMIQ-TEST. No habilitar envío externo ni tocar producción.
+
+
+## 99. Verificación funcional de Resend: envío y webhook entregado en AUTONOMIQ-TEST (2026-12-22)
+
+### Rama y documento
+- Repositorio: `ikerato/Autonomiq`.
+- Rama verificada antes de editar: `feature/auth-recovery-test`.
+- HEAD previo: `5d5d5c2265263e902afe1afdcfbf80796351a062`.
+- Documento maestro leído desde la rama antes de actualizarlo; blob previo: `a5507479b9772c76285a549cc8339174040609fd`.
+
+### Evidencia SQL de solo lectura aportada desde AUTONOMIQ-TEST
+- En `public.email_outbox` existen dos registros: un `draft` y un `sent`.
+- El registro `sent` tiene `purpose=service_request_reply`, `delivery_status=delivered`, `attempt_count=1`, aprobación registrada, `provider_message_id` presente y sin `last_error`.
+- En `public.resend_webhook_events`, el mismo `outbox_id` tiene dos eventos:
+  - `email.sent`, con `processing_status=applied`.
+  - `email.delivered`, con `processing_status=applied`.
+- Para ambos eventos, `provider_email_id` coincide con `email_outbox.provider_message_id` y `outbox_id` coincide con el ID del registro de salida.
+- Los timestamps reportados sitúan la creación del borrador antes de su aprobación; los eventos del proveedor fueron recibidos y aplicados después del envío.
+
+### Conclusión verificada y alcance
+- La evidencia confirma una ejecución real de envío desde AUTONOMIQ-TEST y la recepción/procesamiento de los eventos `email.sent` y `email.delivered` de Resend, correlacionados con el mismo registro de salida y el mismo identificador de proveedor.
+- `delivered` es el estado comunicado por el proveedor y aplicado por el webhook; no constituye una comprobación independiente de que el destinatario haya leído el mensaje.
+- No se consultaron ni copiaron direcciones de correo, asunto, cuerpo, identificadores personales ni secretos.
+- La evidencia de esta entrada procede de consultas SQL de solo lectura ejecutadas por el usuario y de sus resultados compartidos en la conversación; no se ejecutó SQL desde esta sesión.
+- No se cambió código, configuración ni secretos en este bloque. No se activó billing ni se tocó producción. Este registro confirma el envío que ya aparece en la base de datos; no se inició un envío adicional durante la auditoría.
+
+### Estado y siguiente paso
+- Se cierra la comprobación de trazabilidad de un envío Resend en AUTONOMIQ-TEST: registro de salida, aprobación, identificador del proveedor y ambos eventos del webhook correlacionan correctamente.
+- Sigue pendiente revisar el contrato de UI del compositor y cerrar las pruebas funcionales restantes del flujo de borradores sin generar otro envío externo. Mantener `RESEND_SEND_ENABLED` sin cambios y no enviar más correos sin autorización explícita.
