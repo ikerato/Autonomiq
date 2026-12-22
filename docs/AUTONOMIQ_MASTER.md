@@ -10570,3 +10570,37 @@ npx playwright test \
 - La migración se ha aplicado únicamente al harness local efímero de CI; no se ha aplicado al Supabase remoto.
 - No se conectó con Stripe, no se crearon clientes/suscripciones, no se hicieron pagos ni se modificaron secretos.
 - Siguiente paso: diseñar e implementar Checkout Session y Customer Portal server-side en modo test, con Price IDs configurados solo en servidor, autorización por propietario/empresa, idempotencia y URL de retorno validada. No crear productos ni precios en una cuenta, no desplegar ni activar billing hasta disponer de configuración de test confirmada y autorización.
+
+## 112. Backend de Checkout y Customer Portal Stripe (2026-12-22)
+
+### Alcance implementado
+- Nuevo handler `supabase/functions/_shared/stripe_billing_api.ts` y Edge Function `supabase/functions/stripe-billing/index.ts`, registrada en `supabase/config.toml`.
+- Acciones POST `checkout` y `portal`. La función verifica la sesión Supabase con `auth.getUser()`, valida la propiedad de la empresa con `companies.owner_id`, limita el body a 8 KiB mediante lectura por stream y aplica CORS con orígenes configurados.
+- El Checkout usa `STRIPE_PRICE_MONTHLY` / `STRIPE_PRICE_ANNUAL` del servidor; no acepta Price ID, URL de retorno ni datos de redirección del cliente. El portal usa el customer ID persistido en la empresa.
+- Las URLs de retorno requieren HTTPS y un origen incluido en `APP_ALLOWED_ORIGINS`; se construyen en servidor a partir de `APP_BASE_URL`.
+- Se exige clave `sk_test_` y los interruptores `STRIPE_CHECKOUT_ENABLED=true` / `STRIPE_PORTAL_ENABLED=true`. Sin configuración explícita ambos flujos devuelven 503. La clave live se rechaza incluso si se activa accidentalmente el interruptor.
+- La creación del customer usa una clave de idempotencia estable por empresa. Nueva migración `202612220010_stripe_customer_mapping.sql` añade `set_stripe_customer_for_company(uuid,text)`, RPC de servicio que persiste el customer solo si el mapeo está vacío o ya contiene el mismo ID; no permite sustituir otro customer ni asignarlo a otra empresa.
+- Se bloquea un nuevo Checkout si ya hay una suscripción asociada, incluso si figura cancelada: el modelo actual solo conserva un `stripe_subscription_id` por empresa y no se debe sobrescribir el histórico hasta diseñar un historial de suscripciones.
+- No se ha conectado una cuenta Stripe, no se han creado customers/sesiones reales, no se ha aplicado la migración remota, no se ha desplegado la Edge Function ni se ha activado ningún interruptor.
+
+### Archivos
+- Nuevos: `supabase/functions/_shared/stripe_billing_api.ts`, `supabase/functions/_shared/stripe_billing_api_test.ts`, `supabase/functions/stripe-billing/index.ts`, `supabase/migrations/202612220010_stripe_customer_mapping.sql`, `tests/stripe-billing-api-contract.spec.cjs`.
+- Modificados: `supabase/config.toml`, `supabase/tests/stripe_billing.test.sql`, `.github/workflows/autonomiq-checks.yml`.
+- pgTAP Stripe ampliado a 46 aserciones; el plan y el recuento coinciden. El test RLS ahora contempla dos empresas del mismo propietario.
+
+### Verificación observada
+- Workflow #348, run ID `51153276583`, commit `e4a8e13b64b7032a101aa76ea4a3d3175c31082c`: **success** en los tres jobs (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). El harness local aplicó todas las migraciones, y pgTAP pasó: Resend 10 + Stripe 46 = 56 pruebas SQL.
+- Workflow #350, run ID `51153355276`, commit `547a0adacd339bc0d3b82fa23b6933a38229a1b2`: **success** en los tres jobs. Tests Deno: `52 passed | 0 failed`, incluidos los 7 tests del handler Checkout/Portal, el rechazo de claves live y bodies sobredimensionados. Type-check y smoke remoto de solo lectura completados.
+- Workflow #351, run ID `51153389821`, commit `b3ef078c302a535dabe96e7546f2a1975dfd9efa`: en curso en la última consulta; el job PostgreSQL fue omitido por fallo de resolución de la versión latest del CLI Supabase debido a rate limit, antes de arrancar la base local. El smoke remoto terminó success; `static-checks` seguía en instalación de Chromium. Añadió una aserción estática para la lectura limitada del body, posterior al run #350.
+- Algunos runs intermedios fallaron por fixtures Stripe con formato inválido, una regex de contrato, tipos Supabase y una expectativa RLS desactualizada; las correcciones se incorporaron y el run #350 finalizó correctamente.
+
+### Riesgos y pendientes
+1. El código todavía no está desplegado en AUTONOMIQ-TEST ni conectado al frontend. No presentar Checkout/Portal como funcionales en vivo.
+2. Configurar en Supabase TEST, solo cuando se autorice, `STRIPE_SECRET_KEY` de test, Price IDs de test, `APP_BASE_URL`, `APP_ALLOWED_ORIGINS` y ambos flags inicialmente en `false`. No pegar secretos en chat ni repositorio.
+3. Aplicar `202612220010_stripe_customer_mapping.sql` únicamente en AUTONOMIQ-TEST y desplegar solo `stripe-billing` allí tras autorización; mantener flags desactivados hasta completar validación.
+4. Añadir UI de facturación y manejo de retorno de Checkout, sin mostrar estado pagado por query string: la fuente de verdad será `company_billing` reconciliada por webhook.
+5. Diseñar historial de suscripciones antes de permitir reactivación tras cancelación.
+6. Ejecutar validación integrada en Stripe TEST con tarjeta de prueba solo después de disponer de configuración de test autorizada. No hacer cargos reales.
+
+### Siguiente paso exacto
+Cerrar la verificación estática del run #351 y preparar la integración de UI con el endpoint, pero mantenerla oculta/inactiva hasta desplegar y validar la función en AUTONOMIQ-TEST. No activar cobros ni modificar producción.
