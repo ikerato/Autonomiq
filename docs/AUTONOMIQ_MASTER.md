@@ -1129,3 +1129,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Aún no se ha realizado una prueba funcional posterior al despliegue de la acción `draft` ni del reemplazo autenticado. El mensaje `Successfully` no demuestra por sí solo el comportamiento de la RPC ni la ejecución end-to-end.
 - No se han configurado secretos Resend, no se ha ejecutado `approve_and_send`, no se ha enviado correo, no se ha actualizado Preview ni se ha tocado producción.
 - Siguiente paso: verificar la firma y los permisos de la RPC en AUTONOMIQ-TEST y ejecutar una prueba autenticada controlada de creación/reemplazo de borrador, sin envío externo.
+
+
+### Actualización autorizada de AUTONOMIQ Preview — UI de reemplazo de borrador (2026-12-22)
+
+- El usuario autorizó expresamente actualizar AUTONOMIQ Preview para poder probar el reemplazo de borradores.
+- Comparación previa: `ikerato/Autonomiq/index.html` en `feature/auth-recovery-test` contenía la UI “Replace draft” y el payload `replace_existing`; `ikerato/Autonomiq-preview/index.html` en `main` no contenía esos elementos.
+- Se actualizó únicamente `index.html` de `ikerato/Autonomiq-preview`, rama `main`, copiando exactamente el archivo fuente verificado.
+- Commit de Preview: `1dcba0e7166a9e4fff03846119b61a8028fdef15`. El blob resultante coincide con el blob fuente `dabd68e187c5f579095c376a53c6f602a5f545fc`.
+- El commit está confirmado en GitHub; la propagación de GitHub Pages y el funcionamiento visible del botón aún deben verificarse en el navegador.
+- No se modificó el repositorio principal ni se hizo merge. No se tocó producción, no se configuró Resend ni se envió correo.
+- Siguiente paso: recargar AUTONOMIQ Preview forzando caché, reabrir la solicitud QA y confirmar que aparece “Replace draft”. Después probar reemplazo autenticado solo mediante acción `draft`, sin envío externo.
