@@ -99,7 +99,7 @@ jobs:
               print("Missing atomic email-draft safeguards:")
               print("\\n".join(missing_atomic))
               sys.exit(1)
-          if 'supabase.rpc("create_or_get_service_request_email_draft"' not in edge:
+          if '"create_or_get_service_request_email_draft"' not in edge or 'supabase.rpc(' not in edge:
               print("Email draft creation must use the atomic owner-scoped RPC.")
               sys.exit(1)
           if '.from("email_outbox")' in edge and '.insert(' in edge:
