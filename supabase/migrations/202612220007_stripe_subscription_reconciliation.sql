@@ -84,9 +84,10 @@ declare
   v_generation bigint;
   v_reconciled bigint;
   v_lease timestamptz;
+  v_claimed_generation bigint;
 begin
-  select q.generation, q.reconciled_generation, q.lease_expires_at
-    into v_generation, v_reconciled, v_lease
+  select q.generation, q.reconciled_generation, q.lease_expires_at, q.claimed_generation
+    into v_generation, v_reconciled, v_lease, v_claimed_generation
   from public.stripe_subscription_reconciliation q
   where q.stripe_subscription_id = p_stripe_subscription_id
   for update;
@@ -96,9 +97,7 @@ begin
   end if;
 
   if v_lease is not null and v_lease > now()
-     and v_generation = (select q2.claimed_generation
-                         from public.stripe_subscription_reconciliation q2
-                         where q2.stripe_subscription_id = p_stripe_subscription_id) then
+     and v_generation = v_claimed_generation then
     return null;
   end if;
 
@@ -140,6 +139,7 @@ begin
   if p_generation is null or p_generation <= 0
      or coalesce(length(p_stripe_subscription_id), 0) = 0
      or coalesce(length(p_stripe_customer_id), 0) = 0
+     or p_subscription_status is null
      or p_subscription_status not in (
        'trialing', 'active', 'past_due', 'unpaid',
        'incomplete', 'incomplete_expired', 'canceled', 'paused'
