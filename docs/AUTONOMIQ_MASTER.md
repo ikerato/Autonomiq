@@ -926,3 +926,16 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Estado: cambio preparado en GitHub; todavía no está desplegado en AUTONOMIQ-TEST ni probado. No repetir la petición hasta sincronizar/desplegar esta versión en TEST.
 - No se modificaron tablas, políticas, grants, datos, secretos ni producción. No se configuró Resend, no se ejecutó `approve_and_send` y no se envió ningún correo.
 - Siguiente paso: actualizar únicamente el archivo `index.ts` de `autonomiq-email` en Supabase AUTONOMIQ-TEST con la versión de esta rama, desplegar TEST y repetir una sola vez `action=draft`; inspeccionar el mensaje SQL detallado en los logs para aplicar una corrección mínima.
+
+
+### Corrección de esquema y prueba funcional de borrador Resend en AUTONOMIQ-TEST (2026-12-22)
+
+- Diagnóstico confirmado: la tabla preexistente `public.email_outbox` no contenía la columna `purpose`, aunque la migración `202612210001_email_outbox.sql` la declara dentro de `CREATE TABLE IF NOT EXISTS`. Al existir ya la tabla, esa instrucción no añadió la columna.
+- Corrección aplicada manualmente por el usuario en el SQL Editor de AUTONOMIQ-TEST: `ALTER TABLE public.email_outbox ADD COLUMN purpose text NOT NULL DEFAULT 'service_request_reply' CHECK (purpose = 'service_request_reply')`, seguido de la notificación de recarga del schema de PostgREST.
+- Verificación de solo lectura posterior: `information_schema.columns` devuelve `purpose | text | NO | 'service_request_reply'::text`. La columna existe, es NOT NULL y tiene el default esperado.
+- Prueba funcional posterior de `autonomiq-email` en AUTONOMIQ-TEST, acción `draft`, usando la solicitud QA existente `82c4f118-980a-460e-9683-fdd94b2813bd`: respuesta `success: true`; borrador creado con ID `f11ba943-91c4-4f2e-b639-a90a9251ef10`, estado `draft`, fecha `2026-12-22T11:11:39.828363+00:00`.
+- Resultado: queda validada la creación autenticada de borradores contra la base de datos TEST tras corregir la columna ausente. La prueba no ejecutó `approve_and_send`, no llamó al proveedor Resend y no envió ningún correo.
+- No se añadieron `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`; Resend no está configurado para envío externo. No se modificaron políticas RLS ni grants en esta corrección. No se tocó producción, no se hizo merge y no se desplegó a producción.
+- Rama documental: `feature/auth-recovery-test`. Esta actualización registra la evidencia comunicada por el usuario; no implica que CI se haya ejecutado de nuevo.
+- Pendiente antes de habilitar envíos: integrar una UI de revisión que muestre destinatario, asunto y contenido exactos y requiera confirmación explícita; completar revisión de consentimiento/base jurídica y preferencias del contacto; validar CORS y comportamiento de las RPC con sesiones reales; añadir/ejecutar pruebas específicas de aprobación, límites, errores, reintentos e idempotencia. Mantener bloqueado `approve_and_send` hasta superar esos controles y recibir autorización expresa.
+- Siguiente paso seguro: revisar la integración de borradores en la interfaz y diseñar el flujo de revisión/aprobación sin habilitar todavía el envío real. No configurar secretos de Resend ni enviar correos.
