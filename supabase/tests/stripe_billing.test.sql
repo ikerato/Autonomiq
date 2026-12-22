@@ -1,0 +1,265 @@
+begin;
+
+select extensions.plan(33);
+
+insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+values
+  ('51000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'stripe-owner-a@test.invalid', '', now(), now(), now()),
+  ('51000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'stripe-owner-b@test.invalid', '', now(), now(), now());
+
+insert into public.companies (id, name, owner_id)
+values
+  ('52000000-0000-4000-8000-000000000001', 'Stripe isolated company A', '51000000-0000-4000-8000-000000000001'),
+  ('52000000-0000-4000-8000-000000000002', 'Stripe isolated company B', '51000000-0000-4000-8000-000000000002');
+
+insert into public.company_billing (
+  company_id, stripe_customer_id, stripe_subscription_id, stripe_price_id,
+  plan_interval, subscription_status, trial_started_at, trial_ends_at
+)
+values (
+  '52000000-0000-4000-8000-000000000001',
+  'cus_test_owner_a',
+  'sub_test_owner_a',
+  'price_test_monthly',
+  'monthly',
+  'trialing',
+  now(),
+  now() + interval '14 days'
+);
+
+set local role service_role;
+
+select extensions.is(
+  public.claim_company_trial('52000000-0000-4000-8000-000000000001', now(), now() + interval '14 days'),
+  true,
+  'first trial claim succeeds for the authenticated owner account'
+);
+
+select extensions.is(
+  public.claim_company_trial('52000000-0000-4000-8000-000000000002', now(), now() + interval '14 days'),
+  false,
+  'a second company owned by the same user cannot claim another trial'
+);
+
+select extensions.is(
+  (select count(*)::integer from public.company_trial_claims where owner_id = '51000000-0000-4000-8000-000000000001'),
+  1,
+  'trial eligibility is stored once per owner, not once per company'
+);
+
+select extensions.is(
+  (select recorded_status from public.record_stripe_webhook_event(
+    'evt_test123', 'customer.subscription.updated', 'sub_test_owner_a',
+    repeat('a', 64), now()
+  )),
+  'received',
+  'a new Stripe event is recorded as received'
+);
+
+select extensions.is(
+  (select is_new from public.record_stripe_webhook_event(
+    'evt_test123', 'customer.subscription.updated', 'sub_test_owner_a',
+    repeat('a', 64), now()
+  )),
+  false,
+  're-delivery of the same event and payload is idempotent'
+);
+
+select extensions.is(
+  (select recorded_status from public.record_stripe_webhook_event(
+    'evt_test123', 'customer.subscription.updated', 'sub_test_owner_a',
+    repeat('a', 64), now()
+  )),
+  'received',
+  'duplicate delivery preserves the current ledger status'
+);
+
+select extensions.throws_ok(
+  $$ select * from public.record_stripe_webhook_event(
+    'evt_test123', 'customer.subscription.updated', 'sub_test_owner_a',
+    repeat('b', 64), now()
+  ) $$,
+  '23505',
+  'Stripe event ID reused with different payload',
+  'reusing an event ID with a different payload is rejected'
+);
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_test123'),
+  1,
+  'first delivery claims event attempt one'
+);
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_test123'),
+  null::integer,
+  'a concurrent claim is blocked while the processing lease is active'
+);
+
+select public.finish_stripe_webhook_event('evt_test123', 1, false, 'temporary_failure');
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_test123'),
+  2,
+  'a failed event can be reclaimed as attempt two'
+);
+
+select public.finish_stripe_webhook_event('evt_test123', 2, true, null);
+
+select extensions.is(
+  (select recorded_status from public.record_stripe_webhook_event(
+    'evt_test123', 'customer.subscription.updated', 'sub_test_owner_a',
+    repeat('a', 64), now()
+  )),
+  'processed',
+  'a duplicate of a completed event reports processed'
+);
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_test123'),
+  null::integer,
+  'a processed event cannot be claimed again'
+);
+
+select extensions.is(
+  public.enqueue_stripe_subscription_reconciliation('sub_test_owner_a'),
+  1::bigint,
+  'first subscription webhook creates reconciliation generation one'
+);
+
+select extensions.is(
+  public.claim_stripe_subscription_reconciliation('sub_test_owner_a'),
+  1::bigint,
+  'worker claims reconciliation generation one'
+);
+
+select extensions.is(
+  public.claim_stripe_subscription_reconciliation('sub_test_owner_a'),
+  null::bigint,
+  'active lease blocks a second worker for the same generation'
+);
+
+select extensions.is(
+  public.enqueue_stripe_subscription_reconciliation('sub_test_owner_a'),
+  2::bigint,
+  'a newer webhook increments the reconciliation generation'
+);
+
+select extensions.is(
+  public.claim_stripe_subscription_reconciliation('sub_test_owner_a'),
+  2::bigint,
+  'new generation can be claimed while the prior generation is stale'
+);
+
+select extensions.is(
+  public.apply_stripe_subscription_snapshot(
+    'sub_test_owner_a', 1, 'cus_test_owner_a', 'price_test_stale', 'monthly',
+    'active', null, null, null, now(), now() + interval '30 days', false
+  ),
+  false,
+  'a snapshot from an older generation is fenced out'
+);
+
+select extensions.is(
+  public.apply_stripe_subscription_snapshot(
+    'sub_test_owner_a', 2, 'cus_test_owner_a', 'price_test_annual', 'annual',
+    'active', null, null, null, now(), now() + interval '365 days', false
+  ),
+  true,
+  'the current canonical snapshot is applied successfully'
+);
+
+select extensions.is(
+  (select subscription_status || ':' || plan_interval || ':' || stripe_price_id
+   from public.company_billing where company_id = '52000000-0000-4000-8000-000000000001'),
+  'active:annual:price_test_annual',
+  'canonical subscription snapshot updates the mapped company billing row'
+);
+
+select extensions.is(
+  (select reconciled_generation from public.stripe_subscription_reconciliation
+   where stripe_subscription_id = 'sub_test_owner_a'),
+  2::bigint,
+  'successful snapshot advances the reconciled generation'
+);
+
+select extensions.is(
+  public.claim_stripe_subscription_reconciliation('sub_test_owner_a'),
+  null::bigint,
+  'fully reconciled generation has no pending work'
+);
+
+select extensions.is(
+  public.enqueue_stripe_subscription_reconciliation('sub_test_owner_a'),
+  3::bigint,
+  'a later webhook creates a new generation'
+);
+
+select extensions.is(
+  public.claim_stripe_subscription_reconciliation('sub_test_owner_a'),
+  3::bigint,
+  'worker claims the latest generation'
+);
+
+select extensions.throws_ok(
+  $$ select public.apply_stripe_subscription_snapshot(
+    'sub_test_owner_a', 3, 'cus_wrong_owner', 'price_test_annual', 'annual',
+    'active', null, null, null, now(), now() + interval '365 days', false
+  ) $$,
+  '23503',
+  'Stripe customer/subscription mapping mismatch',
+  'snapshot with a mismatched Stripe customer cannot alter billing state'
+);
+
+reset role;
+
+select extensions.is(
+  has_table_privilege('authenticated', 'public.company_billing', 'SELECT'),
+  true,
+  'authenticated users have read privilege on the billing table'
+);
+
+select extensions.is(
+  has_table_privilege('authenticated', 'public.company_billing', 'UPDATE'),
+  false,
+  'authenticated users cannot directly update billing state'
+);
+
+select extensions.is(
+  has_table_privilege('authenticated', 'public.stripe_webhook_events', 'SELECT'),
+  false,
+  'authenticated users cannot read the private Stripe webhook ledger'
+);
+
+select extensions.is(
+  has_function_privilege('authenticated', 'public.claim_company_trial(uuid,timestamptz,timestamptz)', 'EXECUTE'),
+  false,
+  'authenticated users cannot call the service-role-only trial claim RPC'
+);
+
+select extensions.is(
+  has_function_privilege('service_role', 'public.claim_company_trial(uuid,timestamptz,timestamptz)', 'EXECUTE'),
+  true,
+  'service role can call the trial claim RPC'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '51000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+
+select extensions.is(
+  (select count(*)::integer from public.company_billing),
+  1,
+  'company owner can read its own billing row through RLS'
+);
+
+select set_config('request.jwt.claim.sub', '51000000-0000-4000-8000-000000000002', true);
+
+select extensions.is(
+  (select count(*)::integer from public.company_billing),
+  0,
+  'another company owner cannot read the first owner billing row'
+);
+
+select * from extensions.finish();
+rollback;
