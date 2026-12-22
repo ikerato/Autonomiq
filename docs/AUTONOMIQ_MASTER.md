@@ -1586,3 +1586,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Esta comprobación confirma ausencia de la variable en la lista visible, pero no verifica por sí sola la versión desplegada de `autonomiq-email`. No se creó la variable, no se cambió ningún secreto, no se ejecutó la función y no se envió ningún correo.
 - El webhook de Resend figura previamente como Enabled y el usuario mostró eventos `email.sent` y `email.delivered` con HTTP 200 y resultado `applied` en el ledger de TEST (secciones anteriores). No se repitió el replay.
 - Siguiente paso: mantener `RESEND_SEND_ENABLED` ausente y verificar en Edge Functions el despliegue actual de `autonomiq-email`/`resend-webhook`; no activar envíos salientes.
+
+
+## 73. Verificación visual de despliegues Resend en AUTONOMIQ-TEST — 2026-12-22
+
+- El usuario aportó captura de Supabase > Edge Functions > `autonomiq-email` > Overview. La pantalla muestra la URL `https://agizfwkfguahrkjxedrc.supabase.co/functions/v1/autonomiq-email`, último despliegue aproximado de una hora, 2 invocaciones desde el despliegue, tasas 4XX/5XX de 0 % y mensaje de ausencia de errores en las últimas 24 horas.
+- El usuario aportó captura equivalente de `resend-webhook` > Overview. La pantalla muestra la URL `https://agizfwkfguahrkjxedrc.supabase.co/functions/v1/resend-webhook`, último despliegue aproximado de dos horas, 2 invocaciones desde el despliegue, tasas 4XX/5XX de 0 % y mensaje de ausencia de errores en las últimas 24 horas.
+- Ambas URLs corresponden al proyecto AUTONOMIQ-TEST (`agizfwkfguahrkjxedrc`). Las capturas confirman que las dos funciones están desplegadas y que el panel no registra errores en el intervalo mostrado; no demuestran por sí solas el contenido/versionado exacto del despliegue ni habilitación de envío saliente.
+- Correlacionando con las secciones 69–72, `resend-webhook` ya tiene recepción y aplicación verificadas para `email.sent` y `email.delivered`, con estado `delivered` reflejado en `email_outbox`.
+- No se pulsó Test, no se invocaron funciones manualmente, no se modificaron secretos ni configuración, no se enviaron correos y no se tocó producción. `RESEND_SEND_ENABLED` permanece ausente según la comprobación manual anterior; no habilitarlo.
+- Siguiente paso: mantener los envíos salientes bloqueados. La verificación de Overview de ambas funciones queda registrada; no repetir capturas salvo que cambie el despliegue o aparezca un error. Antes de avanzar a Stripe, decidir si se cierra Resend con los eventos ya probados o si se autorizan pruebas controladas adicionales de eventos no cubiertos (delayed, bounced, complained), siempre solo en TEST.
