@@ -60,7 +60,7 @@ select extensions.is(
 );
 
 select extensions.throws_ok(
-  $ select public.bind_stripe_subscription_to_customer('invalid', 'cus_testownera') $,
+  $q$ select public.bind_stripe_subscription_to_customer('invalid', 'cus_testownera') $q$,
   '22023',
   'Invalid Stripe customer or subscription ID',
   'malformed Stripe IDs are rejected before binding'
