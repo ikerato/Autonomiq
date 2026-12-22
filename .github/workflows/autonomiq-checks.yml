@@ -86,18 +86,26 @@ jobs:
               print("Atomic email draft RPC must be restricted to service-request replies.")
               sys.exit(1)
           atomic_migration = Path("supabase/migrations/202612220001_atomic_email_drafts.sql").read_text()
+          replace_migration = Path("supabase/migrations/202612220002_replace_email_drafts.sql").read_text()
           atomic_required = [
               "create or replace function public.create_or_get_service_request_email_draft(",
               "pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0))",
               "and c.owner_id = actor_id",
               "and eo.status = 'draft'",
               "created boolean",
-              "grant execute on function public.create_or_get_service_request_email_draft(uuid, text, text, text)",
+          ]
+          replace_required = [
+              "drop function if exists public.create_or_get_service_request_email_draft(uuid, text, text, text)",
+              "p_replace_existing boolean default false",
+              "if p_replace_existing then",
+              "and email_outbox.status = 'draft'",
+              "grant execute on function public.create_or_get_service_request_email_draft(uuid, text, text, text, boolean)",
           ]
           missing_atomic = [item for item in atomic_required if item not in atomic_migration]
-          if missing_atomic:
-              print("Missing atomic email-draft safeguards:")
-              print("\\n".join(missing_atomic))
+          missing_replace = [item for item in replace_required if item not in replace_migration]
+          if missing_atomic or missing_replace:
+              print("Missing atomic email-draft safeguards:", missing_atomic)
+              print("Missing replace-draft safeguards:", missing_replace)
               sys.exit(1)
           if '"create_or_get_service_request_email_draft"' not in edge or 'supabase.rpc(' not in edge:
               print("Email draft creation must use the atomic owner-scoped RPC.")
