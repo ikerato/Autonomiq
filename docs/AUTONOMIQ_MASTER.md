@@ -2545,3 +2545,29 @@ npx playwright test \
 
 ### Siguiente paso exacto
 - Revisar la configuración/estado del proyecto AUTONOMIQ-TEST y preparar una validación autenticada remota, estrictamente limitada a crear/recuperar/reemplazar borradores de prueba y verificar RLS, sin enviar correo. Antes de cualquier escritura remota, confirmar que el proyecto y los datos de prueba son inequívocamente TEST y que la prueba limpia sus datos. Mantener el envío desactivado. No avanzar a Stripe hasta completar esa validación de Resend.
+
+## 108. Validación autenticada de borradores Resend en AUTONOMIQ-TEST (2026-12-22)
+
+### Cambios de prueba y CI
+- Rama: `feature/auth-recovery-test`.
+- Commit de prueba: `a3eb2acc3b2ce944ca564771ad95a87d42790a4d` — añade `tests/deployed-resend-drafts.spec.cjs`.
+- Commit de workflow: `3fd035edda355041769092eab65e3c842190e657` — añade comprobación de sintaxis y un paso live condicionado exclusivamente al marcador `[run-resend-drafts-test]`.
+- El test fija el hostname a `agizfwkfguahrkjxedrc.supabase.co` (AUTONOMIQ-TEST), requiere las credenciales dedicadas de TEST y reutiliza una empresa existente sin modificarla. Crea un cliente y una solicitud temporales con correo `.invalid`, ejecuta únicamente la acción `draft`, y limpia/verify la eliminación de la solicitud, borrador en cascada y cliente.
+- Cobertura live: creación del borrador; recuperación del mismo ID sin sobrescribir; reemplazo explícito conservando ID; lectura RLS del propietario; rechazo de INSERT directo; una única fila por solicitud.
+- El test no llama a `approve_and_send`, no invoca el proveedor Resend y no realiza envíos.
+
+### Resultado live comprobado
+- Workflow #318, run ID `51148744383`, commit `3fd035edda355041769092eab65e3c842190e657`.
+- Job `deployed-test-smoke`: **success**. Smoke remoto: 2 passed. Prueba autenticada de borradores Resend: **1 passed (15.7 s)**.
+- La prueba live usó los secretos de TEST presentes en GitHub Actions y verificó su limpieza mediante el propio test.
+- Job `static-checks`: **success**, incluyendo contratos, seguridad, type-check y pruebas de navegador/AI Manager.
+- Job `resend-postgres-isolated`: seguía **in_progress** en la última consulta, durante `supabase start`; no registrar todavía como superada en esta ejecución. La ejecución anterior #317 ya había validado las 10 pruebas pgTAP locales.
+- Workflows `Deploy AUTONOMIQ email to TEST` y `Deploy Resend webhook to AUTONOMIQ-TEST` asociados al commit: **skipped**. No se desplegó ninguna función.
+
+### Seguridad y alcance
+- El test solo escribe registros temporales en AUTONOMIQ-TEST bajo la sesión del usuario de pruebas. La empresa existente no se modifica; el cliente, solicitud y borrador temporales se eliminan y se verifica su ausencia.
+- No se envió correo, no se invocó `approve_and_send`, no se habilitó Resend delivery, no se cambiaron secretos, no se aplicaron migraciones remotas, no se activó billing y no se tocó producción.
+- La prueba confirma el flujo de borradores en la Edge Function desplegada de TEST y los permisos RLS de lectura/creación. No confirma el envío real de correo, webhooks de entrega ni recepción en buzón.
+
+### Siguiente paso exacto
+- Esperar y verificar el resultado final del job `resend-postgres-isolated` del run #318. Si pasa, Resend quedará validado para el ciclo de borradores sin envío. Después revisar los pendientes de integración de entrega/webhook y el control explícito de activación; no realizar ningún envío real sin autorización expresa. Solo entonces pasar al bloque Stripe en modo test, sin cargos ni billing.
