@@ -16,7 +16,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
           { id: 'r2', service_type: 'Electrical', description: 'The outlet is not working.', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, customers: { name: 'Test Review Request' } },
           { id: 'r3', service_type: 'Heating', description: 'The completed heating repair.', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Completed Request' } }
         ];
-        globalThis.__autonomiqTestState = { requests, updates: [], preferences: null, preferenceWrites: [], invokeCalls: 0, failNextInvoke: false, nextInvokeMode: null };
+        globalThis.__autonomiqTestState = { requests, updates: [], preferences: null, preferenceWrites: [], invokeCalls: 0, failNextInvoke: false, nextInvokeMode: null, failDraftLookup: false };
         function createClient() {
           const auth = {
             getSession: async () => ({ data: { session: { access_token: 'test-token', user: { id: 'test-user' } } } }),
@@ -83,7 +83,9 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                   if (table === 'service_requests' && this.filters.id) {
                     return { data: requests.find(item => item.id === this.filters.id) || null, error: null };
                   }
-                  if (table === 'email_outbox') return { data: null, error: null };
+                  if (table === 'email_outbox') return globalThis.__autonomiqTestState.failDraftLookup
+                     ? { data: null, error: { message: 'Simulated draft lookup failure' } }
+                     : { data: null, error: null };
                   if (table === 'customers' && this.filters.id) {
                     return { data: { name: 'Test High Priority', email: 'customer@example.test', phone: '+34000000000' }, error: null };
                   }
@@ -214,6 +216,15 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   await expect(page.locator('#saveEmailDraft')).toBeDisabled();
   await page.locator('#closeRequestDetail').click();
   await expect(page.locator('#requestDetailPanel')).toBeHidden();
+
+  // If the existing-draft lookup fails, creation must remain blocked to avoid duplicates.
+  await page.evaluate(() => { globalThis.__autonomiqTestState.failDraftLookup = true; });
+  await detailButton.click();
+  await expect(page.locator('#saveEmailDraft')).toBeDisabled();
+  await expect(page.locator('#emailDraftMessage')).toContainText('Could not verify the draft state');
+  await page.locator('#closeRequestDetail').click();
+  await expect(page.locator('#requestDetailPanel')).toBeHidden();
+  await page.evaluate(() => { globalThis.__autonomiqTestState.failDraftLookup = false; });
 
   // Requests actions that write data are exercised only against the in-memory Supabase mock.
   // Change status and verify the update is scoped to the current company.
