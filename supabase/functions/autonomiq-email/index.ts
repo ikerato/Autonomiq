@@ -98,6 +98,12 @@ serve(async (req) => {
         return json({ error: "A valid email_id is required" }, 400);
       }
 
+      // External delivery stays disabled unless an owner explicitly enables it in TEST.
+      // Missing/false flag must never trigger a provider request or claim the draft.
+      if (Deno.env.get("RESEND_SEND_ENABLED") !== "true") {
+        return json({ error: "Email sending is disabled" }, 503);
+      }
+
       const apiKey = Deno.env.get("RESEND_API_KEY");
       const from = Deno.env.get("RESEND_FROM_EMAIL");
       const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
