@@ -199,7 +199,6 @@ Al cerrar cada bloque importante, añadir una entrada al historial con:
 
 Mantener este documento conciso pero suficiente para que otro chat pueda reanudar el trabajo sin reconstruirlo de memoria.
 
-
 ## 11. Actualización de continuidad — auditoría dinámica, validación TEST y bloqueos (2026-12-20)
 
 ### Cambios del bloque
@@ -397,8 +396,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Código de supabase/functions/autonomiq-ai/index.ts revisado: usa gemini-3.5-flash-lite, llama al endpoint generateContent de Gemini y persiste ai_category, ai_priority, ai_summary, ai_reply y ai_processed_at. Combinado con el test E2E aprobado, esto confirma una generación real y persistencia en AUTONOMIQ-TEST para el caso probado.
 - Los logs aportados por el usuario muestran una llamada con HTTP 404 para el caso de UUID inexistente y otra con HTTP 200 para la solicitud válida. El 404 es el resultado esperado del control negativo, no evidencia de que la función esté ausente.
 - La variable de seguridad del test exige AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true; como el test no se omitió y terminó 1 passed, el gate de ejecución estaba satisfecho. No se activó billing ni se tocó producción.- Discrepancia de nomenclatura pendiente: el Dashboard muestra el nombre visible autonomiq-ai, mientras la URL desplegada y las invocaciones verificadas usan el slug autonom-a-ai; la carpeta fuente es supabase/functions/autonomiq-ai/. No renombrar ni redeplegar sin revisar el identificador real.
-- Esta evidencia actualiza las conclusiones históricas de las secciones 19–20: la integración autenticada Gemini falló en el run #135, pero el run #138 ya demuestra que el flujo positivo y los controles negativos pasan en AUTONOMIQ-TEST.
-- Alcance: un único caso de solicitud. Aún faltan pruebas de robustez (variaciones de idioma/servicio, respuestas inesperadas, errores 429/5xx, límites y reintentos), revisión final de interfaz/i18n y cierre formal del bloque 1. No declarar producción lista.
+- Esta evidencia actualiza las conclusiones históricas de las secciones 19–20: la integración autenticada Gemini falló en el run #135, pero el run #138 ya demuestra que el flujo positivo y los controles negativos pasan en AUTONOMIQ-TEST.- Alcance: un único caso de solicitud. Aún faltan pruebas de robustez (variaciones de idioma/servicio, respuestas inesperadas, errores 429/5xx, límites y reintentos), revisión final de interfaz/i18n y cierre formal del bloque 1. No declarar producción lista.
 - Siguiente paso: auditar el resultado global del run #138 y cerrar los pendientes de robustez/i18n sin repetir la llamada Gemini ya aprobada. Después, preparar Resend únicamente en TEST, sin contratar planes ni activar gasto.
 
 
@@ -599,7 +597,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - CI run #173, ID `50706183169`, commit `bf412ce8015da04d3c4f8b6ea204096666dc5e4a`: `static-checks=success` y `deployed-test-smoke=success`; Deno tests, `deno check`, navegador y smoke live AUTONOMIQ-TEST pasaron. Gemini E2E se omitió deliberadamente. El smoke live no prueba la nueva migración/RPC ni despliega `autonomiq-email`.
 - Revisión adicional: la firma de la RPC de finalización y su `REVOKE` coinciden (`uuid, uuid, text, text, text`); la Edge Function la invoca con cliente service-role y actor procedente de la sesión verificada. La migración sigue sin aplicarse, la función no está desplegada y no se ha enviado correo.
 
-
 ## 36. Resend — permisos explícitos de outbox y guardia CI (21-12-2026)
 
 - Se añadieron permisos explícitos de mínimo privilegio a `email_outbox`: se revocan permisos de `public`, `anon` y `authenticated`; luego se concede a `authenticated` únicamente SELECT e INSERT y a `service_role` acceso completo. RLS sigue limitando lectura/creación al propietario de la empresa y a borradores.
@@ -797,8 +794,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 ### CI #186: búsqueda y filtros de Requests superados (21-12-2026)
 - Ejecución GitHub Actions `50788159647`, commit `696864dbd50ddf87f0f5406ee91338daed7755aa`: `static-checks` completado con `success`.
 - Pasaron tests de seguridad Edge Functions, contrato de privilegios Resend, tipado, estructura HTML, sintaxis JS, puntos de integración AI Manager, instalación Chromium, servidor local y validación Playwright de navegador.
-- La nueva prueba cubre búsqueda por cliente y filtros de estado, prioridad y servicio; verifica que no se producen invocaciones IA ni escrituras adicionales.
-- `deployed-test-smoke` quedó `skipped` intencionadamente en esta rama; no se ejecutó prueba contra Supabase desplegado.
+- La nueva prueba cubre búsqueda por cliente y filtros de estado, prioridad y servicio; verifica que no se producen invocaciones IA ni escrituras adicionales.- `deployed-test-smoke` quedó `skipped` intencionadamente en esta rama; no se ejecutó prueba contra Supabase desplegado.
 - No se modificaron datos de Supabase ni el frontend de producto en este bloque; solo se añadieron tests y documentación.
 - Siguiente paso: revisar las acciones de Requests que escriben datos (cambio de estado, edición de respuesta y Waiting for customer) mediante pruebas Playwright con mocks, sin modificar registros reales. `Analyze again` seguirá excluido de las pruebas manuales porque invoca Gemini y puede consumir cuota.
 
@@ -999,7 +995,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se ha aplicado la nueva migración en Supabase, no se ha desplegado la Edge Function ni el frontend, no se han configurado secretos Resend, no se ha ejecutado approve_and_send, no se ha enviado correo, no se ha hecho merge y no se ha tocado producción.
 - Siguiente paso: confirmar CI. Si pasa, revisar la migración final y preparar su aplicación manual solo en AUTONOMIQ-TEST; después desplegar la Edge Function únicamente en TEST y ejecutar una prueba autenticada de concurrencia/reutilización sin envío externo. La migración no debe aplicarse a producción.
 
-
 ### Actualización de validación — borradores atómicos (2026-12-22)
 
 - Corregida la aserción de CI que buscaba la llamada RPC en una sola línea, aunque el código usa una llamada multilínea. Commit: d2e36942e08d2a249d10cbb2fc4806d80df0f8e0.
@@ -1196,7 +1191,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se ha aplicado `202612220003_restrict_email_outbox_insert.sql`; no se ha configurado Resend, no se ha enviado correo, no se ha activado facturación y no se ha tocado producción.
 
 ## 38. Cierre del smoke CORS y permisos de email_outbox — 2026-12-22
-
 - Se aplicó en AUTONOMIQ-TEST la migración `supabase/migrations/202612220003_restrict_email_outbox_insert.sql`. El usuario confirmó el resultado de la consulta de permisos: `authenticated` conserva `SELECT=true` y tiene `INSERT=false`.
 - En Supabase TEST, el usuario actualizó `APP_ALLOWED_ORIGINS` a `https://ikerato.github.io,http://localhost:8005`, para incluir el origen de Preview y el origen local esperado por el smoke.
 - Se reejecutó el job fallido del run de GitHub Actions `51064499073`. Consulta posterior del run asociado al commit `32ad30931a51934ad56f23ee4eb8412312d1803c`: `deployed-test-smoke=success` y `static-checks=success`. El fallo CORS observado anteriormente queda superado en esta ejecución.
@@ -1317,8 +1311,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Implicaciones de diseño:
   1. Endpoint de webhook separado del endpoint autenticado de usuario; solo POST, tamaño máximo, secreto `RESEND_WEBHOOK_SECRET`, validación de firma sobre bytes originales y tolerancia temporal/replay conforme a Svix.
   2. Persistir eventos verificados en una tabla de auditoría con unicidad por `svix-id`; duplicados deben responder 2xx sin volver a aplicar efectos. No almacenar secretos ni cuerpos completos innecesarios.
-  3. Validar estrictamente tipo, `data.email_id`, destinatario y timestamp. Aplicar transiciones de estado monotónicas y no permitir que eventos tardíos reviertan un estado más avanzado.
-  4. Para asociar un evento futuro a un borrador de AUTONOMIQ de forma inequívoca, incluir un tag de correlación estable derivado del UUID del outbox en el payload de envío y validar ese tag en el webhook. No correlacionar únicamente por destinatario/asunto/fecha.
+  3. Validar estrictamente tipo, `data.email_id`, destinatario y timestamp. Aplicar transiciones de estado monotónicas y no permitir que eventos tardíos reviertan un estado más avanzado.  4. Para asociar un evento futuro a un borrador de AUTONOMIQ de forma inequívoca, incluir un tag de correlación estable derivado del UUID del outbox en el payload de envío y validar ese tag en el webhook. No correlacionar únicamente por destinatario/asunto/fecha.
   5. Los eventos `email.sent`/consulta por ID pueden aportar evidencia de aceptación; `email.delivered` aporta evidencia de entrega al servidor receptor. `bounced`/ `complained` deben registrarse como resultados separados, sin reintentar automáticamente.
   6. Los registros `needs_review` antiguos sin ID/tag verificable no se deben autoasociar ni reenviar; permanecen bloqueados para revisión.
   7. La recuperación idempotente solo puede considerarse dentro de las 24 horas documentadas, con payload inmutable y misma clave. Fuera de ventana, no reintentar automáticamente.
@@ -1499,4 +1492,5 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Antes de desplegar, el workflow comprueba la rama, la configuración `verify_jwt = false`, la presencia del endpoint, helpers y migración. Después usa Supabase CLI y el secreto GitHub `SUPABASE_ACCESS_TOKEN`; despliega únicamente `resend-webhook` en el project ref TEST fijado. No aplica migraciones, no cambia secretos de Supabase y no configura Resend.
 - Estado: workflow preparado y verificado por lectura; no se ha disparado ni probado una ejecución de despliegue. La existencia del workflow no demuestra que el secreto `SUPABASE_ACCESS_TOKEN` esté presente o sea válido.
 - Seguridad: no se ha desplegado la función, no se ha configurado `RESEND_WEBHOOK_SECRET`, no se ha registrado endpoint en Resend, no se ha activado `RESEND_SEND_ENABLED`, no se ha enviado correo, no se ha tocado producción ni se ha modificado `main`.
-- Siguiente paso: verificar de forma no sensible que GitHub Actions dispone de `SUPABASE_ACCESS_TOKEN` (sin mostrar ni solicitar su valor). Antes de iniciar el despliegue, solicitar confirmación expresa para desplegar únicamente `resend-webhook` en AUTONOMIQ-TEST. Después, probar la recepción con un evento firmado controlado sin habilitar envío saliente.
+- El usuario confirmó que el secreto GitHub Actions `SUPABASE_ACCESS_TOKEN` existe y autorizó expresamente desplegar únicamente `resend-webhook` en AUTONOMIQ-TEST. No se ha leído ni expuesto el valor del secreto.
+- Este commit incluye el marcador de activación `[deploy-resend-webhook-test]`; por el diseño del workflow, al publicarse en la rama autorizada inicia el despliegue de una sola Edge Function al proyecto TEST. No aplica migraciones ni configura secretos.
