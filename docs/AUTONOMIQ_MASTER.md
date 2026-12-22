@@ -1025,3 +1025,11 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La revisión de código no sustituye una ejecución contra PostgreSQL real. Aún no se ha aplicado esta migración en AUTONOMIQ-TEST ni probado concurrencia real. CI #209 (run 51046408757) sí pasó todos los checks estáticos/Playwright; deployed-test-smoke fue skipped.
 - Decisión: la migración es coherente para pasar a una validación controlada en AUTONOMIQ-TEST. Aplicarla únicamente allí, después comprobar existencia/definición/grants de la RPC. Luego desplegar la Edge Function de la misma rama en TEST y probar creación/reutilización y concurrencia sin configurar Resend ni ejecutar approve_and_send.
 - Sin cambios en producción, secretos, envíos ni datos de negocio durante esta revisión.
+
+
+### Aplicación de RPC atómica en AUTONOMIQ-TEST (2026-12-22)
+
+- El usuario aplicó en SQL Editor de AUTONOMIQ-TEST la definición de public.create_or_get_service_request_email_draft desde la migración 202612220001_atomic_email_drafts.sql. Resultado comunicado: Success.
+- Verificación de catálogo/privilegios ejecutada en el mismo proyecto: SECURITY DEFINER=true; function_config=["search_path=public"]; authenticated_can_execute=true; anon_can_execute=false; service_role_can_execute=false.
+- Resultado: función y permisos coinciden con el diseño esperado. Esto no valida todavía su comportamiento funcional con sesión autenticada ni concurrencia real.
+- Próximo paso: sincronizar y desplegar en AUTONOMIQ-TEST la versión de supabase/functions/autonomiq-email/index.ts de feature/auth-recovery-test, que invoca esta RPC. Mantener RESEND_API_KEY y RESEND_FROM_EMAIL ausentes; probar únicamente action=draft y reutilización/concurrencia. No ejecutar approve_and_send ni tocar producción.
