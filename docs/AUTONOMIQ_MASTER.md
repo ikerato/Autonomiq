@@ -1408,3 +1408,5 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El job `deployed-test-smoke` está completado success. En la última consulta, `static-checks` seguía in_progress, por lo que la conclusión global de CI #239 aún está pendiente. No declarar CI completo verde hasta verificarlo.
 - El fallo previo de CI #235 no se ha reproducido. Como la prueba actual pasó sin cambios de esquema/RLS, la causa original permanece sin demostrar; posible intermitencia o diferencia de respuesta PostgREST, no atribuir a una causa concreta.
 - Próximo paso: verificar conclusión final de CI #239 y mejorar el `finally` para comprobar explícitamente la restauración de la preferencia previa, sin volver a mutar la cuenta innecesariamente.
+
+- Cierre final CI #239: consulta posterior confirma workflow `completed`, conclusión global `success`; ambos jobs `static-checks` y `deployed-test-smoke` terminaron success. Run: https://github.com/ikerato/Autonomiq/actions/runs/51076499034.
