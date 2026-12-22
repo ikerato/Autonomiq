@@ -1757,7 +1757,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Test contractual: `10f71b22439cb0af991ec647293fffef47ae0fe6`.
 - Workflow: `434f39c84aa55c3ff3502c9fddf607d0081005f6`.
 - Endurecimiento de validación de estado y token de reclamación: `3a0550a36a2da3943328e5d06daf9bb4430dba54`; test adicional: `8653aaf6f76b5dc7764d6dcec12463638d08b0c0`.
-- En GitHub Actions run #289 (ID `51118292750`), el nuevo contrato de reconciliación pasó, junto con los contratos Stripe anteriores, Resend, tests Deno, type-check y comprobaciones estáticas anteriores al bloque de navegador. El smoke de AUTONOMIQ-TEST terminó correctamente; preferencias y Gemini se omitieron. La suite Playwright/estática completa aún estaba en ejecución al registrar esta actualización.
+- En GitHub Actions run #289 (ID `51118292750`), el nuevo contrato de reconciliación falló por una expresión regular demasiado escapada en el propio test; los contratos Stripe previos sí pasaron. El smoke de AUTONOMIQ-TEST terminó correctamente; preferencias y Gemini se omitieron. Se corrigió el regex en commit `ee93366fad41bdf0fb9922c4b5bcf829ddbe06fc` y el run #290 (ID `51118481000`) quedó en cola para revalidar. No declarar el bloque CI superado hasta ver el resultado del #290.
 - No se ha ejecutado SQL contra PostgreSQL. El test es contractual/estático, no una prueba de concurrencia real en base de datos.
 
 ### Límites y siguiente paso
