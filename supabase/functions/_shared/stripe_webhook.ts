@@ -55,7 +55,9 @@ export async function verifyStripeWebhookSignature(
   }
   if (secretBytes.length < 16) return false;
 
-  const key = await crypto.subtle.importKey("raw", secretBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const keyData = new ArrayBuffer(secretBytes.length);
+  new Uint8Array(keyData).set(secretBytes);
+  const key = await crypto.subtle.importKey("raw", keyData, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const signedPayload = new TextEncoder().encode(`${timestampText}.${rawBody}`);
   const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, signedPayload));
   return signatures.some((signature) => {
