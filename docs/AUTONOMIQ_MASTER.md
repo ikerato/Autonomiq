@@ -1276,3 +1276,15 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Decisión de seguridad: no implementar reintentos ni una transición manual a `draft` sin una conciliación fiable del estado del proveedor. El procedimiento futuro deberá permitir registrar una entrega confirmada o una no-entrega confirmada con evidencia, manteniendo el historial y evitando reenvíos ciegos.
 - No se han añadido credenciales, no se ha habilitado `RESEND_SEND_ENABLED`, no se ha llamado a Resend, no se ha enviado correo, no se ha activado facturación y no se ha tocado producción.
 - Siguiente paso: verificar el CI del commit `c3470489bda59136533d6d2d33bfbafcccbdd213`. Si pasa, cerrar esta prueba de orden del gate y definir el procedimiento de conciliación de `needs_review` antes de dar Resend por terminado.
+
+## 45. CI del hardening del gate Resend — run #232 superado (2026-12-22)
+
+- Commit probado: `c3470489bda59136533d6d2d33bfbafcccbdd213`.
+- GitHub Actions run #232, ID `51067828971`: ambos jobs completados con conclusión `success`.
+- `static-checks=success`: tests unitarios Deno de seguridad, Gemini y Resend; contrato SQL/privilegios; comprobación de tipos de la Edge Function; estructura HTML y sintaxis JS; integración AI Manager; validación Playwright de navegador y pruebas AI Manager; artefacto de captura.
+- `deployed-test-smoke=success`: smoke live de Edge Function y persistencia de preferencias en AUTONOMIQ-TEST.
+- `Run authenticated Gemini and database integration test=skipped`: continúa sin validar el E2E autenticado Gemini/DB.
+- La nueva aserción estática que exige que el gate Resend se ejecute antes de leer credenciales, reclamar el borrador y llamar al proveedor ha pasado dentro de `static-checks`.
+- No se habilitó Resend, no se configuraron credenciales, no se envió correo real, no se activó facturación ni se tocó producción.
+- Estado: hardening del orden del gate validado en CI. Sigue pendiente diseñar y probar una conciliación segura de `needs_review` antes de habilitar envíos o reintentos.
+- Siguiente paso: inspeccionar el flujo de estados y los mecanismos de auditoría para definir una conciliación sin reenvíos ciegos; mantener el proveedor desactivado.
