@@ -18,6 +18,8 @@ assert.match(sql, /where b\.stripe_subscription_id = p_stripe_subscription_id/i)
 assert.match(sql, /create or replace function public\.claim_stripe_subscription_reconciliation/i);
 assert.match(sql, /for update/i);
 assert.match(sql, /v_generation <= v_reconciled/i);
+assert.match(sql, /v_claimed_generation bigint/i);
+assert.match(sql, /v_generation = v_claimed_generation/i);
 assert.match(sql, /now\(\) \+ interval '5 minutes'/i);
 
 assert.match(sql, /create or replace function public\.apply_stripe_subscription_snapshot/i);
@@ -28,7 +30,7 @@ assert.match(sql, /b\.stripe_subscription_id = p_stripe_subscription_id/i);
 assert.match(sql, /b\.stripe_customer_id = p_stripe_customer_id/i);
 assert.match(sql, /raise exception 'Stripe customer\/subscription mapping mismatch'/i);
 assert.match(sql, /reconciled_generation = p_generation/i);
-assert.match(sql, /p_subscription_status not in/i);
+assert.match(sql, /p_subscription_status is null[\\s\\S]*?p_subscription_status not in/i);
 assert.match(sql, /p_plan_interval is not null and p_plan_interval not in \('monthly', 'annual'\)/i);
 assert.match(sql, /revoke all on table public\.stripe_subscription_reconciliation from public, anon, authenticated/i);
 assert.match(sql, /grant execute on function public\.enqueue_stripe_subscription_reconciliation\(text\) to service_role/i);
