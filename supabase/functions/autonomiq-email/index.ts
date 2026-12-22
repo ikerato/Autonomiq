@@ -39,6 +39,7 @@ serve(async (req) => {
       const subject = parsed.value.subject;
       const textBody = parsed.value.text;
       const htmlBody = parsed.value.html;
+      const replaceExisting = parsed.value.replace_existing === true;
 
       if (typeof requestId !== "string" || !requestId.trim() || requestId.length > 100) {
         return json({ error: "A valid request_id is required" }, 400);
@@ -74,6 +75,7 @@ serve(async (req) => {
           p_subject: subject.trim(),
           p_text_body: typeof textBody === "string" && textBody.trim() ? textBody : null,
           p_html_body: typeof htmlBody === "string" && htmlBody.trim() ? htmlBody : null,
+          p_replace_existing: replaceExisting,
         },
       );
       const draft = Array.isArray(draftRows) ? draftRows[0] : null;
