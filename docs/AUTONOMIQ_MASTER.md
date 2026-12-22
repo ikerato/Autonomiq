@@ -1140,3 +1140,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El commit está confirmado en GitHub; la propagación de GitHub Pages y el funcionamiento visible del botón aún deben verificarse en el navegador.
 - No se modificó el repositorio principal ni se hizo merge. No se tocó producción, no se configuró Resend ni se envió correo.
 - Siguiente paso: recargar AUTONOMIQ Preview forzando caché, reabrir la solicitud QA y confirmar que aparece “Replace draft”. Después probar reemplazo autenticado solo mediante acción `draft`, sin envío externo.
+
+
+### Verificación funcional del reemplazo y recuperación de borrador en AUTONOMIQ-TEST (2026-12-22)
+
+- Tras el despliegue de `autonomiq-email` en AUTONOMIQ-TEST y la actualización autorizada de AUTONOMIQ Preview, el usuario ejecutó desde la UI autenticada la acción de reemplazo del borrador QA.
+- La interfaz devolvió el mensaje exacto `Draft replaced and saved for review.`.
+- El usuario cerró y volvió a abrir los detalles de la solicitud `AUTONOMIQ QA Follow-up`. La captura posterior muestra recuperados el asunto `Prueba de reemplazo AUTONOMIQ` y el contenido `Hola, este es el nuevo borrador de prueba de AUTONOMIQ. Estamos comprobando que el reemplazo funciona correctamente.`, junto con el estado visual de borrador existente.
+- Evidencia: reemplazo aceptado por la Edge Function y persistencia/recuperación del nuevo asunto y contenido tras reabrir la solicitud en Preview. Esto valida el flujo funcional de reemplazo desde la interfaz en AUTONOMIQ-TEST.
+- Limitación: no se ha hecho una consulta SQL independiente para inspeccionar la fila ni una prueba de concurrencia; no afirmar esos aspectos como verificados.
+- Seguridad: no se ha enviado correo, no se ha ejecutado `approve_and_send`, no se han configurado secretos Resend y no se ha tocado producción.
+- Siguiente paso: verificar por SQL la firma y grants de la RPC desplegada y, si coinciden, cerrar el bloque de borradores y continuar con la siguiente tarea prioritaria de Resend sin habilitar envío externo.
