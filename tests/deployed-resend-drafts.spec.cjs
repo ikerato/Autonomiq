@@ -99,6 +99,17 @@ test("AUTONOMIQ-TEST creates, recovers, replaces, and cleans up an authenticated
     });
 
     const { data: replaced, error: replaceError } = await invokeDraft(replacementSubject, replacementText, true);
+    if (replaceError) {
+      let responseBody = "unavailable";
+      try {
+        if (replaceError.context && typeof replaceError.context.clone === "function") {
+          responseBody = (await replaceError.context.clone().text()).slice(0, 2_000);
+        }
+      } catch { responseBody = "response body could not be read"; }
+      throw new Error(
+        `Explicit draft replacement failed (HTTP ${replaceError.context?.status || "unknown"}): ${responseBody}`,
+      );
+    }
     expect(replaceError, "Explicit replacement of an existing draft should succeed").toBeNull();
     expect(replaced?.success).toBe(true);
     expect(replaced?.draft).toMatchObject({ id: draftId, status: "draft", created: false });
