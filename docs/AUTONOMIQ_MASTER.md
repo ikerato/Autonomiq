@@ -1764,3 +1764,32 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Aún no existe Edge Function `stripe-webhook` que verifique firma, registre el evento, encole la reconciliación y gestione reintentos; tampoco se ha conectado la cola a Stripe API. Esta migración define el mecanismo de persistencia y fencing, no una integración completa.
 - No se ha llamado a Stripe, no se han creado Products/Prices/Webhooks, no se han añadido secrets, no se ha aplicado migración en AUTONOMIQ-TEST ni producción y no se ha desplegado nada.
 - Siguiente paso: revisar el resultado final del run #289; después diseñar la Edge Function webhook y su contrato de eventos, y Checkout autenticado. Mantener sin llamadas externas hasta disponer de autorización específica.
+
+
+
+## 83. Stripe — Edge Function webhook y validación de firma (2026-12-22)
+
+### Rama, commits y archivos
+- Rama verificada: `feature/auth-recovery-test`; HEAD al cerrar este bloque: `5a5010957a627327e307be7aa8310c552ad7dd77`.
+- `supabase/functions/_shared/stripe_webhook.ts`: verificación HMAC SHA-256 de Stripe sobre el cuerpo HTTP exacto, ventana anti-replay de 300 segundos, comparación de firma en tiempo constante y parser limitado a `customer.subscription.created/updated/deleted`.
+- `supabase/functions/_shared/stripe_webhook_test.ts`: pruebas de firma válida, cuerpo modificado, secreto ausente, timestamp fuera de ventana y eventos válidos/no admitidos.
+- `supabase/functions/stripe-webhook/index.ts`: endpoint POST, límite de 256 KB, verificación previa a JSON.parse, ledger idempotente, claim de evento, cola serializada, recuperación de la suscripción canónica desde Stripe API, validación de customer/price/status, aplicación mediante RPC con fencing y finalización del ledger.
+- `supabase/config.toml`: `verify_jwt = false` solo para `stripe-webhook`, porque el proveedor autentica mediante firma Stripe verificada en la función.
+- `tests/stripe-webhook-endpoint-contract.spec.cjs`: contrato estático de seguridad y flujo.
+- `.github/workflows/autonomiq-checks.yml`: añade contrato de endpoint, test Deno de firma/parser y `deno check` de la nueva función.
+- Commits del bloque: `05edccc00bd2f136d05bba19c16dfe41a0c2ace7` (helper), `2975b0fa7ab4e1bea183c127ba1804e37d7cdcd7` (tests), `851354b3a63abdf6ebdff9f23e97dddd9193386c` (endpoint), `434ec59b7b67c042db30cb6f159839d507a6ae50` (config), `161e97cb0ca6c85116e7121ce6da3a0afc58cc7e` (contract), `496a9555c834215668e2d24bf5a467ef9c842002` (workflow), `24dfb7b82c0a806bd4f68b0dd2d4df27a0821057` (type-check workflow), `5a5010957a627327e307be7aa8310c552ad7dd77` (fix TypeScript ArrayBuffer para Web Crypto).
+
+### Validación observada y corrección pendiente de revalidar
+- GitHub Actions run #296 (ID `51119262209`, commit `496a9555c834215668e2d24bf5a467ef9c842002`): contratos estáticos del endpoint y de migraciones pasaron; smoke de AUTONOMIQ-TEST pasó; test Deno falló por incompatibilidad de tipos `Uint8Array<ArrayBufferLike>` al importar la clave Web Crypto.
+- Se corrigió el helper para copiar los bytes de la clave a un `ArrayBuffer` antes de `crypto.subtle.importKey`, commit `5a5010957a627327e307be7aa8310c552ad7dd77`.
+- La revalidación CI de este último commit aún no aparece en GitHub Actions al cerrar este bloque. No declarar CI superado hasta verificarla.
+- El run #290 previo seguía mostrando la instalación de Chromium como paso en curso; no se usa como prueba final del nuevo webhook.
+
+### Límites de alcance y riesgos conocidos
+- La función aún no está desplegada ni configurada con secretos. No se ha llamado a Stripe ni se ha creado un endpoint en el Dashboard de Stripe.
+- Las migraciones `202612220005`, `202612220006` y `202612220007` no se han aplicado en AUTONOMIQ-TEST ni producción.
+- El handler solo trata eventos de ciclo de vida de suscripciones; otros eventos Stripe se reconocen como no admitidos y se responden como ignorados. No cubre todavía eventos de facturas ni conciliación de pagos.
+- La asociación se valida contra `company_billing` y exige que el Price recuperado coincida con el Price ya registrado. Cambios de precio requieren un flujo explícito posterior.
+- El handler usa Stripe API para recuperar el objeto Subscription actual; no usa el snapshot histórico del evento como autoridad. Si otro evento incrementa la generación mientras se consulta Stripe, la RPC rechaza la generación obsoleta y se responde con reintento.
+- Los tests actuales prueban helper/parser y contratos estáticos; todavía no prueban una transacción PostgreSQL real ni concurrencia integrada, ni mocks completos del ciclo HTTP del handler.
+- Siguiente paso: verificar el CI del commit `5a5010957a627327e307be7aa8310c552ad7dd77`; corregir cualquier fallo; ampliar tests del handler con fetch/RPC simulados. Después revisar y pedir autorización separada para aplicar migraciones en AUTONOMIQ-TEST. No desplegar ni crear secretos sin permiso.
