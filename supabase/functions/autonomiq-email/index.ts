@@ -115,7 +115,7 @@ serve(async (req) => {
       // This is intentionally independent of browser-provided recipient fields.
       const { data: candidate, error: candidateError } = await supabase
         .from("email_outbox")
-        .select("id, company_id, customer_id, subject, text_body, status")
+        .select("id, company_id, customer_id, subject, text_body, html_body, status")
         .eq("id", emailId)
         .eq("status", "draft")
         .maybeSingle();
@@ -135,6 +135,7 @@ serve(async (req) => {
         !candidateCustomerError &&
         candidateCustomer?.email === "autonomiq.contact@gmail.com" &&
         candidate.subject === "Prueba tecnica AUTONOMIQ" &&
+        candidate.html_body === null &&
         candidate.text_body === "Este es un único correo de prueba para verificar la integración de Resend con AUTONOMIQ-TEST.";
 
       if (!authorizedTestDraft) {
@@ -160,6 +161,7 @@ serve(async (req) => {
       if (
         claimed.recipient_email !== "autonomiq.contact@gmail.com" ||
         claimed.email_subject !== "Prueba tecnica AUTONOMIQ" ||
+        claimed.email_html !== null ||
         claimed.email_text !== "Este es un único correo de prueba para verificar la integración de Resend con AUTONOMIQ-TEST."
       ) {
         await admin.rpc("finalize_email_send", {
