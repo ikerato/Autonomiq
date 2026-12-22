@@ -2561,6 +2561,7 @@ npx playwright test \
 - Job `deployed-test-smoke`: **success**. Smoke remoto: 2 passed. Prueba autenticada de borradores Resend: **1 passed (15.7 s)**.
 - Job `static-checks`: **success**. Incluye contratos, seguridad, type-check y pruebas de navegador/AI Manager.
 - Job `resend-postgres-isolated`: **success**. Supabase local, reset completo de migraciones y pgTAP: `Files=1, Tests=10`, `Result: PASS`.
+- Resultado global del run #318: **success**; los tres jobs (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`) finalizaron correctamente.
 - La prueba live usó los secretos de TEST presentes en GitHub Actions y verificó su limpieza mediante el propio test.
 - Job `static-checks`: **success**, incluyendo contratos, seguridad, type-check y pruebas de navegador/AI Manager.
 - Job `resend-postgres-isolated`: **success**. Supabase local efímero arrancó, `supabase db reset --local` aplicó desde cero todas las migraciones y `supabase test db` pasó: `Files=1, Tests=10`, `Result: PASS`.
