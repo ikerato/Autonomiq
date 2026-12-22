@@ -1167,3 +1167,16 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Junto con la prueba de reemplazo y recuperación desde Preview, queda verificado el flujo de borradores autenticados en AUTONOMIQ-TEST.
 - No se ha configurado Resend, no se ha enviado correo, no se ha habilitado ningún servicio de pago y no se ha tocado producción.
 - Siguiente bloque según el orden del proyecto: continuar la integración de Resend de forma segura, empezando por auditoría de la ruta de envío y sus requisitos; mantener envío real desactivado hasta autorización explícita.
+
+
+### Hardening adicional de permisos de borradores Resend (2026-12-22)
+
+- Auditoría del flujo: el frontend consulta `email_outbox` para recuperar borradores y utiliza la Edge Function/RPC atómica para crear o reemplazar; no se encontró inserción directa del frontend en `email_outbox`.
+- Hallazgo: la migración inicial concedía `INSERT` a `authenticated` y la política RLS permitía a un propietario insertar drafts directamente. Aunque estaba acotado por empresa/propietario, esto permitía saltarse la RPC y su serialización por solicitud.
+- Corrección preparada en la rama `feature/auth-recovery-test`: nueva migración `supabase/migrations/202612220003_restrict_email_outbox_insert.sql`, que revoca únicamente `INSERT` a `authenticated`. Se mantiene el permiso de lectura y la RPC `SECURITY DEFINER` sigue siendo la vía de creación/reemplazo.
+- CI actualizado en `.github/workflows/autonomiq-checks.yml` para comprobar que la migración mantiene esa restricción.
+- Commits: migración `010077946d8714a63f6a9e1239facfdf7973511f`; contrato CI `396bcb82dc10afe9e05990499c499240317c4d18`.
+- El frontend no requiere cambios para esta restricción según la búsqueda estática realizada.
+- Estado: código preparado en GitHub; la migración todavía NO se ha aplicado en AUTONOMIQ-TEST y CI del commit del workflow aún no ha devuelto ejecución visible. No se debe considerar validado hasta completar ambas comprobaciones.
+- Seguridad: no se han configurado secretos Resend, no se ha enviado correo, no se ha actualizado producción y no se ha tocado el proyecto de producción.
+- Siguiente paso: esperar/consultar CI; si pasa, aplicar la migración únicamente en AUTONOMIQ-TEST y verificar con SQL que authenticated ya no tiene INSERT y conserva SELECT.
