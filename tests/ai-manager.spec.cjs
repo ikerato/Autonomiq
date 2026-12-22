@@ -32,7 +32,9 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                 if (functionName === 'autonomiq-email' && options?.body?.action === 'draft') {
                   state.emailDraftCalls = (state.emailDraftCalls || []).concat([options.body]);
                   const created = !state.existingEmailDraft;
-                  if (created) state.existingEmailDraft = { id: 'draft-1', status: 'draft', subject: options.body.subject, text_body: options.body.text };
+                  if (created || options.body.replace_existing === true) {
+                    state.existingEmailDraft = { id: 'draft-1', status: 'draft', subject: options.body.subject, text_body: options.body.text };
+                  }
                   return { data: { success: true, draft: { id: 'draft-1', status: 'draft', created } }, error: null };
                 }
                 state.invokeCalls += 1;
@@ -222,10 +224,31 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
 
   // Reopening the request must load the saved draft and prevent another draft.
   await detailButton.click();
-  await expect(page.locator('#emailDraftSubject')).toHaveValue('Your plumbing request');
-  await expect(page.locator('#emailDraftText')).toHaveValue('Thank you for contacting us. We will follow up shortly.');
+  await expect(page.locator('#emailDraftSubject')).toHaveValue('Updated plumbing appointment');
+  await expect(page.locator('#emailDraftText')).toHaveValue('We have updated your request and will contact you shortly.');
   await expect(page.locator('#saveEmailDraft')).toBeDisabled();
   await expect(page.locator('#emailDraftMessage')).toContainText('An existing draft is loaded in the fields above.');
+  await expect(page.locator('#replaceEmailDraft')).toBeVisible();
+  await page.locator('#emailDraftSubject').fill('Updated plumbing appointment');
+  await page.locator('#emailDraftText').fill('We have updated your request and will contact you shortly.');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#replaceEmailDraft').click();
+  await expect(page.locator('#emailDraftMessage')).toContainText('Draft replaced and saved for review.');
+  const replacedDraft = await page.evaluate(() => ({
+    draft: globalThis.__autonomiqTestState.existingEmailDraft,
+    call: globalThis.__autonomiqTestState.emailDraftCalls?.[1]
+  }));
+  expect(replacedDraft.draft).toMatchObject({
+    id: 'draft-1',
+    subject: 'Updated plumbing appointment',
+    text_body: 'We have updated your request and will contact you shortly.'
+  });
+  expect(replacedDraft.call).toMatchObject({
+    action: 'draft',
+    replace_existing: true,
+    subject: 'Updated plumbing appointment',
+    text: 'We have updated your request and will contact you shortly.'
+  });
   await page.locator('#closeRequestDetail').click();
   await expect(page.locator('#requestDetailPanel')).toBeHidden();
 
