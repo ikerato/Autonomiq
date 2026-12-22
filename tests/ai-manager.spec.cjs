@@ -275,8 +275,10 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   // Approval and sending are tested only against the in-memory function mock.
   await detailButton.click();
   await expect(page.locator('#approveAndSendEmail')).toBeVisible();
-  page.once('dialog', dialog => dialog.accept());
   await page.locator('#approveAndSendEmail').click();
+  await expect(page.locator('#emailSendConfirmation')).toBeVisible();
+  await expect(page.locator('#emailConfirmationRecipient')).toHaveText('client@example.com');
+  await page.locator('#confirmEmailSend').click();
   await expect(page.locator('#emailDraftMessage')).toContainText('Email sent successfully.');
   await expect(page.locator('#approveAndSendEmail')).toBeHidden();
   const sendCall = await page.evaluate(() => ({
