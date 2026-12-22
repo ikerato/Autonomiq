@@ -967,3 +967,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Resultado: integración frontend de preparación/guardado de borradores supera el CI asociado. No se ha desplegado el frontend, no se ha fusionado la rama ni se ha tocado producción.
 - Se mantiene bloqueado el envío real: no hay secretos Resend configurados, no se ejecutó `approve_and_send` y no se envió ningún correo.
 - Siguiente paso seguro: revisar el estado final del código y los controles de error/duplicados de la consulta de borrador; después preparar una validación controlada en AUTONOMIQ-TEST solo si no requiere activar envío externo. Antes de cualquier envío, completar una interfaz explícita de revisión/consentimiento y obtener autorización del usuario.
+
+
+### Endurecimiento de duplicados en borradores de correo (2026-12-22)
+
+- Revisión del flujo en `index.html` detectó que un error al consultar `email_outbox` dejaba habilitado el botón de creación. También podía existir ambigüedad si el servidor guardaba un borrador pero la respuesta se perdía.
+- Corrección en commit `8e245b65d112ab860f07142520ee1458de4d33ce`: el flujo falla de forma cerrada cuando no puede verificar el estado de borradores; ante error/resultado incierto de guardado, no permite reintentar desde el mismo estado y pide volver a abrir la solicitud para consultar si el borrador llegó a crearse. Se añadieron traducciones para los cinco idiomas.
+- Prueba añadida en `tests/ai-manager.spec.cjs`, commit `89f44fe6804fe2f7ea4af3b5471705c5e0fc811a`: simula un error de consulta a `email_outbox` y comprueba que el botón queda deshabilitado y se muestra el aviso correspondiente.
+- CI disparado por el primer commit: run `51045016337`, asociado al SHA `8e245b65d112ab860f07142520ee1458de4d33ce`; estaba `in_progress` en la última consulta. El segundo commit de prueba puede requerir un run adicional; comprobar que el resultado cubre el SHA `89f44fe6804fe2f7ea4af3b5471705c5e0fc811a` antes de considerar validada la prueba nueva.
+- Limitación pendiente: la consulta previa y el bloqueo de UI reducen duplicados, pero no garantizan idempotencia transaccional entre sesiones/dispositivos concurrentes. Debe inspeccionarse el contrato SQL y, si hace falta, incorporar una restricción/operación idempotente en servidor con migración y pruebas específicas.
+- No se ha desplegado el frontend, no se ha modificado Supabase, no se han configurado secretos Resend, no se ha ejecutado `approve_and_send` y no se ha enviado correo. Producción permanece intacta.
+- Siguiente paso: comprobar CI de ambos commits y validar el flujo en entorno local/TEST sin habilitar envíos externos. Después estudiar protección de concurrencia en base de datos antes de habilitar creación multiusuario.
