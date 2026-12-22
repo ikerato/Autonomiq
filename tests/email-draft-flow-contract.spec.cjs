@@ -14,7 +14,7 @@ const draftActionStart = endpoint.indexOf('if (action === "draft")');
 const sendActionStart = endpoint.indexOf('if (action === "approve_and_send")');
 assert.ok(draftActionStart >= 0 && sendActionStart > draftActionStart, 'Draft action must be separate from delivery.');
 const draftAction = endpoint.slice(draftActionStart, sendActionStart);
-assert.match(endpoint.slice(0, draftActionStart), /supabase\\.auth\\.getUser\\(\\)/, 'The endpoint must authenticate before processing any action.');
+assert.match(endpoint.slice(0, draftActionStart), /supabase\.auth\.getUser\(\)/, 'The endpoint must authenticate before processing any action.');
 assert.match(draftAction, /create_or_get_service_request_email_draft/);
 assert.match(draftAction, /p_replace_existing: replaceExisting/);
 assert.match(draftAction, /parsed\.value\.replace_existing === true/);
