@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(33);
+select extensions.plan(32);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
