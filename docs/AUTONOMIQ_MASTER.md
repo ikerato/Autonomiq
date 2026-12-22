@@ -1837,3 +1837,11 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Estas pruebas son simulaciones locales en CI; no sustituyen pruebas PostgreSQL reales ni concurrencia integrada.
 - No se ha desplegado `stripe-webhook`, no se han aplicado migraciones, no se han creado secretos ni endpoints en Stripe, y no se han efectuado llamadas reales a Stripe.
 - Siguiente paso: confirmar CI del HEAD actual, resolver fallos si aparecen y ampliar escenarios de seguridad/reintentos. Después preparar una revisión de las tres migraciones Stripe y solicitar autorización expresa antes de aplicarlas en AUTONOMIQ-TEST.
+
+
+### Resultado final de CI y revisión SQL (2026-12-22)
+- GitHub Actions run #308 (ID `51120621804`), commit `f4fa6684cdb478b687c6168ec42e841e6e043fd6`: ambos jobs terminaron con éxito: `static-checks=success` y `deployed-test-smoke=success`. Incluye los cinco tests simulados del handler, contrato estático y type-check de Edge Functions. Los diagnósticos live de preferencias/Gemini siguieron omitidos por sus condiciones.
+- Revisión estática de las migraciones `202612220006` y `202612220007`, contrastadas con `202612220005_company_billing.sql` y con los nombres/argumentos RPC usados por el handler: las firmas RPC coinciden; RLS está habilitado y acceso directo a tablas/RPC restringido a `service_role`; la cola comprueba customer/subscription y generación/lease antes de aplicar el snapshot. La tabla de conciliación depende de `company_billing`, creada en la migración 005.
+- Esta revisión no equivale a ejecutar PostgreSQL: todavía no se han aplicado migraciones ni probado constraints, locks, grants efectivos o carreras en una base real.
+- No se ha detectado una discrepancia estática de firma RPC en este pase. Antes de aplicar las migraciones, falta una prueba SQL real en AUTONOMIQ-TEST y revisar cómo se inicializarán de forma segura las filas `company_billing` y cómo el flujo de checkout asignará `stripe_subscription_id`; el webhook depende de ese mapeo previo y responde con reintento si aún no existe.
+- Siguiente paso: preparar un plan de validación aislado en AUTONOMIQ-TEST (backup/rollback, orden 005→006→007, prueba de permisos y RPC, duplicados y concurrencia). Solicitar autorización expresa antes de ejecutar cualquier migración o cambio en Supabase.
