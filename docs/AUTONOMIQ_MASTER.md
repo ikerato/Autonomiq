@@ -1451,3 +1451,15 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Commits: helper `54c760332d93a75f91e3c0d905e1898abcc7d334`; tests `cc921dc16a371ff4b4ab4f4c163a719057aaed7e`; integración `526c85f49cb2532ae80eb529052ac647729ac477`.
 - Aún no se ha creado ni desplegado el endpoint webhook ni la migración de eventos. No se ha configurado `RESEND_WEBHOOK_SECRET`, no se ha registrado endpoint en Resend y no se ha enviado correo real. El gate `RESEND_SEND_ENABLED` permanece sin activar.
 - Próximo paso: comprobar CI de los commits y, si pasa, implementar la recepción pública con verificación Svix sobre el cuerpo crudo, límite de tamaño, deduplicación persistente y RPC de transición monotónica validando UUID/tag, provider email ID y destinatario. Aplicar migración solo en AUTONOMIQ-TEST tras revisión/permiso; no producción.
+
+## 56. Verificación criptográfica de webhooks Svix — 2026-12-22
+
+- Se añadió `supabase/functions/_shared/resend_webhook_signature.ts`, que usa la biblioteca oficial `npm:svix@2.11.2` para verificar firma y timestamp mediante `Webhook.verify(rawBody, headers)`. Se exige secreto y los tres headers `svix-id`, `svix-timestamp`, `svix-signature`; el helper falla cerrado y limita el cuerpo a 256 KB. El SDK aplica su tolerancia temporal predeterminada de cinco minutos.
+- Se añadió `resend_webhook_signature_test.ts`: firma válida, modificación del cuerpo, firma inválida, secreto ausente, timestamps antiguos/futuros, headers ausentes y payload excesivo.
+- Workflow actualizado para ejecutar los nuevos tests Deno.
+- Commits: helper `42661d0c7fdc8343679c102e1819efab8a3b5569`; tests `515671fb72568ebc4020c658d41b8a3b172f0577`; CI `1e4b159cac75fad6c8508d5af6c6ae9260352f30`.
+- CI #? run ID `51080684689`: `static-checks=success` y `deployed-test-smoke=success`. Static checks ejecutó los tests Deno de firma, validación de tipos, contratos y Playwright; todos los pasos completados correctamente.
+- CI #242 run ID `51080091434` también terminó SUCCESS: correlación de outbox en envío, tests y smoke TEST. Dos runs anteriores de commits intermedios fallaron porque aún no incluían el campo requerido `outboxId`; el commit posterior integrador corrigió el contrato y pasó CI.
+- Referencias oficiales consultadas: documentación Svix sobre verificación con librería oficial, cuerpo raw y tolerancia de timestamp (https://docs.svix.com/receiving/verifying-payloads/how); paquete oficial fijado a versión 2.11.2 (https://www.npmjs.com/package/svix).
+- No se ha creado el endpoint público, migración de eventos, ni persistencia/deduplicación. No se ha configurado `RESEND_WEBHOOK_SECRET`, no se ha registrado endpoint en Resend, no se ha desplegado función ni enviado correo. No se ha activado `RESEND_SEND_ENABLED`.
+- Próximo paso: diseñar y probar migración/RPC service-role-only para guardar `svix-id` idempotente y reconciliar eventos con `email_outbox` usando `outboxId`, provider ID y recipient; luego crear endpoint público que verifique firma antes de parsear y persista evento atómicamente. No ejecutar migración ni desplegar sin autorización expresa.
