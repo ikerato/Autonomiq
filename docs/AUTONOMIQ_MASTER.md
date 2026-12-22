@@ -2427,3 +2427,34 @@ npx playwright test \
 - Sincronizar el commit documental de esta sección en el Mac.
 - Después, planificar una prueba transaccional real de creación/recuperación/reemplazo con usuario y datos de prueba aislados en AUTONOMIQ-TEST, pero solo cuando se aclare la etiqueta de entorno. La prueba no debe llamar a `approve_and_send` ni contactar con Resend.
 - No cerrar Resend como integración completamente validada todavía: falta la prueba de escritura/lectura de borradores con PostgreSQL/Auth reales y la verificación de permisos RLS en sesión autenticada.
+
+
+
+## 103. Auditoría del harness de pruebas Resend y separación de pruebas live TEST (2026-12-22)
+
+### Rama, commits y documento
+- Repositorio: `ikerato/Autonomiq`.
+- Rama verificada: `feature/auth-recovery-test`.
+- HEAD actual antes de esta actualización: `83c7cf2a962d1f7a02cf4226b2c8ec2f6bcd21dc` (commit documental de la sección 102; su padre es el commit de código `2f7a22a7be401e5602af2d84c8910f77d8f878aa`).
+- Documento maestro leído antes de editar; blob actual: `3b727eaead774867ebb3bb1babe4effe2411e097`.
+- La rama se localizó mediante la búsqueda de ramas de GitHub y se contrastó el HEAD consultando los commits recientes de esa rama.
+
+### Inventario verificado de pruebas
+- El repositorio no contiene `package.json` en la raíz; el workflow instala Playwright y Supabase JS de forma explícita con `npm install --no-save`.
+- En `tests/` ya existen, entre otras, las pruebas `email-draft-flow-contract.spec.cjs`, `email-composer-ui-contract.spec.cjs`, `resend-webhook-endpoint-contract.spec.cjs` y `resend-webhook-migration-contract.spec.cjs`. No crear duplicados de estos contratos.
+- El contrato `email-draft-flow-contract.spec.cjs` cubre estáticamente la separación draft/envío, autenticación, RPC, bloqueo, scope de propietario y reemplazo permitido solo en estado draft. No ejecuta PostgreSQL ni demuestra RLS/concurrencia en vivo.
+- Existe `tests/deployed-user-preferences.spec.cjs`: prueba live autenticada que modifica temporalmente la preferencia del usuario y restaura el valor previo (o elimina la fila si no existía). El workflow la ejecuta solo con `workflow_dispatch` o un push cuyo mensaje incluya `[run-preferences-test]`.
+- Existe `tests/deployed-edge-function-integration.spec.cjs`: prueba live que crea una solicitud temporal, invoca `autonomiq-ai` y elimina/verifica la eliminación de esa solicitud. Requiere credenciales TEST y la variable `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`; el workflow además exige la variable de repositorio correspondiente y un disparador explícito `[run-gemini-test]` o `workflow_dispatch`.
+- Existe `tests/deployed-edge-function-smoke.spec.cjs`: prueba remota de solo lectura funcional (preflight CORS y rechazo sin sesión) que el workflow ejecuta en el job de smoke.
+- La auditoría confirma que ya hay harness y gates para preferencias/Gemini; no se deben volver a crear ni lanzar automáticamente pruebas que escriben datos. El flujo live de borradores Resend aún no tiene una prueba dedicada de create/recover/replace con PostgreSQL/Auth reales identificada en el inventario.
+
+### Entorno y seguridad
+- Los workflows de despliegue auditados en el bloque anterior apuntan al project ref `agizfwkfguahrkjxedrc` (AUTONOMIQ-TEST). La etiqueta `PRODUCTION` asociada a la única rama `main` describe la rama principal/producción de ese proyecto Supabase; no demuestra que sea el entorno comercial de producción de AUTONOMIQ. La separación relevante se verifica por el project ref del proyecto TEST.
+- En este bloque solo se leyó GitHub. No se ejecutó ningún test, no se invocó Supabase, no se modificaron datos, no se enviaron correos, no se desplegó, no se modificaron secretos ni se activó billing. Producción comercial permanece intacta.
+- No se ha probado todavía el flujo live de borradores Resend con PostgreSQL/Auth/RLS. Tampoco se ha confirmado mediante ejecución local un harness de PostgreSQL aislado.
+
+### Decisión y siguiente paso
+- No repetir contratos existentes ni disparar los workflows de preferencias/Gemini: ambos pueden escribir datos.
+- Siguiente paso técnico: inspeccionar configuración Supabase y migraciones para determinar si se puede levantar una base local aislada y probar allí la RPC de borradores con dos usuarios, recuperación idempotente, reemplazo condicionado al estado draft y aislamiento RLS. Si el entorno local no existe o requiere cambios de herramientas, preparar primero un plan seguro; no usar la base remota como sustituto.
+- Mantener Resend sin nuevos envíos y no invocar `approve_and_send`. Cerrar Resend solo tras validar el ciclo de borradores y permisos con PostgreSQL/Auth reales en entorno aislado.
+- Tras cerrar Resend, continuar con la integración Stripe en modo de pruebas y sin activar billing ni realizar cargos. La captación comercial, landing pages y publicidad automatizada se desarrollarán después de asegurar el flujo del producto y sus controles de consentimiento, presupuesto y revisión humana.
