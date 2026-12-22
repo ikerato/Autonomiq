@@ -2356,3 +2356,33 @@ npx playwright test \
 - Contratos locales del compositor y endpoint webhook superados.
 - Mantener `RESEND_SEND_ENABLED` y la configuración actual sin cambios; no realizar más envíos sin autorización explícita.
 - Pendiente para cerrar el bloque Resend: completar las comprobaciones seguras restantes del flujo de borradores y confirmar los límites del entorno AUTONOMIQ-TEST antes de cualquier prueba de escritura. Después continuar según el orden acordado del proyecto.
+
+
+## 101. Revisión estática del flujo de borradores Resend y plan de pruebas seguras (2026-12-22)
+
+### Rama y documento
+- Repositorio: `ikerato/Autonomiq`.
+- Rama verificada: `feature/auth-recovery-test`.
+- HEAD antes de esta actualización: `24973b39ebbd715b90a8d4467a1fbdd17befbfad`.
+- El usuario sincronizó ese commit mediante `git pull --ff-only origin feature/auth-recovery-test`; la salida mostró fast-forward `cac5959..24973b3` y `git status --short --branch` sin cambios locales.
+
+### Código inspeccionado (lectura estática, sin modificaciones)
+- `index.html`, blob `2c7922b5d7e03fe6e79eba671f18b072d5e30e09`:
+  - `openRequestDetails()` consulta `email_outbox` filtrando por solicitud, empresa y estado `draft`; si encuentra uno, carga asunto y texto en el compositor y habilita el control de aprobación/envío asociado al ID del borrador.
+  - Si falla la consulta del borrador, bloquea guardar y reemplazar (fail-closed).
+  - `submitEmailDraft()` invoca `autonomiq-email` con acción `draft`; distingue creación/recuperación y reemplazo, y bloquea reintentos cuando el resultado no puede confirmarse.
+  - El envío permanece en una acción separada `approve_and_send`, con confirmación explícita de interfaz.
+- `supabase/migrations/202612220001_atomic_email_drafts.sql`, blob `6de8a6b18827cd3737e27d614cc809c85cd8ef91`: RPC owner-scoped con `auth.uid()`, validación de solicitud/empresa/cliente, límites de contenido y bloqueo transaccional por solicitud; devuelve el borrador existente sin sobrescribirlo.
+- `supabase/migrations/202612220002_replace_email_drafts.sql`, blob `f332a9ca5557103172aeb60be5ed61ff6a7fad41`: permite reemplazo explícito solo mientras el registro siga en estado `draft`, bajo el mismo bloqueo.
+- `supabase/migrations/202612220003_restrict_email_outbox_insert.sql`, blob `d5cf3ad59099f8e2d98c45b01b4927a3de5fec0c`: revoca INSERT directo a `authenticated`; la creación debe pasar por la RPC.
+
+### Resultado, límites y seguridad
+- La inspección confirma que el código contempla recuperación del borrador, creación idempotente por solicitud y reemplazo explícito; es una conclusión estática, no una prueba de ejecución real.
+- No se encontró mediante la búsqueda de código una prueba específica dedicada a la secuencia funcional de crear, recuperar y reemplazar borradores. La búsqueda no sustituye una exploración exhaustiva de todos los archivos del repositorio.
+- En este bloque no se ejecutaron pruebas, no se modificó código de aplicación, no se ejecutó SQL, no se realizaron escrituras en Supabase, no se enviaron correos, no se activó `RESEND_SEND_ENABLED`, no se cambiaron secretos ni se desplegó. Producción y billing permanecieron intactos.
+- Sigue sin aclararse la etiqueta `PRODUCTION` observada anteriormente en el selector de rama `main` dentro del proyecto identificado como AUTONOMIQ-TEST; no hacer escrituras remotas hasta confirmar inequívocamente el entorno.
+
+### Siguiente paso exacto
+- Diseñar y añadir pruebas automatizadas aisladas para el flujo de borradores: creación, segunda llamada que recupera el mismo ID sin duplicar, reemplazo explícito, rechazo de reemplazo tras dejar de ser `draft`, aislamiento por propietario y concurrencia/idempotencia.
+- Separar contratos/unit tests locales de cualquier prueba PostgreSQL/Auth live. Para pruebas live, exigir confirmación inequívoca del proyecto TEST y datos de prueba aislados; no invocar `approve_and_send` ni contactar con Resend.
+- No activar envío externo ni tocar producción. Mantener el orden acordado: cerrar Resend antes de avanzar a Stripe.
