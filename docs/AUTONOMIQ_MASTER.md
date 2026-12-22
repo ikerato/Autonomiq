@@ -1557,3 +1557,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se cambió código, migraciones, secretos, configuración de Supabase ni configuración del webhook durante esta comprobación. No se activó `RESEND_SEND_ENABLED` ni se tocó producción.
 - Estado: recepción de eventos Resend en AUTONOMIQ-TEST confirmada para `email.sent` y `email.delivered`. Pendiente inspeccionar de forma segura los tres eventos restantes, verificar la persistencia/estado resultante en TEST y comprobar el gate de envío saliente permanece desactivado antes de cualquier prueba futura de envío.
 - Siguiente paso: auditar en TEST los registros de eventos/outbox asociados a los IDs ya procesados, sin reejecutar ni enviar correos. Mantener el webhook existente, no crear otro endpoint y no exponer el Signing Secret.
+
+## 70. Estado de entrega de Resend verificado en email_outbox — 2026-12-22
+
+- En Supabase Table Editor, proyecto AUTONOMIQ-TEST (agizfwkfguahrkjxedrc), se inspeccionó la tabla resend_webhook_events: dos filas para el mismo outbox_id, con eventos email.sent y email.delivered, y el mismo provider_email_id.
+- En email_outbox, el registro correspondiente (asunto Prueba tecnica AUTONOMIQ) muestra status=sent, delivery_status=delivered, attempt_count=1, last_error=NULL; provider_message_id coincide con el identificador de proveedor registrado en los eventos. updated_at es posterior a la creación/recepción de los eventos.
+- Un segundo registro (asunto Prueba de reemplazo AUTONOMIQ) permanece status=draft, delivery_status=unknown, attempt_count=0, sin provider_message_id, coherente con un borrador no enviado.
+- Resultado: recepción, persistencia y actualización del estado de entrega quedan verificadas para el correo de prueba en AUTONOMIQ-TEST. No se modificaron filas ni se repitieron envíos.
+- Límites de esta comprobación: solo se observaron los eventos email.sent y email.delivered; no se probaron rebotes, quejas ni retrasos. No se comprobó aquí el valor de RESEND_SEND_ENABLED ni se habilitó el envío saliente. Producción no fue tocada.
+- Siguiente paso: auditar el gate de envío saliente y las pruebas/contratos de Resend antes de considerar cerrada la integración; mantener los envíos desactivados hasta autorización explícita.
