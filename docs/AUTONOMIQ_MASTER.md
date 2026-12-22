@@ -2524,3 +2524,24 @@ npx playwright test \
 
 ### Siguiente paso
 - Confirmar que GitHub Actions inicia `AUTONOMIQ branch checks` para el commit `7077adf`. Si no se inicia automáticamente, inspeccionar la configuración/estado del workflow y ejecutar solo el CI de rama por un mecanismo seguro. Después revisar logs de `supabase db reset --local` y `supabase test db`; corregir cualquier siguiente fallo antes de considerar Resend validado.
+
+## 107. CI completo y pruebas PostgreSQL aisladas de Resend superadas (2026-12-22)
+
+### Rama, commits y ejecuciones
+- Repositorio: `ikerato/Autonomiq`; rama: `feature/auth-recovery-test`.
+- Commit de código validado: `7077adf72eb5f61fd984372cefd10c639a1c1f1f`.
+- Workflow #317, run ID `51147946389`: **success**.
+- Job `resend-postgres-isolated`: **success**. Se inició Supabase local efímero, se aplicaron desde cero todas las migraciones locales (incluidas las migraciones de Stripe presentes en la rama, sin aplicarlas al proyecto remoto) y se ejecutó `supabase test db`.
+- Log de pgTAP: `supabase/tests/resend_email_drafts.test.sql .. ok`; `Files=1, Tests=10`; `Result: PASS`.
+- Job `static-checks`: **success**, incluidas pruebas de seguridad Edge Function, contratos de Resend y Stripe, privilegios de migración, type-check, HTML/JavaScript y validación de navegador/AI Manager.
+- Job `deployed-test-smoke`: **success**; comprobación remota de solo lectura. Las pruebas live de preferencias y Gemini quedaron **skipped** por no tener disparador explícito.
+- Workflow de despliegue de email asociado al mismo commit, run ID `51147946454`: **skipped**. No se desplegó código.
+
+### Interpretación y límites
+- La corrección de orden de migraciones de la sección 106 queda validada en una reconstrucción limpia de Supabase local.
+- Las diez aserciones PostgreSQL/Auth/RLS de borradores Resend pasan en entorno local aislado: creación, recuperación sin duplicados, no sobrescritura, reemplazo explícito, persistencia, aislamiento de propietario, restricción de INSERT directo y rechazo del reemplazo cuando ya no existe un borrador editable.
+- Esto valida migraciones y RPC en PostgreSQL local; **no** demuestra todavía el flujo autenticado de borradores contra AUTONOMIQ-TEST ni el envío real mediante Resend. No se invocó `approve_and_send` ni se enviaron correos.
+- No se ejecutaron escrituras remotas, no se aplicaron migraciones a Supabase remoto, no se activó billing y no se tocó producción.
+
+### Siguiente paso exacto
+- Revisar la configuración/estado del proyecto AUTONOMIQ-TEST y preparar una validación autenticada remota, estrictamente limitada a crear/recuperar/reemplazar borradores de prueba y verificar RLS, sin enviar correo. Antes de cualquier escritura remota, confirmar que el proyecto y los datos de prueba son inequívocamente TEST y que la prueba limpia sus datos. Mantener el envío desactivado. No avanzar a Stripe hasta completar esa validación de Resend.
