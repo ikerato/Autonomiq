@@ -10,7 +10,7 @@ type AdminClient = {
 
 export type StripeWebhookDependencies = {
   env: (name: string) => string | undefined;
-  createAdmin: (url: string, key: string, options: Record<string, unknown>) => AdminClient;
+  createAdmin: (url: string, key: string, options: any) => AdminClient;
   fetchStripe: typeof fetch;
 };
 
