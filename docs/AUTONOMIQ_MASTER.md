@@ -1779,11 +1779,11 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - `.github/workflows/autonomiq-checks.yml`: añade contrato de endpoint, test Deno de firma/parser y `deno check` de la nueva función.
 - Commits del bloque: `05edccc00bd2f136d05bba19c16dfe41a0c2ace7` (helper), `2975b0fa7ab4e1bea183c127ba1804e37d7cdcd7` (tests), `851354b3a63abdf6ebdff9f23e97dddd9193386c` (endpoint), `434ec59b7b67c042db30cb6f159839d507a6ae50` (config), `161e97cb0ca6c85116e7121ce6da3a0afc58cc7e` (contract), `496a9555c834215668e2d24bf5a467ef9c842002` (workflow), `24dfb7b82c0a806bd4f68b0dd2d4df27a0821057` (type-check workflow), `5a5010957a627327e307be7aa8310c552ad7dd77` (fix TypeScript ArrayBuffer para Web Crypto).
 
-### Validación observada y corrección pendiente de revalidar
-- GitHub Actions run #296 (ID `51119262209`, commit `496a9555c834215668e2d24bf5a467ef9c842002`): contratos estáticos del endpoint y de migraciones pasaron; smoke de AUTONOMIQ-TEST pasó; test Deno falló por incompatibilidad de tipos `Uint8Array<ArrayBufferLike>` al importar la clave Web Crypto.
+### Validación observada y corrección aplicada
+- GitHub Actions run #296 (ID `51119262209`, commit `496a9555c834215668e2d24bf5a467ef9c842002`): los contratos estáticos y el smoke de AUTONOMIQ-TEST pasaron; el test Deno falló por incompatibilidad de tipos `Uint8Array<ArrayBufferLike>` al importar la clave Web Crypto.
 - Se corrigió el helper para copiar los bytes de la clave a un `ArrayBuffer` antes de `crypto.subtle.importKey`, commit `5a5010957a627327e307be7aa8310c552ad7dd77`.
-- La revalidación CI de este último commit aún no aparece en GitHub Actions al cerrar este bloque. No declarar CI superado hasta verificarla.
-- El run #290 previo seguía mostrando la instalación de Chromium como paso en curso; no se usa como prueba final del nuevo webhook.
+- GitHub Actions run #298 (ID `51119400202`), sobre ese commit, terminó con `static-checks=success` y `deployed-test-smoke=success`. Se verificaron instalación de Chromium, servidor local y ejecución de Playwright; todos los pasos del job estático finalizaron correctamente.
+- El smoke live de AUTONOMIQ-TEST pasó. Los tests live de preferencias y Gemini se omitieron por sus condiciones de ejecución, no se consideran validados por este run.
 
 ### Límites de alcance y riesgos conocidos
 - La función aún no está desplegada ni configurada con secretos. No se ha llamado a Stripe ni se ha creado un endpoint en el Dashboard de Stripe.
@@ -1796,6 +1796,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 
 ### Revalidación posterior al fix (actualización 2026-12-22)
-- GitHub Actions run #298 (ID `51119400202`), commit `5a5010957a627327e307be7aa8310c552ad7dd77`: contratos de migraciones, contrato de endpoint, tests Deno de firma/parser, comprobación de privilegios, type-check de `stripe-webhook`, estructura HTML, sintaxis JS e integración AI Manager han pasado.
-- El job `deployed-test-smoke` terminó correctamente; pruebas de preferencias y Gemini se omitieron por sus condiciones de ejecución.
-- Al registrar esta actualización, el job está detenido en `Install Chromium` (en curso); los pasos de servidor local y Playwright siguen pendientes. Por tanto, el CI completo aún no está cerrado.
+- GitHub Actions run #298 (ID `51119400202`), commit `5a5010957a627327e307be7aa8310c552ad7dd77`: `static-checks=success` y `deployed-test-smoke=success`.
+- Todos los pasos del job estático, incluidos Chromium, servidor local y Playwright, finalizaron correctamente. El smoke de AUTONOMIQ-TEST también terminó correctamente.
+- Las pruebas live de preferencias y Gemini se omitieron por sus condiciones de ejecución; no se consideran validadas por este run.
