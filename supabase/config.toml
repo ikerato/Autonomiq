@@ -1,1 +1,5 @@
 project_id = "agizfwkfguahrkjxedrc"
+
+# Resend signs webhook requests with Svix; the function verifies that signature itself.
+[functions.resend-webhook]
+verify_jwt = false
