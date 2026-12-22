@@ -1096,3 +1096,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Estado de validación: código preparado en `feature/auth-recovery-test`; el CI del commit final aún debe consultarse. No se ha aplicado la nueva migración ni desplegado la Edge Function/frontend en AUTONOMIQ-TEST. No se ha actualizado AUTONOMIQ Preview.
 - Seguridad/operaciones: no se ha configurado Resend, no se ha enviado correo, no se ha ejecutado `approve_and_send` y no se ha tocado producción.
 - Siguiente paso: comprobar CI del commit `0ffad97`; corregir cualquier fallo. Si pasa, preparar instrucciones para aplicar la migración únicamente en AUTONOMIQ-TEST, desplegar Edge Function solo en TEST y probar reemplazo autenticado sin envío. La actualización de Preview requerirá autorización expresa posterior.
+
+
+### Ajuste de prueba Playwright del reemplazo de borradores (2026-12-22)
+
+- El primer CI del bloque, run `51055706948` (commit `0ffad9739cb7828d68f086f5ce34712d5f083940`), superó seguridad Edge, contrato SQL, type-check, HTML y sintaxis JS, pero falló en la prueba de navegador.
+- Causa identificada en logs: la prueba esperaba el contenido sustituido en la primera reapertura, antes de ejecutar la acción de reemplazo. Era un orden incorrecto de aserciones del test; no evidencia de fallo de la UI.
+- Corregido `tests/ai-manager.spec.cjs` en commit `5ba9778757a0a5ad887a044afb8df61ba76ba2d2`: primero verifica que la reapertura recupera el borrador original, después acepta la confirmación y reemplaza, y finalmente vuelve a abrir para verificar la persistencia del contenido nuevo.
+- CI de este último commit pendiente de ejecución/resultado. No se ha aplicado migración ni desplegado nada en Supabase/Preview. No Resend, no correos, no producción.
+- Siguiente paso: comprobar el nuevo CI y corregir cualquier fallo antes de pedir intervención del usuario.
