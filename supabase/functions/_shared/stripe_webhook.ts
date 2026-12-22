@@ -72,7 +72,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Only subscription lifecycle events are reconciliation triggers in this version. */
 export function parseStripeSubscriptionEvent(value: unknown):
-  | { ok: true; event: StripeWebhookEnvelope; subscriptionId: string }
+  | { ok: true; event: StripeWebhookEnvelope; subscriptionId: string; customerId: string }
   | { ok: false; reason: string; ignored?: boolean } {
   if (!isRecord(value) || typeof value.id !== "string" || !/^evt_[A-Za-z0-9]+$/.test(value.id) ||
       typeof value.type !== "string" || !Number.isSafeInteger(value.created) ||
@@ -88,14 +88,23 @@ export function parseStripeSubscriptionEvent(value: unknown):
   if (!supported.has(value.type)) return { ok: false, reason: "unsupported_event_type", ignored: true };
 
   const object = value.data.object;
+  const customerValue = object.customer;
+  const customerId = typeof customerValue === "string"
+    ? customerValue
+    : isRecord(customerValue) && typeof customerValue.id === "string"
+      ? customerValue.id
+      : null;
+
   if (object.object !== "subscription" || typeof object.id !== "string" ||
-      !/^sub_[A-Za-z0-9]+$/.test(object.id)) {
-    return { ok: false, reason: "invalid_subscription_object" };
+      !/^sub_[A-Za-z0-9]+$/.test(object.id) ||
+      typeof customerId !== "string" || !/^cus_[A-Za-z0-9]+$/.test(customerId)) {
+    return { ok: false, reason: "invalid_subscription_object_or_customer" };
   }
 
   return {
     ok: true,
     event: value as unknown as StripeWebhookEnvelope,
     subscriptionId: object.id,
+    customerId,
   };
 }
