@@ -1380,3 +1380,5 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 - Resultado de triggers recibido el 2026-12-22: consulta a `information_schema.triggers` para `public.user_preferences` devolvió `Success. No rows returned`. No hay triggers visibles en esa tabla; por tanto, un trigger de tabla no explica el valor revertido.
 - Con los grants y políticas RLS ya revisados, todavía no se ha identificado la causa del upsert que devuelve `interface_language = 'en'`. No se ha modificado la base de datos ni repetido el test que muta la cuenta.
+
+- Ampliación del diagnóstico: el usuario compartió columnas efectivas de `public.user_preferences`: `user_id uuid NOT NULL`, `interface_language text NOT NULL DEFAULT 'en'::text`, `updated_at timestamptz NOT NULL DEFAULT now()`. Coinciden con la estructura principal definida por la migración. Aún falta confirmar constraints e índices desplegados; no se ha identificado la causa del upsert.
