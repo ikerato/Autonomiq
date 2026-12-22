@@ -871,7 +871,77 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentCompany = null;
 
+// Keep billing UI unavailable until stripe-billing is deployed and verified in AUTONOMIQ-TEST.
+const BILLING_UI_ENABLED = false;
+
 const $ = id => document.getElementById(id);
+
+async function loadBillingSettings() {
+  const panel = $('billingSettingsCard');
+  if (!BILLING_UI_ENABLED || !currentCompany || !panel) return;
+  panel.classList.remove('hidden');
+  panel.setAttribute('aria-hidden', 'false');
+  $('billingMessage').textContent = '';
+  $('billingStatus').textContent = tr('billingLoading', 'Loading billing status...');
+  const { data, error } = await supabase
+    .from('company_billing')
+    .select('subscription_status,plan_interval,current_period_end,cancel_at_period_end')
+    .eq('company_id', currentCompany.id)
+    .maybeSingle();
+  if (error) {
+    $('billingStatus').textContent = tr('billingLoadFailed', 'Billing status is unavailable.');
+    return;
+  }
+  if (!data) {
+    $('billingStatus').textContent = tr('billingNotStarted', 'No subscription has been started.');
+    return;
+  }
+  const statusLabels = {
+    not_started: tr('billingNotStarted', 'Not started'),
+    trialing: tr('billingTrialing', 'Trial'),
+    active: tr('billingActive', 'Active'),
+    past_due: tr('billingPastDue', 'Payment overdue'),
+    unpaid: tr('billingUnpaid', 'Unpaid'),
+    incomplete: tr('billingIncomplete', 'Incomplete'),
+    incomplete_expired: tr('billingIncompleteExpired', 'Checkout expired'),
+    canceled: tr('billingCanceled', 'Canceled'),
+    paused: tr('billingPaused', 'Paused')
+  };
+  const status = statusLabels[data.subscription_status] || tr('billingUnknown', 'Unknown');
+  const interval = data.plan_interval === 'annual'
+    ? tr('billingAnnual', 'Annual')
+    : data.plan_interval === 'monthly' ? tr('billingMonthly', 'Monthly') : '';
+  $('billingStatus').textContent = [status, interval].filter(Boolean).join(' · ');
+}
+
+async function startStripeBilling(action, interval = null) {
+  if (!BILLING_UI_ENABLED || !currentCompany) return;
+  const buttons = ['startMonthlyCheckout', 'startAnnualCheckout', 'manageBillingPortal']
+    .map(id => $(id)).filter(Boolean);
+  buttons.forEach(button => button.disabled = true);
+  $('billingMessage').textContent = action === 'portal'
+    ? tr('billingPortalStarting', 'Opening the billing portal...')
+    : tr('billingCheckoutStarting', 'Preparing secure checkout...');
+  try {
+    const body = { action, company_id: currentCompany.id };
+    if (interval) body.interval = interval;
+    const { data, error } = await supabase.functions.invoke('stripe-billing', { body });
+    if (error || !data?.success || typeof data.url !== 'string') {
+      throw new Error(error?.message || tr('billingRequestFailed', 'The billing request could not be completed.'));
+    }
+    const destination = new URL(data.url);
+    const expectedHost = action === 'portal' ? 'billing.stripe.com' : 'checkout.stripe.com';
+    if (destination.protocol !== 'https:' || destination.hostname !== expectedHost) {
+      throw new Error(tr('billingInvalidDestination', 'Stripe returned an invalid destination.'));
+    }
+    window.location.assign(destination.toString());
+  } catch (error) {
+    $('billingMessage').textContent = tr('billingRequestFailed', 'The billing request could not be completed.');
+    console.error('AUTONOMIQ Stripe billing request failed:', error);
+  } finally {
+    buttons.forEach(button => button.disabled = false);
+  }
+}
 
 const interfaceTranslations = {
 en:{updatingPassword:"Updating password...",resetPassword:"Forgot your password?",resetPasswordHelp:"Enter your account email and we will send you a secure password reset link.",sendResetLink:"Send reset link",requestingPasswordReset:"Sending password reset email...",passwordResetEmailSent:"If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.",passwordResetEmailFailedPrefix:"Could not send password reset email: ",newPasswordTitle:"Set a new password",newPasswordLabel:"New password",confirmNewPasswordLabel:"Confirm new password",passwordsDoNotMatch:"The passwords do not match.",passwordMinLength:"Use at least 8 characters.",updatePassword:"Update password",passwordUpdated:"Password updated. Please sign in with your new password.",passwordUpdateFailedPrefix:"Could not update password: ",navDashboard:'Dashboard',navCustomers:'Customers',navRequests:'Requests',navAiManager:'AI Manager',navAutomations:'Automations',navCalendar:'Calendar',navAnalytics:'Analytics',navSettings:'Settings',dashboardTitle:'Business Dashboard',dashboardSubtitle:'Your intelligent business management platform.',settingsTitle:'Settings',settingsSubtitle:'Manage your company information and preferences.',companyInformation:'Company information',companyNameLabel:'Company name',saveChanges:'Save changes',preferencesTitle:'Preferences',interfaceLanguageLabel:'Interface language',languageHelp:'Your interface language is saved to your account and follows you across devices. Request content and AI-generated replies keep their own language.'},
@@ -2483,6 +2553,7 @@ if (view === 'aiManagerView') {
 }
     if (view === 'settingsView') {
   $('settingsCompanyName').value = currentCompany.name;
+  await loadBillingSettings();
 }
   });
 }); 
@@ -2573,6 +2644,10 @@ if(languageSelector){
  });
 }
 applyInterfaceLanguage(currentInterfaceLanguage);
+
+$('startMonthlyCheckout').addEventListener('click', () => startStripeBilling('checkout', 'monthly'));
+$('startAnnualCheckout').addEventListener('click', () => startStripeBilling('checkout', 'annual'));
+$('manageBillingPortal').addEventListener('click', () => startStripeBilling('portal'));
 
 $('companySettingsForm').addEventListener('submit', async event => {
   event.preventDefault();
