@@ -244,7 +244,7 @@ jobs:
           if-no-files-found: ignore
 
   deployed-test-smoke:
-    if: github.ref == 'refs/heads/feature/request-error-tests' || github.ref == 'refs/heads/feature/complete-interface-i18n' || github.ref == 'refs/heads/feature/resend-integration'
+    if: github.ref == 'refs/heads/feature/request-error-tests' || github.ref == 'refs/heads/feature/complete-interface-i18n' || github.ref == 'refs/heads/feature/resend-integration' || github.ref == 'refs/heads/feature/auth-recovery-test'
     runs-on: ubuntu-latest
     steps:
       - name: Check out feature branch
