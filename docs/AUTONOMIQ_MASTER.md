@@ -1738,3 +1738,29 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Siguiente diseño: serializar reconciliación por suscripción y, al recibir un evento válido, consultar el estado canónico actual de la suscripción desde Stripe antes de actualizar `company_billing`. Aplicar cambios bajo bloqueo transaccional y validar que Customer/Subscription/Price pertenecen a la empresa esperada. No desplegar ni llamar a Stripe hasta revisar implementación.
 - No se ha aplicado ninguna migración en AUTONOMIQ-TEST ni producción. No se han creado productos, precios, webhooks ni claves Stripe; no se ha desplegado función ni realizado pagos. No se ha tocado producción.
 - La actualización de este documento registra solo los resultados verificados en GitHub. Próximo paso: implementar y probar reconciliación ordenada por suscripción; después diseñar Checkout autenticado. La aplicación de migraciones en TEST requiere autorización específica previa.
+
+
+
+## 82. Stripe — reconciliación serializada por suscripción (2026-12-22)
+
+### Diseño y archivos
+- Rama: `feature/auth-recovery-test`.
+- `supabase/migrations/202612220007_stripe_subscription_reconciliation.sql`: incorpora una cola durable por `stripe_subscription_id`, con generación solicitada, generación reconciliada, generación reclamada y lease.
+- Cada webhook Stripe verificado para una suscripción conocida debe incrementar la generación. El worker reclama la generación pendiente, consulta el objeto Subscription actual directamente en Stripe y pasa esa instantánea canónica a la RPC de aplicación.
+- Si llega otro webhook durante la consulta externa, incrementa la generación. La RPC rechaza la instantánea del worker antiguo porque su token ya no coincide; un worker posterior vuelve a consultar Stripe. Si el webhook llega después de aplicar, crea una nueva generación y provoca otra reconciliación. Así no se usa `event.created` como orden definitivo.
+- La aplicación exige coincidencia de `stripe_subscription_id` y `stripe_customer_id` con el registro de billing y valida estado, modalidad y ventanas temporales. Las RPCs quedan reservadas a `service_role`; RLS y grants bloquean acceso directo desde clientes.
+- `tests/stripe-subscription-reconciliation-contract.spec.cjs`: contrato estático para cola, generaciones, lease, fencing token, mapeo Customer/Subscription y permisos.
+- `.github/workflows/autonomiq-checks.yml`: ejecuta el nuevo contrato en CI.
+
+### Commits y validación
+- Migración inicial: `26a53681206ea53ccf4c689a6dd0133f488e8825`.
+- Test contractual: `10f71b22439cb0af991ec647293fffef47ae0fe6`.
+- Workflow: `434f39c84aa55c3ff3502c9fddf607d0081005f6`.
+- Endurecimiento de validación de estado y token de reclamación: `3a0550a36a2da3943328e5d06daf9bb4430dba54`; test adicional: `8653aaf6f76b5dc7764d6dcec12463638d08b0c0`.
+- En GitHub Actions run #289 (ID `51118292750`), el nuevo contrato de reconciliación pasó, junto con los contratos Stripe anteriores, Resend, tests Deno, type-check y comprobaciones estáticas anteriores al bloque de navegador. El smoke de AUTONOMIQ-TEST terminó correctamente; preferencias y Gemini se omitieron. La suite Playwright/estática completa aún estaba en ejecución al registrar esta actualización.
+- No se ha ejecutado SQL contra PostgreSQL. El test es contractual/estático, no una prueba de concurrencia real en base de datos.
+
+### Límites y siguiente paso
+- Aún no existe Edge Function `stripe-webhook` que verifique firma, registre el evento, encole la reconciliación y gestione reintentos; tampoco se ha conectado la cola a Stripe API. Esta migración define el mecanismo de persistencia y fencing, no una integración completa.
+- No se ha llamado a Stripe, no se han creado Products/Prices/Webhooks, no se han añadido secrets, no se ha aplicado migración en AUTONOMIQ-TEST ni producción y no se ha desplegado nada.
+- Siguiente paso: revisar el resultado final del run #289; después diseñar la Edge Function webhook y su contrato de eventos, y Checkout autenticado. Mantener sin llamadas externas hasta disponer de autorización específica.
