@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(38);
+select extensions.plan(44);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -64,6 +64,58 @@ select extensions.throws_ok(
   '22023',
   'Invalid Stripe customer or subscription ID',
   'malformed Stripe IDs are rejected before binding'
+);
+
+select extensions.is(
+  public.set_stripe_customer_for_company(
+    '52000000-0000-4000-8000-000000000002',
+    'cus_newcompanyb'
+  ),
+  true,
+  'service role can persist a new Stripe customer mapping for a company'
+);
+
+select extensions.is(
+  public.set_stripe_customer_for_company(
+    '52000000-0000-4000-8000-000000000002',
+    'cus_newcompanyb'
+  ),
+  true,
+  'persisting the same Stripe customer mapping is idempotent'
+);
+
+select extensions.is(
+  public.set_stripe_customer_for_company(
+    '52000000-0000-4000-8000-000000000002',
+    'cus_replacementb'
+  ),
+  false,
+  'an existing Stripe customer mapping cannot be replaced'
+);
+
+select extensions.is(
+  public.set_stripe_customer_for_company(
+    '52999999-0000-4000-8000-000000000099',
+    'cus_unknowncompany'
+  ),
+  false,
+  'a Stripe customer cannot be mapped to an unknown company'
+);
+
+select extensions.is(
+  public.set_stripe_customer_for_company(
+    '52000000-0000-4000-8000-000000000002',
+    'invalid_customer'
+  ),
+  false,
+  'malformed Stripe customer IDs are rejected'
+);
+
+select extensions.is(
+  (select stripe_customer_id from public.company_billing
+   where company_id = '52000000-0000-4000-8000-000000000002'),
+  'cus_newcompanyb',
+  'the saved Stripe customer mapping is persisted on company billing'
 );
 
 select extensions.is(
@@ -266,6 +318,18 @@ select extensions.is(
   has_table_privilege('authenticated', 'public.stripe_webhook_events', 'SELECT'),
   false,
   'authenticated users cannot read the private Stripe webhook ledger'
+);
+
+select extensions.is(
+  has_function_privilege('authenticated', 'public.set_stripe_customer_for_company(uuid,text)', 'EXECUTE'),
+  false,
+  'authenticated users cannot call the service-role-only Stripe customer mapping RPC'
+);
+
+select extensions.is(
+  has_function_privilege('service_role', 'public.set_stripe_customer_for_company(uuid,text)', 'EXECUTE'),
+  true,
+  'service role can call the Stripe customer mapping RPC'
 );
 
 select extensions.is(
