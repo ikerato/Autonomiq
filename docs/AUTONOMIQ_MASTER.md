@@ -10585,18 +10585,21 @@ npx playwright test \
 
 ### Archivos
 - Nuevos: `supabase/functions/_shared/stripe_billing_api.ts`, `supabase/functions/_shared/stripe_billing_api_test.ts`, `supabase/functions/stripe-billing/index.ts`, `supabase/migrations/202612220010_stripe_customer_mapping.sql`, `tests/stripe-billing-api-contract.spec.cjs`.
-- Modificados: `supabase/config.toml`, `supabase/tests/stripe_billing.test.sql`, `.github/workflows/autonomiq-checks.yml`.
+- Modificados: `index.html`, `supabase/config.toml`, `supabase/tests/stripe_billing.test.sql`, `.github/workflows/autonomiq-checks.yml`.
+- UI de Settings preparada con panel de facturación, consulta de estado desde `company_billing` y acciones para Checkout mensual/anual y Customer Portal. Está oculto y `BILLING_UI_ENABLED = false`; no se realiza ninguna llamada desde la interfaz mientras siga desactivado. Al habilitarlo en el futuro, traduce el panel al idioma activo, valida el host HTTPS de Stripe antes de redirigir y no concede estado activo a partir de parámetros de retorno.
+- UI/contratos añadidos: `tests/stripe-billing-ui-contract.spec.cjs`; traducciones de facturación incorporadas en EN/ES/FR/IT/DE antes de `tr()` para que la auditoría i18n pueda verificarlas.
 - pgTAP Stripe ampliado a 46 aserciones; el plan y el recuento coinciden. El test RLS ahora contempla dos empresas del mismo propietario.
 - Commits principales de implementación y endurecimiento: `e432adf3015a2c6265962e3caa3f5b1716b43e4e`, `78496a285b9a08413edee7d6b9b4a0785c615ce3`, `149246b466850150a584aa192ebd919ac7e9f764`, `3a477d8c8dd8cb3db9361c611e751ea1c06e0e44`, `25f49ec23939a0bc2131e4f8992cb4d1769caf7b`, `c484f9878954f559d454a634470f2429ac4af89f`, `427eaa074d01e9c5394efc273747d744c29e5e02`, `b3053b3fb47cd6409082d60215def023d7117b0d`, `dd195a577eec2cff4d67dfdab19cf1ae7b14fd4b`, `c9e3be713befef9e250eab9b2cff8e565880c0b4`, `134db4959376510dce12f4bd462f3f6add9fce38`, `0efb5a23925f15aa95a9497891c1c36dbb7d4904`, `9454636dc071d69038829f4dd3e976099b7ea330`, `fb4a244dfc8b275d89473423ad4ae9e61c1d5340`, `65a8394442755a75d3c418a430a88b490a3561bb`, `e4a8e13b64b7032a101aa76ea4a3d3175c31082c`, `b7f7b17f8ad7da96ed000fadf5061f331c57db3b`, `547a0adacd339bc0d3b82fa23b6933a38229a1b2` y `b3ef078c302a535dabe96e7546f2a1975dfd9efa`.
 
 ### Verificación observada
 - Workflow #348, run ID `51153276583`, commit `e4a8e13b64b7032a101aa76ea4a3d3175c31082c`: **success** en los tres jobs (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). El harness local aplicó todas las migraciones, y pgTAP pasó: Resend 10 + Stripe 46 = 56 pruebas SQL.
 - Workflow #350, run ID `51153355276`, commit `547a0adacd339bc0d3b82fa23b6933a38229a1b2`: **success** en los tres jobs. Tests Deno: `52 passed | 0 failed`, incluidos los 7 tests del handler Checkout/Portal, el rechazo de claves live y bodies sobredimensionados. Type-check y smoke remoto de solo lectura completados.
-- Workflow #351, run ID `51153389821`, commit `b3ef078c302a535dabe96e7546f2a1975dfd9efa`: `static-checks=success` y `deployed-test-smoke=success`; el job `resend-postgres-isolated` falló antes de arrancar PostgreSQL porque `supabase/setup-cli@v1` no pudo resolver `latest` debido a rate limit de GitHub. No llegó a ejecutar migraciones ni pgTAP en este run. Añadió y validó la aserción estática para la lectura limitada del body. La validación SQL completa ya había pasado en el run #350.
+- Workflow #351, run ID `51153389821`, commit `b3ef078c302a535dabe96e7546f2a1975dfd9efa`: `static-checks=success` y `deployed-test-smoke=success`; el job PostgreSQL falló antes de arrancar por rate limit al resolver la versión latest del CLI Supabase. No llegó a ejecutar migraciones ni pgTAP en ese run.
+- Workflow #360, run ID `51155242961`, commit `dd0da8c598a49a5c13e4fcc907ffd2f2ce159b6f`: **success** en los tres jobs (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). Incluye el panel de facturación oculto, contratos de UI, traducciones corregidas y lectura acotada del body. Deno: `52 passed | 0 failed`; Playwright: `12 passed`; PostgreSQL: `Files=2, Tests=56`, `Result: PASS`.
 - Algunos runs intermedios fallaron por fixtures Stripe con formato inválido, una regex de contrato, tipos Supabase y una expectativa RLS desactualizada; las correcciones se incorporaron y el run #350 finalizó correctamente.
 
 ### Riesgos y pendientes
-1. El código todavía no está desplegado en AUTONOMIQ-TEST ni conectado al frontend. No presentar Checkout/Portal como funcionales en vivo.
+1. El backend y el panel de Settings están preparados en código, pero la interfaz sigue desactivada y la Edge Function no está desplegada en AUTONOMIQ-TEST. No presentar Checkout/Portal como funcionales en vivo.
 2. Configurar en Supabase TEST, solo cuando se autorice, `STRIPE_SECRET_KEY` de test, Price IDs de test, `APP_BASE_URL`, `APP_ALLOWED_ORIGINS` y ambos flags inicialmente en `false`. No pegar secretos en chat ni repositorio.
 3. Aplicar `202612220010_stripe_customer_mapping.sql` únicamente en AUTONOMIQ-TEST y desplegar solo `stripe-billing` allí tras autorización; mantener flags desactivados hasta completar validación.
 4. Añadir UI de facturación y manejo de retorno de Checkout, sin mostrar estado pagado por query string: la fuente de verdad será `company_billing` reconciliada por webhook.
@@ -10604,4 +10607,4 @@ npx playwright test \
 6. Ejecutar validación integrada en Stripe TEST con tarjeta de prueba solo después de disponer de configuración de test autorizada. No hacer cargos reales.
 
 ### Siguiente paso exacto
-Cerrar la verificación estática del run #351 y preparar la integración de UI con el endpoint, pero mantenerla oculta/inactiva hasta desplegar y validar la función en AUTONOMIQ-TEST. No activar cobros ni modificar producción.
+Antes de activar Stripe, cerrar la validación de Resend en AUTONOMIQ-TEST con el flujo de borradores autenticado, sin enviar correos. Después, cuando la configuración de Stripe TEST esté disponible y autorizada, aplicar la migración 010 y desplegar solo `stripe-billing` en AUTONOMIQ-TEST con ambos flags desactivados. No activar cobros ni modificar producción.
