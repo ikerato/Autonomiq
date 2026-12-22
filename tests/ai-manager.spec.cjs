@@ -16,7 +16,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
           { id: 'r2', service_type: 'Electrical', description: 'The outlet is not working.', status: 'pending', ai_category: null, ai_priority: null, ai_summary: null, ai_processed_at: null, created_at: recentDate, customers: { name: 'Test Review Request' } },
           { id: 'r3', service_type: 'Heating', description: 'The completed heating repair.', status: 'completed', ai_category: 'Heating', ai_priority: 'high', ai_summary: 'Completed job', ai_processed_at: recentDate, created_at: oldDate, follow_up_completed: false, customers: { name: 'Completed Request' } }
         ];
-        globalThis.__autonomiqTestState = { requests, updates: [], preferences: null, preferenceWrites: [], invokeCalls: 0, failNextInvoke: false, nextInvokeMode: null, failDraftLookup: false };
+        globalThis.__autonomiqTestState = { requests, updates: [], preferences: null, preferenceWrites: [], invokeCalls: 0, failNextInvoke: false, nextInvokeMode: null, failDraftLookup: false, existingEmailDraft: null };
         function createClient() {
           const auth = {
             getSession: async () => ({ data: { session: { access_token: 'test-token', user: { id: 'test-user' } } } }),
@@ -31,7 +31,9 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                 const state = globalThis.__autonomiqTestState;
                 if (functionName === 'autonomiq-email' && options?.body?.action === 'draft') {
                   state.emailDraftCalls = (state.emailDraftCalls || []).concat([options.body]);
-                  return { data: { success: true, draft: { id: 'draft-1', status: 'draft' } }, error: null };
+                  const created = !state.existingEmailDraft;
+                  if (created) state.existingEmailDraft = { id: 'draft-1', status: 'draft', subject: options.body.subject, text_body: options.body.text };
+                  return { data: { success: true, draft: { id: 'draft-1', status: 'draft', created } }, error: null };
                 }
                 state.invokeCalls += 1;
                 const mode = state.nextInvokeMode;
@@ -85,7 +87,7 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
                   }
                   if (table === 'email_outbox') return globalThis.__autonomiqTestState.failDraftLookup
                      ? { data: null, error: { message: 'Simulated draft lookup failure' } }
-                     : { data: null, error: null };
+                     : { data: globalThis.__autonomiqTestState.existingEmailDraft, error: null };
                   if (table === 'customers' && this.filters.id) {
                     return { data: { name: 'Test High Priority', email: 'customer@example.test', phone: '+34000000000' }, error: null };
                   }
