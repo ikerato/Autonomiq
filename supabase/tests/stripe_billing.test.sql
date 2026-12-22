@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(32);
+select extensions.plan(38);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -19,7 +19,7 @@ insert into public.company_billing (
 values (
   '52000000-0000-4000-8000-000000000001',
   'cus_test_owner_a',
-  'sub_test_owner_a',
+  null,
   'price_test_monthly',
   'monthly',
   'trialing',
@@ -28,6 +28,43 @@ values (
 );
 
 set local role service_role;
+
+select extensions.is(
+  public.bind_stripe_subscription_to_customer('sub_test_owner_a', 'cus_test_owner_a'),
+  '52000000-0000-4000-8000-000000000001'::uuid,
+  'first verified subscription event binds to the company already mapped to its customer'
+);
+
+select extensions.is(
+  public.bind_stripe_subscription_to_customer('sub_test_owner_a', 'cus_test_owner_a'),
+  '52000000-0000-4000-8000-000000000001'::uuid,
+  'repeated binding of the same customer and subscription is idempotent'
+);
+
+select extensions.is(
+  public.bind_stripe_subscription_to_customer('sub_other_owner_a', 'cus_test_owner_a'),
+  null::uuid,
+  'an existing customer mapping cannot be rebound to a different subscription'
+);
+
+select extensions.is(
+  public.bind_stripe_subscription_to_customer('sub_test_owner_a', 'cus_unknown'),
+  null::uuid,
+  'a subscription cannot be bound from an unknown Stripe customer'
+);
+
+select extensions.is(
+  public.bind_stripe_subscription_to_customer('sub_test_owner_b', 'cus_test_owner_b'),
+  null::uuid,
+  'a customer belonging to no AUTONOMIQ company cannot bind a subscription'
+);
+
+select extensions.throws_ok(
+  $ select public.bind_stripe_subscription_to_customer('invalid', 'cus_test_owner_a') $,
+  '22023',
+  'Invalid Stripe customer or subscription ID',
+  'malformed Stripe IDs are rejected before binding'
+);
 
 select extensions.is(
   public.claim_company_trial('52000000-0000-4000-8000-000000000001', now(), now() + interval '14 days'),
