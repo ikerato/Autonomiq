@@ -978,3 +978,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Limitación pendiente: la consulta previa y el bloqueo de UI reducen duplicados, pero no garantizan idempotencia transaccional entre sesiones/dispositivos concurrentes. Debe inspeccionarse el contrato SQL y, si hace falta, incorporar una restricción/operación idempotente en servidor con migración y pruebas específicas.
 - No se ha desplegado el frontend, no se ha modificado Supabase, no se han configurado secretos Resend, no se ha ejecutado `approve_and_send` y no se ha enviado correo. Producción permanece intacta.
 - Siguiente paso: comprobar CI de ambos commits y validar el flujo en entorno local/TEST sin habilitar envíos externos. Después estudiar protección de concurrencia en base de datos antes de habilitar creación multiusuario.
+
+
+### CI final de endurecimiento de borradores (2026-12-22)
+
+- Run `51045016337` para el commit `8e245b65d112ab860f07142520ee1458de4d33ce`: completado con `success`.
+- Run `51045060957` para el commit `89f44fe6804fe2f7ea4af3b5471705c5e0fc811a` (incluye la prueba de fallo de lookup): completado con `success`.
+- En el run del segundo commit, job `static-checks` terminó con éxito, sin pasos fallidos; sintaxis JS y `Run browser validation and AI Manager tests` aparecen en éxito.
+- `deployed-test-smoke` quedó `skipped`; no se ha probado la interfaz desplegada contra Supabase TEST.
+- Resultado: el comportamiento fail-closed ante error de consulta de borrador y la prueba automática correspondiente pasan CI local simulado.
+- No se ha desplegado frontend, no se ha modificado Supabase, no se han configurado secretos Resend, no se ha ejecutado `approve_and_send` ni se ha enviado correo. Producción intacta.
+- Próximo paso técnico: estudiar la protección de concurrencia/idempotencia en la capa SQL/Edge Function para evitar duplicados entre sesiones, y preparar una validación controlada de lectura/creación de borrador en TEST sin habilitar envío externo.
