@@ -140,7 +140,7 @@ $$;
 -- Claim processing atomically. Concurrent deliveries cannot process the same
 -- event simultaneously. A stale processing lease can be reclaimed after 5 min.
 create or replace function public.claim_stripe_webhook_event(p_stripe_event_id text)
-returns boolean
+returns integer
 language plpgsql
 security definer
 set search_path = ''
@@ -148,19 +148,20 @@ as $$
 declare
   v_status text;
   v_started_at timestamptz;
+  v_attempt_count integer;
 begin
-  select e.processing_status, e.processing_started_at
-    into v_status, v_started_at
+  select e.processing_status, e.processing_started_at, e.attempt_count
+    into v_status, v_started_at, v_attempt_count
   from public.stripe_webhook_events e
   where e.stripe_event_id = p_stripe_event_id
   for update;
 
   if not found or v_status = 'processed' then
-    return false;
+    return null;
   end if;
 
   if v_status = 'processing' and v_started_at > now() - interval '5 minutes' then
-    return false;
+    return null;
   end if;
 
   update public.stripe_webhook_events
@@ -169,14 +170,16 @@ begin
       processing_started_at = now(),
       updated_at = now(),
       last_error_code = null
-  where stripe_event_id = p_stripe_event_id;
+  where stripe_event_id = p_stripe_event_id
+  returning attempt_count into v_attempt_count;
 
-  return true;
+  return v_attempt_count;
 end;
 $$;
 
 create or replace function public.finish_stripe_webhook_event(
   p_stripe_event_id text,
+  p_attempt_count integer,
   p_success boolean,
   p_error_code text default null
 )
@@ -192,7 +195,8 @@ begin
       last_error_code = case when p_success then null else left(coalesce(p_error_code, 'unknown'), 120) end,
       updated_at = now()
   where stripe_event_id = p_stripe_event_id
-    and processing_status = 'processing';
+    and processing_status = 'processing'
+    and attempt_count = p_attempt_count;
 
   if not found then
     raise exception 'Stripe event is not currently claimed' using errcode = 'P0002';
@@ -202,7 +206,7 @@ $$;
 
 revoke all on function public.record_stripe_webhook_event(text, text, text, text, timestamptz) from public, anon, authenticated;
 revoke all on function public.claim_stripe_webhook_event(text) from public, anon, authenticated;
-revoke all on function public.finish_stripe_webhook_event(text, boolean, text) from public, anon, authenticated;
+revoke all on function public.finish_stripe_webhook_event(text, integer, boolean, text) from public, anon, authenticated;
 grant execute on function public.record_stripe_webhook_event(text, text, text, text, timestamptz) to service_role;
 grant execute on function public.claim_stripe_webhook_event(text) to service_role;
-grant execute on function public.finish_stripe_webhook_event(text, boolean, text) to service_role;
+grant execute on function public.finish_stripe_webhook_event(text, integer, boolean, text) to service_role;
