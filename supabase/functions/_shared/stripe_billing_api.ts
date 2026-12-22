@@ -34,9 +34,36 @@ function safeAppBase(value: string | undefined, allowedOrigins: string[]): URL |
 }
 async function readBody(req: Request): Promise<Record<string, unknown> | null> {
   const declared = Number(req.headers.get("content-length") || "0");
-  if (declared > MAX_BODY_BYTES) return null;
-  const raw = await req.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return null;
+  if (declared > MAX_BODY_BYTES || !req.body) return null;
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  let raw: string;
+  try {
+    raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
   const parsed = parseJsonObject(raw);
   return parsed.ok ? parsed.value : null;
 }
@@ -171,7 +198,7 @@ export function createStripeBillingHandler(deps: StripeBillingDependencies) {
       return respond({ success: true, url: session.url });
     }
 
-    if (!billing?.stripe_customer_id) return respond({ error: "No Stripe customer is associated with this company" }, 409);
+    if (!billing?.stripe_customer_id || !/^cus_[A-Za-z0-9]+$/.test(billing.stripe_customer_id)) return respond({ error: "No valid Stripe customer is associated with this company" }, 409);
     const portal = await stripePost(deps.fetchStripe, secret, "billing_portal/sessions", {
       customer: billing.stripe_customer_id,
       return_url: allowedBase.toString(),
