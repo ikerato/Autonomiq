@@ -1641,3 +1641,30 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Diseño técnico deberá parametrizar dos Price IDs distintos en secretos/configuración de TEST; el navegador no podrá elegir importes ni enviar IDs arbitrarios. El backend mapeará un selector cerrado (`monthly`/`annual`) a Price IDs configurados en servidor.
 - Se mantiene presupuesto 0 €, Stripe exclusivamente en modo test, sin pagos reales, sin contratar planes y sin tocar producción.
 - Siguiente paso: diseñar y revisar el esquema de persistencia multi-tenant, la función autenticada de creación de Checkout y el webhook firmado/idempotente; definir por separado qué estados permiten acceso antes de aplicar cambios.
+
+
+## 78. Diseño técnico propuesto de Stripe para AUTONOMIQ-TEST — 2026-12-22
+
+### Modelo de datos propuesto (aún no aplicado)
+- `company_billing`: una fila por empresa (`company_id` PK/FK), `stripe_customer_id` único nullable, `stripe_subscription_id` único nullable, `stripe_price_id`, `plan_interval` (`monthly`/`annual`), `subscription_status` con CHECK cerrado, `current_period_start`, `current_period_end`, `cancel_at_period_end`, `created_at`, `updated_at`. No almacenar datos de tarjeta ni información bancaria.
+- `stripe_webhook_events`: ledger de eventos con `stripe_event_id` UNIQUE, `event_type`, `payload_sha256`, `processed_at`, `processing_status`/error técnico acotado y timestamps. Evitar guardar el payload completo si no es necesario; minimizar datos personales.
+- RLS: propietario de `companies` puede leer su propia fila de billing mediante relación `company_id`; ningún cliente puede insertar/modificar billing ni eventos directamente. Escrituras exclusivamente mediante Edge Functions/RPC servidor con privilegios mínimos. Revocar grants públicos/anon/authenticated para ledger; no exponer secretos.
+
+### Contratos Edge Function propuestos
+- `stripe-create-checkout`: POST autenticado. Valida JWT con `auth.getUser()`, acepta solo `plan_interval` cerrado (`monthly` o `annual`), obtiene empresa desde DB bajo RLS y verifica `owner_id`; recupera/crea Stripe Customer de forma idempotente y usa Price ID configurado en servidor. No aceptar importe, moneda, `customer_id`, `company_id`, URL arbitraria ni Price ID desde navegador. Devuelve únicamente URL de Checkout validada y referencia no sensible.
+- `stripe-webhook`: POST público con `verify_jwt=false` solo porque Stripe autentica mediante firma. Lee raw body con límite estricto, verifica `Stripe-Signature` usando endpoint secret antes de parsear; inserta `event.id` en ledger con unicidad; procesa transiciones idempotentes y detecta mismo ID con hash distinto. Nunca confiar en metadata sin contrastar Customer/Subscription/empresa persistidos. Responder 2xx solo tras persistencia/gestión fiable; errores transitorios 5xx para reintento.
+- Eventos mínimos a manejar: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Validar relación customer/subscription y Price ID esperado en cada evento.
+- Secretos previstos solo en Supabase TEST: `STRIPE_SECRET_KEY` (clave `sk_test_`), `STRIPE_WEBHOOK_SECRET` (`whsec_`), `STRIPE_PRICE_MONTHLY_ID`, `STRIPE_PRICE_ANNUAL_ID`, más URL/redirects fijos permitidos. Nunca ponerlos en HTML, repositorio, logs o respuestas.
+
+### Seguridad y límites operativos
+- Stripe en test mode; cero pagos reales, cero upgrades de plan, cero servicios de pago. No usar tarjetas reales. No desplegar ni crear productos/precios/webhooks hasta autorización específica del usuario.
+- Checkout y Customer creation con idempotency keys derivadas de empresa y operación; una suscripción por empresa en MVP. Bloquear checkout duplicado si ya hay suscripción activa o sesión pendiente válida.
+- Validar allowlist de URLs de éxito/cancelación; CORS restringido a orígenes de la app; rate limit/anti-abuso en backend; logs sin PII ni secretos.
+- Mantener separación TEST/producción y comprobar `project_ref` antes de cualquier operación futura. No aplicar migraciones fuera de TEST.
+
+### Decisión funcional que falta
+- El usuario aceptó modalidades mensual y anual, pero no se han definido precio, moneda, trial ni política de acceso por estado. Propuesta pendiente de aprobación: `active` y `trialing` permiten acceso; `past_due` dispone de periodo de gracia configurable; `unpaid`, `canceled` e `incomplete_expired` no permiten acceso; `incomplete`/`incomplete` checkout permanecen pendientes. No implementar entitlement hasta aprobación.
+
+### Estado de ejecución
+- Diseño documentado únicamente; no se crearon archivos ni migraciones, no se instalaron dependencias, no se crearon recursos Stripe, no se añadieron secrets, no se desplegó ninguna función y no se cambió Supabase.
+- Siguiente paso: confirmar política de acceso y si se desea trial antes de implementar migración, funciones y tests locales/CI.
