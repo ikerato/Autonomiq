@@ -1382,3 +1382,5 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Con los grants y políticas RLS ya revisados, todavía no se ha identificado la causa del upsert que devuelve `interface_language = 'en'`. No se ha modificado la base de datos ni repetido el test que muta la cuenta.
 
 - Ampliación del diagnóstico: el usuario compartió columnas efectivas de `public.user_preferences`: `user_id uuid NOT NULL`, `interface_language text NOT NULL DEFAULT 'en'::text`, `updated_at timestamptz NOT NULL DEFAULT now()`. Coinciden con la estructura principal definida por la migración. Aún falta confirmar constraints e índices desplegados; no se ha identificado la causa del upsert.
+
+- Índices/constraints: el usuario compartió el resultado visible de `pg_indexes`; existe `user_preferences_pkey`, índice UNIQUE B-tree sobre `user_id`, compatible con `ON CONFLICT (user_id)`. La captura muestra únicamente el resultado de índices (1 fila), no el resultado de `pg_constraint`; las constraints siguen pendientes de confirmar.
