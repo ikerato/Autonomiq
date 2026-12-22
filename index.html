@@ -758,6 +758,18 @@ table {
         <p id="settingsMessage" class="sub"></p>
       </form>
     </div>
+
+    <div id="billingSettingsCard" class="card hidden" aria-hidden="true">
+      <h3 data-i18n="billingTitle">Billing</h3>
+      <p class="sub" data-i18n="billingSubtitle">Manage your AUTONOMIQ subscription.</p>
+      <p id="billingStatus" class="sub" data-i18n="billingUnavailable">Billing is not enabled yet.</p>
+      <div class="form-actions">
+        <button id="startMonthlyCheckout" type="button" data-i18n="billingStartMonthly">Start monthly plan</button>
+        <button id="startAnnualCheckout" type="button" data-i18n="billingStartAnnual">Start annual plan</button>
+        <button id="manageBillingPortal" type="button" data-i18n="billingManage">Manage subscription</button>
+      </div>
+      <p id="billingMessage" class="sub" aria-live="polite"></p>
+    </div>
   </div>
 </section>
       <section id="customersView" class="view-section hidden">
