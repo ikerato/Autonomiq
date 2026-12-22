@@ -1632,3 +1632,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Riesgo de diseño pendiente: no se ha decidido formalmente si se permitirá más de una empresa por usuario ni los estados comerciales/trial. No añadir restricciones de unicidad ni reglas de negocio hasta cerrar esos supuestos. Recomendación inicial para MVP: una suscripción por empresa, con Stripe Customer persistente por empresa y catálogo/precios definidos exclusivamente en servidor.
 - No se modificó código de aplicación, no se creó migración, no se añadieron dependencias ni secretos, no se llamó a Stripe ni se cambió Supabase. Sin despliegues ni operaciones económicas.
 - Siguiente paso: fijar el alcance de producto mínimo para Stripe (suscripción mensual/anual y qué estado de suscripción permite acceso) antes de diseñar las tablas y contratos. Mantener TEST y modo de prueba; no usar datos de tarjeta reales.
+
+
+## 77. Decisión de modalidades comerciales Stripe — 2026-12-22
+
+- El usuario acepta ofrecer dos modalidades de suscripción para AUTONOMIQ: mensual y anual.
+- No se han definido importes, moneda comercial final, duración del periodo de prueba ni reglas de acceso por estado. No crear Products/Prices ni configurar trials en Stripe hasta contar con decisiones explícitas y autorización para operar el panel en modo test.
+- Diseño técnico deberá parametrizar dos Price IDs distintos en secretos/configuración de TEST; el navegador no podrá elegir importes ni enviar IDs arbitrarios. El backend mapeará un selector cerrado (`monthly`/`annual`) a Price IDs configurados en servidor.
+- Se mantiene presupuesto 0 €, Stripe exclusivamente en modo test, sin pagos reales, sin contratar planes y sin tocar producción.
+- Siguiente paso: diseñar y revisar el esquema de persistencia multi-tenant, la función autenticada de creación de Checkout y el webhook firmado/idempotente; definir por separado qué estados permiten acceso antes de aplicar cambios.
