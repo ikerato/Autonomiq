@@ -3,6 +3,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const root = path.join(__dirname, "..");
 const endpoint = fs.readFileSync(path.join(root, "supabase/functions/stripe-webhook/index.ts"), "utf8");
+const handler = fs.readFileSync(path.join(root, "supabase/functions/_shared/stripe_webhook_handler.ts"), "utf8");
 const shared = fs.readFileSync(path.join(root, "supabase/functions/_shared/stripe_webhook.ts"), "utf8");
 const config = fs.readFileSync(path.join(root, "supabase/config.toml"), "utf8");
 const ledger = fs.readFileSync(path.join(root, "supabase/migrations/202612220006_stripe_trial_and_webhook_ledger.sql"), "utf8");
@@ -24,11 +25,13 @@ const required = [
   [/stripe_customer_id/, "trusted customer mapping"],
   [/stripe_price_id/, "trusted price mapping"],
 ];
-for (const [pattern, label] of required) assert.match(endpoint, pattern, label);
+for (const [pattern, label] of required) assert.match(handler, pattern, label);
 
-const verifyAt = endpoint.indexOf("verifyStripeWebhookSignature(");
-const parseAt = endpoint.indexOf("JSON.parse(rawBody)");
+const verifyAt = handler.indexOf("verifyStripeWebhookSignature(");
+const parseAt = handler.indexOf("JSON.parse(rawBody)");
 assert.ok(verifyAt >= 0 && parseAt > verifyAt, "signature verification must precede JSON parsing");
+assert.match(endpoint, /serve\(createStripeWebhookHandler\(/, "Edge Function must serve the injectable handler");
+assert.match(handler, /createStripeWebhookHandler\(deps: StripeWebhookDependencies\)/);
 assert.match(shared, /Math\.abs\(nowSeconds - timestamp\) > SIGNATURE_TOLERANCE_SECONDS/, "timestamp replay tolerance");
 assert.match(shared, /safeEqual\(candidate, digest\)/, "constant-time signature comparison");
 assert.match(shared, /customer\.subscription\.created/);
