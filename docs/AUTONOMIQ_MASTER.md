@@ -5276,7 +5276,7 @@ npx playwright test \
 - `stripe_webhook.ts`: el parser exige un customer ID válido y admite customer expandido o string.
 - `stripe_webhook_handler.ts`: tras verificar firma y registrar/claimar el evento, llama al RPC de vínculo con el customer ID del evento firmado; después consulta el registro de billing y recupera la suscripción canónica de Stripe, comprobando customer y price antes de aplicar el snapshot.
 - Tests Deno de parser/handler ampliados; contrato estático de webhook ampliado; `supabase/tests/stripe_billing.test.sql` ampliado de 32 a 38 aserciones para vínculo inicial, idempotencia, customer no mapeado, intento de rebind e IDs malformados.
-- Commits del bloque: `5ce176320db9bd854e340253769e17901861e00f`, `e9e6a8418dcca573aad56b0c4a33bd3321fd0bfc`, `6747e72ee2db7cfb9e089859cd84bfb9bb371110`, `167aa9d44a5faa1e42eab8e7f17aab4b9727675a`, `09d4e0f9a34c0616a2667517e599ef2cdf52c4fe`, `64e7dc5a32e0cd29a8b69812e28324c2a0a7c511`, `87acf5ea525d097072c21087792f0e73e35bc917`.
+- Commits del bloque: `5ce176320db9bd854e340253769e17901861e00f`, `e9e6a8418dcca573aad56b0c4a33bd3321fd0bfc`, `6747e72ee2db7cfb9e089859cd84bfb9bb371110`, `167aa9d44a5faa1e42eab8e7f17aab4b9727675a`, `09d4e0f9a34c0616a2667517e599ef2cdf52c4fe`, `64e7dc5a32e0cd29a8b69812e28324c2a0a7c511`, `87acf5ea525d097072c21087792f0e73e35bc917`, `b698820e5f4f13f96a7160702620563c80066a67` y `02e28ffc591aebb20955b2fe3698785bbb06b12c`.
 
 ### Verificación final
 - Workflow #329, run ID `51150202117`: falló en pgTAP porque los fixtures usaban IDs Stripe con guiones bajos después del prefijo; se corrigieron a IDs válidos.
@@ -10560,7 +10560,6 @@ npx playwright test \
 - Tests Deno de parser/handler ampliados; contrato estático de webhook ampliado; `supabase/tests/stripe_billing.test.sql` ampliado de 32 a 38 aserciones para vínculo inicial, idempotencia, customer no mapeado, intento de rebind e IDs malformados.
 - Commits del bloque: `5ce176320db9bd854e340253769e17901861e00f`, `e9e6a8418dcca573aad56b0c4a33bd3321fd0bfc`, `6747e72ee2db7cfb9e089859cd84bfb9bb371110`, `167aa9d44a5faa1e42eab8e7f17aab4b9727675a`, `09d4e0f9a34c0616a2667517e599ef2cdf52c4fe`, `64e7dc5a32e0cd29a8b69812e28324c2a0a7c511`, `87acf5ea525d097072c21087792f0e73e35bc917`.
 
-.
 - Workflow #331, run ID `51150992173`, commit `02e28ffc591aebb20955b2fe3698785bbb06b12c`: **success**, los tres jobs finalizaron correctamente.
 - Job `resend-postgres-isolated`: **success**. Supabase local efímero, reset de todas las migraciones y pgTAP: `supabase/tests/resend_email_drafts.test.sql .. ok`; `supabase/tests/stripe_billing.test.sql ....... ok`; `Files=2, Tests=48`; `Result: PASS`.
 - Job `static-checks`: **success**, incluidos contratos Stripe/Resend, tests Deno de firma/parser/handler/billing, type-check y pruebas de navegador.
