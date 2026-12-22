@@ -1596,3 +1596,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Correlacionando con las secciones 69–72, `resend-webhook` ya tiene recepción y aplicación verificadas para `email.sent` y `email.delivered`, con estado `delivered` reflejado en `email_outbox`.
 - No se pulsó Test, no se invocaron funciones manualmente, no se modificaron secretos ni configuración, no se enviaron correos y no se tocó producción. `RESEND_SEND_ENABLED` permanece ausente según la comprobación manual anterior; no habilitarlo.
 - Siguiente paso: mantener los envíos salientes bloqueados. La verificación de Overview de ambas funciones queda registrada; no repetir capturas salvo que cambie el despliegue o aparezca un error. Antes de avanzar a Stripe, decidir si se cierra Resend con los eventos ya probados o si se autorizan pruebas controladas adicionales de eventos no cubiertos (delayed, bounced, complained), siempre solo en TEST.
+
+
+## 74. Verificación de suscripción de eventos del webhook Resend — 2026-12-22
+
+- El usuario aportó captura del detalle del webhook existente en Resend, con estado `Enabled`, endpoint de AUTONOMIQ-TEST y el desplegable `+3` abierto.
+- Quedan identificados los cinco eventos suscritos: `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced` y `email.complained`. Coinciden con los cinco tipos admitidos por el código revisado de `resend-webhook`.
+- La recepción y aplicación real siguen demostradas únicamente para `email.sent` y `email.delivered` (HTTP 200, `outcome: applied`, y estado `delivered` persistido en `email_outbox`, secciones 69–70). La captura de suscripciones no demuestra procesamiento real de `email.delivery_delayed`, `email.bounced` ni `email.complained`.
+- No se modificó el webhook, no se pulsó Replay, no se expuso el Signing Secret, no se enviaron correos y no se tocó producción.
+- Conclusión: configuración de suscripción del webhook verificada para los cinco eventos; circuito de recepción/persistencia probado parcialmente para `sent` y `delivered`. Mantener `RESEND_SEND_ENABLED` ausente y el envío saliente bloqueado.
+- Siguiente paso: considerar cerrada la configuración básica de Resend, dejando explícitamente pendiente la prueba controlada de los tres eventos no ejercitados. Antes de avanzar a Stripe, comprobar si el usuario quiere realizar esas pruebas adicionales en TEST; no generarlas mediante envíos reales ni cambiar el gate de envío sin autorización específica.
