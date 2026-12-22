@@ -214,6 +214,15 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
     text: 'Thank you for contacting us. We will follow up shortly.'
   });
   await expect(page.locator('#saveEmailDraft')).toBeDisabled();
+  await expect(page.locator('#emailDraftMessage')).toContainText('Draft saved for review.');
+  await page.locator('#closeRequestDetail').click();
+  await expect(page.locator('#requestDetailPanel')).toBeHidden();
+
+  // Reopening the request must load the saved draft and prevent another draft.
+  await detailButton.click();
+  await expect(page.locator('#emailDraftSubject')).toHaveValue('Your plumbing request');
+  await expect(page.locator('#emailDraftText')).toHaveValue('Thank you for contacting us. We will follow up shortly.');
+  await expect(page.locator('#saveEmailDraft')).toBeDisabled();
   await expect(page.locator('#emailDraftMessage')).toContainText('An existing draft is loaded in the fields above.');
   await page.locator('#closeRequestDetail').click();
   await expect(page.locator('#requestDetailPanel')).toBeHidden();
