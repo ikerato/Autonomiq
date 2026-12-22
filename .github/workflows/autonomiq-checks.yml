@@ -41,6 +41,9 @@ jobs:
       - name: Verify Resend webhook migration contract
         run: node tests/resend-webhook-migration-contract.spec.cjs
 
+      - name: Verify Resend webhook endpoint contract
+        run: node tests/resend-webhook-endpoint-contract.spec.cjs
+
       - name: Run Edge Function security unit tests
         run: deno test supabase/functions/_shared/security_test.ts supabase/functions/_shared/gemini_test.ts supabase/functions/_shared/resend_test.ts supabase/functions/_shared/resend_webhook_test.ts supabase/functions/_shared/resend_webhook_signature_test.ts
 
@@ -166,7 +169,7 @@ jobs:
           PY
 
       - name: Type-check deployed Edge Function source
-        run: deno check supabase/functions/autonomiq-ai/index.ts supabase/functions/autonomiq-email/index.ts
+        run: deno check supabase/functions/autonomiq-ai/index.ts supabase/functions/autonomiq-email/index.ts supabase/functions/resend-webhook/index.ts
 
       - name: Check HTML structure and extract inline JavaScript
         shell: bash
