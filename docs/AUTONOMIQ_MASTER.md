@@ -2506,3 +2506,21 @@ npx playwright test \
 
 ### Siguiente paso
 - Consultar el resultado del workflow #316. Si falla el arranque, las migraciones o pgTAP, corregir el harness local y volver a ejecutar CI antes de continuar. Si pasa, documentar el resultado y evaluar una validación autenticada de TEST limitada a borradores, manteniendo desactivado el envío.
+
+## 106. Corrección del orden de migraciones para base local limpia (2026-12-22)
+
+### Diagnóstico y cambio
+- Rama: `feature/auth-recovery-test`.
+- El workflow #316 (`51147264726`) terminó `failure` en el job `resend-postgres-isolated`. El log mostró que la migración `202612200001_add_service_request_review_fields.sql` intentaba alterar `public.service_requests` antes de que la baseline `202612200002_test_environment_baseline.sql` creara la tabla.
+- Se corrigió la migración inicial para comprobar `to_regclass('public.service_requests')` y añadir columnas/índice solo cuando la tabla ya existe. En una instalación limpia, la baseline posterior crea esos campos e índice; en una base existente, la migración conserva su función de añadirlos. No se reordenaron ni reescribieron migraciones históricas.
+- Archivo modificado: `supabase/migrations/202612200001_add_service_request_review_fields.sql`.
+- Commit: `7077adf72eb5f61fd984372cefd10c639a1c1f1f`.
+- Se volvió a leer el archivo desde GitHub y se verificó el contenido guardado (blob `3e4993b596dc67beeda31094a54884465cf6054b`).
+
+### Verificación y límites
+- El commit generó ejecuciones de los workflows de despliegue de email/webhook, ambas observadas como `skipped`; no se observó todavía una nueva ejecución de `AUTONOMIQ branch checks` para este commit en la consulta realizada. Por tanto, la corrección está guardada pero aún no está validada por una reconstrucción local PostgreSQL/pgTAP.
+- El fallo anterior del job local sigue siendo un fallo real del run #316; no se marca como superado.
+- No se conectó a Supabase remoto, no se aplicaron migraciones remotas, no se escribieron datos, no se enviaron correos, no se desplegó, no se activó billing y no se tocó producción.
+
+### Siguiente paso
+- Confirmar que GitHub Actions inicia `AUTONOMIQ branch checks` para el commit `7077adf`. Si no se inicia automáticamente, inspeccionar la configuración/estado del workflow y ejecutar solo el CI de rama por un mecanismo seguro. Después revisar logs de `supabase db reset --local` y `supabase test db`; corregir cualquier siguiente fallo antes de considerar Resend validado.
