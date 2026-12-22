@@ -1423,3 +1423,9 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Resultado CI #240, run ID `51078882025`, commit `41f2ec2ecd6f1ac429bfe1bd3aa9bd1cd05c95d8`: workflow completado con conclusión global SUCCESS. `static-checks=success` y `deployed-test-smoke=success`. Los pasos estáticos de tests Deno de seguridad, contrato de privilegios Resend, deno check, validación HTML/JavaScript, integración AI Manager y Playwright navegador terminaron correctamente.
 - La ejecución live de persistencia no se lanzó en este CI; por tanto, el nuevo código de verificación del cleanup estático pasa, pero su comportamiento contra AUTONOMIQ-TEST aún no está validado en vivo. No se repitió la mutación de la preferencia.
 - Próximo paso: solicitar autorización explícita antes de ejecutar una vez el test live de preferencias para verificar restauración real. Después, cerrar el diagnóstico y retomar la hoja de ruta de robustez/i18n y Resend.
+
+- Resultado de la ejecución live autorizada CI #241, run ID `51079322152`, commit `e932cc06747ca35158e7158bb19bfe6913a9ee8a`: en AUTONOMIQ-TEST, `Verify live AUTONOMIQ-TEST preference persistence` terminó SUCCESS; logs confirman `1 passed (5.3s)`. El smoke de Edge Function también terminó SUCCESS con `2 passed (1.1s)`.
+- La versión mejorada del test ejecutó el cleanup y comprobó mediante lectura posterior que la preferencia anterior quedó restaurada (o que se eliminó la fila temporal si no existía antes). La comprobación live de restauración queda validada.
+- La prueba autenticada Gemini/DB quedó skipped deliberadamente en este run. En el momento de registrar, `deployed-test-smoke=success` y `static-checks` seguía in_progress; no declarar aún el CI global completado.
+- No se ha tocado producción, main, ni se ha activado Resend o cualquier servicio de pago. No se envió correo real.
+- Próximo paso: verificar la conclusión final del job static-checks y del CI #241.
