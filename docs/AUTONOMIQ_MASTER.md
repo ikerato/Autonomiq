@@ -1429,3 +1429,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La prueba autenticada Gemini/DB quedó skipped deliberadamente en este run. En el momento de registrar, `deployed-test-smoke=success` y `static-checks` seguía in_progress; no declarar aún el CI global completado.
 - No se ha tocado producción, main, ni se ha activado Resend o cualquier servicio de pago. No se envió correo real.
 - Próximo paso: verificar la conclusión final del job static-checks y del CI #241.
+
+- Cierre final CI #241: workflow `51079322152` completado con conclusión global SUCCESS; `static-checks=success` y `deployed-test-smoke=success`. La prueba live de restauración y todos los controles estáticos están verdes.
+- La incidencia de cleanup queda cerrada para AUTONOMIQ-TEST. No es necesario volver a ejecutar esta prueba salvo cambios futuros en el flujo de preferencias.
+- Siguiente bloque de producto según hoja de ruta: revisión de robustez/i18n pendiente y continuar integración Resend en modo desactivado; no configurar credenciales ni habilitar envíos sin autorización específica.
