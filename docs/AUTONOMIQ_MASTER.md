@@ -2557,11 +2557,13 @@ npx playwright test \
 - El test no llama a `approve_and_send`, no invoca el proveedor Resend y no realiza envíos.
 
 ### Resultado live comprobado
-- Workflow #318, run ID `51148744383`, commit `3fd035edda355041769092eab65e3c842190e657`.
+- Workflow #318, run ID `51148744383`, commit `3fd035edda355041769092eab65e3c842190e657`: **success** (todos los jobs).
 - Job `deployed-test-smoke`: **success**. Smoke remoto: 2 passed. Prueba autenticada de borradores Resend: **1 passed (15.7 s)**.
+- Job `static-checks`: **success**. Incluye contratos, seguridad, type-check y pruebas de navegador/AI Manager.
+- Job `resend-postgres-isolated`: **success**. Supabase local, reset completo de migraciones y pgTAP: `Files=1, Tests=10`, `Result: PASS`.
 - La prueba live usó los secretos de TEST presentes en GitHub Actions y verificó su limpieza mediante el propio test.
 - Job `static-checks`: **success**, incluyendo contratos, seguridad, type-check y pruebas de navegador/AI Manager.
-- Job `resend-postgres-isolated`: seguía **in_progress** en la última consulta, durante `supabase start`; no registrar todavía como superada en esta ejecución. La ejecución anterior #317 ya había validado las 10 pruebas pgTAP locales.
+- Job `resend-postgres-isolated`: **success**. Supabase local efímero arrancó, `supabase db reset --local` aplicó desde cero todas las migraciones y `supabase test db` pasó: `Files=1, Tests=10`, `Result: PASS`.
 - Workflows `Deploy AUTONOMIQ email to TEST` y `Deploy Resend webhook to AUTONOMIQ-TEST` asociados al commit: **skipped**. No se desplegó ninguna función.
 
 ### Seguridad y alcance
