@@ -1681,3 +1681,35 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Esta es una recomendación estratégica inicial, no una garantía de que sea la mejor política del mercado ni de rentabilidad. Debe validarse con métricas de activación, conversión trial→paid, churn, recuperación de impagos, ARPA y margen bruto.
 - Se mantiene Stripe TEST, presupuesto 0 €, sin productos/precios creados, sin secretos, sin despliegues ni cobros; producción intacta. La implementación debe seguir pendiente hasta traducir esta política en reglas testeables y confirmar requisitos legales/fiscales aplicables.
 - Siguiente paso: implementar primero el esquema de billing y los tests de política de acceso en la rama de trabajo, sin conectar Stripe ni crear recursos externos; revisar resultados antes de añadir Checkout/webhook.
+
+
+## 80. Primera base de facturación Stripe — esquema y política testeable (2026-12-22)
+
+### Rama, commits y archivos
+- Repositorio: `ikerato/Autonomiq`; rama: `feature/auth-recovery-test`.
+- Último commit de este bloque: `426ae5599769b1b3bb15d43b799d3b965bdb417c`.
+- `supabase/migrations/202612220005_company_billing.sql`: nueva tabla `company_billing`, una fila por empresa, IDs Stripe únicos y nullable, modalidad mensual/anual, estado controlado, fechas del trial, inicio de impago, periodo vigente y cancelación al final del periodo.
+- La migración activa RLS, permite al propietario de la empresa únicamente SELECT de su fila y revoca escrituras de `public`, `anon` y `authenticated`; `service_role` conserva privilegios de servidor.
+- `supabase/functions/_shared/billing.ts`: helper puro de política de acceso, sin llamadas a Stripe ni Supabase. Devuelve acceso completo, gracia, limitado o ninguno a partir de estado y fechas confiables.
+- `supabase/functions/_shared/billing_test.ts`: pruebas Deno para trial de 14 días (fecha de fin suministrada), acceso activo, gracia de 7 días, cancelación al final del periodo y cierre seguro para estados sin acceso.
+- `tests/company-billing-migration-contract.spec.cjs`: contrato estático de estructura, RLS y privilegios de la migración.
+- `.github/workflows/autonomiq-checks.yml`: incorpora el contrato SQL, la suite Deno de billing y el type-check del helper a CI.
+
+### Política reflejada en el helper
+- `trialing`: acceso completo solo si existe `trial_ends_at` y el trial no ha expirado; si falta la fecha, falla cerrado.
+- `active`: acceso completo.
+- `past_due`: gracia de 7 días desde `past_due_since`; sin fecha fiable o tras la gracia, acceso limitado.
+- `canceled`: conserva acceso únicamente si `cancel_at_period_end=true` y el periodo actual sigue vigente.
+- `not_started`, `unpaid`, `incomplete`, `incomplete_expired` y `paused`: sin acceso de suscripción.
+- La prueba de 14 días no se calcula ni se inicia todavía en el alta de empresa: el helper consume fechas persistidas confiables. La elegibilidad de una sola prueba por empresa aún requiere un mecanismo servidor y debe diseñarse antes de activar trial real.
+
+### Validación y límites
+- Se verificó por lectura el contenido de los archivos creados y el diff del último commit. No se ha ejecutado aún la suite Deno/Node en un runner ni se ha confirmado el resultado de GitHub Actions; CI queda pendiente de resultado.
+- No se ha conectado este helper al frontend ni a una Edge Function; por tanto, todavía no aplica restricciones de acceso en la aplicación.
+- La migración está únicamente en el repositorio. No se ha aplicado en AUTONOMIQ-TEST ni en producción.
+- No se añadieron dependencias, claves, secrets, productos/precios, webhooks ni recursos Stripe. No se llamó a Stripe, no se realizaron pagos y no se desplegó ninguna función.
+- Riesgo pendiente: la política de trial único por empresa no queda garantizada solo por esta tabla, porque eliminar una empresa elimina su fila; diseñar control antifraude/retención de elegibilidad sin guardar datos innecesarios. Revisar también el comportamiento ante cambios de estado fuera de orden antes del webhook.
+
+### Siguiente paso
+- Obtener el resultado CI de `426ae5599769b1b3bb15d43b799d3b965bdb417c`; corregir cualquier fallo antes de avanzar.
+- Después revisar la idempotencia y elegibilidad del trial y diseñar el ledger `stripe_webhook_events` y la función autenticada de Checkout, manteniendo todo sin conexión externa y sin desplegar. La migración solo se aplicará en AUTONOMIQ-TEST tras revisión y autorización explícita.
