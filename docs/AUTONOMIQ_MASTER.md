@@ -1936,3 +1936,28 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 ### Resultado y siguiente paso
 - Reconciliación del historial de Resend en AUTONOMIQ-TEST completada y verificada: 4/4 versiones esperadas.
 - Siguiente paso: continuar la validación funcional de Resend en TEST sin habilitar envío externo hasta autorización explícita. Mantener Stripe 005–007 sin aplicar y respetar el orden de trabajo acordado.
+
+## 88. Pruebas de contrato de Resend ejecutadas localmente (2026-12-22)
+
+### Rama y estado del repositorio
+- Repositorio: `ikerato/Autonomiq`.
+- Rama: `feature/auth-recovery-test`.
+- HEAD previo: `3fb757db97b74ec298ab6e97767c46e44858181a` (`docs: record Resend migration history reconciliation in TEST`).
+- El usuario verificó localmente que la rama sigue `origin/feature/auth-recovery-test` y que no hay cambios versionados pendientes. Permanece `?? supabase/.temp/`; se dejó intacto.
+
+### Pruebas ejecutadas
+Desde `/Users/ikerborjabad/Autonomiq`, con Node.js instalado, el usuario ejecutó individualmente:
+- `node tests/resend-webhook-endpoint-contract.spec.cjs` — PASS (`Resend webhook endpoint contract passed`).
+- `node tests/resend-webhook-migration-contract.spec.cjs` — PASS (`Resend webhook migration contract passed`).
+- `node tests/email-composer-ui-contract.spec.cjs` — PASS (`Email composer UI contract: passed`).
+
+Resultado: 3/3 pruebas de contrato estáticas superadas. No se reportaron errores.
+
+### Alcance y límites
+- Estas pruebas validan los contratos estáticos del endpoint, la migración del webhook y la interfaz de composición de borradores.
+- No son pruebas end-to-end del proveedor, no demuestran entrega real, no validan concurrencia/transacciones PostgreSQL y no acreditan el envío de correo.
+- No se enviaron correos, no se habilitó `RESEND_SEND_ENABLED`, no se modificaron secretos ni se tocó producción.
+- No se modificó código de aplicación en este bloque; la actualización es documental.
+
+### Siguiente paso
+- Continuar con validación funcional aislada de Resend en AUTONOMIQ-TEST, revisando primero los tests y controles disponibles para no duplicar trabajo. Mantener el envío externo deshabilitado hasta autorización explícita. No aplicar migraciones Stripe ni adelantar su integración.
