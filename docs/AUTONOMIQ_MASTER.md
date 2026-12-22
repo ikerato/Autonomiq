@@ -1365,3 +1365,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Precaución: el test muta la preferencia de la cuenta TEST y restaura el valor previo en `finally`; no se ha repetido porque no conviene volver a mutar una cuenta real hasta aislar la causa. No se han ejecutado SQL de escritura ni cambios en Supabase.
 - No se modificó código ni se desplegó nada en este bloque. Producción y `main` siguen intactas; Resend continúa desactivado.
 - Siguiente paso: inspección estrictamente de solo lectura en AUTONOMIQ-TEST de definición de tabla, triggers, políticas efectivas, grants y migraciones aplicadas; después preparar un test aislado con usuario/registro desechable y limpieza controlada, sin tocar la preferencia habitual de la cuenta.
+
+
+## 51. Inspección parcial de privilegios de user_preferences — 2026-12-22
+
+- El usuario compartió el resultado de `information_schema.role_table_grants` para `public.user_preferences` en AUTONOMIQ-TEST.
+- Confirmado: `authenticated` dispone de SELECT, INSERT y UPDATE, por lo que la ausencia de esos grants no explica por sí sola el fallo de upsert.
+- Hallazgo de hardening: aparecen privilegios adicionales TRUNCATE, REFERENCES y TRIGGER concedidos a `anon` y/o `authenticated`. No son necesarios para la función de preferencias. Antes de revocarlos se debe revisar el conjunto completo de grants efectivos y el modelo de permisos esperado; no ejecutar cambios todavía.
+- Pendiente de evidencia: salida de consulta de políticas RLS (incluyendo `polcmd`, `USING` y `WITH CHECK`) y salida de triggers de la tabla. Sin esas salidas no se puede atribuir el fallo a una política o trigger.
+- No se ejecutó SQL de escritura ni se modificó Supabase. Producción intacta.
+- Siguiente paso: obtener las salidas de políticas y triggers; después proponer una migración mínima de privilegios y/o corrección RLS sustentada en evidencia, validarla en CI y aplicar solo en AUTONOMIQ-TEST con autorización.
