@@ -1544,3 +1544,16 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Endpoint de destino confirmado por el código desplegado: `https://agizfwkfguahrkjxedrc.supabase.co/functions/v1/resend-webhook`. La función requiere `RESEND_WEBHOOK_SECRET` con el valor de firma Svix que entrega Resend al crear el webhook. Eventos aceptados por el parser/contrato: `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced` y `email.complained`.
 - Estado: autorización concedida, ejecución bloqueada por falta de conexión operativa segura a Supabase/Resend. Los envíos salientes continúan desactivados (`RESEND_SEND_ENABLED` no se habilita).
 - Siguiente paso: conectar Supabase en ChatGPT o abrir el panel de Supabase AUTONOMIQ-TEST y Resend para completar la configuración guiada. No pegar claves ni secretos en el chat. Una vez conectado el acceso adecuado, volver a verificar proyecto y entorno antes de escribir el secreto y registrar el endpoint.
+
+
+## 69. Recepción de eventos Resend confirmada en AUTONOMIQ-TEST — 2026-12-22
+
+- El usuario aportó captura del panel de Resend del webhook existente `https://agizfwkfguahrkjxedrc.supabase.co/functions/v1/resend-webhook`, con estado `Enabled` y creado aproximadamente una hora antes de la comprobación.
+- El detalle del webhook muestra `email.sent` y `email.delivered`, además de otros tres eventos ocultos tras el indicador `+3`. El número total coincide con los cinco tipos admitidos por el contrato de la Edge Function, aunque la captura no permite verificar individualmente los tres nombres ocultos.
+- El historial visible contiene un evento `email.delivered` y otro `email.sent`, ambos con estado `Success`, HTTP `200 - OK` y una respuesta `{"received":true,"outcome":"applied"}`. Esto confirma recepción y aplicación satisfactoria de esos dos eventos en el endpoint de AUTONOMIQ-TEST.
+- La captura incluye datos de un correo de prueba de AUTONOMIQ (`AUTONOMIQ Test <onboarding@resend.dev>`; asunto `Prueba tecnica AUTONOMIQ`). No se repitió el envío ni se pulsó Replay durante esta comprobación.
+- El Signing Secret aparece enmascarado en el panel; no se copió, reveló ni modificó. La respuesta 200/applied es evidencia funcional de que la firma del evento inspeccionado fue aceptada por la función.
+- El intento de crear un webhook adicional mostró el límite de endpoints del plan. Se canceló el formulario y se localizó el webhook existente; no se contrató ni actualizó ningún plan y no se creó un segundo endpoint.
+- No se cambió código, migraciones, secretos, configuración de Supabase ni configuración del webhook durante esta comprobación. No se activó `RESEND_SEND_ENABLED` ni se tocó producción.
+- Estado: recepción de eventos Resend en AUTONOMIQ-TEST confirmada para `email.sent` y `email.delivered`. Pendiente inspeccionar de forma segura los tres eventos restantes, verificar la persistencia/estado resultante en TEST y comprobar el gate de envío saliente permanece desactivado antes de cualquier prueba futura de envío.
+- Siguiente paso: auditar en TEST los registros de eventos/outbox asociados a los IDs ya procesados, sin reejecutar ni enviar correos. Mantener el webhook existente, no crear otro endpoint y no exponer el Signing Secret.
