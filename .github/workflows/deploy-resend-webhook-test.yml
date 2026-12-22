@@ -1,20 +1,16 @@
 name: Deploy Resend webhook to AUTONOMIQ-TEST
 
 on:
-  workflow_dispatch:
-    inputs:
-      confirm_test_deploy:
-        description: "Confirm deployment to AUTONOMIQ-TEST only"
-        required: true
-        type: boolean
-        default: false
+  push:
+    branches:
+      - feature/auth-recovery-test
 
 permissions:
   contents: read
 
 jobs:
   deploy-resend-webhook-test:
-    if: github.ref == 'refs/heads/feature/auth-recovery-test' && inputs.confirm_test_deploy == true
+    if: github.ref == 'refs/heads/feature/auth-recovery-test' && contains(github.event.head_commit.message, '[deploy-resend-webhook-test]')
     runs-on: ubuntu-latest
     steps:
       - name: Check out the authorized feature branch
