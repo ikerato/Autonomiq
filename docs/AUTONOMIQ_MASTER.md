@@ -1033,3 +1033,15 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Verificación de catálogo/privilegios ejecutada en el mismo proyecto: SECURITY DEFINER=true; function_config=["search_path=public"]; authenticated_can_execute=true; anon_can_execute=false; service_role_can_execute=false.
 - Resultado: función y permisos coinciden con el diseño esperado. Esto no valida todavía su comportamiento funcional con sesión autenticada ni concurrencia real.
 - Próximo paso: sincronizar y desplegar en AUTONOMIQ-TEST la versión de supabase/functions/autonomiq-email/index.ts de feature/auth-recovery-test, que invoca esta RPC. Mantener RESEND_API_KEY y RESEND_FROM_EMAIL ausentes; probar únicamente action=draft y reutilización/concurrencia. No ejecutar approve_and_send ni tocar producción.
+
+
+### Sincronización de frontend de pruebas para borradores de email (2026-12-22)
+
+- El usuario autorizó actualizar el repositorio `ikerato/Autonomiq-preview` para incorporar la UI de borradores y continuar la validación en TEST.
+- Auditoría previa: `index.html` de `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, contenía `emailDraftSection`, `saveEmailDraft` y traducciones/estados de borrador. El `index.html` de `ikerato/Autonomiq-preview`, rama `main`, no contenía esos elementos.
+- Ambos archivos apuntaban al mismo proyecto Supabase TEST (`agizfwkfguahrkjxedrc`); no se detectó diferencia de URL/clave pública de Supabase que requiriera preservar configuración distinta.
+- Se actualizó únicamente `index.html` en `ikerato/Autonomiq-preview`, rama `main`, copiando el contenido exacto del archivo de `feature/auth-recovery-test`.
+- Commit creado en preview: `6230ae06966c238f19ff7a5fb195a297253fcfa4`. El nuevo blob coincide con el blob fuente `ffd8b2746b66c25c66791e9d1373104ddfd9c2a7`.
+- No se modificó producción ni se hizo merge en el repositorio principal. No se configuraron secretos Resend ni se envió ningún correo.
+- Estado de validación: cambio confirmado en GitHub; la propagación de GitHub Pages y la presencia funcional de la sección en el navegador aún no se han verificado.
+- Siguiente paso: recargar la página de AUTONOMIQ Preview con recarga forzada; abrir de nuevo la solicitud QA `AUTONOMIQ QA Follow-up`; comprobar que aparece la sección de borrador. Después probar guardar/recuperar con sesión autenticada, únicamente acción `draft`. No usar `approve_and_send`.
