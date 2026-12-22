@@ -1045,3 +1045,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se modificó producción ni se hizo merge en el repositorio principal. No se configuraron secretos Resend ni se envió ningún correo.
 - Estado de validación: cambio confirmado en GitHub; la propagación de GitHub Pages y la presencia funcional de la sección en el navegador aún no se han verificado.
 - Siguiente paso: recargar la página de AUTONOMIQ Preview con recarga forzada; abrir de nuevo la solicitud QA `AUTONOMIQ QA Follow-up`; comprobar que aparece la sección de borrador. Después probar guardar/recuperar con sesión autenticada, únicamente acción `draft`. No usar `approve_and_send`.
+
+
+### Ajuste de claridad del estado de borrador (2026-12-22)
+
+- Tras revisar la captura de AUTONOMIQ Preview, se confirmó que la UI recupera el borrador y rellena los campos de asunto/contenido; el mensaje anterior decía erróneamente “Review it below”, aunque no existe una segunda vista previa.
+- Actualizadas las traducciones de `emailDraftExists` en EN/ES/FR/IT/DE para indicar que el borrador existente ya está cargado en los campos superiores.
+- Añadida una aserción Playwright en `tests/ai-manager.spec.cjs` para comprobar el nuevo texto en inglés.
+- Commits: UI `a21bb84ffe627027b016b30fb2033b0f5e11aed5`; test `f304b034ddf53253064c37b8b9e6f3c1ccfc72d4`.
+- No se ha observado un workflow CI asociado al commit de test mediante la consulta de runs por evento push/pull_request; por tanto, este cambio aún no se considera validado por CI.
+- Los tests actuales usan un mock de Supabase para el flujo UI. No prueban la RPC PostgreSQL real ni concurrencia simultánea en AUTONOMIQ-TEST. La UI visible confirma la lectura del draft existente, pero no acredita todavía la reutilización atómica de la RPC ni la ausencia de duplicados concurrentes.
+- Siguiente paso: actualizar AUTONOMIQ Preview con la corrección de texto solo después de validar el commit mediante CI; revisar/añadir una prueba de integración segura para la RPC en TEST con sesión autenticada, sin Resend ni envío.
