@@ -85,7 +85,26 @@ jobs:
           if 'purpose: "service_request_reply"' not in edge:
               print("Email drafts must be restricted to service-request replies.")
               sys.exit(1)
-          print("Resend migration privilege and communication-scope contracts verified.")
+          atomic_migration = Path("supabase/migrations/202612220001_atomic_email_drafts.sql").read_text()
+          atomic_required = [
+              "create or replace function public.create_or_get_service_request_email_draft(",
+              "pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0))",
+              "and c.owner_id = actor_id",
+              "and eo.status = 'draft'",
+              "grant execute on function public.create_or_get_service_request_email_draft(uuid, text, text, text)",
+          ]
+          missing_atomic = [item for item in atomic_required if item not in atomic_migration]
+          if missing_atomic:
+              print("Missing atomic email-draft safeguards:")
+              print("\\n".join(missing_atomic))
+              sys.exit(1)
+          if 'supabase.rpc("create_or_get_service_request_email_draft"' not in edge:
+              print("Email draft creation must use the atomic owner-scoped RPC.")
+              sys.exit(1)
+          if '.from("email_outbox")' in edge and '.insert(' in edge:
+              print("Email Edge Function must not insert drafts directly.")
+              sys.exit(1)
+          print("Resend privilege, communication-scope, and atomic-draft contracts verified.")
           PY
 
       - name: Type-check deployed Edge Function source
