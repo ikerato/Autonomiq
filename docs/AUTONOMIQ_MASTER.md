@@ -2478,3 +2478,31 @@ npx playwright test \
 - Solo se inspeccionaron archivos de GitHub. No se conectó al proyecto Supabase remoto, no se aplicaron migraciones, no se escribieron datos, no se enviaron correos, no se desplegó y no se tocó producción ni billing.
 - Siguiente bloque: añadir un conjunto pequeño de pruebas pgTAP y un job de CI que arranque Supabase local efímero, aplique las migraciones y ejecute las pruebas; el job no debe recibir secretos ni URL remota. No incluir migraciones ni acciones de Stripe en el job.
 - Si el arranque local/CI no puede completarse de forma reproducible, detenerse y corregir el harness antes de considerar cualquier prueba remota. No utilizar AUTONOMIQ-TEST remoto para sustituir este entorno local.
+
+
+## 105. Primera prueba PostgreSQL aislada para Resend y corrección de reemplazo (2026-12-22)
+
+### Cambios realizados en GitHub
+- Rama: `feature/auth-recovery-test`.
+- Commits de implementación:
+  - `5b7091f7060fec2d94375df8cd750d1dc7529465`: nueva migración `supabase/migrations/202612220008_resend_draft_replace_requires_existing.sql`.
+  - `e69d9325c65d4762c08a006fed8a0d830c211f67`: nueva prueba SQL `supabase/tests/resend_email_drafts.test.sql`.
+  - `75de813b85f3914253709d2aed3953513ba35689`: job `resend-postgres-isolated` en `.github/workflows/autonomiq-checks.yml`.
+- La migración corrige un caso detectado en el código existente: si se pedía reemplazar un borrador que ya no estaba en estado `draft`, la RPC podía continuar por la rama de creación e insertar un nuevo borrador. Ahora `p_replace_existing=true` sin borrador editable genera una excepción y no crea uno nuevo.
+- La prueba pgTAP cubre 10 aserciones: creación, recuperación sin duplicar, no sobrescritura al recuperar, reemplazo explícito, persistencia, aislamiento entre dos propietarios, bloqueo de INSERT directo, rechazo de reemplazo tras salir de draft y ausencia de fila duplicada.
+- El job de CI inicia un Supabase local efímero, aplica migraciones localmente y ejecuta `supabase test db`. No recibe URL remota, claves, tokens ni secretos. No despliega ni accede a AUTONOMIQ-TEST remoto.
+
+### Estado de verificación
+- GitHub confirma los tres archivos en la rama y el job nuevo aparece en el workflow.
+- Workflow run #316, ID `51147264726`, commit `75de813b85f3914253709d2aed3953513ba35689`: en curso en la última consulta.
+- En la ejecución, el smoke remoto de solo lectura de AUTONOMIQ-TEST terminó `success`; las pruebas remotas de preferencias y Gemini quedaron `skipped`.
+- Los contratos estáticos de Resend, Stripe y seguridad, el type-check de Edge Functions y las comprobaciones de HTML/JavaScript terminaron `success` hasta el último estado observado.
+- El job local `resend-postgres-isolated` estaba ejecutando `supabase start`; todavía no se ha confirmado el resultado de reset de migraciones ni pgTAP. No declarar estas pruebas superadas hasta que finalice CI.
+
+### Límites de seguridad
+- No se conectó ni escribió en Supabase remoto. No se envió correo, no se invocó `approve_and_send`, no se desplegó, no se activó billing y no se tocó producción.
+- La corrección está añadida como migración nueva; no se reescribieron migraciones históricas.
+- Resend sigue pendiente de validación completa: el nuevo test local debe pasar y aún falta validar la operación real de lectura/creación de borradores y permisos con el backend de TEST, sin envío.
+
+### Siguiente paso
+- Consultar el resultado del workflow #316. Si falla el arranque, las migraciones o pgTAP, corregir el harness local y volver a ejecutar CI antes de continuar. Si pasa, documentar el resultado y evaluar una validación autenticada de TEST limitada a borradores, manteniendo desactivado el envío.
