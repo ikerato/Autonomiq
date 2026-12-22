@@ -1510,3 +1510,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se ejecutó una prueba visual en navegador ni una suite CI independiente en el repositorio Preview; la verificación realizada fue por commit, lectura del archivo y comparación exacta de contenido. La publicación del repositorio está confirmada; la propagación efectiva de GitHub Pages debe comprobarse aparte.
 - Estado de seguridad: mantener `RESEND_SEND_ENABLED` ausente según la confirmación del usuario registrada en la sección 63. No habilitarlo ni realizar envíos sin autorización específica.
 - Siguiente paso: comprobar que GitHub Pages ha propagado el commit publicado y revisar visualmente la tarjeta y el diálogo en Preview, sin activar el envío. Después continuar con la validación pendiente de `resend-webhook` (configuración de firma y prueba controlada con autorización expresa), antes de avanzar a Stripe.
+
+
+## 66. Verificación visual de la tarjeta de correo en AUTONOMIQ Preview — 2026-12-22
+
+- El usuario abrió la solicitud de prueba desde Gestor de IA y aportó una captura de la sección «Preparar correo para el cliente» en AUTONOMIQ Preview.
+- Evidencia visual confirmada en la captura: tarjeta y jerarquía visual cargadas; destinatario, asunto y contenido visibles; aviso «Guarda un borrador para revisarlo. No se enviará nada.»; botón «Guardar borrador» presente.
+- Esta comprobación confirma que GitHub Pages está sirviendo la interfaz actualizada al menos en la vista de preparación de correo observada por el usuario. No se ha comprobado visualmente el diálogo de confirmación previo al envío.
+- No se pulsó «Guardar borrador», «Aprobar y enviar» ni se marcó ninguna solicitud como revisada. No se modificaron datos ni se envió correo en esta comprobación.
+- El código mantiene el botón de aprobación oculto hasta que exista un borrador activo; el diálogo personalizado está presente en index.html, pero su apertura visual queda pendiente de una prueba controlada. Mantener el gate RESEND_SEND_ENABLED ausente y no realizar envíos.
+- Siguiente paso: continuar la validación técnica de resend-webhook sin registrar endpoint en Resend ni activar secretos de envío. Cualquier prueba que requiera configurar RESEND_WEBHOOK_SECRET o enviar un evento de prueba se delimitará y pedirá autorización específica antes de modificar configuración externa.
