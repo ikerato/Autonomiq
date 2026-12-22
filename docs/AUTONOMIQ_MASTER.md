@@ -1265,3 +1265,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Seguridad/costes: `RESEND_SEND_ENABLED` no se ha habilitado; no se han configurado `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`; no se ha invocado el envío real, no se ha enviado correo, no se ha activado facturación y no se ha tocado producción.
 - Pendiente: añadir prueba backend explícita de bandera de envío desactivada y diseñar conciliación segura de `needs_review` antes de considerar reintentos. Mantener el proveedor desactivado.
 - Siguiente paso: continuar el hardening de Resend sin credenciales ni envío externo; después revisar el cierre del bloque Resend antes de pasar a Stripe, manteniendo las reglas de autorización y presupuesto 0 €.
+
+## 44. Hardening del orden del gate Resend — 2026-12-22
+
+- Revisión de `supabase/functions/_shared/resend_test.ts`: ya existía una prueba unitaria de `isResendSendEnabled` que exige el valor literal `"true"`; comprueba que `undefined`, vacío, `"false"`, mayúsculas y espacios mantienen el envío desactivado. No se duplicó esa prueba.
+- Hallazgo de cobertura: el test unitario acredita la lógica booleana del helper, pero por sí solo no garantiza que la Edge Function compruebe el gate antes de reclamar el borrador o contactar con el proveedor.
+- Cambio en `.github/workflows/autonomiq-checks.yml`, commit `c3470489bda59136533d6d2d33bfbafcccbdd213`: el contrato estático ahora verifica el orden de ejecución del gate, la lectura de credenciales, la RPC `approve_and_claim_email` y la llamada `sendResendEmail`. Exige que el gate aparezca antes de los otros tres pasos.
+- Verificación de escritura: commit confirmado en `feature/auth-recovery-test`. En la primera consulta de GitHub Actions todavía no aparecía un run asociado; CI pendiente. No afirmar que la nueva aserción haya pasado hasta consultar el run.
+- Revisión SQL: `approve_and_claim_email` solo reclama filas en estado `draft`; `finalize_email_send` transforma outcomes inciertos en `needs_review` y solo actualiza filas que estén en `sending`. No existe una ruta de reintento para `needs_review`, lo cual es deliberado para evitar duplicados cuando el proveedor pudo haber aceptado el mensaje.
+- Decisión de seguridad: no implementar reintentos ni una transición manual a `draft` sin una conciliación fiable del estado del proveedor. El procedimiento futuro deberá permitir registrar una entrega confirmada o una no-entrega confirmada con evidencia, manteniendo el historial y evitando reenvíos ciegos.
+- No se han añadido credenciales, no se ha habilitado `RESEND_SEND_ENABLED`, no se ha llamado a Resend, no se ha enviado correo, no se ha activado facturación y no se ha tocado producción.
+- Siguiente paso: verificar el CI del commit `c3470489bda59136533d6d2d33bfbafcccbdd213`. Si pasa, cerrar esta prueba de orden del gate y definir el procedimiento de conciliación de `needs_review` antes de dar Resend por terminado.
