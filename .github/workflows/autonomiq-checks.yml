@@ -82,8 +82,8 @@ jobs:
           if 'if (action === "approve_and_send")' not in edge or 'if (action === "send")' in edge:
               print("Email delivery must use the explicit approve_and_send action.")
               sys.exit(1)
-          if 'purpose: "service_request_reply"' not in edge:
-              print("Email drafts must be restricted to service-request replies.")
+          if 'purpose = \'service_request_reply\'' not in Path("supabase/migrations/202612220001_atomic_email_drafts.sql").read_text():
+              print("Atomic email draft RPC must be restricted to service-request replies.")
               sys.exit(1)
           atomic_migration = Path("supabase/migrations/202612220001_atomic_email_drafts.sql").read_text()
           atomic_required = [
