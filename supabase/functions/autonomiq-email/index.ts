@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildCorsHeaders, parseJsonObject, parseRequiredAllowedOrigins } from "../_shared/security.ts";
-import { sendResendEmail } from "../_shared/resend.ts";
+import { isResendSendEnabled, sendResendEmail } from "../_shared/resend.ts";
 
 const MAX_CONTENT_LENGTH = 20000;
 const allowedOrigins = parseRequiredAllowedOrigins(Deno.env.get("APP_ALLOWED_ORIGINS"));
@@ -100,7 +100,7 @@ serve(async (req) => {
 
       // External delivery stays disabled unless an owner explicitly enables it in TEST.
       // Missing/false flag must never trigger a provider request or claim the draft.
-      if (Deno.env.get("RESEND_SEND_ENABLED") !== "true") {
+      if (!isResendSendEnabled(Deno.env.get("RESEND_SEND_ENABLED"))) {
         return json({ error: "Email sending is disabled" }, 503);
       }
 
