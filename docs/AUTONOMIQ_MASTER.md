@@ -2266,3 +2266,39 @@ npx playwright test \
 - Mantener las migraciones Stripe 005–007 sin aplicar y continuar exclusivamente con validación funcional segura de Resend en AUTONOMIQ-TEST.
 - Antes de cualquier operación de escritura en Supabase, confirmar de forma inequívoca el project ref y el entorno en el Dashboard.
 - Mantener correo saliente deshabilitado y no realizar envíos externos hasta autorización explícita.
+
+
+## 98. Auditoría visual de Edge Functions Resend en AUTONOMIQ-TEST (2026-12-22)
+
+### Rama y documento
+- Repositorio: `ikerato/Autonomiq`.
+- Rama remota comprobada antes de editar: `feature/auth-recovery-test`.
+- HEAD previo: `c8d50420b7ae8b1f2a230508ae437a650d8d81b1`.
+- Documento maestro leído desde esa rama; blob previo: `ab7d7a07b6282f78b9ba9b1216c5b9b6b056b6c2`.
+- El usuario confirmó en su Mac el fast-forward local desde `d87f9dd` hasta `c8d5042`; `git status --short --branch` mostró únicamente `## feature/auth-recovery-test...origin/feature/auth-recovery-test`, sin cambios pendientes.
+
+### Evidencia observada en Supabase Dashboard
+- El proyecto mostrado en el Dashboard es `AUTONOMIQ-TEST`; las URL visibles de ambas funciones contienen el project ref `agizfwkfguahrkjxedrc`.
+- La lista de Edge Functions muestra `autonomiq-email` y `resend-webhook` desplegadas.
+- `autonomiq-email`:
+  - URL observada: `/functions/v1/autonomiq-email`.
+  - Overview: último despliegue indicado como hace 3 horas; el panel indicó 2 invocaciones desde el último despliegue y ningún error.
+  - Logs (filtro Last 24 hours): aparecen varias peticiones POST y OPTIONS con HTTP 200, además de mensajes de arranque y apagado. Esto confirma respuestas HTTP satisfactorias en las peticiones visibles, pero no demuestra que se haya enviado o entregado correo.
+  - Settings: `Verify JWT with legacy secret` aparece ON. Se conserva así; coincide con el requisito de autenticación de usuario del flujo de la función.
+- `resend-webhook`:
+  - URL observada: `/functions/v1/resend-webhook`.
+  - Overview: último despliegue indicado como hace 4 horas; el panel indicó 2 invocaciones desde el último despliegue y ningún error.
+  - Logs (Last 24 hours): aparecen dos peticiones POST con HTTP 200, más arranque y apagado. No se ve en la captura el contenido del evento ni evidencia de correlación/persistencia; por tanto, no se afirma que un evento auténtico de Resend haya sido procesado.
+  - Settings: `Verify JWT with legacy secret` aparece OFF. Se conserva así para que la función pueda validar la firma Svix/Resend mediante su lógica propia.
+- En la cabecera del Dashboard se observa la rama `main` con etiqueta `PRODUCTION` dentro del proyecto llamado `AUTONOMIQ-TEST`. La captura no permite determinar por sí sola el significado operativo de esa etiqueta. No se cambió de rama ni se realizó ninguna escritura en Supabase; la semántica de la etiqueta queda como punto de cautela antes de futuras operaciones remotas.
+
+### Decisiones, límites y seguridad
+- No se pulsó Test ni Deploy, no se cambiaron Settings ni secretos, no se ejecutó SQL ni se aplicaron/repararon migraciones.
+- `RESEND_SEND_ENABLED` permanece sin activar según el estado previamente registrado; no se enviaron correos ni se confirmó entrega.
+- No se modificó producción, no se activó billing y no se incurrió en gasto.
+- Las respuestas HTTP 200 no sustituyen pruebas de lógica interna, validación de firma, persistencia del evento, correlación con destinatarios ni entrega de correo.
+- Mantener `autonomiq-email` con JWT ON y `resend-webhook` con JWT OFF; no cambiar estas opciones sin una revisión específica del código y del entorno.
+
+### Resultado y siguiente paso
+- Auditoría visual de presencia, logs y configuración JWT de ambas funciones completada; integración Resend todavía no está cerrada.
+- Siguiente paso: inspeccionar el flujo de creación/recuperación/aprobación de borradores y sus RPCs en AUTONOMIQ-TEST mediante pruebas seguras y de solo lectura cuando sea posible. Antes de cualquier operación de escritura, aclarar el significado de la etiqueta `PRODUCTION` en la rama `main` del proyecto AUTONOMIQ-TEST. No habilitar envío externo ni tocar producción.
