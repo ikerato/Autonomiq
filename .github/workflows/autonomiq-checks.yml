@@ -45,6 +45,8 @@ jobs:
         run: node tests/company-billing-migration-contract.spec.cjs
       - name: Verify Stripe trial and webhook ledger migration contract
         run: node tests/stripe-trial-webhook-migration-contract.spec.cjs
+      - name: Verify Stripe subscription reconciliation contract
+        run: node tests/stripe-subscription-reconciliation-contract.spec.cjs
       - name: Verify email composer UI contract
         run: node tests/email-composer-ui-contract.spec.cjs
 
