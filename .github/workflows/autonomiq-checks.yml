@@ -312,6 +312,7 @@ jobs:
           AUTONOMIQ_TEST_PASSWORD: ${{ secrets.AUTONOMIQ_TEST_PASSWORD }}
         run: npx playwright test tests/deployed-user-preferences.spec.cjs
 
+      # Explicit [run-gemini-test] pushes run the authenticated Free Tier integration check.
       - name: Run authenticated Gemini and database integration test
         if: ${{ vars.AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-gemini-test]'))) }}
         env:
