@@ -1713,3 +1713,28 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 ### Siguiente paso
 - Obtener el resultado CI de `426ae5599769b1b3bb15d43b799d3b965bdb417c`; corregir cualquier fallo antes de avanzar.
 - Después revisar la idempotencia y elegibilidad del trial y diseñar el ledger `stripe_webhook_events` y la función autenticada de Checkout, manteniendo todo sin conexión externa y sin desplegar. La migración solo se aplicará en AUTONOMIQ-TEST tras revisión y autorización explícita.
+
+
+
+## 81. Stripe — trial persistente, ledger de webhooks y CI verificado (2026-12-22)
+
+### Cambios en repositorio
+- Rama de trabajo: `feature/auth-recovery-test`. Commit de código/CI del bloque: `fe1aa4195ea31f2b81b8a16cf6ff12fbbd9cef54`.
+- `supabase/migrations/202612220006_stripe_trial_and_webhook_ledger.sql`: añade `company_trial_claims`, independiente de la fila de empresa y con clave única por `owner_id`; eliminar/recrear una empresa no borra el derecho ya consumido. La política resultante es una prueba por cuenta propietaria. La fila se elimina al borrar la cuenta Auth.
+- La misma migración añade `stripe_webhook_events`, con ID de evento único, tipo, objeto, hash SHA-256, fecha del evento, estado, contador de intentos y marcas de procesamiento. No persiste el payload completo.
+- RPCs privilegiadas disponibles solo para `service_role`: reclamar trial, registrar evento/detectar reutilización de ID con contenido distinto, reclamar procesamiento con bloqueo de fila y lease de 5 minutos, y finalizar mediante token de intento para impedir que un worker antiguo finalice el intento más reciente.
+- `tests/stripe-trial-webhook-migration-contract.spec.cjs`: verifica contrato de tablas, persistencia de elegibilidad, hash, bloqueo, lease, fencing token y privilegios.
+- `.github/workflows/autonomiq-checks.yml`: ejecuta el nuevo contrato estático en CI.
+
+### Validación CI
+- GitHub Actions run ID `51117562884`, commit `fe1aa4195ea31f2b81b8a16cf6ff12fbbd9cef54`: `static-checks=success` y `deployed-test-smoke=success`.
+- El contrato Stripe nuevo pasó. También pasaron contratos Resend/billing, tests de seguridad Deno, type-check, validaciones HTML/JS, AI Manager y Playwright/browser validation.
+- Smoke live de AUTONOMIQ-TEST pasó. La prueba live de preferencias y la integración Gemini fueron omitidas deliberadamente en este run.
+- CI valida tests y contratos estáticos; no demuestra que la migración se haya aplicado ni que las RPCs se hayan ejecutado en PostgreSQL.
+
+### Riesgos y decisiones pendientes
+- La protección implementada es por cuenta propietaria, no por identidad de empresa. Es más restrictiva que “una vez por empresa” si un propietario gestiona varias empresas; revisar este supuesto antes de activar trial real y comunicar la política con transparencia.
+- El ledger hace idempotente la recepción del mismo evento y evita workers concurrentes para ese evento. **Todavía no resuelve el orden entre eventos distintos de una misma suscripción**. No usar `event.created` como única garantía de orden.
+- Siguiente diseño: serializar reconciliación por suscripción y, al recibir un evento válido, consultar el estado canónico actual de la suscripción desde Stripe antes de actualizar `company_billing`. Aplicar cambios bajo bloqueo transaccional y validar que Customer/Subscription/Price pertenecen a la empresa esperada. No desplegar ni llamar a Stripe hasta revisar implementación.
+- No se ha aplicado ninguna migración en AUTONOMIQ-TEST ni producción. No se han creado productos, precios, webhooks ni claves Stripe; no se ha desplegado función ni realizado pagos. No se ha tocado producción.
+- La actualización de este documento registra solo los resultados verificados en GitHub. Próximo paso: implementar y probar reconciliación ordenada por suscripción; después diseñar Checkout autenticado. La aplicación de migraciones en TEST requiere autorización específica previa.
