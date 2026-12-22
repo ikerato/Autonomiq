@@ -17,6 +17,7 @@ const validInput: ResendEmailInput = {
   subject: "Your service request",
   text: "We received your request.",
   idempotencyKey: "request-reply/test-request/approval-1",
+  outboxId: "00000000-0000-4000-8000-000000000001",
 };
 
 Deno.test("does not call Resend when the API key is missing", async () => {
@@ -59,6 +60,8 @@ Deno.test("sends authenticated request with stable idempotency header", async ()
   const payload = JSON.parse(String(captured?.body));
   assert(payload.to[0] === validInput.to, "recipient mismatch");
   assert(payload.text === validInput.text, "message content mismatch");
+  assert(payload.tags[0].name === "autonomiq_outbox_id", "outbox correlation tag name missing");
+  assert(payload.tags[0].value === validInput.outboxId, "outbox correlation tag value missing");
 });
 
 Deno.test("maps rate limits and provider failures without leaking response bodies", async () => {
@@ -86,4 +89,14 @@ Deno.test("treats a provider 4xx response as a definitive rejection", async () =
   const result = await sendResendEmail(validInput, "test-secret", async () =>
     new Response(JSON.stringify({ message: "invalid recipient" }), { status: 400 }));
   assert(!result.ok && result.status === 400 && result.outcome === "rejected", "provider 4xx should be definitive");
+});
+
+Deno.test("rejects missing outbox correlation before network access", async () => {
+  let called = false;
+  const result = await sendResendEmail({ ...validInput, outboxId: " " }, "test-secret", async () => {
+    called = true;
+    return new Response("{}");
+  });
+  assert(!result.ok && result.status === 400, "missing correlation ID should be rejected");
+  assert(!called, "missing correlation must not reach provider");
 });
