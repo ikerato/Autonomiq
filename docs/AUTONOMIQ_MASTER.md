@@ -1577,3 +1577,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Límite importante: esta auditoría del código no permite conocer el valor real de RESEND_SEND_ENABLED en los secretos del proyecto AUTONOMIQ-TEST ni demostrar por sí sola qué versión está desplegada ahora. No se leyó ni modificó ningún secreto, no se invocó la función, no se envió correo y no se tocó producción.
 - Estado: protección fail-closed confirmada en el código fuente; configuración efectiva del entorno y versión desplegada pendientes de verificación segura.
 - Siguiente paso: verificar desde Supabase AUTONOMIQ-TEST el estado de despliegue y la configuración de la variable sin revelar su valor. Mantener el gate desactivado; no habilitar envíos reales.
+
+## 72. Comprobación manual de secretos Resend en AUTONOMIQ-TEST — 2026-12-22
+
+- El usuario confirma desde Supabase > Edge Functions > Secrets que `RESEND_WEBHOOK_SECRET` aparece en la lista. Su valor no se mostró ni se copió al chat.
+- El usuario confirma que `RESEND_SEND_ENABLED` no aparece en la lista de secretos.
+- Según el código inspeccionado en la sección 71, el gate solo se considera habilitado cuando la variable vale exactamente `true`; si está ausente, el envío saliente queda bloqueado con respuesta 503 antes de llamar a Resend.
+- Esta comprobación confirma ausencia de la variable en la lista visible, pero no verifica por sí sola la versión desplegada de `autonomiq-email`. No se creó la variable, no se cambió ningún secreto, no se ejecutó la función y no se envió ningún correo.
+- El webhook de Resend figura previamente como Enabled y el usuario mostró eventos `email.sent` y `email.delivered` con HTTP 200 y resultado `applied` en el ledger de TEST (secciones anteriores). No se repitió el replay.
+- Siguiente paso: mantener `RESEND_SEND_ENABLED` ausente y verificar en Edge Functions el despliegue actual de `autonomiq-email`/`resend-webhook`; no activar envíos salientes.
