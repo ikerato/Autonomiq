@@ -2201,3 +2201,24 @@ npx playwright test \
 
 ### Siguiente paso
 - Sincronizar este commit en el Mac con `git pull --ff-only origin feature/auth-recovery-test`; después verificar que las cuatro rutas aparecen como ignoradas y que `git status --short --branch` no muestra esos directorios. Mantener intactos sus contenidos.
+
+
+## 96. Sincronización local y verificación de reglas .gitignore (2026-12-22)
+
+### Verificación reportada por el usuario
+- Ejecutó `git pull --ff-only origin feature/auth-recovery-test`.
+- Resultado: fast-forward desde `efed632` hasta `ffcc2fa`, incorporando `.gitignore` y la actualización de este documento.
+- `git status --short --branch` mostró únicamente:
+  `## feature/auth-recovery-test...origin/feature/auth-recovery-test`
+  Por tanto, el árbol de trabajo local está limpio y la rama local está sincronizada con `origin`.
+- `git check-ignore -v artifacts node_modules supabase/.temp test-results` confirmó:
+  - `.gitignore:5:/artifacts/`
+  - `.gitignore:2:/node_modules/`
+  - `.gitignore:9:/supabase/.temp/`
+  - `.gitignore:6:/test-results/`
+- Las cuatro carpetas siguen existiendo localmente; solo se excluyen del seguimiento de Git. No se borró ni alteró su contenido.
+
+### Estado y siguiente paso
+- Commit remoto de referencia: `ffcc2fa4c13236188b69dc935ae76f892530e236`.
+- Bloque de higiene del repositorio cerrado. No se ejecutaron pruebas, workflows, despliegues ni operaciones contra Supabase.
+- Retomar la validación técnica pendiente de Resend/AUTONOMIQ-TEST sin habilitar envío externo, cambiar secretos, activar billing ni tocar producción.
