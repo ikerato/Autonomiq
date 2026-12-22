@@ -1433,3 +1433,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Cierre final CI #241: workflow `51079322152` completado con conclusión global SUCCESS; `static-checks=success` y `deployed-test-smoke=success`. La prueba live de restauración y todos los controles estáticos están verdes.
 - La incidencia de cleanup queda cerrada para AUTONOMIQ-TEST. No es necesario volver a ejecutar esta prueba salvo cambios futuros en el flujo de preferencias.
 - Siguiente bloque de producto según hoja de ruta: revisión de robustez/i18n pendiente y continuar integración Resend en modo desactivado; no configurar credenciales ni habilitar envíos sin autorización específica.
+
+## 54. Auditoría de cobertura i18n tras CI #241 — 2026-12-22
+
+- Se revisó el workflow activo: `.github/workflows/autonomiq-checks.yml` ejecuta explícitamente `tests/i18n.spec.cjs` junto con AI Manager, validación de solicitudes, contrato de Edge Function y recuperación de cuenta.
+- Logs de `static-checks` en CI #241 (`51079322152`) confirman que Playwright ejecutó 12 tests y terminó `12 passed (8.8s)`; el job completo terminó SUCCESS.
+- La suite i18n comprueba: políticas/migración de preferencias por usuario y cinco idiomas soportados (en/es/fr/it/de); presencia de todas las claves de diccionario en los cinco idiomas; claves dinámicas; ausencia de literales ingleses en llamadas message/alert/confirm; slug correcto de la Edge Function; textos estáticos y atributos placeholder/aria-label etiquetados; y recuperación de idioma tras cerrar/iniciar sesión con mock de Supabase.
+- Resultado: cobertura automatizada de i18n y su flujo principal está verde en CI. Esto no demuestra por sí solo revisión lingüística humana de la calidad de cada traducción ni cobertura de cada pantalla/estado dinámico en navegador real; mantener esos puntos como revisión funcional pendiente si se detectan textos no traducidos.
+- No se modificó código de producto ni datos de Supabase en esta auditoría. El test live de preferencias ya quedó validado y restauró el valor anterior.
+- Próximo bloque técnico: continuar con la implementación del webhook de Resend (parser puro ya existe, pero falta endpoint público con verificación Svix, deduplicación, persistencia de eventos y transiciones monotónicas). Mantener envío desactivado; no configurar secretos ni activar proveedor sin autorización.
