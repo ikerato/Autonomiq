@@ -2331,3 +2331,28 @@ npx playwright test \
 ### Estado y siguiente paso
 - Se cierra la comprobación de trazabilidad de un envío Resend en AUTONOMIQ-TEST: registro de salida, aprobación, identificador del proveedor y ambos eventos del webhook correlacionan correctamente.
 - Sigue pendiente revisar el contrato de UI del compositor y cerrar las pruebas funcionales restantes del flujo de borradores sin generar otro envío externo. Mantener `RESEND_SEND_ENABLED` sin cambios y no enviar más correos sin autorización explícita.
+
+
+## 100. Contratos locales del compositor de correo y endpoint Resend superados (2026-12-22)
+
+### Rama y estado
+- Repositorio: `ikerato/Autonomiq`.
+- Rama verificada: `feature/auth-recovery-test`.
+- HEAD antes de esta actualización: `cac59598a737b4f160efd3283bef440d3277f293`.
+- Documento maestro leído antes de editar; blob: `9e25310105ddb33e386e9ee80f34285cbea4a4c9`.
+- El usuario sincronizó previamente el commit de la sección 99 mediante `git pull --ff-only`; su salida mostró fast-forward y rama limpia.
+
+### Pruebas ejecutadas localmente por el usuario
+- `node tests/email-composer-ui-contract.spec.cjs`: PASS (`Email composer UI contract: passed`).
+- `node tests/resend-webhook-endpoint-contract.spec.cjs`: PASS (`Resend webhook endpoint contract passed`).
+
+### Alcance y límites
+- Queda verificado que los contratos estáticos actuales del compositor y del endpoint webhook pasan en el entorno local del usuario.
+- Estas dos pruebas no sustituyen una prueba de navegador con backend real ni verifican por sí solas el estado remoto desplegado.
+- Las pruebas Deno de Resend (19/19), los contratos de migraciones/webhook y la trazabilidad SQL de los eventos `email.sent` y `email.delivered` constan en entradas anteriores.
+- En este bloque no se modificó código de aplicación, no se ejecutó SQL, no se enviaron correos, no se modificaron secretos ni se desplegó ninguna función. Producción y billing permanecieron intactos.
+
+### Estado y siguiente paso
+- Contratos locales del compositor y endpoint webhook superados.
+- Mantener `RESEND_SEND_ENABLED` y la configuración actual sin cambios; no realizar más envíos sin autorización explícita.
+- Pendiente para cerrar el bloque Resend: completar las comprobaciones seguras restantes del flujo de borradores y confirmar los límites del entorno AUTONOMIQ-TEST antes de cualquier prueba de escritura. Después continuar según el orden acordado del proyecto.
