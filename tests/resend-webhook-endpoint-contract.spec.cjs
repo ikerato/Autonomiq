@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const assert = require("node:assert/strict");
 const endpoint = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "resend-webhook", "index.ts"), "utf8");
 const config = fs.readFileSync(path.join(__dirname, "..", "supabase", "config.toml"), "utf8");
 const sender = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "autonomiq-email", "index.ts"), "utf8");
