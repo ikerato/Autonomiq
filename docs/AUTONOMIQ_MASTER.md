@@ -1375,3 +1375,5 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Pendiente de evidencia: salida de consulta de políticas RLS (incluyendo `polcmd`, `USING` y `WITH CHECK`) y salida de triggers de la tabla. Sin esas salidas no se puede atribuir el fallo a una política o trigger.
 - No se ejecutó SQL de escritura ni se modificó Supabase. Producción intacta.
 - Siguiente paso: obtener las salidas de políticas y triggers; después proponer una migración mínima de privilegios y/o corrección RLS sustentada en evidencia, validarla en CI y aplicar solo en AUTONOMIQ-TEST con autorización.
+
+- Ampliación de sección 51: el usuario compartió las políticas RLS efectivas de AUTONOMIQ-TEST. Se confirman SELECT (r) con `USING user_id = auth.uid()`, INSERT (a) con `WITH CHECK user_id = auth.uid()`, y UPDATE (w) con ambas expresiones. No se observa una anomalía en esas tres políticas; aún falta consultar triggers.
