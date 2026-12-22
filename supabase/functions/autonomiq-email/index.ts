@@ -132,6 +132,7 @@ serve(async (req) => {
         text: claimed.email_text || undefined,
         html: claimed.email_html || undefined,
         idempotencyKey: claimed.idempotency_key,
+        outboxId: claimed.email_id,
       }, apiKey);
 
       if (!result.ok) {
