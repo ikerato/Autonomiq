@@ -1377,3 +1377,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Siguiente paso: obtener las salidas de políticas y triggers; después proponer una migración mínima de privilegios y/o corrección RLS sustentada en evidencia, validarla en CI y aplicar solo en AUTONOMIQ-TEST con autorización.
 
 - Ampliación de sección 51: el usuario compartió las políticas RLS efectivas de AUTONOMIQ-TEST. Se confirman SELECT (r) con `USING user_id = auth.uid()`, INSERT (a) con `WITH CHECK user_id = auth.uid()`, y UPDATE (w) con ambas expresiones. No se observa una anomalía en esas tres políticas; aún falta consultar triggers.
+
+- Resultado de triggers recibido el 2026-12-22: consulta a `information_schema.triggers` para `public.user_preferences` devolvió `Success. No rows returned`. No hay triggers visibles en esa tabla; por tanto, un trigger de tabla no explica el valor revertido.
+- Con los grants y políticas RLS ya revisados, todavía no se ha identificado la causa del upsert que devuelve `interface_language = 'en'`. No se ha modificado la base de datos ni repetido el test que muta la cuenta.
