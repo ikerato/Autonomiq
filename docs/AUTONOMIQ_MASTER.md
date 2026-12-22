@@ -1442,3 +1442,12 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Resultado: cobertura automatizada de i18n y su flujo principal está verde en CI. Esto no demuestra por sí solo revisión lingüística humana de la calidad de cada traducción ni cobertura de cada pantalla/estado dinámico en navegador real; mantener esos puntos como revisión funcional pendiente si se detectan textos no traducidos.
 - No se modificó código de producto ni datos de Supabase en esta auditoría. El test live de preferencias ya quedó validado y restauró el valor anterior.
 - Próximo bloque técnico: continuar con la implementación del webhook de Resend (parser puro ya existe, pero falta endpoint público con verificación Svix, deduplicación, persistencia de eventos y transiciones monotónicas). Mantener envío desactivado; no configurar secretos ni activar proveedor sin autorización.
+
+## 55. Correlación de correo saliente con eventos Resend — 2026-12-22
+
+- Se actualizó `supabase/functions/_shared/resend.ts` para exigir un `outboxId` válido y enviar a Resend el tag `autonomiq_outbox_id` con el UUID de `email_outbox`. Se mantiene la cabecera de idempotencia existente.
+- `supabase/functions/autonomiq-email/index.ts` pasa el ID devuelto por la RPC de claim (`claimed.email_id`) al helper de envío.
+- `supabase/functions/_shared/resend_test.ts` verifica el tag y que un ID de correlación ausente se rechaza antes de cualquier llamada de red.
+- Commits: helper `54c760332d93a75f91e3c0d905e1898abcc7d334`; tests `cc921dc16a371ff4b4ab4f4c163a719057aaed7e`; integración `526c85f49cb2532ae80eb529052ac647729ac477`.
+- Aún no se ha creado ni desplegado el endpoint webhook ni la migración de eventos. No se ha configurado `RESEND_WEBHOOK_SECRET`, no se ha registrado endpoint en Resend y no se ha enviado correo real. El gate `RESEND_SEND_ENABLED` permanece sin activar.
+- Próximo paso: comprobar CI de los commits y, si pasa, implementar la recepción pública con verificación Svix sobre el cuerpo crudo, límite de tamaño, deduplicación persistente y RPC de transición monotónica validando UUID/tag, provider email ID y destinatario. Aplicar migración solo en AUTONOMIQ-TEST tras revisión/permiso; no producción.
