@@ -27,7 +27,7 @@ for (const [pattern, label] of [
 
 assert.match(endpoint, /serve\(createStripeBillingHandler\(/);
 assert.match(config, /\[functions\.stripe-billing\][\s\S]*?verify_jwt = false/);
-assert.match(migration, /create or replace function public\.set_stripe_customer_for_company\(\s*p_company_id uuid,\s*p_stripe_customer_id text\)/i);
+assert.match(migration, /create or replace function public\.set_stripe_customer_for_company\(\s*p_company_id uuid,\s*p_stripe_customer_id text\s*\)/i);
 assert.match(migration, /revoke all on function public\.set_stripe_customer_for_company\(uuid, text\)\s+from public, anon, authenticated/i);
 assert.match(migration, /grant execute on function public\.set_stripe_customer_for_company\(uuid, text\)\s+to service_role/i);
 assert.match(migration, /stripe_customer_id is null[\s\S]*?stripe_customer_id = excluded\.stripe_customer_id/i);
