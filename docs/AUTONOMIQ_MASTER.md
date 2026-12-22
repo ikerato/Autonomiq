@@ -197,8 +197,7 @@ Al cerrar cada bloque importante, añadir una entrada al historial con:
 - Decisiones/limitaciones de seguridad.
 - Siguiente paso concreto.
 
-Mantener este documento conciso pero suficiente para que otro chat pueda reanudar el trabajo sin reconstruirlo de memoria.
-## 11. Actualización de continuidad — auditoría dinámica, validación TEST y bloqueos (2026-12-20)
+Mantener este documento conciso pero suficiente para que otro chat pueda reanudar el trabajo sin reconstruirlo de memoria.## 11. Actualización de continuidad — auditoría dinámica, validación TEST y bloqueos (2026-12-20)
 
 ### Cambios del bloque
 - `index.html`: mensajes dinámicos de autenticación, empresa, clientes, solicitudes, respuestas, citas, notificaciones, seguimientos, AI Manager, fallos de análisis, refresco y estados vacíos traducidos en EN/ES/FR/IT/DE.
@@ -397,7 +396,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La variable de seguridad del test exige AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true; como el test no se omitió y terminó 1 passed, el gate de ejecución estaba satisfecho. No se activó billing ni se tocó producción.- Discrepancia de nomenclatura pendiente: el Dashboard muestra el nombre visible autonomiq-ai, mientras la URL desplegada y las invocaciones verificadas usan el slug autonom-a-ai; la carpeta fuente es supabase/functions/autonomiq-ai/. No renombrar ni redeplegar sin revisar el identificador real.
 - Esta evidencia actualiza las conclusiones históricas de las secciones 19–20: la integración autenticada Gemini falló en el run #135, pero el run #138 ya demuestra que el flujo positivo y los controles negativos pasan en AUTONOMIQ-TEST.- Alcance: un único caso de solicitud. Aún faltan pruebas de robustez (variaciones de idioma/servicio, respuestas inesperadas, errores 429/5xx, límites y reintentos), revisión final de interfaz/i18n y cierre formal del bloque 1. No declarar producción lista.
 - Siguiente paso: auditar el resultado global del run #138 y cerrar los pendientes de robustez/i18n sin repetir la llamada Gemini ya aprobada. Después, preparar Resend únicamente en TEST, sin contratar planes ni activar gasto.
-
 ## 22. Robustez Gemini y nueva validación CI — run #144 (2026-12-21)
 
 ### Cambios en la rama feature/complete-interface-i18n
@@ -597,8 +595,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 ## 36. Resend — permisos explícitos de outbox y guardia CI (21-12-2026)
 - Se añadieron permisos explícitos de mínimo privilegio a `email_outbox`: se revocan permisos de `public`, `anon` y `authenticated`; luego se concede a `authenticated` únicamente SELECT e INSERT y a `service_role` acceso completo. RLS sigue limitando lectura/creación al propietario de la empresa y a borradores.
-- Se añadió al workflow una comprobación contractual que verifica los GRANT/REVOKE de la migración y comprueba que la Edge Function finaliza envíos mediante el cliente administrativo de servidor, no con el cliente autenticado.
-- Commit migración: `9cf3f8cea43657231a541de2d108164f5247d4b6`. Commit CI: `a671fd28f1555c3c7a055706e38382b99568c815`.
+- Se añadió al workflow una comprobación contractual que verifica los GRANT/REVOKE de la migración y comprueba que la Edge Function finaliza envíos mediante el cliente administrativo de servidor, no con el cliente autenticado.- Commit migración: `9cf3f8cea43657231a541de2d108164f5247d4b6`. Commit CI: `a671fd28f1555c3c7a055706e38382b99568c815`.
 - CI run #175, ID `50706604838`: el guard de privilegios, tests Deno, `deno check`, validaciones HTML/JS y smoke live de AUTONOMIQ-TEST han pasado en la última consulta; `static-checks` seguía ejecutando Playwright. Gemini E2E se omitió deliberadamente.
 - La migración no está aplicada, `autonomiq-email` no está desplegada y no se ha enviado correo. Próximo paso: esperar resultado final del CI y, después, ejecutar validación real de migración/RPC exclusivamente en AUTONOMIQ-TEST. Producción y facturación siguen intactas.
 
@@ -797,8 +794,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 ### Confirmación manual de búsqueda y filtros de Requests (21-12-2026)
 
 - El usuario confirma que ha probado en la vista previa la búsqueda y los filtros de Requests y que funcionan correctamente.
-- Con esta confirmación queda cerrada la comprobación manual de la búsqueda y los filtros por estado, prioridad y servicio, junto con la cobertura automatizada ya superada en CI #186.
-- Alcance: confirmación manual del usuario en la preview conectada a AUTONOMIQ-TEST. No implica que se hayan probado las acciones que escriben en Supabase ni el análisis IA.
+- Con esta confirmación queda cerrada la comprobación manual de la búsqueda y los filtros por estado, prioridad y servicio, junto con la cobertura automatizada ya superada en CI #186.- Alcance: confirmación manual del usuario en la preview conectada a AUTONOMIQ-TEST. No implica que se hayan probado las acciones que escriben en Supabase ni el análisis IA.
 - No se han cambiado estados, editado respuestas, activado recordatorios, ejecutado `Analyze again`, enviado comunicaciones ni tocado producción durante esta comprobación.
 - Siguiente paso: revisar las acciones de Requests que escriben datos (cambio de estado, edición de respuesta y Waiting for customer) mediante pruebas Playwright con mocks, sin modificar registros reales. `Analyze again` seguirá excluido de las pruebas manuales porque invoca Gemini y puede consumir cuota.
 
@@ -998,7 +994,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La migración 202612220001_atomic_email_drafts.sql y la nueva versión de autonomiq-email siguen sin desplegarse en AUTONOMIQ-TEST. No se ha tocado producción, no se ha enviado correo ni configurado Resend.
 - Próximo paso: revisión final de compatibilidad de la RPC con esquema/grants actuales y preparar la ejecución manual de la migración solo en AUTONOMIQ-TEST. Después desplegar Edge Function solo en TEST y probar creación/reutilización autenticada, incluyendo llamadas concurrentes. Mantener el envío real desactivado.
 
-
 ### Revisión de seguridad de migración de borradores atómicos (2026-12-22)
 
 - Revisados en GitHub, rama feature/auth-recovery-test, los archivos 202612220001_atomic_email_drafts.sql, 202612210001_email_outbox.sql y supabase/functions/autonomiq-email/index.ts.
@@ -1197,8 +1192,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 - Revisión estática de `tests/resend_test.ts`: cubre ausencia de API key sin llamada de red, contenido inválido, claves de idempotencia inválidas, cabecera `Idempotency-Key`, rate limit 429, rechazo 4xx, fallo 5xx/resultado incierto, error de red y respuesta de proveedor malformada. Estas pruebas forman parte de `static-checks`, cuyo último run consultado terminó en success.
 - Revisión de `supabase/functions/autonomiq-email/index.ts` y migración inicial: la ruta de envío exige sesión autenticada, deriva destinatario desde el cliente asociado, reclama atómicamente un draft mediante RPC, usa una clave de idempotencia estable por email y finaliza el estado mediante RPC reservada a service_role. Los resultados inciertos se marcan `needs_review` en lugar de reintentarse a ciegas.
-- Hallazgo de producto importante: en `index.html` de `feature/auth-recovery-test` solo se han encontrado acciones de guardar y reemplazar borradores. No aparece una acción frontend `approve_and_send` ni un flujo de aprobación/envío. Por tanto, el envío desde la interfaz no está completo; no confundir la existencia de la ruta backend con una experiencia de envío funcional.
-- Pendiente técnico para el siguiente bloque: diseñar y probar el flujo explícito de aprobación/envío en UI, con confirmación clara del destinatario y contenido, control de doble clic, estados `sending/sent/failed/needs_review`, y tratamiento seguro de resultados inciertos. Revisar también el mecanismo de recuperación manual de `needs_review`: actualmente el claim solo acepta filas en estado `draft`, por lo que no se debe prometer reintento automático de esos casos.
+- Hallazgo de producto importante: en `index.html` de `feature/auth-recovery-test` solo se han encontrado acciones de guardar y reemplazar borradores. No aparece una acción frontend `approve_and_send` ni un flujo de aprobación/envío. Por tanto, el envío desde la interfaz no está completo; no confundir la existencia de la ruta backend con una experiencia de envío funcional.- Pendiente técnico para el siguiente bloque: diseñar y probar el flujo explícito de aprobación/envío en UI, con confirmación clara del destinatario y contenido, control de doble clic, estados `sending/sent/failed/needs_review`, y tratamiento seguro de resultados inciertos. Revisar también el mecanismo de recuperación manual de `needs_review`: actualmente el claim solo acepta filas en estado `draft`, por lo que no se debe prometer reintento automático de esos casos.
 - No se ha llamado a Resend ni se ha enviado correo. No se han añadido credenciales ni se ha tocado producción. No se ha desplegado ninguna función durante esta auditoría.
 - Próximo paso: inspeccionar el HTML/CSS/i18n existente del panel de borradores y diseñar el flujo de aprobación/envío sin habilitar el proveedor; añadir tests de contrato/Playwright y mantener la operación real bloqueada hasta autorización expresa.
 
@@ -1398,7 +1392,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se ha ejecutado de nuevo el test live ni se ha vuelto a modificar la cuenta AUTONOMIQ-TEST. La nueva verificación de restauración queda pendiente de una ejecución live expresamente autorizada; los controles estáticos/CI determinarán primero que el cambio es válido.
 - No se han cambiado migraciones, políticas, secretos, configuración Supabase, envío Resend ni producción. No hay despliegue a producción.
 - Siguiente paso: comprobar CI del commit y revisar los resultados. Solo después, solicitar autorización antes de volver a ejecutar el test live que modifica temporalmente la preferencia de la cuenta TEST.
-
 - Resultado CI #240, run ID `51078882025`, commit `41f2ec2ecd6f1ac429bfe1bd3aa9bd1cd05c95d8`: workflow completado con conclusión global SUCCESS. `static-checks=success` y `deployed-test-smoke=success`. Los pasos estáticos de tests Deno de seguridad, contrato de privilegios Resend, deno check, validación HTML/JavaScript, integración AI Manager y Playwright navegador terminaron correctamente.
 - La ejecución live de persistencia no se lanzó en este CI; por tanto, el nuevo código de verificación del cleanup estático pasa, pero su comportamiento contra AUTONOMIQ-TEST aún no está validado en vivo. No se repitió la mutación de la preferencia.
 - Próximo paso: solicitar autorización explícita antes de ejecutar una vez el test live de preferencias para verificar restauración real. Después, cerrar el diagnóstico y retomar la hoja de ruta de robustez/i18n y Resend.
@@ -1497,3 +1490,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Resultado: la Edge Function `resend-webhook` está desplegada en AUTONOMIQ-TEST. El despliegue no aplicó migraciones ni desplegó otras funciones. La migración de eventos ya constaba aplicada y verificada en la sección 59.
 - No se ha configurado `RESEND_WEBHOOK_SECRET`, no se ha registrado el endpoint en Resend, no se ha activado `RESEND_SEND_ENABLED`, no se ha configurado `RESEND_API_KEY`/`RESEND_FROM_EMAIL` ni se ha enviado correo. Por tanto, el endpoint aún no está listo para aceptar webhooks firmados de Resend y no se ha validado recepción end-to-end. Producción y `main` permanecen intactas.
 - Pendiente inmediato: comprobar el estado de CI general del commit de despliegue; después preparar, con autorización específica, la configuración del secreto de firma y una prueba controlada de webhook firmado. Mantener el envío saliente desactivado.
+
+## 62. Prueba real de envío Resend en AUTONOMIQ-TEST — 2026-12-22
+
+- Se confirmó la recepción en la interfaz de AUTONOMIQ-TEST del borrador de prueba con destinatario `autonomiq.contact@gmail.com`, asunto `Prueba tecnica AUTONOMIQ` y cuerpo exacto `Este es un único correo de prueba para verificar la integración de Resend con AUTONOMIQ-TEST.`.
+- El usuario habilitó temporalmente el secreto `RESEND_SEND_ENABLED=true` en los Secrets de Supabase TEST para ejecutar la prueba única previamente autorizada. La Edge Function `autonomiq-email` estaba desplegada en TEST con el bloqueo temporal de un solo mensaje: comprueba destinatario vinculado, asunto, texto exacto y ausencia de HTML, y vuelve a comprobar los campos reclamados justo antes de llamar a Resend.
+- AUTONOMIQ mostró `Correo enviado correctamente`. Después, el usuario aportó captura de Gmail donde aparece el mensaje recibido en la bandeja de entrada, remitente `AUTONOMIQ Test <onboarding@resend.dev>`, asunto correcto y cuerpo coincidente. Esto acredita un envío y recepción reales para este único caso de prueba.
+- Alcance: valida el flujo básico de envío de un correo desde AUTONOMIQ-TEST a la cuenta de prueba. No valida campañas, envío a clientes, entregabilidad con dominio propio, reputación del remitente, respuestas entrantes ni operación de producción.
+- Seguridad pendiente de cierre: tras la prueba se indicó eliminar `RESEND_SEND_ENABLED` de Supabase TEST para volver a bloquear el envío. A la hora de esta actualización, el usuario aún no ha confirmado su eliminación. No enviar más correos ni volver a pulsar aprobación. Antes de continuar con otras pruebas de envío, comprobar que el secreto está ausente.
+- No se ha tocado producción, no se ha habilitado facturación ni se ha contratado un dominio. No se ha hecho merge.
+- Siguiente paso: confirmar eliminación de `RESEND_SEND_ENABLED`; después mejorar el diseño visual de la tarjeta de correo y su confirmación, sin modificar la lógica de autorización, idempotencia ni el bloqueo del envío. Mantener el gate desactivado durante el rediseño.
