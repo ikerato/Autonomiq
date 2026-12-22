@@ -42,14 +42,26 @@ Deno.test("accepts only subscription lifecycle events as reconciliation triggers
     id: "evt_123",
     type: "customer.subscription.updated",
     created: 1_800_000_000,
-    data: { object: { object: "subscription", id: "sub_123" } },
+    data: { object: { object: "subscription", id: "sub_123", customer: "cus_123" } },
   };
   const parsed = parseStripeSubscriptionEvent(base);
-  assert(parsed.ok && parsed.subscriptionId === "sub_123", "valid subscription event rejected");
+  assert(parsed.ok && parsed.subscriptionId === "sub_123" && parsed.customerId === "cus_123", "valid subscription/customer event rejected");
+
+  const expandedCustomer = parseStripeSubscriptionEvent({
+    ...base,
+    data: { object: { object: "subscription", id: "sub_123", customer: { id: "cus_123" } } },
+  });
+  assert(expandedCustomer.ok && expandedCustomer.customerId === "cus_123", "expanded customer object rejected");
 
   const ignored = parseStripeSubscriptionEvent({ ...base, type: "invoice.paid" });
   assert(!ignored.ok && ignored.ignored === true, "unrelated event must be acknowledged as ignored");
 
   const malformed = parseStripeSubscriptionEvent({ ...base, data: { object: { object: "invoice", id: "in_123" } } });
   assert(!malformed.ok && malformed.ignored !== true, "malformed subscription object accepted");
+
+  const missingCustomer = parseStripeSubscriptionEvent({
+    ...base,
+    data: { object: { object: "subscription", id: "sub_123" } },
+  });
+  assert(!missingCustomer.ok, "subscription event without a valid customer mapping accepted");
 });
