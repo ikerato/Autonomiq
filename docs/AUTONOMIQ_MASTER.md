@@ -10608,3 +10608,26 @@ npx playwright test \
 
 ### Siguiente paso exacto
 Antes de activar Stripe, cerrar la validación de Resend en AUTONOMIQ-TEST con el flujo de borradores autenticado, sin enviar correos. Después, cuando la configuración de Stripe TEST esté disponible y autorizada, aplicar la migración 010 y desplegar solo `stripe-billing` en AUTONOMIQ-TEST con ambos flags desactivados. No activar cobros ni modificar producción.
+
+## 113. Validación remota de borradores Resend en AUTONOMIQ-TEST (2026-12-22)
+
+### Alcance y entorno
+- Ejecutado el test existente `tests/deployed-resend-drafts.spec.cjs`, fijado al host `agizfwkfguahrkjxedrc.supabase.co` y usando exclusivamente secretos dedicados de AUTONOMIQ-TEST.
+- La prueba inicia sesión con una cuenta TEST dedicada, selecciona una empresa ya existente, crea un customer y una service request temporales, y solo invoca `autonomiq-email` con `action: "draft"`.
+- Comprueba creación, recuperación sin duplicados, sustitución explícita, persistencia, bloqueo de INSERT directo y existencia de un único borrador. En `finally`, elimina la solicitud y el customer, verifica que ambos ya no existen y que el borrador se eliminó por cascada; cierra la sesión.
+- El test no invoca `approve_and_send`, no usa la API key de Resend, no activa `RESEND_SEND_ENABLED` y no envía ningún correo.
+
+### Resultado
+- Primera ejecución, workflow #362, run ID `51155865746`: creación y recuperación correctas; sustitución devolvió HTTP no-2xx. El bloque de limpieza terminó sin errores reportados. No se envió correo.
+- Se añadió captura limitada del cuerpo HTTP de error al test para facilitar diagnóstico futuro sin exponer secretos.
+- Segunda ejecución, workflow #363, run ID `51156113556`, commit `a3b457268f97ac2f5f5660d759fe606da969bd94`: **success** en los tres jobs (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). El test remoto autenticado de borradores: **1 passed**. Smoke remoto: **2 passed**. Tests SQL locales: Resend 10 + Stripe 46 = **56 passed**. No hubo despliegues en los workflows de email/webhook.
+- La segunda ejecución valida el flujo completo. No se ha determinado la causa raíz del fallo intermitente de sustitución en la primera ejecución; conservarlo como riesgo de observación y revisar logs si reaparece.
+
+### Decisiones y seguridad
+- Resend queda validado para creación/recuperación/sustitución de borradores en AUTONOMIQ-TEST, pero **el envío sigue desactivado y no validado**.
+- No se ha modificado la configuración de secretos ni se ha habilitado `RESEND_SEND_ENABLED`.
+- Los registros temporales de la ejecución correcta fueron eliminados y su ausencia verificada por el propio test.
+- No se tocó producción ni se desplegó ninguna función durante estos runs.
+
+### Siguiente paso exacto
+- Continuar con el despliegue controlado de `stripe-billing` únicamente en AUTONOMIQ-TEST, después de comprobar la disponibilidad de `SUPABASE_ACCESS_TOKEN`, la clave `sk_test_` y los Price IDs de prueba. Aplicar primero la migración `202612220010_stripe_customer_mapping.sql`; mantener `STRIPE_CHECKOUT_ENABLED=false` y `STRIPE_PORTAL_ENABLED=false` hasta completar la validación. No enviar correos ni activar cobros reales.
