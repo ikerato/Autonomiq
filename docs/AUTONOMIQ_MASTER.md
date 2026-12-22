@@ -1793,3 +1793,9 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El handler usa Stripe API para recuperar el objeto Subscription actual; no usa el snapshot histórico del evento como autoridad. Si otro evento incrementa la generación mientras se consulta Stripe, la RPC rechaza la generación obsoleta y se responde con reintento.
 - Los tests actuales prueban helper/parser y contratos estáticos; todavía no prueban una transacción PostgreSQL real ni concurrencia integrada, ni mocks completos del ciclo HTTP del handler.
 - Siguiente paso: verificar el CI del commit `5a5010957a627327e307be7aa8310c552ad7dd77`; corregir cualquier fallo; ampliar tests del handler con fetch/RPC simulados. Después revisar y pedir autorización separada para aplicar migraciones en AUTONOMIQ-TEST. No desplegar ni crear secretos sin permiso.
+
+
+### Revalidación posterior al fix (actualización 2026-12-22)
+- GitHub Actions run #298 (ID `51119400202`), commit `5a5010957a627327e307be7aa8310c552ad7dd77`: contratos de migraciones, contrato de endpoint, tests Deno de firma/parser, comprobación de privilegios, type-check de `stripe-webhook`, estructura HTML, sintaxis JS e integración AI Manager han pasado.
+- El job `deployed-test-smoke` terminó correctamente; pruebas de preferencias y Gemini se omitieron por sus condiciones de ejecución.
+- Al registrar esta actualización, el job está detenido en `Install Chromium` (en curso); los pasos de servidor local y Playwright siguen pendientes. Por tanto, el CI completo aún no está cerrado.
