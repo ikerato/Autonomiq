@@ -36,18 +36,30 @@ test("AUTONOMIQ-TEST persists a user's interface language across a fresh login",
     preferenceRead = true;
     previousPreference = before;
 
-    const { error: saveError } = await supabase
+    const { data: upserted, error: saveError } = await supabase
       .from("user_preferences")
-      .upsert({ user_id: userId, interface_language: "es" }, { onConflict: "user_id" });
-    expect(saveError, "The authenticated user must be able to save their own preference").toBeNull();
+      .upsert({ user_id: userId, interface_language: "es" }, { onConflict: "user_id" })
+      .select("user_id, interface_language, updated_at")
+      .single();
+    expect(
+      saveError,
+      "The authenticated upsert must succeed and return the persisted preference row"
+    ).toBeNull();
+    expect(upserted, "PostgREST must return the upserted preference row").toMatchObject({
+      user_id: userId,
+      interface_language: "es"
+    });
 
     const { data: saved, error: readSavedError } = await supabase
       .from("user_preferences")
       .select("user_id, interface_language")
       .eq("user_id", userId)
       .single();
-    expect(readSavedError).toBeNull();
-    expect(saved.interface_language).toBe("es");
+    expect(readSavedError, "The saved preference must be readable immediately after upsert").toBeNull();
+    expect(saved, "The immediate read must return the same user's preference").toMatchObject({
+      user_id: userId,
+      interface_language: "es"
+    });
 
     await supabase.auth.signOut();
     const { data: relogged, error: reloginError } = await supabase.auth.signInWithPassword({
