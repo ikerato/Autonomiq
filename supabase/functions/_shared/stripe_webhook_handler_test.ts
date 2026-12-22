@@ -8,7 +8,7 @@ function base64(bytes: Uint8Array): string {
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
 }
-async function signedRequest(secretBytes: Uint8Array, payload: Record<string, unknown>, timestamp: number) {
+async function signedRequest(secretBytes: Uint8Array, payload: Record<string, unknown>, timestamp = Math.floor(Date.now() / 1000)) {
   const secret = `whsec_${base64(secretBytes)}`;
   const body = JSON.stringify(payload);
   const keyData = new ArrayBuffer(secretBytes.length);
@@ -111,7 +111,7 @@ Deno.test("handler rejects invalid signatures before creating a privileged clien
 Deno.test("handler acknowledges already-processed duplicate without Stripe API access", async () => {
   const setup = makeDependencies({ recordedStatus: "processed" });
   const handler = createStripeWebhookHandler(setup.deps);
-  const request = await signedRequest(setup.secretBytes, event(), 1_800_000_000);
+  const request = await signedRequest(setup.secretBytes, event());
   const response = await handler(request);
   assert(response.status === 200, "processed duplicate should be acknowledged");
   assert(!setup.calls.includes("stripe_fetch"), "duplicate must not call Stripe API");
@@ -121,7 +121,7 @@ Deno.test("handler acknowledges already-processed duplicate without Stripe API a
 Deno.test("handler reconciles a valid subscription using the canonical mocked Stripe snapshot", async () => {
   const setup = makeDependencies();
   const handler = createStripeWebhookHandler(setup.deps);
-  const request = await signedRequest(setup.secretBytes, event(), 1_800_000_000);
+  const request = await signedRequest(setup.secretBytes, event());
   const response = await handler(request);
   assert(response.status === 200, "valid event should reconcile");
   assert(setup.calls.includes("record_stripe_webhook_event"), "event ledger was not written");
@@ -136,7 +136,7 @@ Deno.test("handler reconciles a valid subscription using the canonical mocked St
 Deno.test("handler leaves event retryable when Stripe API fails", async () => {
   const setup = makeDependencies({ stripeStatus: 503 });
   const handler = createStripeWebhookHandler(setup.deps);
-  const request = await signedRequest(setup.secretBytes, event(), 1_800_000_000);
+  const request = await signedRequest(setup.secretBytes, event());
   const response = await handler(request);
   assert(response.status === 503, "Stripe API failure should be retryable");
   assert(setup.calls.includes("finish_stripe_webhook_event"), "failed attempt should be recorded");
@@ -146,7 +146,7 @@ Deno.test("handler leaves event retryable when Stripe API fails", async () => {
 Deno.test("handler retries stale generation instead of acknowledging it", async () => {
   const setup = makeDependencies({ applied: false });
   const handler = createStripeWebhookHandler(setup.deps);
-  const request = await signedRequest(setup.secretBytes, event(), 1_800_000_000);
+  const request = await signedRequest(setup.secretBytes, event());
   const response = await handler(request);
   assert(response.status === 503, "stale generation must be retried");
   assert(setup.calls.includes("finish_stripe_webhook_event"), "stale attempt should be recorded as failed");
