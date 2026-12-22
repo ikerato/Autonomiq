@@ -56,7 +56,7 @@ jobs:
         run: node tests/resend-webhook-endpoint-contract.spec.cjs
 
       - name: Run Edge Function security unit tests
-        run: deno test supabase/functions/_shared/security_test.ts supabase/functions/_shared/gemini_test.ts supabase/functions/_shared/billing_test.ts supabase/functions/_shared/resend_test.ts supabase/functions/_shared/resend_webhook_test.ts supabase/functions/_shared/resend_webhook_signature_test.ts supabase/functions/_shared/stripe_webhook_test.ts
+        run: deno test supabase/functions/_shared/security_test.ts supabase/functions/_shared/gemini_test.ts supabase/functions/_shared/billing_test.ts supabase/functions/_shared/resend_test.ts supabase/functions/_shared/resend_webhook_test.ts supabase/functions/_shared/resend_webhook_signature_test.ts supabase/functions/_shared/stripe_webhook_test.ts supabase/functions/_shared/stripe_webhook_handler_test.ts
 
       - name: Verify Resend migration privilege contract
         run: |
@@ -180,7 +180,7 @@ jobs:
           PY
 
       - name: Type-check deployed Edge Function source
-        run: deno check supabase/functions/_shared/billing.ts supabase/functions/_shared/stripe_webhook.ts supabase/functions/autonomiq-ai/index.ts supabase/functions/autonomiq-email/index.ts supabase/functions/resend-webhook/index.ts supabase/functions/stripe-webhook/index.ts
+        run: deno check supabase/functions/_shared/billing.ts supabase/functions/_shared/stripe_webhook.ts supabase/functions/_shared/stripe_webhook_handler.ts supabase/functions/autonomiq-ai/index.ts supabase/functions/autonomiq-email/index.ts supabase/functions/resend-webhook/index.ts supabase/functions/stripe-webhook/index.ts
 
       - name: Check HTML structure and extract inline JavaScript
         shell: bash
