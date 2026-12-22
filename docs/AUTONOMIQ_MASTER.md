@@ -1799,3 +1799,10 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - GitHub Actions run #298 (ID `51119400202`), commit `5a5010957a627327e307be7aa8310c552ad7dd77`: `static-checks=success` y `deployed-test-smoke=success`.
 - Todos los pasos del job estático, incluidos Chromium, servidor local y Playwright, finalizaron correctamente. El smoke de AUTONOMIQ-TEST también terminó correctamente.
 - Las pruebas live de preferencias y Gemini se omitieron por sus condiciones de ejecución; no se consideran validadas por este run.
+
+
+### Endurecimiento adicional de la llamada a Stripe API (2026-12-22)
+- En `supabase/functions/stripe-webhook/index.ts`, la consulta canónica de suscripción ahora usa `AbortSignal.timeout(10_000)` y `redirect: "error"`: limita esperas externas y rechaza redirecciones inesperadas. Commit `c0cd9385a597f8710dd897ee65368af0cd40ad9b`.
+- `tests/stripe-webhook-endpoint-contract.spec.cjs` exige ambas protecciones. Commit `b5725920382c8b47f50e43f8cbf35282aaa76a90`.
+- CI del cambio de timeout (run #299, ID `51119858980`) estaba en curso al registrar esta nota; el contrato actualizado se incorporó en el commit posterior y requiere que CI recoja ese HEAD.
+- No se hicieron llamadas a Stripe durante estas pruebas, ni se cambió configuración externa.
