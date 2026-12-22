@@ -27,7 +27,7 @@ function event() {
     id: "evt_123",
     type: "customer.subscription.updated",
     created: 1_800_000_000,
-    data: { object: { object: "subscription", id: "sub_123" } },
+    data: { object: { object: "subscription", id: "sub_123", customer: "cus_123" } },
   };
 }
 function makeDependencies(overrides: {
@@ -43,6 +43,7 @@ function makeDependencies(overrides: {
     rpc: async (name: string, args: Record<string, unknown>) => {
       calls.push(name);
       if (name === "record_stripe_webhook_event") return { data: [{ recorded_status: overrides.recordedStatus || "received", is_new: true }], error: null };
+      if (name === "bind_stripe_subscription_to_customer") return { data: "company_123", error: null };
       if (name === "claim_stripe_webhook_event") return { data: 1, error: null };
       if (name === "enqueue_stripe_subscription_reconciliation") return { data: 1, error: null };
       if (name === "claim_stripe_subscription_reconciliation") return { data: 1, error: null };
@@ -125,6 +126,7 @@ Deno.test("handler reconciles a valid subscription using the canonical mocked St
   const response = await handler(request);
   assert(response.status === 200, "valid event should reconcile");
   assert(setup.calls.includes("record_stripe_webhook_event"), "event ledger was not written");
+  assert(setup.calls.includes("bind_stripe_subscription_to_customer"), "subscription was not bound to its verified customer mapping");
   assert(setup.calls.includes("claim_stripe_webhook_event"), "event was not claimed");
   assert(setup.calls.includes("enqueue_stripe_subscription_reconciliation"), "reconciliation was not enqueued");
   assert(setup.calls.includes("claim_stripe_subscription_reconciliation"), "generation was not claimed");
