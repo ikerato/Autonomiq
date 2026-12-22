@@ -2222,3 +2222,47 @@ npx playwright test \
 - Commit remoto de referencia: `ffcc2fa4c13236188b69dc935ae76f892530e236`.
 - Bloque de higiene del repositorio cerrado. No se ejecutaron pruebas, workflows, despliegues ni operaciones contra Supabase.
 - Retomar la validación técnica pendiente de Resend/AUTONOMIQ-TEST sin habilitar envío externo, cambiar secretos, activar billing ni tocar producción.
+
+
+## 97. Validación unitaria y contratos locales de Resend; migraciones Stripe identificadas (2026-12-22)
+
+### Rama, sincronización y documento
+- Repositorio: `ikerato/Autonomiq`.
+- Rama sincronizada localmente por el usuario: `feature/auth-recovery-test`.
+- Pull reportado: fast-forward desde `ffcc2fa` hasta `d87f9dd`; el pull incorporó únicamente la actualización previa del documento maestro.
+- La lista de migraciones remotas se ejecutó con Supabase CLI 3.7.0 contra el ref `agizfwkfguahrkjxedrc`, identificado como AUTONOMIQ-TEST.
+- No se recibió `git status` ni `git log` después de estas pruebas; el HEAD local exacto y la limpieza del árbol no se vuelven a afirmar en esta entrada.
+
+### Pruebas ejecutadas por el usuario
+- Tests Deno:
+  - `supabase/functions/_shared/resend_test.ts`: 9/9 PASS.
+  - `supabase/functions/_shared/resend_webhook_test.ts`: 5/5 PASS.
+  - `supabase/functions/_shared/resend_webhook_signature_test.ts`: 5/5 PASS.
+  - Total: `19 passed | 0 failed`.
+- Contratos Node:
+  - `node tests/resend-webhook-migration-contract.spec.cjs`: PASS.
+  - `node tests/resend-webhook-endpoint-contract.spec.cjs`: PASS.
+- Resultado de este bloque: 19/19 tests Deno y 2/2 contratos Node superados.
+
+### Auditoría de historial de migraciones
+- `supabase migration list --remote=agizfwkfguahrkjxedrc` mostró coincidencia local/remota para:
+  - `202612200001` a `202612200003`.
+  - `202612210001`.
+  - `202612220001` a `202612220004`.
+- Las versiones `202612220005`, `202612220006` y `202612220007` existen localmente en el repositorio, pero aparecen sin versión remota registrada.
+- Se leyeron los tres SQL desde la rama:
+  - `202612220005_company_billing.sql`: tabla de estado de facturación por empresa, RLS de lectura para el propietario y escrituras reservadas a service_role.
+  - `202612220006_stripe_trial_and_webhook_ledger.sql`: registro de elegibilidad de prueba única por propietario, ledger de eventos Stripe y RPCs restringidos a service_role.
+  - `202612220007_stripe_subscription_reconciliation.sql`: cola/generaciones de reconciliación de suscripciones, RLS y RPCs restringidos a service_role.
+- Estas tres migraciones pertenecen al bloque Stripe, no a Resend. Se mantienen pendientes y no deben aplicarse durante el cierre de Resend.
+
+### Seguridad, alcance y límites
+- No se ejecutó `migration repair`, no se aplicó SQL, no se desplegaron funciones, no se habilitó `RESEND_SEND_ENABLED`, no se enviaron correos, no se modificaron secretos ni se tocó producción.
+- Los tests Deno usan dependencias simuladas y los contratos Node inspeccionan estructura/código; no prueban envío real, entrega, transacciones/concurrencia PostgreSQL ni integración end-to-end con Resend.
+- La salida del CLI mostró el encabezado `Target: project AUTONOMIQ-TEST (agizfwkfguahrkjxedrc) · production`. El project ref coincide con el de TEST registrado, pero la etiqueta `production` del CLI no se interpreta aquí como validación del entorno; no se realizó ninguna escritura.
+- Persisten pendientes las pruebas de flujo funcional en TEST y de integración real con Resend sin habilitar envío externo.
+
+### Decisión y siguiente paso
+- Mantener las migraciones Stripe 005–007 sin aplicar y continuar exclusivamente con validación funcional segura de Resend en AUTONOMIQ-TEST.
+- Antes de cualquier operación de escritura en Supabase, confirmar de forma inequívoca el project ref y el entorno en el Dashboard.
+- Mantener correo saliente deshabilitado y no realizar envíos externos hasta autorización explícita.
