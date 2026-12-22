@@ -197,8 +197,7 @@ Al cerrar cada bloque importante, añadir una entrada al historial con:
 - Decisiones/limitaciones de seguridad.
 - Siguiente paso concreto.
 
-Mantener este documento conciso pero suficiente para que otro chat pueda reanudar el trabajo sin reconstruirlo de memoria.## 11. Actualización de continuidad — auditoría dinámica, validación TEST y bloqueos (2026-12-20)
-### Cambios del bloque
+Mantener este documento conciso pero suficiente para que otro chat pueda reanudar el trabajo sin reconstruirlo de memoria.## 11. Actualización de continuidad — auditoría dinámica, validación TEST y bloqueos (2026-12-20)### Cambios del bloque
 - `index.html`: mensajes dinámicos de autenticación, empresa, clientes, solicitudes, respuestas, citas, notificaciones, seguimientos, AI Manager, fallos de análisis, refresco y estados vacíos traducidos en EN/ES/FR/IT/DE.
 - Se añadió `translateStatus()` para mostrar estados de solicitudes/citas en el idioma de la interfaz.
 - `tests/i18n.spec.cjs`: amplía cobertura de claves dinámicas, detecta llamadas directas a message/alert/confirm con literales sin traducir y verifica el slug de la Edge Function.
@@ -397,8 +396,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Siguiente paso: auditar el resultado global del run #138 y cerrar los pendientes de robustez/i18n sin repetir la llamada Gemini ya aprobada. Después, preparar Resend únicamente en TEST, sin contratar planes ni activar gasto.
 ## 22. Robustez Gemini y nueva validación CI — run #144 (2026-12-21)
 ### Cambios en la rama feature/complete-interface-i18n
-- Se añadió `supabase/functions/_shared/gemini.ts` para validar la respuesta completa de Gemini antes de guardar nada: objeto JSON válido, idioma permitido (ES/EN/FR/IT/DE), prioridad permitida, categoría/resumen/respuesta no vacíos y tipos correctos. Los campos se limitan a 100/200/1500 caracteres.
-- `supabase/functions/_shared/gemini_test.ts` añade cuatro grupos de pruebas unitarias: respuesta válida y límites; payload vacío/malformado; campos ausentes, tipos incorrectos y enums no permitidos; mapeo de errores 429 y otros errores del proveedor.
+- Se añadió `supabase/functions/_shared/gemini.ts` para validar la respuesta completa de Gemini antes de guardar nada: objeto JSON válido, idioma permitido (ES/EN/FR/IT/DE), prioridad permitida, categoría/resumen/respuesta no vacíos y tipos correctos. Los campos se limitan a 100/200/1500 caracteres.- `supabase/functions/_shared/gemini_test.ts` añade cuatro grupos de pruebas unitarias: respuesta válida y límites; payload vacío/malformado; campos ausentes, tipos incorrectos y enums no permitidos; mapeo de errores 429 y otros errores del proveedor.
 - `supabase/functions/autonomiq-ai/index.ts` usa el validador estricto, aplica timeout de 20 segundos a la llamada HTTP y responde con error 502 ante fallo de red/timeout; mantiene 429 específico para rate limit y 502 para otros errores del proveedor. No guarda respuestas incompletas o con esquema incorrecto.
 - `tests/edge-function-contract.spec.cjs` verifica el contrato actualizado.
 - `.github/workflows/autonomiq-checks.yml` ejecuta los tests Deno nuevos y comprueba tipos del código de la Edge Function mediante `deno check`.
@@ -598,7 +596,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La migración no está aplicada, `autonomiq-email` no está desplegada y no se ha enviado correo. Próximo paso: esperar resultado final del CI y, después, ejecutar validación real de migración/RPC exclusivamente en AUTONOMIQ-TEST. Producción y facturación siguen intactas.
 
 ## 37. Resend — CI #176 y siguiente validación (21-12-2026)
-
 - CI run #176, ID `50706808838`, commit `83ad855f010f2bb9d1e25c0422cdfc4d0d0bae95`: `static-checks=success` y `deployed-test-smoke=success`.
 - Superados: tests unitarios de seguridad Edge Functions, guardia CI del contrato de permisos de outbox, `deno check`, validaciones HTML/JS, Playwright/browser validation y smoke tests live de AUTONOMIQ-TEST (incluida persistencia de idioma).
 - Gemini E2E se omitió deliberadamente; no hubo envío de correos.
@@ -797,8 +794,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 ### Cobertura automatizada de acciones de escritura en Requests (21-12-2026)
 
-- Se amplió `tests/ai-manager.spec.cjs` para probar con un mock local de Supabase tres acciones de Requests: cambio de estado, edición de `ai_reply` mediante el diálogo del navegador y activación de `waiting_for_customer`.
-- Las aserciones verifican el contenido de cada actualización, el identificador de solicitud, el filtro `company_id` y la actualización del estado en memoria. También verifican que estas acciones no invocan la Edge Function de Gemini.
+- Se amplió `tests/ai-manager.spec.cjs` para probar con un mock local de Supabase tres acciones de Requests: cambio de estado, edición de `ai_reply` mediante el diálogo del navegador y activación de `waiting_for_customer`.- Las aserciones verifican el contenido de cada actualización, el identificador de solicitud, el filtro `company_id` y la actualización del estado en memoria. También verifican que estas acciones no invocan la Edge Function de Gemini.
 - Commit: `287b635f0c5f0bd86dfb5958f0e806373ff5e72a`.
 - CI run #189, ID `50788960814`: `success`. Job `static-checks` completado, incluidas instalación de Chromium y ejecución de validación Playwright/navegador; `deployed-test-smoke` quedó `skipped` deliberadamente porque esta rama no ejecuta pruebas live. Las nuevas pruebas simuladas quedan superadas.
 - No se modificó `index.html`, no se modificaron datos de AUTONOMIQ-TEST ni producción, no se envió ninguna comunicación y no se invocó Gemini.
@@ -997,8 +993,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Los privilegios de la función revocan PUBLIC y anon y conceden EXECUTE a authenticated. SECURITY DEFINER con search_path fijo a public. No se observa una vía directa para elegir otra empresa mediante parámetros.
 - La validación de email en SQL es deliberadamente básica (presencia de @); la Edge Function también comprueba una cadena con @. No equivale a verificar entregabilidad, pero el destinatario se resuelve desde customers y no se acepta desde el body.
 - Mejora menor identificada: al insertar, nullif(p_text_body, '')/nullif(p_html_body, '') no recorta espacios antes de guardar. La validación sí rechaza contenido totalmente vacío. No bloquea el despliegue, pero podría normalizarse con btrim en un ajuste posterior.
-- La revisión de código no sustituye una ejecución contra PostgreSQL real. Aún no se ha aplicado esta migración en AUTONOMIQ-TEST ni probado concurrencia real. CI #209 (run 51046408757) sí pasó todos los checks estáticos/Playwright; deployed-test-smoke fue skipped.
-- Decisión: la migración es coherente para pasar a una validación controlada en AUTONOMIQ-TEST. Aplicarla únicamente allí, después comprobar existencia/definición/grants de la RPC. Luego desplegar la Edge Function de la misma rama en TEST y probar creación/reutilización y concurrencia sin configurar Resend ni ejecutar approve_and_send.
+- La revisión de código no sustituye una ejecución contra PostgreSQL real. Aún no se ha aplicado esta migración en AUTONOMIQ-TEST ni probado concurrencia real. CI #209 (run 51046408757) sí pasó todos los checks estáticos/Playwright; deployed-test-smoke fue skipped.- Decisión: la migración es coherente para pasar a una validación controlada en AUTONOMIQ-TEST. Aplicarla únicamente allí, después comprobar existencia/definición/grants de la RPC. Luego desplegar la Edge Function de la misma rama en TEST y probar creación/reutilización y concurrencia sin configurar Resend ni ejecutar approve_and_send.
 - Sin cambios en producción, secretos, envíos ni datos de negocio durante esta revisión.
 
 
@@ -1197,8 +1192,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El usuario confirmó que `APP_ALLOWED_ORIGINS` en AUTONOMIQ-TEST quedó configurada como `https://ikerato.github.io,http://localhost:8005`. No se modificó producción.
 - El usuario confirmó la consulta de privilegios de `public.email_outbox`: `authenticated` conserva `SELECT=true` y tiene `INSERT=false`. La migración `202612220003_restrict_email_outbox_insert.sql` queda aplicada en TEST.
 - Revisión actual de `index.html`: la sección de correo solo expone guardar y reemplazar borradores. La interfaz consulta y carga el borrador existente, pero no conserva actualmente su ID para una acción de aprobación/envío ni presenta botón de envío.
-- Revisión actual de `supabase/functions/autonomiq-email/index.ts`: el backend sí implementa `action: "approve_and_send"`, exige `email_id`, credenciales de Resend y service role, reclama atómicamente el borrador mediante `approve_and_claim_email`, deriva el destinatario desde el cliente vinculado y finaliza el resultado mediante `finalize_email_send`. El flujo real no se ha invocado.
-- No se ha configurado `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`, no se ha enviado correo real, no se ha activado facturación y no se ha tocado producción.
+- Revisión actual de `supabase/functions/autonomiq-email/index.ts`: el backend sí implementa `action: "approve_and_send"`, exige `email_id`, credenciales de Resend y service role, reclama atómicamente el borrador mediante `approve_and_claim_email`, deriva el destinatario desde el cliente vinculado y finaliza el resultado mediante `finalize_email_send`. El flujo real no se ha invocado.- No se ha configurado `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`, no se ha enviado correo real, no se ha activado facturación y no se ha tocado producción.
 - Siguiente paso: inspeccionar las migraciones/RPC y la cobertura de pruebas de `approve_and_claim_email` y `finalize_email_send`; después implementar en frontend un paso explícito de aprobación con confirmación de destinatario y contenido, bloqueo de doble clic y estados de envío/resultado incierto. Mantener el proveedor desactivado y probar con mocks/contratos; cualquier envío externo seguirá bloqueado hasta autorización explícita.
 
 ## 41. Auditoría de RPC y resultados Resend — 2026-12-22
@@ -1398,7 +1392,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Cierre final CI #241: workflow `51079322152` completado con conclusión global SUCCESS; `static-checks=success` y `deployed-test-smoke=success`. La prueba live de restauración y todos los controles estáticos están verdes.
 - La incidencia de cleanup queda cerrada para AUTONOMIQ-TEST. No es necesario volver a ejecutar esta prueba salvo cambios futuros en el flujo de preferencias.
 - Siguiente bloque de producto según hoja de ruta: revisión de robustez/i18n pendiente y continuar integración Resend en modo desactivado; no configurar credenciales ni habilitar envíos sin autorización específica.
-
 ## 54. Auditoría de cobertura i18n tras CI #241 — 2026-12-22
 
 - Se revisó el workflow activo: `.github/workflows/autonomiq-checks.yml` ejecuta explícitamente `tests/i18n.spec.cjs` junto con AI Manager, validación de solicitudes, contrato de Edge Function y recuperación de cuenta.
@@ -1500,3 +1493,15 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Se registra como confirmación del usuario; no se ha consultado directamente el panel de Secrets desde esta sesión. El gate debe considerarse desactivado según esa confirmación.
 - No realizar más envíos ni activar de nuevo el secreto durante el rediseño de la interfaz. Cualquier futura prueba de envío requerirá autorización específica y comprobación de destinatario/alcance.
 - Siguiente paso: rediseñar la tarjeta de preparación de correo y el diálogo de confirmación, conservando el gate fail-closed, la validación del destinatario, la idempotencia y el estado de no reintentar ante resultado incierto. Mantener el trabajo en `feature/auth-recovery-test` y validar por CI; no publicar ni tocar producción sin autorización.
+
+## 64. Rediseño de interfaz de correo y confirmación de envío — 2026-12-22
+
+- Rama de trabajo verificada: `feature/auth-recovery-test`. Se inspeccionó el `index.html` vigente (SHA inicial `92eaed1c68b68296b55710afb67c6e7196e50e76`) y se conservaron el flujo de borrador, la carga de borradores existentes, el botón de aprobación condicionado a un borrador activo y la llamada `approve_and_send` con el ID persistido.
+- Se mejoró la tarjeta de preparación de correo: jerarquía visual, icono, campos agrupados, espaciado, estados y acciones diferenciadas. Guardar/reemplazar quedan como acciones secundarias y aprobar/enviar como acción principal, manteniéndose inicialmente oculto y deshabilitado hasta que se cargue un borrador.
+- Se sustituyó el `window.confirm` nativo por un diálogo HTML accesible y estilizado que muestra destinatario, asunto y contenido mediante `textContent`, con botones Cancelar y Enviar. Escape/cierre cancela por defecto. El diálogo aplica el idioma de interfaz seleccionado al abrirse y dispone de textos EN/ES/FR/IT/DE.
+- La lógica de envío backend, el gate `RESEND_SEND_ENABLED`, la comprobación de destinatario/campos, la idempotencia y el tratamiento fail-closed de resultado incierto no se modificaron. No se envió ningún correo durante este rediseño. No se cambió ninguna Edge Function, migración, secreto ni proyecto Supabase.
+- Commits: interfaz `71fac4de87dd4d7bbdb0f9d4c6fb62674a39106c`; corrección para aplicar idioma al abrir diálogo `d3816639346194785df6dd247b5083e035c4e160`; test de contrato `4d887a4318e8783c5a4afedf471fcb31557ce3fc`; incorporación del test al CI `ae0908ffa8f9f92aa55cf66a33e6051f4bca93f5`.
+- Se añadió `tests/email-composer-ui-contract.spec.cjs` para comprobar tarjeta, destinatario de solo lectura, botón de envío oculto/deshabilitado por defecto, diálogo accesible, campos de resumen, confirmación no nativa, traducciones en cinco idiomas y conservación de la llamada al ID de borrador y del fail-closed. El workflow `.github/workflows/autonomiq-checks.yml` ejecuta el nuevo contrato.
+- CI de AUTONOMIQ branch checks para commit `ae0908ffa8f9f92aa55cf66a33e6051f4bca93f5`: run `51103509868`, consultado en estado `queued` al registrar esta sección. No declarar aún las pruebas superadas; verificar su conclusión antes de dar el bloque por validado.
+- El rediseño está en el repositorio principal, rama de feature. No se ha actualizado `Autonomiq-preview/main` ni GitHub Pages; no se ha hecho merge, no se ha tocado `main` ni producción.
+- Siguiente paso: comprobar resultado CI y corregir cualquier fallo. Solo después, solicitar/confirmar autorización antes de publicar la interfaz en el repositorio de preview. Mantener `RESEND_SEND_ENABLED` ausente y no realizar más envíos.
