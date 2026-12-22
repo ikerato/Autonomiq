@@ -1,0 +1,180 @@
+import { buildCorsHeaders, parseJsonObject, parseRequiredAllowedOrigins } from "./security.ts";
+
+type Query = {
+  select: (columns: string) => Query;
+  eq: (column: string, value: unknown) => Query;
+  maybeSingle: () => PromiseLike<{ data: any; error: any }>;
+  single: () => PromiseLike<{ data: any; error: any }>;
+};
+type SupabaseClient = {
+  auth: { getUser: () => PromiseLike<{ data: { user: any }; error: any }> };
+  from: (table: string) => Query;
+  rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: any; error: any }>;
+};
+export type StripeBillingDependencies = {
+  env: (name: string) => string | undefined;
+  createUserClient: (url: string, key: string, authorization: string) => SupabaseClient;
+  createAdmin: (url: string, key: string) => SupabaseClient;
+  fetchStripe: typeof fetch;
+};
+const MAX_BODY_BYTES = 8_192;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function json(data: unknown, status: number, headers: Record<string, string>): Response {
+  return new Response(JSON.stringify(data), { status, headers });
+}
+function safeAppBase(value: string | undefined, allowedOrigins: string[]): URL | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password ||
+        url.search || url.hash || !allowedOrigins.includes(url.origin)) return null;
+    return url;
+  } catch { return null; }
+}
+async function readBody(req: Request): Promise<Record<string, unknown> | null> {
+  const declared = Number(req.headers.get("content-length") || "0");
+  if (declared > MAX_BODY_BYTES) return null;
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return null;
+  const parsed = parseJsonObject(raw);
+  return parsed.ok ? parsed.value : null;
+}
+async function stripePost(
+  fetchStripe: typeof fetch,
+  secret: string,
+  path: string,
+  values: Record<string, string>,
+  idempotencyKey?: string,
+): Promise<Record<string, unknown> | null> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${secret}`,
+    "Content-Type": "application/x-www-form-urlencoded",
+  };
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+  let response: Response;
+  try {
+    response = await fetchStripe(`https://api.stripe.com/v1/${path}`, {
+      method: "POST",
+      headers,
+      body: new URLSearchParams(values),
+      signal: AbortSignal.timeout(10_000),
+      redirect: "error",
+    });
+  } catch { return null; }
+  if (!response.ok) return null;
+  try {
+    const value: unknown = await response.json();
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? value as Record<string, unknown> : null;
+  } catch { return null; }
+}
+
+export function createStripeBillingHandler(deps: StripeBillingDependencies) {
+  return async (req: Request): Promise<Response> => {
+    const allowedOrigins = parseRequiredAllowedOrigins(deps.env("APP_ALLOWED_ORIGINS"));
+    const cors = buildCorsHeaders(req, allowedOrigins);
+    const respond = (data: unknown, status = 200) => json(data, status, cors);
+    if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+    if (req.method !== "POST") return respond({ error: "Method not allowed" }, 405);
+    const origin = req.headers.get("Origin");
+    if (origin && !allowedOrigins.includes(origin)) return respond({ error: "Origin not allowed" }, 403);
+
+    const authorization = req.headers.get("Authorization");
+    if (!authorization?.startsWith("Bearer ")) return respond({ error: "Authentication required" }, 401);
+    const supabaseUrl = deps.env("SUPABASE_URL");
+    const anonKey = deps.env("SUPABASE_ANON_KEY");
+    const serviceRoleKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) return respond({ error: "Server configuration unavailable" }, 503);
+
+    const userClient = deps.createUserClient(supabaseUrl, anonKey, authorization);
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user?.id) return respond({ error: "Invalid session" }, 401);
+
+    const body = await readBody(req);
+    if (!body) return respond({ error: "Invalid request body" }, 400);
+    const action = body.action;
+    const companyId = body.company_id;
+    if (typeof companyId !== "string" || !UUID.test(companyId)) {
+      return respond({ error: "A valid company_id is required" }, 400);
+    }
+    if (action !== "checkout" && action !== "portal") return respond({ error: "Unsupported billing action" }, 400);
+
+    const enabledName = action === "checkout" ? "STRIPE_CHECKOUT_ENABLED" : "STRIPE_PORTAL_ENABLED";
+    if (deps.env(enabledName) !== "true") return respond({ error: "Stripe billing actions are disabled" }, 503);
+
+    const secret = deps.env("STRIPE_SECRET_KEY");
+    if (!secret?.startsWith("sk_test_")) return respond({ error: "Stripe test-mode configuration is required" }, 503);
+    const allowedBase = safeAppBase(deps.env("APP_BASE_URL"), allowedOrigins);
+    if (!allowedBase) return respond({ error: "A valid HTTPS application return URL is required" }, 503);
+
+    const { data: company, error: companyError } = await userClient
+      .from("companies").select("id,name").eq("id", companyId).eq("owner_id", userData.user.id).single();
+    if (companyError || !company) return respond({ error: "Company not found or access denied" }, 404);
+
+    const admin = deps.createAdmin(supabaseUrl, serviceRoleKey);
+    const { data: billing, error: billingError } = await admin
+      .from("company_billing")
+      .select("stripe_customer_id,stripe_subscription_id,subscription_status")
+      .eq("company_id", companyId).maybeSingle();
+    if (billingError) return respond({ error: "Billing state unavailable" }, 503);
+
+    if (action === "checkout") {
+      const interval = body.interval;
+      if (interval !== "monthly" && interval !== "annual") return respond({ error: "A valid billing interval is required" }, 400);
+      const priceId = deps.env(interval === "monthly" ? "STRIPE_PRICE_MONTHLY" : "STRIPE_PRICE_ANNUAL");
+      if (!priceId || !/^price_[A-Za-z0-9]+$/.test(priceId)) return respond({ error: "The selected plan is not configured" }, 503);
+      if (billing?.stripe_subscription_id && !["canceled", "incomplete_expired"].includes(billing.subscription_status)) {
+        return respond({ error: "A subscription is already associated with this company" }, 409);
+      }
+
+      let customerId = billing?.stripe_customer_id as string | null | undefined;
+      if (!customerId) {
+        const customer = await stripePost(deps.fetchStripe, secret, "customers", {
+          email: typeof userData.user.email === "string" ? userData.user.email : "",
+          name: company.name,
+          "metadata[company_id]": companyId,
+          "metadata[owner_id]": userData.user.id,
+        }, `autonomiq-customer-${companyId}`);
+        customerId = typeof customer?.id === "string" && /^cus_[A-Za-z0-9]+$/.test(customer.id) ? customer.id : null;
+        if (!customerId) return respond({ error: "Could not create or retrieve the billing customer" }, 502);
+        const { data: saved, error: saveError } = await admin.rpc("set_stripe_customer_for_company", {
+          p_company_id: companyId,
+          p_stripe_customer_id: customerId,
+        });
+        if (saveError || saved !== true) return respond({ error: "Billing customer mapping could not be saved safely" }, 409);
+      }
+
+      const success = new URL(allowedBase.toString());
+      success.searchParams.set("billing", "success");
+      success.searchParams.set("session_id", "{CHECKOUT_SESSION_ID}");
+      const cancel = new URL(allowedBase.toString());
+      cancel.searchParams.set("billing", "cancelled");
+      const session = await stripePost(deps.fetchStripe, secret, "checkout/sessions", {
+        mode: "subscription",
+        customer: customerId,
+        "line_items[0][price]": priceId,
+        "line_items[0][quantity]": "1",
+        success_url: success.toString(),
+        cancel_url: cancel.toString(),
+        client_reference_id: companyId,
+        "metadata[company_id]": companyId,
+        "subscription_data[metadata][company_id]": companyId,
+      }, `autonomiq-checkout-${companyId}-${interval}`);
+      if (typeof session?.url !== "string" || !session.url.startsWith("https://checkout.stripe.com/")) {
+        return respond({ error: "Stripe did not return a valid Checkout URL" }, 502);
+      }
+      return respond({ success: true, url: session.url });
+    }
+
+    if (!billing?.stripe_customer_id) return respond({ error: "No Stripe customer is associated with this company" }, 409);
+    const portal = await stripePost(deps.fetchStripe, secret, "billing_portal/sessions", {
+      customer: billing.stripe_customer_id,
+      return_url: allowedBase.toString(),
+    });
+    if (typeof portal?.url !== "string" || !portal.url.startsWith("https://billing.stripe.com/")) {
+      return respond({ error: "Stripe did not return a valid customer portal URL" }, 502);
+    }
+    return respond({ success: true, url: portal.url });
+  };
+}
