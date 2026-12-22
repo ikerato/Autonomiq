@@ -18,6 +18,9 @@ const checks = [
 for (const [pattern, label] of checks) {
   assert.match(pattern.source.includes("verify_jwt") ? config : endpoint, pattern, label);
 }
+const verifyAt = endpoint.indexOf("verifyResendWebhookSignature(");
+const parseAt = endpoint.indexOf("JSON.parse(rawBody)");
+assert.ok(verifyAt >= 0 && parseAt > verifyAt, "signature verification must occur before JSON parsing");
 assert.match(sender, /reconcile_pending_resend_events/, "sender reconciles events that arrived before send finalization");
 assert.match(migration, /body_sha256 text not null/i, "event ledger stores body hash");
 assert.match(migration, /existing_hash is distinct from p_body_sha256/i, "same Svix ID with different body is rejected");
