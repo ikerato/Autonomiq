@@ -7,7 +7,7 @@ assert.match(html, /id="billingSettingsCard" class="card hidden"/, "billing pane
 assert.match(html, /const BILLING_UI_ENABLED = false;/, "billing UI must stay disabled by default");
 assert.match(html, /\.from\('company_billing'\)[\s\S]*?\.eq\('company_id', currentCompany\.id\)/, "billing state must be read only for the current company");
 assert.match(html, /supabase\.functions\.invoke\('stripe-billing', \{ body \}\)/, "billing actions must use the server Edge Function");
-assert.match(html, /destination\.hostname === expectedHost/, "Stripe redirect host must be validated");
+assert.match(html, /destination\.hostname !== expectedHost/, "Stripe redirect host mismatch must be rejected");
 assert.match(html, /window\.location\.assign\(destination\.toString\(\)\)/, "validated Stripe URL must be used for navigation");
 assert.doesNotMatch(html, /billing=success[\s\S]{0,300}subscription_status\s*=\s*['"]active['"]/, "query-string return must never grant active billing state");
 
