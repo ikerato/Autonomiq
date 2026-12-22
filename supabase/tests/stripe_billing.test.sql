@@ -350,8 +350,8 @@ select set_config('request.jwt.claim.role', 'authenticated', true);
 
 select extensions.is(
   (select count(*)::integer from public.company_billing),
-  1,
-  'company owner can read its own billing row through RLS'
+  2,
+  'company owner can read both of its own billing rows through RLS'
 );
 
 select set_config('request.jwt.claim.sub', '51000000-0000-4000-8000-000000000002', true);
