@@ -140,3 +140,23 @@ Deno.test("unauthenticated requests are rejected", async () => {
   const response = await test.handler(test.request({ action: "checkout", company_id: companyId, interval: "monthly" }, ""));
   if (response.status !== 401 || test.calls.length !== 0) throw new Error("Unauthenticated request reached billing logic");
 });
+Deno.test("oversized request bodies are rejected without contacting Stripe", async () => {
+  const test = setup();
+  const response = await test.handler(new Request("https://edge.example.test", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer user-jwt",
+      Origin: "https://app.example.test",
+    },
+    body: JSON.stringify({
+      action: "checkout",
+      company_id: companyId,
+      interval: "monthly",
+      extra: "x".repeat(9_000),
+    }),
+  }));
+  if (response.status !== 400 || test.calls.length !== 0) {
+    throw new Error("Oversized request body was not rejected before Stripe access");
+  }
+});
