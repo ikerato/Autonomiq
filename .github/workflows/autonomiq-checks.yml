@@ -305,6 +305,28 @@ jobs:
           path: artifacts/*.png
           if-no-files-found: ignore
 
+  resend-postgres-isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # Disposable local stack only: this job receives no remote URL or secrets.
+      - name: Start isolated local Supabase
+        run: supabase start -x studio,edge-runtime,logflare,vector
+
+      - name: Apply migrations to the local database only
+        run: supabase db reset --local
+
+      - name: Run Resend PostgreSQL/Auth/RLS integration tests
+        run: supabase test db
+
   deployed-test-smoke:
     if: github.ref == 'refs/heads/feature/request-error-tests' || github.ref == 'refs/heads/feature/complete-interface-i18n' || github.ref == 'refs/heads/feature/resend-integration' || github.ref == 'refs/heads/feature/auth-recovery-test'
     runs-on: ubuntu-latest
