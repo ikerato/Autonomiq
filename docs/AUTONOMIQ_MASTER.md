@@ -1151,3 +1151,19 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Limitación: no se ha hecho una consulta SQL independiente para inspeccionar la fila ni una prueba de concurrencia; no afirmar esos aspectos como verificados.
 - Seguridad: no se ha enviado correo, no se ha ejecutado `approve_and_send`, no se han configurado secretos Resend y no se ha tocado producción.
 - Siguiente paso: verificar por SQL la firma y grants de la RPC desplegada y, si coinciden, cerrar el bloque de borradores y continuar con la siguiente tarea prioritaria de Resend sin habilitar envío externo.
+
+
+### Verificación de firma y permisos RPC — AUTONOMIQ-TEST (2026-12-22)
+
+- El usuario ejecutó en SQL Editor de AUTONOMIQ-TEST una consulta de solo lectura sobre `public.create_or_get_service_request_email_draft`.
+- Resultado confirmado:
+  - Argumentos: `p_request_id uuid, p_subject text, p_text_body text, p_html_body text, p_replace_existing boolean`.
+  - `security_definer = true`.
+  - `function_settings = ["search_path=public"]`.
+  - `authenticated_can_execute = true`.
+  - `anon_can_execute = false`.
+  - `service_role_can_execute = false`.
+- La firma coincide con la Edge Function desplegada y los permisos observados corresponden al diseño previsto para invocación autenticada.
+- Junto con la prueba de reemplazo y recuperación desde Preview, queda verificado el flujo de borradores autenticados en AUTONOMIQ-TEST.
+- No se ha configurado Resend, no se ha enviado correo, no se ha habilitado ningún servicio de pago y no se ha tocado producción.
+- Siguiente bloque según el orden del proyecto: continuar la integración de Resend de forma segura, empezando por auditoría de la ruta de envío y sus requisitos; mantener envío real desactivado hasta autorización explícita.
