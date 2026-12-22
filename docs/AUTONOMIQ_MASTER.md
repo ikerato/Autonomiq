@@ -2637,11 +2637,11 @@ npx playwright test \
 - Commits del bloque: `5ce176320db9bd854e340253769e17901861e00f`, `e9e6a8418dcca573aad56b0c4a33bd3321fd0bfc`, `6747e72ee2db7cfb9e089859cd84bfb9bb371110`, `167aa9d44a5faa1e42eab8e7f17aab4b9727675a`, `09d4e0f9a34c0616a2667517e599ef2cdf52c4fe`, `64e7dc5a32e0cd29a8b69812e28324c2a0a7c511`, `87acf5ea525d097072c21087792f0e73e35bc917`.
 
 ### Verificación observada hasta ahora
-- Workflow #329, run ID `51150202117`, commit `87acf5ea525d097072c21087792f0e73e35bc917`: **in_progress** en la última consulta.
-- `static-checks`: contratos Stripe/Resend y tests Deno de seguridad/firma/handler completados correctamente; type-check completado correctamente; pruebas de navegador aún en ejecución en la última consulta.
-- `deployed-test-smoke`: **success**; smoke remoto de solo lectura. No se activaron tests live de preferencias/Gemini.
-- `resend-postgres-isolated`: aún en arranque de Supabase local en la última consulta; la prueba pgTAP de 38 aserciones todavía no está confirmada.
-- Workflows de despliegue email/webhook asociados a este commit: **skipped**. No se desplegó ninguna función.
+- Workflow #329, run ID `51150202117`, commit `87acf5ea525d097072c21087792f0e73e35bc917`: terminó con **failure** solo en pgTAP. El log identificó que los fixtures usaban IDs Stripe con guiones bajos después del prefijo, incompatibles con la validación `sub_[A-Za-z0-9]+` / `cus_[A-Za-z0-9]+`; el test se detuvo antes de ejecutar aserciones. No fue un fallo de la migración ni de la función.
+- Corrección: commit `b698820e5f4f13f96a7160702620563c80066a67` sustituye esos fixtures por IDs de prueba con formato Stripe válido.
+- Workflow #330, run ID `51150617641`, commit `b698820e5f4f13f96a7160702620563c80066a67`: **in_progress** en la última consulta.
+- En #330, `static-checks`: **success**, incluidos contratos Stripe/Resend, tests Deno de seguridad/firma/handler, type-check y navegador. `deployed-test-smoke`: **success** (solo lectura). `resend-postgres-isolated`: seguía en `Start isolated local Supabase`; pgTAP de 38 aserciones pendiente.
+- Workflows de despliegue email/webhook asociados a los commits de este bloque: **skipped**. No se desplegó ninguna función.
 
 ### Seguridad y siguiente paso
 - La migración solo se ha ejecutado en el harness local efímero de CI; no se ha aplicado al Supabase remoto.
