@@ -1845,3 +1845,39 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Esta revisión no equivale a ejecutar PostgreSQL: todavía no se han aplicado migraciones ni probado constraints, locks, grants efectivos o carreras en una base real.
 - No se ha detectado una discrepancia estática de firma RPC en este pase. Antes de aplicar las migraciones, falta una prueba SQL real en AUTONOMIQ-TEST y revisar cómo se inicializarán de forma segura las filas `company_billing` y cómo el flujo de checkout asignará `stripe_subscription_id`; el webhook depende de ese mapeo previo y responde con reintento si aún no existe.
 - Siguiente paso: preparar un plan de validación aislado en AUTONOMIQ-TEST (backup/rollback, orden 005→006→007, prueba de permisos y RPC, duplicados y concurrencia). Solicitar autorización expresa antes de ejecutar cualquier migración o cambio en Supabase.
+
+
+## 85. Preparación de validación PostgreSQL Stripe en AUTONOMIQ-TEST (2026-12-22)
+
+### Revisión previa
+- Confirmada rama `feature/auth-recovery-test`, HEAD antes de esta anotación: `75a308f594aebf683916348eacc9dc797a4838e3`.
+- Revisadas las migraciones `202612220005_company_billing.sql`, `202612220006_stripe_trial_and_webhook_ledger.sql` y `202612220007_stripe_subscription_reconciliation.sql`, junto con el contrato estático de reconciliación.
+- La migración 007 depende de `company_billing` de la 005. El webhook busca primero una fila con `stripe_subscription_id` y necesita `stripe_customer_id` y `stripe_price_id`; sin este mapeo devuelve un error reintentable. No se debe intentar una reconciliación real antes de provisionar ese mapeo de prueba.
+- No se encontró discrepancia estática entre las firmas RPC de las migraciones y los argumentos enviados por el handler.
+
+### Protocolo propuesto — aún no ejecutado
+1. Confirmar en Supabase Dashboard que el proyecto seleccionado es AUTONOMIQ-TEST (ref `agizfwkfguahrkjxedrc`) y no producción. Exportar/guardar el estado previo y confirmar una vía de recuperación antes de cambios de esquema.
+2. Comprobar el historial de migraciones para evitar re-aplicar 005, 006 o 007 si ya constan aplicadas. No ejecutar archivos a ciegas ni editar el historial manualmente.
+3. Aplicar en TEST, solo tras autorización expresa, las migraciones pendientes en orden 005 → 006 → 007, una por una, verificando el resultado tras cada una.
+4. Verificar catálogos: tablas presentes, RLS activo, grants de tablas y ejecución de RPC solo para `service_role`; comprobar que `anon` y `authenticated` no pueden leer/escribir ledger, claims o cola ni ejecutar RPC internas.
+5. Preparar fixtures sintéticos y aislados: usuario de prueba, empresa de prueba y fila `company_billing` con IDs Stripe ficticios coherentes. No usar clientes, usuarios, IDs ni datos de producción.
+6. Validar `claim_company_trial`: ventana válida, ventana inválida, primera reclamación, segunda reclamación del mismo owner y persistencia de la reclamación al borrar/recrear la empresa de fixture (sin borrar el usuario de prueba).
+7. Validar ledger: primer registro, mismo event ID + mismo hash, mismo event ID + hash distinto, claim exclusivo concurrente, recuperación tras lease vencido, incremento de intento y rechazo de finalización con token antiguo.
+8. Validar cola: enqueue inicial, incremento de generación, claim único, lease vigente, nuevo enqueue mientras hay worker activo, rechazo del snapshot antiguo, aceptación del snapshot vigente, rechazo de customer/subscription no coincidentes y reintento tras lease vencido.
+9. Verificar que todas las operaciones de fixture quedan aisladas y limpiar únicamente los datos sintéticos creados para la prueba. Guardar evidencia de resultados y errores sin incluir secretos.
+
+### Criterios de aceptación
+- Sin acceso de cliente a datos internos; las RPC privilegiadas solo ejecutables por `service_role`.
+- Una sola reclamación de prueba por owner, incluso tras recrear la empresa.
+- Un evento procesado no se procesa de nuevo; mismo ID con contenido diferente se rechaza.
+- Un solo worker puede finalizar el intento vigente; tokens antiguos no pueden sobrescribirlo.
+- Solo la generación vigente y el mapeo exacto de empresa/customer/subscription pueden actualizar `company_billing`.
+- Cualquier error de fixture o prueba deja TEST recuperable y no afecta a producción.
+
+### Límites y autorización
+- Este protocolo es una preparación documental, no una prueba SQL ejecutada. No hay conexión SQL activa disponible en este entorno para consultar o modificar AUTONOMIQ-TEST.
+- No se han aplicado migraciones, creado fixtures, modificado secretos, configurado Stripe ni desplegado funciones.
+- No ejecutar cambios de esquema ni fixtures en Supabase hasta recibir autorización expresa del usuario y confirmar de nuevo el proyecto TEST seleccionado.
+
+### Siguiente paso
+- Obtener acceso acotado y autorizado para ejecutar la validación en AUTONOMIQ-TEST (preferiblemente SQL Editor del proyecto TEST o credencial temporal de mínimo privilegio). Antes de la ejecución, confirmar el historial real de migraciones y acordar el plan de recuperación. Mantener producción intacta.
