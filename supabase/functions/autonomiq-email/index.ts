@@ -110,6 +110,37 @@ serve(async (req) => {
       if (!apiKey || !from) return json({ error: "Email provider is not configured" }, 503);
       if (!serviceRoleKey) return json({ error: "Email delivery finalization is not configured" }, 503);
 
+      // Temporary one-message safety lock for the explicitly authorized TEST check.
+      // Only the exact saved draft (recipient + subject + body) may pass this gate.
+      // This is intentionally independent of browser-provided recipient fields.
+      const { data: candidate, error: candidateError } = await supabase
+        .from("email_outbox")
+        .select("id, company_id, customer_id, subject, text_body, status")
+        .eq("id", emailId)
+        .eq("status", "draft")
+        .maybeSingle();
+
+      if (candidateError || !candidate) {
+        return json({ error: "Draft unavailable or access denied" }, 409);
+      }
+
+      const { data: candidateCustomer, error: candidateCustomerError } = await supabase
+        .from("customers")
+        .select("email")
+        .eq("id", candidate.customer_id)
+        .eq("company_id", candidate.company_id)
+        .maybeSingle();
+
+      const authorizedTestDraft =
+        !candidateCustomerError &&
+        candidateCustomer?.email === "autonomiq.contact@gmail.com" &&
+        candidate.subject === "Prueba tecnica AUTONOMIQ" &&
+        candidate.text_body === "Este es un único correo de prueba para verificar la integración de Resend con AUTONOMIQ-TEST.";
+
+      if (!authorizedTestDraft) {
+        return json({ error: "Only the explicitly authorized AUTONOMIQ-TEST message is permitted" }, 403);
+      }
+
       // The service-role client is used only for the server-side finalization RPC.
       // The actor ID always comes from the verified session above.
       const admin = createClient(supabaseUrl, serviceRoleKey);
@@ -123,6 +154,22 @@ serve(async (req) => {
       const claimed = Array.isArray(claimedRows) ? claimedRows[0] : null;
       if (claimError || !claimed) {
         return json({ error: "Draft unavailable, already processed, or customer email invalid" }, 409);
+      }
+
+      // Re-check the claimed values immediately before the provider call.
+      if (
+        claimed.recipient_email !== "autonomiq.contact@gmail.com" ||
+        claimed.email_subject !== "Prueba tecnica AUTONOMIQ" ||
+        claimed.email_text !== "Este es un único correo de prueba para verificar la integración de Resend con AUTONOMIQ-TEST."
+      ) {
+        await admin.rpc("finalize_email_send", {
+          p_actor_id: userData.user.id,
+          p_email_id: emailId,
+          p_provider_message_id: null,
+          p_error: "Blocked by the one-message AUTONOMIQ-TEST safety lock",
+          p_outcome: "rejected",
+        });
+        return json({ error: "The claimed message did not match the authorized TEST message" }, 403);
       }
 
       const result = await sendResendEmail({
