@@ -59,9 +59,8 @@ export function parseResendEmailEvent(value: unknown): ResendWebhookParseResult 
 
   if (!isRecord(data.tags) ||
       typeof data.tags[AUTONOMIQ_OUTBOX_TAG] !== "string" ||
-      !data.tags[AUTONOMIQ_OUTBOX_TAG].trim() ||
-      data.tags[AUTONOMIQ_OUTBOX_TAG].length > 100) {
-    return { ok: false, reason: "missing_correlation_tag" };
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.tags[AUTONOMIQ_OUTBOX_TAG])) {
+    return { ok: false, reason: "invalid_correlation_tag" };
   }
 
   return {
