@@ -124,18 +124,22 @@ export function createStripeBillingHandler(deps: StripeBillingDependencies) {
       if (interval !== "monthly" && interval !== "annual") return respond({ error: "A valid billing interval is required" }, 400);
       const priceId = deps.env(interval === "monthly" ? "STRIPE_PRICE_MONTHLY" : "STRIPE_PRICE_ANNUAL");
       if (!priceId || !/^price_[A-Za-z0-9]+$/.test(priceId)) return respond({ error: "The selected plan is not configured" }, 503);
-      if (billing?.stripe_subscription_id && !["canceled", "incomplete_expired"].includes(billing.subscription_status)) {
+      if (billing?.stripe_subscription_id) {
         return respond({ error: "A subscription is already associated with this company" }, 409);
       }
 
       let customerId = billing?.stripe_customer_id as string | null | undefined;
       if (!customerId) {
-        const customer = await stripePost(deps.fetchStripe, secret, "customers", {
-          email: typeof userData.user.email === "string" ? userData.user.email : "",
+        const customerValues: Record<string, string> = {
           name: company.name,
           "metadata[company_id]": companyId,
           "metadata[owner_id]": userData.user.id,
-        }, `autonomiq-customer-${companyId}`);
+        };
+        if (typeof userData.user.email === "string" && userData.user.email.includes("@")) {
+          customerValues.email = userData.user.email;
+        }
+        const customer = await stripePost(deps.fetchStripe, secret, "customers", customerValues,
+          `autonomiq-customer-${companyId}`);
         customerId = typeof customer?.id === "string" && /^cus_[A-Za-z0-9]+$/.test(customer.id) ? customer.id : null;
         if (!customerId) return respond({ error: "Could not create or retrieve the billing customer" }, 502);
         const { data: saved, error: saveError } = await admin.rpc("set_stripe_customer_for_company", {
