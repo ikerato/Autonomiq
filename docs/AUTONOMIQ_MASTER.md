@@ -1109,3 +1109,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 - Resultado posterior: CI run `51055931176` (run #219), asociado al commit de código `5ba9778757a0a5ad887a044afb8df61ba76ba2d2`, terminó `completed/success`. Quedan superadas las comprobaciones automáticas, incluida la prueba Playwright corregida.
 - El documento maestro se actualiza en este commit para reflejar el resultado. La migración `202612220002_replace_email_drafts.sql` y la Edge Function modificada siguen pendientes de aplicar/desplegar en AUTONOMIQ-TEST; CI no equivale a validación funcional contra Supabase.
+
+
+### Aplicación de migración de reemplazo de borradores en AUTONOMIQ-TEST (2026-12-22)
+
+- El usuario ejecutó la migración `supabase/migrations/202612220002_replace_email_drafts.sql` en SQL Editor y comunicó resultado `Success`.
+- La migración reemplaza la firma previa de `public.create_or_get_service_request_email_draft` por la firma con `p_replace_existing boolean`; conserva autenticación, comprobación de propiedad, validación de contenido y bloqueo advisory por solicitud.
+- El resultado `Success` confirma que Supabase aceptó la ejecución SQL. Aún no se ha verificado por consulta de catálogo la firma/grants desplegados ni el comportamiento de reemplazo con sesión autenticada.
+- La Edge Function `supabase/functions/autonomiq-email/index.ts` de `feature/auth-recovery-test` ya invoca la RPC con `p_replace_existing`; su despliegue en AUTONOMIQ-TEST sigue pendiente.
+- No se han configurado secretos Resend, no se ha llamado a `approve_and_send`, no se ha enviado correo, no se ha actualizado Preview ni se ha tocado producción.
+- Siguiente paso: desplegar en AUTONOMIQ-TEST únicamente la Edge Function `autonomiq-email` desde la rama `feature/auth-recovery-test`; mantener Resend sin configurar. Después validar la acción `draft` y el reemplazo autenticado sin envío externo.
