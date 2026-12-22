@@ -1,0 +1,50 @@
+name: Deploy AUTONOMIQ email to TEST
+
+on:
+  push:
+    branches:
+      - feature/auth-recovery-test
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-autonomiq-email-test:
+    if: github.ref == 'refs/heads/feature/auth-recovery-test' && contains(github.event.head_commit.message, '[deploy-autonomiq-email-test]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the authorized feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/auth-recovery-test
+
+      - name: Verify deployment target and one-message safety lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REF}" = "refs/heads/feature/auth-recovery-test"
+          test "$(grep -c 'autonomiq.contact@gmail.com' supabase/functions/autonomiq-email/index.ts)" -ge 2
+          grep -Fq 'Prueba tecnica AUTONOMIQ' supabase/functions/autonomiq-email/index.ts
+          grep -Fq 'Este es un único correo de prueba para verificar la integración de Resend con AUTONOMIQ-TEST.' supabase/functions/autonomiq-email/index.ts
+          grep -Fq 'candidate.html_body === null' supabase/functions/autonomiq-email/index.ts
+          grep -Fq 'claimed.email_html !== null' supabase/functions/autonomiq-email/index.ts
+          grep -Fq 'RESEND_SEND_ENABLED' supabase/functions/autonomiq-email/index.ts
+          test -s supabase/functions/autonomiq-email/index.ts
+          echo "Target fixed to AUTONOMIQ-TEST project agizfwkfguahrkjxedrc."
+          echo "This workflow deploys autonomiq-email only; it does not apply migrations, configure secrets, or deploy production."
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy autonomiq-email to AUTONOMIQ-TEST only
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+            echo "::error::Missing GitHub Actions secret SUPABASE_ACCESS_TOKEN."
+            exit 1
+          fi
+          supabase functions deploy autonomiq-email --project-ref agizfwkfguahrkjxedrc --use-api --yes
