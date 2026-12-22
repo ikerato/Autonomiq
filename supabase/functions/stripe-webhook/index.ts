@@ -169,7 +169,11 @@ serve(async (req) => {
   try {
     stripeResponse = await fetch(
       `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(parsed.subscriptionId)}`,
-      { headers: { Authorization: `Bearer ${stripeSecretKey}` } },
+      {
+        headers: { Authorization: `Bearer ${stripeSecretKey}` },
+        signal: AbortSignal.timeout(10_000),
+        redirect: "error",
+      },
     );
   } catch {
     return await fail("stripe_api_unreachable");
