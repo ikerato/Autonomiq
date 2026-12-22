@@ -1961,3 +1961,32 @@ Resultado: 3/3 pruebas de contrato estáticas superadas. No se reportaron errore
 
 ### Siguiente paso
 - Continuar con validación funcional aislada de Resend en AUTONOMIQ-TEST, revisando primero los tests y controles disponibles para no duplicar trabajo. Mantener el envío externo deshabilitado hasta autorización explícita. No aplicar migraciones Stripe ni adelantar su integración.
+
+
+## 89. Pruebas unitarias Deno de Resend superadas (2026-12-22)
+
+### Rama y documento
+- Repositorio: `ikerato/Autonomiq`.
+- Rama remota verificada: `feature/auth-recovery-test`.
+- HEAD previo a esta actualización: `dd7bd2fe4ede5ede0ead2840954beb34a494ba54` (`docs: record passing Resend contract tests`).
+- Se leyó la versión vigente del documento maestro antes de añadir esta entrada; no se modificó código de aplicación.
+
+### Entorno local y pruebas ejecutadas
+- El usuario instaló Deno en macOS Apple Silicon y verificó: `deno 2.9.10 (long term support, release, aarch64-apple-darwin)`.
+- Desde `/Users/ikerborjabad/Autonomiq`, ejecutó:
+  `deno test supabase/functions/_shared/resend_test.ts supabase/functions/_shared/resend_webhook_test.ts supabase/functions/_shared/resend_webhook_signature_test.ts`.
+- Deno comprobó los tres archivos y ejecutó:
+  - `resend_test.ts`: 9/9 PASS.
+  - `resend_webhook_test.ts`: 5/5 PASS.
+  - `resend_webhook_signature_test.ts`: 5/5 PASS.
+- Resultado total reportado por Deno: `ok | 19 passed | 0 failed` (151 ms).
+
+### Alcance y límites
+- Las pruebas unitarias cubren la compuerta de envío deshabilitada por defecto, ausencia de API key, validación de contenido y claves de idempotencia, solicitud autenticada con cabecera estable, errores/rate limits del proveedor, fallos de red/respuestas malformadas, eventos webhook y correlación, y verificación de firma Svix sobre el cuerpo exacto, tolerancia temporal y límites de payload.
+- Son pruebas unitarias con red/proveedor simulados; no demuestran entrega real, funcionamiento end-to-end con la cuenta Resend, concurrencia/transacciones PostgreSQL ni despliegue correcto.
+- No se habilitó `RESEND_SEND_ENABLED`, no se enviaron correos, no se cambiaron secretos, no se aplicaron migraciones y no se tocó producción.
+- No se dispone aún de una comprobación nueva del estado local de Git después de las pruebas; el HEAD remoto anterior sí está verificado.
+
+### Resultado y siguiente paso
+- Validación unitaria Deno de Resend completada: 19/19 PASS.
+- Siguiente paso: revisar y ejecutar, si existen y son seguras, las pruebas de integración/contrato restantes y validar el flujo en AUTONOMIQ-TEST sin habilitar envío externo. Mantener el presupuesto en 0 €, el entorno TEST separado y producción intacta.
