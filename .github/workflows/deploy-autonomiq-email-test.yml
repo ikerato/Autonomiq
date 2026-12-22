@@ -48,3 +48,5 @@ jobs:
             exit 1
           fi
           supabase functions deploy autonomiq-email --project-ref agizfwkfguahrkjxedrc --use-api --yes
+
+# Authorized one-time deployment trigger for AUTONOMIQ-TEST; no production target.
