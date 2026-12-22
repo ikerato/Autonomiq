@@ -1354,3 +1354,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se ha añadido todavía verificación Svix, endpoint webhook, migración de eventos, correlación en el payload de envío ni RPC de conciliación. El parser es una primera capa y no debe usarse como endpoint público sin firma verificada.
 - No se configuraron secretos, no se creó webhook en Resend ni se enviaron correos. Envío sigue desactivado; sin cambios en producción ni en `main`.
 - Pendiente inmediato: investigar el fallo del test de persistencia de preferencias del run #235 sin repetir ni modificar pruebas exitosas innecesariamente; después diseñar la verificación Svix y ampliar pruebas de transiciones/deduplicación antes de migrar.
+
+
+## 50. Diagnóstico del fallo de persistencia en CI #235 — 2026-12-22
+
+- Se descargaron los logs del job fallido `deployed-test-smoke` (job ID `157702017917`) del run #235 (`51074122306`).
+- Resultado exacto: `tests/deployed-user-preferences.spec.cjs:50` esperaba `saved.interface_language === "es"`, pero la consulta inmediatamente posterior al `upsert` devolvió `"en"`. El login inicial y la consulta previa no fallaron; el smoke de Edge Function pasó. La integración autenticada Gemini/DB se omitió por la dependencia fallida.
+- Revisados el test y la migración `202612200003_user_interface_preferences.sql`: la tabla tiene RLS habilitado, políticas SELECT/INSERT/UPDATE limitadas a `auth.uid() = user_id`, y grants SELECT/INSERT/UPDATE a authenticated. El test usa el mismo user_id autenticado y hace upsert con `onConflict: user_id`.
+- Diagnóstico acotado: el fallo está en la persistencia efectiva del upsert (o en la configuración/esquema/políticas desplegadas en AUTONOMIQ-TEST), no en el inicio de sesión ni en la lectura inicial. Los logs no muestran error PostgREST explícito; no se debe atribuir todavía a una política concreta sin inspección de solo lectura del entorno.
+- Precaución: el test muta la preferencia de la cuenta TEST y restaura el valor previo en `finally`; no se ha repetido porque no conviene volver a mutar una cuenta real hasta aislar la causa. No se han ejecutado SQL de escritura ni cambios en Supabase.
+- No se modificó código ni se desplegó nada en este bloque. Producción y `main` siguen intactas; Resend continúa desactivado.
+- Siguiente paso: inspección estrictamente de solo lectura en AUTONOMIQ-TEST de definición de tabla, triggers, políticas efectivas, grants y migraciones aplicadas; después preparar un test aislado con usuario/registro desechable y limpieza controlada, sin tocar la preferencia habitual de la cuenta.
