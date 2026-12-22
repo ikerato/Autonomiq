@@ -67,30 +67,25 @@ serve(async (req) => {
         return json({ error: "The linked customer has no valid email address" }, 400);
       }
 
-      const { data: draft, error: insertError } = await supabase
-        .from("email_outbox")
-        .insert({
-          company_id: request.company_id,
-          service_request_id: request.id,
-          customer_id: request.customer_id,
-          subject: subject.trim(),
-          text_body: typeof textBody === "string" && textBody.trim() ? textBody : null,
-          html_body: typeof htmlBody === "string" && htmlBody.trim() ? htmlBody : null,
-          created_by: userData.user.id,
-          status: "draft",
-          purpose: "service_request_reply",
-        })
-        .select("id, status, created_at")
-        .single();
+      const { data: draftRows, error: draftError } = await supabase.rpc(
+        "create_or_get_service_request_email_draft",
+        {
+          p_request_id: request.id,
+          p_subject: subject.trim(),
+          p_text_body: typeof textBody === "string" && textBody.trim() ? textBody : null,
+          p_html_body: typeof htmlBody === "string" && htmlBody.trim() ? htmlBody : null,
+        },
+      );
+      const draft = Array.isArray(draftRows) ? draftRows[0] : null;
 
-      if (insertError || !draft) {
-        console.error("Could not create email draft:", {
-          code: insertError?.code || "unknown",
-          message: insertError?.message || "unknown",
-          details: insertError?.details || null,
-          hint: insertError?.hint || null,
+      if (draftError || !draft) {
+        console.error("Could not create or retrieve email draft:", {
+          code: draftError?.code || "unknown",
+          message: draftError?.message || "unknown",
+          details: draftError?.details || null,
+          hint: draftError?.hint || null,
         });
-        return json({ error: "Could not create email draft" }, 500);
+        return json({ error: "Could not create or retrieve email draft" }, 500);
       }
       return json({ success: true, draft });
     }
