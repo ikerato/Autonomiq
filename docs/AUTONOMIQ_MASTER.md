@@ -939,3 +939,20 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Rama documental: `feature/auth-recovery-test`. Esta actualización registra la evidencia comunicada por el usuario; no implica que CI se haya ejecutado de nuevo.
 - Pendiente antes de habilitar envíos: integrar una UI de revisión que muestre destinatario, asunto y contenido exactos y requiera confirmación explícita; completar revisión de consentimiento/base jurídica y preferencias del contacto; validar CORS y comportamiento de las RPC con sesiones reales; añadir/ejecutar pruebas específicas de aprobación, límites, errores, reintentos e idempotencia. Mantener bloqueado `approve_and_send` hasta superar esos controles y recibir autorización expresa.
 - Siguiente paso seguro: revisar la integración de borradores en la interfaz y diseñar el flujo de revisión/aprobación sin habilitar todavía el envío real. No configurar secretos de Resend ni enviar correos.
+
+
+### Integración inicial de borradores de correo en Requests (2026-12-22)
+
+- En la rama `feature/auth-recovery-test` se añadió en el detalle de Requests una sección para preparar un correo: destinatario del cliente (solo lectura), asunto editable y contenido editable basado inicialmente en `ai_reply`.
+- El botón ejecuta exclusivamente `supabase.functions.invoke('autonomiq-email', { body: { action: 'draft', request_id, subject, text } })`. No se añadió ninguna llamada a `approve_and_send` ni una acción de envío.
+- Antes de crear un borrador, la interfaz consulta `email_outbox` por `service_request_id`, `company_id` y estado `draft`; si encuentra uno, carga asunto y texto y deshabilita la creación de otro. Se añade una protección de estado para evitar doble clic durante la petición.
+- Se añadieron las claves de interfaz para inglés, español, francés, italiano y alemán.
+- Archivos modificados:
+  - `index.html`: sección de preparación, consulta de borrador existente, guardado de borrador y traducciones.
+  - `tests/ai-manager.spec.cjs`: mock de `supabase.functions.invoke` y prueba de que el botón envía la acción `draft` con los campos esperados y no habilita una segunda pulsación tras éxito.
+- Commits: `2e50469` (interfaz) y `2d45756` (prueba).
+- CI asociado al commit `2d457561881a3fe1784fd298b67aa2812045a15d`, run `51043964116`: las comprobaciones de type-check de Edge Function, estructura HTML, sintaxis JS y puntos de integración AI Manager aparecen completadas con éxito. La instalación de Chromium seguía en curso en la última consulta; la ejecución Playwright aún no había comenzado y el run no tenía conclusión final. Por tanto, las pruebas de navegador NO están confirmadas como superadas.
+- El smoke test desplegado quedó omitido (skipped); no se ha realizado validación desplegada adicional.
+- No se ha desplegado el frontend, no se ha fusionado la rama, no se han añadido secretos de Resend, no se ha enviado correo y no se ha tocado producción.
+- Limitación pendiente: el control de borrador existente depende de que la política SELECT RLS permita al usuario consultar la fila. Si la consulta falla, la UI informa de error pero permite continuar; la protección de duplicados no es una garantía transaccional ante concurrencia entre pestañas/dispositivos. Debe validarse con sesiones reales y reforzarse con idempotencia/constraint si procede tras inspeccionar el esquema.
+- Siguiente paso: obtener conclusión final del CI y revisar/corregir cualquier fallo Playwright. Después validar en entorno local/TEST la consulta de borrador existente y el flujo visual, manteniendo el envío real bloqueado. No configurar `RESEND_API_KEY` ni `RESEND_FROM_EMAIL` hasta que exista una aprobación explícita segura y el usuario lo autorice.
