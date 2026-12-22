@@ -2386,3 +2386,44 @@ npx playwright test \
 - Diseñar y añadir pruebas automatizadas aisladas para el flujo de borradores: creación, segunda llamada que recupera el mismo ID sin duplicar, reemplazo explícito, rechazo de reemplazo tras dejar de ser `draft`, aislamiento por propietario y concurrencia/idempotencia.
 - Separar contratos/unit tests locales de cualquier prueba PostgreSQL/Auth live. Para pruebas live, exigir confirmación inequívoca del proyecto TEST y datos de prueba aislados; no invocar `approve_and_send` ni contactar con Resend.
 - No activar envío externo ni tocar producción. Mantener el orden acordado: cerrar Resend antes de avanzar a Stripe.
+
+
+## 102. Contrato automatizado del flujo de borradores Resend y CI superado (2026-12-22)
+
+### Rama, commits y archivos
+- Repositorio: `ikerato/Autonomiq`.
+- Rama: `feature/auth-recovery-test`.
+- HEAD de código antes de esta actualización: `2f7a22a7be401e5602af2d84c8910f77d8f878aa`.
+- Archivos añadidos/modificados:
+  - Nuevo `tests/email-draft-flow-contract.spec.cjs`: contrato estático del flujo de borradores.
+  - `.github/workflows/autonomiq-checks.yml`: ejecuta el nuevo contrato dentro de `static-checks`.
+- No se modificaron `index.html`, Edge Functions ni migraciones SQL.
+
+### Cobertura de la nueva prueba
+- Comprueba que la autenticación del endpoint ocurre antes de procesar acciones.
+- Comprueba que la acción `draft` está separada de `approve_and_send` y no llama al proveedor ni a la RPC de claim.
+- Comprueba la llamada a la RPC atómica con el parámetro explícito `p_replace_existing`.
+- Comprueba estáticamente el bloqueo transaccional por solicitud, el scope del propietario/empresa/cliente, la recuperación del borrador existente sin crear otro, y el reemplazo solo mientras el estado siga siendo `draft`.
+- Comprueba que el cliente autenticado no puede insertar directamente en `email_outbox`.
+- Comprueba la consulta de borrador de la UI limitada a solicitud/empresa/estado, y el cierre seguro cuando falla la consulta.
+- Límite: es un contrato estático de código/SQL. No ejecuta PostgreSQL, no demuestra concurrencia real ni sustituye una prueba Auth/RLS en vivo.
+
+### CI y pruebas
+- Run #51144832775, commit `2f7a22a7be401e5602af2d84c8910f77d8f878aa`: **success**.
+  - `Verify Resend email draft flow contract`: success.
+  - `Run browser validation and AI Manager tests`: success.
+  - `deployed-test-smoke`: success.
+- El smoke remoto de AUTONOMIQ-TEST terminó correctamente; las pruebas de persistencia de preferencias y Gemini quedaron `skipped` por no formar parte de este evento.
+- En la primera iteración, el nuevo contrato falló por una aserción de autenticación ubicada en el bloque equivocado; se corrigió para comprobar la autenticación previa al despacho de acciones. La ejecución final del contrato y del workflow completo pasó.
+- Despliegues `Deploy AUTONOMIQ email to TEST` y `Deploy Resend webhook to AUTONOMIQ-TEST`: `skipped`; no se desplegó código.
+
+### Seguridad y límites
+- No se ejecutó SQL ni se escribieron datos en Supabase.
+- No se envió correo, no se invocó la acción `approve_and_send`, no se activó `RESEND_SEND_ENABLED`, no se cambiaron secretos ni se habilitó billing.
+- No se tocó producción.
+- La etiqueta `PRODUCTION` observada en el selector de rama `main` dentro del proyecto AUTONOMIQ-TEST continúa sin aclararse; no hacer pruebas live de escritura hasta confirmar el entorno inequívocamente.
+
+### Siguiente paso exacto
+- Sincronizar el commit documental de esta sección en el Mac.
+- Después, planificar una prueba transaccional real de creación/recuperación/reemplazo con usuario y datos de prueba aislados en AUTONOMIQ-TEST, pero solo cuando se aclare la etiqueta de entorno. La prueba no debe llamar a `approve_and_send` ni contactar con Resend.
+- No cerrar Resend como integración completamente validada todavía: falta la prueba de escritura/lectura de borradores con PostgreSQL/Auth reales y la verificación de permisos RLS en sesión autenticada.
