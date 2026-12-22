@@ -1,8 +1,15 @@
-import { sendResendEmail, type ResendEmailInput } from "./resend.ts";
+import { isResendSendEnabled, sendResendEmail, type ResendEmailInput } from "./resend.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
+
+Deno.test("Resend delivery gate is disabled unless the value is exactly true", () => {
+  for (const value of [undefined, "", "false", "TRUE", " true", "true "]) {
+    assert(!isResendSendEnabled(value), `delivery must remain disabled for ${String(value)}`);
+  }
+  assert(isResendSendEnabled("true"), "the exact explicit opt-in should enable the gate");
+});
 
 const validInput: ResendEmailInput = {
   from: "AUTONOMIQ Test <onboarding@resend.dev>",
