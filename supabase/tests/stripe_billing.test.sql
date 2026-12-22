@@ -18,7 +18,7 @@ insert into public.company_billing (
 )
 values (
   '52000000-0000-4000-8000-000000000001',
-  'cus_test_owner_a',
+  'cus_testownera',
   null,
   'price_test_monthly',
   'monthly',
@@ -30,37 +30,37 @@ values (
 set local role service_role;
 
 select extensions.is(
-  public.bind_stripe_subscription_to_customer('sub_test_owner_a', 'cus_test_owner_a'),
+  public.bind_stripe_subscription_to_customer('sub_testownera', 'cus_testownera'),
   '52000000-0000-4000-8000-000000000001'::uuid,
   'first verified subscription event binds to the company already mapped to its customer'
 );
 
 select extensions.is(
-  public.bind_stripe_subscription_to_customer('sub_test_owner_a', 'cus_test_owner_a'),
+  public.bind_stripe_subscription_to_customer('sub_testownera', 'cus_testownera'),
   '52000000-0000-4000-8000-000000000001'::uuid,
   'repeated binding of the same customer and subscription is idempotent'
 );
 
 select extensions.is(
-  public.bind_stripe_subscription_to_customer('sub_other_owner_a', 'cus_test_owner_a'),
+  public.bind_stripe_subscription_to_customer('sub_otherownera', 'cus_testownera'),
   null::uuid,
   'an existing customer mapping cannot be rebound to a different subscription'
 );
 
 select extensions.is(
-  public.bind_stripe_subscription_to_customer('sub_test_owner_a', 'cus_unknown'),
+  public.bind_stripe_subscription_to_customer('sub_testownera', 'cus_unknown'),
   null::uuid,
   'a subscription cannot be bound from an unknown Stripe customer'
 );
 
 select extensions.is(
-  public.bind_stripe_subscription_to_customer('sub_test_owner_b', 'cus_test_owner_b'),
+  public.bind_stripe_subscription_to_customer('sub_testownerb', 'cus_testownerb'),
   null::uuid,
   'a customer belonging to no AUTONOMIQ company cannot bind a subscription'
 );
 
 select extensions.throws_ok(
-  $ select public.bind_stripe_subscription_to_customer('invalid', 'cus_test_owner_a') $,
+  $ select public.bind_stripe_subscription_to_customer('invalid', 'cus_testownera') $,
   '22023',
   'Invalid Stripe customer or subscription ID',
   'malformed Stripe IDs are rejected before binding'
@@ -86,7 +86,7 @@ select extensions.is(
 
 select extensions.is(
   (select recorded_status from public.record_stripe_webhook_event(
-    'evt_test123', 'customer.subscription.updated', 'sub_test_owner_a',
+    'evt_test123', 'customer.subscription.updated', 'sub_testownera',
     repeat('a', 64), now()
   )),
   'received',
@@ -95,7 +95,7 @@ select extensions.is(
 
 select extensions.is(
   (select is_new from public.record_stripe_webhook_event(
-    'evt_test123', 'customer.subscription.updated', 'sub_test_owner_a',
+    'evt_test123', 'customer.subscription.updated', 'sub_testownera',
     repeat('a', 64), now()
   )),
   false,
@@ -104,7 +104,7 @@ select extensions.is(
 
 select extensions.is(
   (select recorded_status from public.record_stripe_webhook_event(
-    'evt_test123', 'customer.subscription.updated', 'sub_test_owner_a',
+    'evt_test123', 'customer.subscription.updated', 'sub_testownera',
     repeat('a', 64), now()
   )),
   'received',
@@ -113,7 +113,7 @@ select extensions.is(
 
 select extensions.throws_ok(
   $$ select * from public.record_stripe_webhook_event(
-    'evt_test123', 'customer.subscription.updated', 'sub_test_owner_a',
+    'evt_test123', 'customer.subscription.updated', 'sub_testownera',
     repeat('b', 64), now()
   ) $$,
   '23505',
@@ -145,7 +145,7 @@ select public.finish_stripe_webhook_event('evt_test123', 2, true, null);
 
 select extensions.is(
   (select recorded_status from public.record_stripe_webhook_event(
-    'evt_test123', 'customer.subscription.updated', 'sub_test_owner_a',
+    'evt_test123', 'customer.subscription.updated', 'sub_testownera',
     repeat('a', 64), now()
   )),
   'processed',
@@ -159,38 +159,38 @@ select extensions.is(
 );
 
 select extensions.is(
-  public.enqueue_stripe_subscription_reconciliation('sub_test_owner_a'),
+  public.enqueue_stripe_subscription_reconciliation('sub_testownera'),
   1::bigint,
   'first subscription webhook creates reconciliation generation one'
 );
 
 select extensions.is(
-  public.claim_stripe_subscription_reconciliation('sub_test_owner_a'),
+  public.claim_stripe_subscription_reconciliation('sub_testownera'),
   1::bigint,
   'worker claims reconciliation generation one'
 );
 
 select extensions.is(
-  public.claim_stripe_subscription_reconciliation('sub_test_owner_a'),
+  public.claim_stripe_subscription_reconciliation('sub_testownera'),
   null::bigint,
   'active lease blocks a second worker for the same generation'
 );
 
 select extensions.is(
-  public.enqueue_stripe_subscription_reconciliation('sub_test_owner_a'),
+  public.enqueue_stripe_subscription_reconciliation('sub_testownera'),
   2::bigint,
   'a newer webhook increments the reconciliation generation'
 );
 
 select extensions.is(
-  public.claim_stripe_subscription_reconciliation('sub_test_owner_a'),
+  public.claim_stripe_subscription_reconciliation('sub_testownera'),
   2::bigint,
   'new generation can be claimed while the prior generation is stale'
 );
 
 select extensions.is(
   public.apply_stripe_subscription_snapshot(
-    'sub_test_owner_a', 1, 'cus_test_owner_a', 'price_test_stale', 'monthly',
+    'sub_testownera', 1, 'cus_testownera', 'price_test_stale', 'monthly',
     'active', null, null, null, now(), now() + interval '30 days', false
   ),
   false,
@@ -199,7 +199,7 @@ select extensions.is(
 
 select extensions.is(
   public.apply_stripe_subscription_snapshot(
-    'sub_test_owner_a', 2, 'cus_test_owner_a', 'price_test_annual', 'annual',
+    'sub_testownera', 2, 'cus_testownera', 'price_test_annual', 'annual',
     'active', null, null, null, now(), now() + interval '365 days', false
   ),
   true,
@@ -215,32 +215,32 @@ select extensions.is(
 
 select extensions.is(
   (select reconciled_generation from public.stripe_subscription_reconciliation
-   where stripe_subscription_id = 'sub_test_owner_a'),
+   where stripe_subscription_id = 'sub_testownera'),
   2::bigint,
   'successful snapshot advances the reconciled generation'
 );
 
 select extensions.is(
-  public.claim_stripe_subscription_reconciliation('sub_test_owner_a'),
+  public.claim_stripe_subscription_reconciliation('sub_testownera'),
   null::bigint,
   'fully reconciled generation has no pending work'
 );
 
 select extensions.is(
-  public.enqueue_stripe_subscription_reconciliation('sub_test_owner_a'),
+  public.enqueue_stripe_subscription_reconciliation('sub_testownera'),
   3::bigint,
   'a later webhook creates a new generation'
 );
 
 select extensions.is(
-  public.claim_stripe_subscription_reconciliation('sub_test_owner_a'),
+  public.claim_stripe_subscription_reconciliation('sub_testownera'),
   3::bigint,
   'worker claims the latest generation'
 );
 
 select extensions.throws_ok(
   $$ select public.apply_stripe_subscription_snapshot(
-    'sub_test_owner_a', 3, 'cus_wrong_owner', 'price_test_annual', 'annual',
+    'sub_testownera', 3, 'cus_wrong_owner', 'price_test_annual', 'annual',
     'active', null, null, null, now(), now() + interval '365 days', false
   ) $$,
   '23503',
