@@ -11,6 +11,14 @@ export type ResendSendResult =
   | { ok: true; id: string }
   | { ok: false; status: number; error: string; outcome: "rejected" | "uncertain" };
 
+/**
+ * The delivery gate is deliberately exact: only the literal string "true"
+ * enables external email delivery. Missing, false, or malformed values fail closed.
+ */
+export function isResendSendEnabled(value: string | undefined): boolean {
+  return value === "true";
+}
+
 type FetchLike = typeof fetch;
 
 export async function sendResendEmail(
