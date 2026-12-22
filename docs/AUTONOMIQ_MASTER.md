@@ -1251,3 +1251,17 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Verificación de lectura posterior: el botón y la función están presentes, la confirmación incluye el contenido completo, el mock de prueba registra la acción y el workflow exige el gate. No se ha ejecutado todavía un run de CI asociado a estos commits; la consulta de runs para el último commit no devolvió ejecuciones. No se afirma que los tests hayan pasado.
 - No se ha configurado ni habilitado `RESEND_SEND_ENABLED`, no se han añadido credenciales `RESEND_API_KEY`/`RESEND_FROM_EMAIL`, no se ha invocado el flujo real, no se ha enviado correo y no se ha tocado producción.
 - Próximo paso: conseguir y revisar la ejecución de GitHub Actions de esta rama. Si los tests pasan, revisar cualquier fallo antes de modificar. Después añadir pruebas backend de la bandera desactivada y planear conciliación de `needs_review`; mantener envío externo bloqueado hasta autorización explícita.
+
+## 43. CI de aprobación Resend — run #227 superado (2026-12-22)
+
+- Rama: `feature/auth-recovery-test`.
+- Commit validado: `4458a888d497f3a140acf60557d44f70c19f3d16`.
+- GitHub Actions run #227, ID `51066968315`: conclusión global `success`, duración observada 1 min 33 s.
+- Job `static-checks=success`: completó tests de seguridad Deno, contrato de privilegios de migración Resend, `deno check`, validaciones HTML/JavaScript, puntos de integración AI Manager y pruebas de navegador/Playwright.
+- Job `deployed-test-smoke=success`: completó smoke live de Edge Function en AUTONOMIQ-TEST y comprobación live de persistencia de preferencias.
+- El paso `Run authenticated Gemini and database integration test` quedó `skipped` por su gate. Este run no valida una nueva ejecución autenticada de Gemini/DB.
+- Los dos jobs finalizaron en verde. GitHub muestra advertencias deprecadas sobre acciones que solicitan Node.js 20 y se ejecutan con Node.js 24; no afectaron a la conclusión del run, pero conviene actualizar las acciones en un bloque de mantenimiento.
+- Con este resultado queda validado el contrato CI del flujo de aprobación Resend y las pruebas mock de interfaz incluidas en `static-checks`. No demuestra un envío real a Resend ni la entrega de correo.
+- Seguridad/costes: `RESEND_SEND_ENABLED` no se ha habilitado; no se han configurado `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`; no se ha invocado el envío real, no se ha enviado correo, no se ha activado facturación y no se ha tocado producción.
+- Pendiente: añadir prueba backend explícita de bandera de envío desactivada y diseñar conciliación segura de `needs_review` antes de considerar reintentos. Mantener el proveedor desactivado.
+- Siguiente paso: continuar el hardening de Resend sin credenciales ni envío externo; después revisar el cierre del bloque Resend antes de pasar a Stripe, manteniendo las reglas de autorización y presupuesto 0 €.
