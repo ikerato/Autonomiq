@@ -1990,3 +1990,39 @@ Resultado: 3/3 pruebas de contrato estáticas superadas. No se reportaron errore
 ### Resultado y siguiente paso
 - Validación unitaria Deno de Resend completada: 19/19 PASS.
 - Siguiente paso: revisar y ejecutar, si existen y son seguras, las pruebas de integración/contrato restantes y validar el flujo en AUTONOMIQ-TEST sin habilitar envío externo. Mantener el presupuesto en 0 €, el entorno TEST separado y producción intacta.
+
+
+## 90. Pruebas unitarias Deno de seguridad, Gemini, billing y Stripe webhook (2026-12-22)
+
+### Rama y documento
+- Repositorio: `ikerato/Autonomiq`.
+- Rama remota verificada: `feature/auth-recovery-test`.
+- HEAD previo: `1bd988c34f6243653aa34992d9c9d26d4d048ef2` (`docs: record passing Resend Deno unit tests`).
+- Documento maestro leído antes de añadir esta sección. No se modificó código de aplicación.
+
+### Pruebas ejecutadas por el usuario
+Desde `/Users/ikerborjabad/Autonomiq`, con Deno 2.9.10:
+```bash
+deno test \
+  supabase/functions/_shared/security_test.ts \
+  supabase/functions/_shared/gemini_test.ts \
+  supabase/functions/_shared/billing_test.ts \
+  supabase/functions/_shared/stripe_webhook_test.ts \
+  supabase/functions/_shared/stripe_webhook_handler_test.ts
+```
+Resultados:
+- `security_test.ts`: 9/9 PASS.
+- `gemini_test.ts`: 4/4 PASS.
+- `billing_test.ts`: 5/5 PASS.
+- `stripe_webhook_test.ts`: 3/3 PASS.
+- `stripe_webhook_handler_test.ts`: 5/5 PASS.
+- Total informado por Deno: `ok | 26 passed | 0 failed` (122 ms).
+
+### Resultado acumulado y límites
+- En las secciones 89 y 90 constan 45 pruebas unitarias Deno superadas: 19 de Resend y 26 de seguridad/Gemini/billing/Stripe webhook.
+- Las pruebas son unitarias y usan dependencias simuladas; no demuestran integraciones reales con proveedores, pagos reales, entrega de correo, despliegue ni comportamiento end-to-end.
+- No se activó envío Resend, no se realizaron pagos, no se cambiaron secretos, no se aplicaron migraciones y no se tocó producción.
+- La ejecución local de estas pruebas no equivale a una ejecución completa del workflow de GitHub Actions.
+
+### Siguiente paso
+- Ejecutar localmente el `deno check` del workflow sobre las Edge Functions indicadas y resolver solo errores reproducibles. Después revisar los contratos estáticos y pruebas de navegador, sin desplegar ni activar servicios externos.
