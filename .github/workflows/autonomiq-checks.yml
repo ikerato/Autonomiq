@@ -87,6 +87,16 @@ jobs:
           if "isResendSendEnabled(Deno.env.get(\"RESEND_SEND_ENABLED\"))" not in edge:
               print("Email Edge Function must use the tested fail-closed delivery gate.")
               sys.exit(1)
+          gate_position = edge.find("if (!isResendSendEnabled(Deno.env.get(\"RESEND_SEND_ENABLED\")))")
+          credentials_position = edge.find('const apiKey = Deno.env.get("RESEND_API_KEY")')
+          claim_position = edge.find('"approve_and_claim_email"')
+          provider_position = edge.find("await sendResendEmail(")
+          if min(gate_position, credentials_position, claim_position, provider_position) < 0:
+              print("Missing delivery gate, credential lookup, claim, or provider call.")
+              sys.exit(1)
+          if not gate_position < credentials_position < claim_position < provider_position:
+              print("Delivery gate must run before credentials, draft claim, and provider call.")
+              sys.exit(1)
           if "return value === \"true\";" not in resend_shared:
               print("Resend delivery gate must require the exact explicit true value.")
               sys.exit(1)
