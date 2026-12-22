@@ -1,0 +1,9 @@
+# Local Node.js dependencies
+/node_modules/
+
+# Playwright output
+/artifacts/
+/test-results/
+
+# Supabase CLI local state and temporary files
+/supabase/.temp/
