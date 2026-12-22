@@ -1673,8 +1673,13 @@ $('saveEmailDraft')?.addEventListener('click', async () => {
     if (error || !data?.success || data.draft?.status !== 'draft') {
       throw error || new Error('Draft creation was not confirmed');
     }
-    $('emailDraftMessage').textContent = tr('emailDraftSaved', 'Draft saved for review.');
-    button.textContent = tr('emailDraftSaved', 'Draft saved for review.');
+    if (data.draft.created === false) {
+      await openRequestDetails(activeEmailDraftRequestId);
+      $('emailDraftMessage').textContent = tr('emailDraftExists', 'An existing draft is available. Review it below.');
+    } else {
+      $('emailDraftMessage').textContent = tr('emailDraftSaved', 'Draft saved for review.');
+      button.textContent = tr('emailDraftSaved', 'Draft saved for review.');
+    }
   } catch (error) {
     console.error('Could not save email draft:', error);
     $('emailDraftMessage').textContent = tr('emailDraftCheckFailed', 'The save result could not be confirmed. Reopen this request to check for an existing draft before retrying.');
