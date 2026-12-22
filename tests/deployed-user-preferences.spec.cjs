@@ -18,6 +18,8 @@ test("AUTONOMIQ-TEST persists a user's interface language across a fresh login",
   let userId;
   let previousPreference;
   let preferenceRead = false;
+  let primaryError;
+  const cleanupErrors = [];
 
   try {
     const { data: signedIn, error: signInError } = await supabase.auth.signInWithPassword({
@@ -76,14 +78,60 @@ test("AUTONOMIQ-TEST persists a user's interface language across a fresh login",
       .single();
     expect(recoveryError).toBeNull();
     expect(recovered.interface_language).toBe("es");
+  } catch (error) {
+    primaryError = error;
   } finally {
     if (userId && preferenceRead) {
-      if (previousPreference) {
-        await supabase.from("user_preferences").upsert(previousPreference, { onConflict: "user_id" });
-      } else {
-        await supabase.from("user_preferences").delete().eq("user_id", userId);
+      try {
+        if (previousPreference) {
+          const { error: restoreError } = await supabase
+            .from("user_preferences")
+            .upsert(previousPreference, { onConflict: "user_id" });
+          expect(restoreError, "The original interface preference must be restored").toBeNull();
+
+          const { data: restored, error: verifyRestoreError } = await supabase
+            .from("user_preferences")
+            .select("user_id, interface_language")
+            .eq("user_id", userId)
+            .single();
+          expect(verifyRestoreError, "The restored preference must be readable").toBeNull();
+          expect(restored).toMatchObject({
+            user_id: userId,
+            interface_language: previousPreference.interface_language
+          });
+        } else {
+          const { error: deleteError } = await supabase
+            .from("user_preferences")
+            .delete()
+            .eq("user_id", userId);
+          expect(deleteError, "The temporary preference row must be removed").toBeNull();
+
+          const { data: deleted, error: verifyDeleteError } = await supabase
+            .from("user_preferences")
+            .select("user_id")
+            .eq("user_id", userId)
+            .maybeSingle();
+          expect(verifyDeleteError, "The cleanup read must succeed").toBeNull();
+          expect(deleted, "The temporary preference row must no longer exist").toBeNull();
+        }
+      } catch (cleanupError) {
+        cleanupErrors.push(cleanupError);
       }
     }
-    await supabase.auth.signOut();
+
+    try {
+      const { error: signOutError } = await supabase.auth.signOut();
+      expect(signOutError, "The AUTONOMIQ-TEST session must be closed").toBeNull();
+    } catch (cleanupError) {
+      cleanupErrors.push(cleanupError);
+    }
+  }
+
+  if (primaryError && cleanupErrors.length) {
+    throw new AggregateError([primaryError, ...cleanupErrors], "Preference test failed and cleanup also reported an error.");
+  }
+  if (primaryError) throw primaryError;
+  if (cleanupErrors.length) {
+    throw new AggregateError(cleanupErrors, "Preference test cleanup failed.");
   }
 });
