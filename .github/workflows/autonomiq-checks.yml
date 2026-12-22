@@ -188,7 +188,7 @@ jobs:
           PY
 
       - name: Type-check deployed Edge Function source
-        run: deno check supabase/functions/_shared/billing.ts supabase/functions/_shared/stripe_billing_api.ts supabase/functions/_shared/stripe_webhook.ts supabase/functions/_shared/stripe_webhook_handler.ts supabase/functions/autonomiq-ai/index.ts supabase/functions/autonomiq-email/index.ts supabase/functions/resend-webhook/index.ts supabase/functions/stripe-webhook/index.ts
+        run: deno check supabase/functions/_shared/billing.ts supabase/functions/_shared/stripe_billing_api.ts supabase/functions/_shared/stripe_webhook.ts supabase/functions/_shared/stripe_webhook_handler.ts supabase/functions/autonomiq-ai/index.ts supabase/functions/autonomiq-email/index.ts supabase/functions/resend-webhook/index.ts supabase/functions/stripe-webhook/index.ts supabase/functions/stripe-billing/index.ts
 
       - name: Check HTML structure and extract inline JavaScript
         shell: bash
