@@ -2825,6 +2825,7 @@ Object.assign(extendedInterfaceTranslations.it, { emailConfirmTitle: "Controlla 
 Object.assign(extendedInterfaceTranslations.de, { emailConfirmTitle: "Vor dem Senden prüfen", emailConfirmDescription: "Überprüfen Sie Empfänger und Nachricht. Mit dieser Aktion wird eine E-Mail gesendet.", emailConfirmWarning: "Nach dem Versand kann die E-Mail hier nicht zurückgerufen werden.", cancelAction: "Abbrechen", confirmSendAction: "E-Mail senden" });
 
 function showEmailSendConfirmation({ recipient, subject, text }) {
+  applyInterfaceLanguage(currentInterfaceLanguage);
   const dialog = $('emailSendConfirmation');
   if (!dialog || typeof dialog.showModal !== 'function') return Promise.resolve(false);
   $('emailConfirmationRecipient').textContent = recipient;
