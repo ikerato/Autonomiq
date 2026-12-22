@@ -1907,3 +1907,32 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 ### Siguiente paso
 - Preparar una reconciliación documental/operativa del historial de migraciones para TEST sin insertar filas artificiales ni reejecutar SQL a ciegas. Primero determinar el procedimiento soportado por Supabase para registrar/reconciliar migraciones ya aplicadas y conservar evidencia/recuperación. Las migraciones Stripe `202612220005`–`007` siguen pendientes y no deben aplicarse sin autorización expresa.
+
+
+## 87. Reconciliación del historial de migraciones Resend en AUTONOMIQ-TEST (2026-12-22)
+
+### Rama y estado del repositorio
+- Repositorio: `ikerato/Autonomiq`.
+- Rama local y remota verificadas por el usuario: `feature/auth-recovery-test`, siguiendo `origin/feature/auth-recovery-test`.
+- HEAD antes de esta actualización: `ffd80a095f542bb7adcbadfa08eff42469c0bc91` (`docs: record Resend TEST schema audit`).
+- `git status --short --branch`: sin cambios versionados ni modificados; permanece el directorio no seguido `supabase/.temp/`. Se dejó intacto.
+- Documento maestro leído antes de actualizar; la sección 86 recogía la auditoría de esquema y dejaba pendiente reconciliar el historial.
+
+### Acción realizada y evidencia
+- Proyecto confirmado por Supabase CLI: AUTONOMIQ-TEST, ref `agizfwkfguahrkjxedrc`. La CLI muestra además la etiqueta `production`; el ref comprobado corresponde al proyecto TEST acordado.
+- Supabase CLI: `3.7.0`.
+- Se ejecutó `supabase migration repair <version> --status applied --remote=agizfwkfguahrkjxedrc` individualmente para las versiones `202612220001`, `202612220002`, `202612220003` y `202612220004`. En cada ejecución la CLI solicitó confirmación y el usuario confirmó el destino AUTONOMIQ-TEST.
+- Cada operación devolvió `Repaired migration history: [<version>] => applied` y `Finished supabase migration repair.`
+- Verificación posterior con `supabase migration list --remote=agizfwkfguahrkjxedrc`: las versiones `202612220001`–`202612220004` aparecen coincidentes en Local y Remote.
+- Las versiones `202612220005`, `202612220006` y `202612220007` siguen presentes localmente y vacías en Remote. No se modificaron.
+
+### Alcance, límites y seguridad
+- La acción reconcilió únicamente el historial remoto de migraciones; no volvió a ejecutar el SQL de esquema.
+- No se aplicaron migraciones Stripe, no se configuró Stripe, no se activó `RESEND_SEND_ENABLED`, no se enviaron correos y no se tocaron producción.
+- La lista de migraciones verifica la correspondencia del historial, no la funcionalidad end-to-end de Resend. Siguen pendientes pruebas transaccionales, concurrencia, integración real con proveedor y entrega de correo.
+- No se ejecutaron pruebas automatizadas ni cambios de código en este bloque.
+- No se modificó ni eliminó `supabase/.temp/`.
+
+### Resultado y siguiente paso
+- Reconciliación del historial de Resend en AUTONOMIQ-TEST completada y verificada: 4/4 versiones esperadas.
+- Siguiente paso: continuar la validación funcional de Resend en TEST sin habilitar envío externo hasta autorización explícita. Mantener Stripe 005–007 sin aplicar y respetar el orden de trabajo acordado.
