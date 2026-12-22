@@ -1056,3 +1056,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se ha observado un workflow CI asociado al commit de test mediante la consulta de runs por evento push/pull_request; por tanto, este cambio aún no se considera validado por CI.
 - Los tests actuales usan un mock de Supabase para el flujo UI. No prueban la RPC PostgreSQL real ni concurrencia simultánea en AUTONOMIQ-TEST. La UI visible confirma la lectura del draft existente, pero no acredita todavía la reutilización atómica de la RPC ni la ausencia de duplicados concurrentes.
 - Siguiente paso: actualizar AUTONOMIQ Preview con la corrección de texto solo después de validar el commit mediante CI; revisar/añadir una prueba de integración segura para la RPC en TEST con sesión autenticada, sin Resend ni envío.
+
+
+### Corrección de prueba de borrador guardado — CI pendiente (2026-12-22)
+
+- Auditoría del CI run `51050335616` (commit `f304b034ddf53253064c37b8b9e6f3c1ccfc72d4`): el único fallo estaba en `tests/ai-manager.spec.cjs`. La prueba guardaba correctamente el borrador y recibía el mensaje `Draft saved for review.`, pero inmediatamente esperaba el mensaje reservado para cuando se vuelve a abrir una solicitud con un borrador existente. No era un fallo de la aplicación ni de la Edge Function.
+- Run anterior `51050327280` para el commit `a21bb84ffe627027b016b30fb2033b0f5e11aed5`: completed/success.
+- Corregido `tests/ai-manager.spec.cjs` en commit `18034d237e152479581c710df4692fef6cde8d26`: ahora comprueba primero el mensaje de guardado, cierra y vuelve a abrir la solicitud, verifica que se recuperan asunto/contenido y comprueba entonces el mensaje de borrador existente y el bloqueo del botón.
+- El workflow asociado al nuevo commit todavía no aparecía en la consulta inmediata de GitHub Actions; CI queda pendiente de confirmación. No considerar validada la corrección hasta que el run termine con success.
+- No se modificó `index.html`, Supabase, Edge Functions, preview ni producción. No se configuraron secretos Resend ni se envió correo.
+- Siguiente paso: confirmar CI del commit `18034d2`. Si pasa, realizar la validación controlada de creación/reutilización atómica del borrador con sesión autenticada en AUTONOMIQ-TEST, sin envío externo.
