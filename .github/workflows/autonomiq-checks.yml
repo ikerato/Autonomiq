@@ -91,6 +91,7 @@ jobs:
               "pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0))",
               "and c.owner_id = actor_id",
               "and eo.status = 'draft'",
+              "created boolean",
               "grant execute on function public.create_or_get_service_request_email_draft(uuid, text, text, text)",
           ]
           missing_atomic = [item for item in atomic_required if item not in atomic_migration]
