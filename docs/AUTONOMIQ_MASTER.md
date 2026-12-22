@@ -1,7 +1,7 @@
 # AUTONOMIQ — Documento maestro de continuidad
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
-> Última actualización: 2026-12-21 (UTC/fecha del repositorio).
+> Última actualización: 2026-12-22 (UTC/fecha del repositorio).
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
 > Entorno de pruebas: `AUTONOMIQ-TEST` (separado de producción).
@@ -1180,3 +1180,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Estado: código preparado en GitHub; la migración todavía NO se ha aplicado en AUTONOMIQ-TEST y CI del commit del workflow aún no ha devuelto ejecución visible. No se debe considerar validado hasta completar ambas comprobaciones.
 - Seguridad: no se han configurado secretos Resend, no se ha enviado correo, no se ha actualizado producción y no se ha tocado el proyecto de producción.
 - Siguiente paso: esperar/consultar CI; si pasa, aplicar la migración únicamente en AUTONOMIQ-TEST y verificar con SQL que authenticated ya no tiene INSERT y conserva SELECT.
+
+## 36. Reanudación y CI de endurecimiento Resend — 2026-12-22
+
+- Reanudación realizada desde el documento canónico en `feature/auth-recovery-test`, no desde la rama histórica `feature/complete-interface-i18n`.
+- Se comprobó que la migración `supabase/migrations/202612220003_restrict_email_outbox_insert.sql` existe y contiene únicamente `REVOKE INSERT ON public.email_outbox FROM authenticated`; mantiene la creación/reemplazo a través de la RPC atómica `SECURITY DEFINER`. No se ha aplicado todavía en AUTONOMIQ-TEST.
+- CI del commit `396bcb82dc10afe9e05990499c499240317c4d18`: run ID `51063771708`; job `static-checks=success`, incluidos tests Deno, contrato de privilegios Resend, `deno check`, estructura HTML, sintaxis JS y Playwright. El job `deployed-test-smoke` quedó `skipped`, por estar excluida esta rama de su condición.
+- Corrección aplicada en `.github/workflows/autonomiq-checks.yml`, commit `32ad30931a51934ad56f23ee4eb8412312d1803c`: se añade `feature/auth-recovery-test` a la condición de `deployed-test-smoke`, para que los siguientes pushes en esta rama ejecuten las comprobaciones live no destructivas de AUTONOMIQ-TEST.
+- En la primera consulta posterior al commit correctivo aún no aparecía un run asociado; su CI queda pendiente de consultar. No declarar superada la validación live hasta comprobar `deployed-test-smoke`.
+- No se ha aplicado la migración de hardening, no se ha configurado `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`, no se ha ejecutado la acción de envío, no se ha enviado correo, no se ha habilitado facturación y no se ha tocado producción.
+- Siguiente paso: comprobar el CI del commit `32ad30931a51934ad56f23ee4eb8412312d1803c`. Si pasa el smoke TEST, aplicar en AUTONOMIQ-TEST únicamente `202612220003_restrict_email_outbox_insert.sql` y verificar por SQL que `authenticated` conserva `SELECT` y pierde `INSERT`. Después continuar con pruebas negativas de permisos y flujo Resend sin envío externo.
