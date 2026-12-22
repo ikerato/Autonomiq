@@ -2171,3 +2171,33 @@ npx playwright test \
 ### Resultado y siguiente paso
 - Suite Playwright local: 12/12 PASS.
 - Siguiente paso: comprobar en el Mac `git status --short --branch` y `git log -1 --oneline`, confirmar que la rama sigue `feature/auth-recovery-test` y que no hay cambios inesperados; mantener intacto `supabase/.temp/`. Después revisar la ejecución CI correspondiente y decidir qué pruebas TEST remotas faltan, sin activar servicios externos ni tocar producción.
+
+
+## 95. Exclusión de artefactos locales de desarrollo (2026-12-22)
+
+### Rama y evidencia
+- Repositorio: `ikerato/Autonomiq`.
+- Rama remota comprobada antes de este cambio: `feature/auth-recovery-test`.
+- HEAD previo: `efed6320e1b97e141cc81fbe05f6862b3db24119`.
+- El usuario ejecutó `git check-ignore -v artifacts node_modules supabase/.temp test-results`; no hubo salida, lo que confirmó que ninguna de esas rutas estaba ignorada.
+- El listado local de la raíz no mostró un archivo `.gitignore`.
+- Se comprobó el HEAD remoto y que `.gitignore` no existía en la rama antes de crearlo.
+
+### Cambio aplicado
+- Se creó `.gitignore` en `feature/auth-recovery-test`.
+- Commit: `ac40eb8de906d599d20efadaae6e8d79239fd66c` (`chore: ignore local test artifacts`).
+- Reglas añadidas:
+  - `/node_modules/`
+  - `/artifacts/`
+  - `/test-results/`
+  - `/supabase/.temp/`
+- La regla de Supabase solo excluye el estado temporal local del CLI; no se borró ni modificó ningún archivo o carpeta local. No se añadieron dependencias ni artefactos al repositorio.
+
+### Verificación y límites
+- Se volvió a leer el archivo `.gitignore` desde GitHub y su contenido coincide con las cuatro reglas anteriores.
+- HEAD remoto verificado tras el commit: `ac40eb8de906d599d20efadaae6e8d79239fd66c`.
+- Todavía falta que el usuario haga pull y compruebe localmente `git status` y `git check-ignore -v`; no afirmar que las carpetas ya están ignoradas en su Mac hasta recibir esa salida.
+- No se ejecutaron pruebas, workflows, despliegues ni operaciones contra Supabase. No se tocaron producción, secretos, correo ni billing.
+
+### Siguiente paso
+- Sincronizar este commit en el Mac con `git pull --ff-only origin feature/auth-recovery-test`; después verificar que las cuatro rutas aparecen como ignoradas y que `git status --short --branch` no muestra esos directorios. Mantener intactos sus contenidos.
