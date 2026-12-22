@@ -5,6 +5,7 @@ export type ResendEmailInput = {
   html?: string;
   text?: string;
   idempotencyKey: string;
+  outboxId: string;
 };
 
 export type ResendSendResult =
@@ -36,6 +37,9 @@ export async function sendResendEmail(
   if ((!input.html || !input.html.trim()) && (!input.text || !input.text.trim())) {
     return { ok: false, status: 400, error: "Email content is required", outcome: "rejected" };
   }
+  if (!input.outboxId.trim() || input.outboxId.length > 100) {
+    return { ok: false, status: 400, error: "A valid outbox correlation ID is required", outcome: "rejected" };
+  }
   if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 256) {
     return { ok: false, status: 400, error: "A valid idempotency key is required", outcome: "rejected" };
   }
@@ -44,6 +48,7 @@ export async function sendResendEmail(
     from: input.from,
     to: [input.to],
     subject: input.subject,
+    tags: [{ name: "autonomiq_outbox_id", value: input.outboxId }],
   };
   if (input.html?.trim()) payload.html = input.html;
   if (input.text?.trim()) payload.text = input.text;
