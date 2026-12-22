@@ -1313,3 +1313,27 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Pendiente antes de implementar: comprobar la política exacta de retención/consulta de eventos y el contrato de webhooks de Resend; definir persistencia de eventos con verificación de firma, deduplicación, asociación inequívoca al outbox y RPC de conciliación service-role-only. Añadir pruebas de ventana expirada, eventos duplicados/fuera de orden, identidad de tenant y ausencia de reenvío.
 - No se configuró `RESEND_API_KEY`, `RESEND_FROM_EMAIL` ni `RESEND_SEND_ENABLED`; no se llamó a Resend ni se envió correo. Sin cambios en `main` ni producción.
 - Siguiente paso: diseñar y probar el contrato de eventos/webhook y la RPC de conciliación en tests locales/mocks antes de aplicar migraciones o desplegar a AUTONOMIQ-TEST.
+
+
+## 48. Contrato de webhook y pruebas de conciliación — 2026-12-22
+
+- Investigación documental oficial de Resend:
+  - Las solicitudes de webhook incluyen los headers `svix-id`, `svix-timestamp` y `svix-signature`; la firma debe verificarse contra el cuerpo HTTP crudo, antes de parsearlo. Referencia: https://resend.com/changelog/managing-webhooks-via-api
+  - Resend documenta eventos `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced` y `email.complained`; los eventos incluyen `data.email_id`. Referencias: https://resend.com/migrate/postmark y https://resend.com/changelog/webhook-event-visibility
+  - La clave de idempotencia se conserva 24 horas y requiere misma clave y mismo payload para devolver el resultado original. Referencia: https://resend.com/changelog/idempotency-keys
+- Implicaciones de diseño:
+  1. Endpoint de webhook separado del endpoint autenticado de usuario; solo POST, tamaño máximo, secreto `RESEND_WEBHOOK_SECRET`, validación de firma sobre bytes originales y tolerancia temporal/replay conforme a Svix.
+  2. Persistir eventos verificados en una tabla de auditoría con unicidad por `svix-id`; duplicados deben responder 2xx sin volver a aplicar efectos. No almacenar secretos ni cuerpos completos innecesarios.
+  3. Validar estrictamente tipo, `data.email_id`, destinatario y timestamp. Aplicar transiciones de estado monotónicas y no permitir que eventos tardíos reviertan un estado más avanzado.
+  4. Para asociar un evento futuro a un borrador de AUTONOMIQ de forma inequívoca, incluir un tag de correlación estable derivado del UUID del outbox en el payload de envío y validar ese tag en el webhook. No correlacionar únicamente por destinatario/asunto/fecha.
+  5. Los eventos `email.sent`/consulta por ID pueden aportar evidencia de aceptación; `email.delivered` aporta evidencia de entrega al servidor receptor. `bounced`/ `complained` deben registrarse como resultados separados, sin reintentar automáticamente.
+  6. Los registros `needs_review` antiguos sin ID/tag verificable no se deben autoasociar ni reenviar; permanecen bloqueados para revisión.
+  7. La recuperación idempotente solo puede considerarse dentro de las 24 horas documentadas, con payload inmutable y misma clave. Fuera de ventana, no reintentar automáticamente.
+- Plan de pruebas sin proveedor real:
+  - firma válida/inválida/ausente, cuerpo alterado, timestamp fuera de ventana;
+  - evento repetido (mismo `svix-id`), IDs de proveedor desconocidos y tag ausente/malformado;
+  - eventos duplicados y fuera de orden (`sent`, `delivered`, `bounced`, `complained`);
+  - aislamiento entre compañías, RPC no invocable por authenticated/anon y límites de tamaño;
+  - `needs_review` antiguo no se autoasocia ni se reenvía; reintento solo en caso explícitamente elegible, dentro de ventana, con payload/key idénticos.
+- Estado: diseño y plan documentados; no se ha creado endpoint, migración ni código de webhook. No se ha configurado `RESEND_WEBHOOK_SECRET`, no se ha creado webhook en Resend ni se han realizado llamadas reales. Envío continúa desactivado.
+- Siguiente paso: implementar primero pruebas unitarias puras para validación/correlación y diseñar la migración de auditoría/RPCs; revisar permisos y tests estáticos antes de cualquier aplicación en AUTONOMIQ-TEST.
