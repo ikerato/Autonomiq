@@ -1119,3 +1119,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La Edge Function `supabase/functions/autonomiq-email/index.ts` de `feature/auth-recovery-test` ya invoca la RPC con `p_replace_existing`; su despliegue en AUTONOMIQ-TEST sigue pendiente.
 - No se han configurado secretos Resend, no se ha llamado a `approve_and_send`, no se ha enviado correo, no se ha actualizado Preview ni se ha tocado producción.
 - Siguiente paso: desplegar en AUTONOMIQ-TEST únicamente la Edge Function `autonomiq-email` desde la rama `feature/auth-recovery-test`; mantener Resend sin configurar. Después validar la acción `draft` y el reemplazo autenticado sin envío externo.
+
+
+### Despliegue de Edge Function de borradores en AUTONOMIQ-TEST (2026-12-22)
+
+- El usuario confirmó que en Supabase Dashboard, proyecto AUTONOMIQ-TEST, la función `autonomiq-email` mostraba el código con `p_replace_existing` y que al pulsar **Deploy updates** el panel devolvió `Successfully`.
+- Esto confirma que el Dashboard aceptó el despliegue de la versión editada en el proyecto TEST. La versión fuente correspondiente está en `feature/auth-recovery-test`, archivo `supabase/functions/autonomiq-email/index.ts` (blob SHA `351f233b224b421d5f384d0b15a7752ee1c16501`).
+- Los archivos compartidos `_shared/security.ts` y `_shared/resend.ts` ya estaban presentes en la lista de archivos del editor y no se modificaron durante esta operación.
+- Aún no se ha realizado una prueba funcional posterior al despliegue de la acción `draft` ni del reemplazo autenticado. El mensaje `Successfully` no demuestra por sí solo el comportamiento de la RPC ni la ejecución end-to-end.
+- No se han configurado secretos Resend, no se ha ejecutado `approve_and_send`, no se ha enviado correo, no se ha actualizado Preview ni se ha tocado producción.
+- Siguiente paso: verificar la firma y los permisos de la RPC en AUTONOMIQ-TEST y ejecutar una prueba autenticada controlada de creación/reemplazo de borrador, sin envío externo.
