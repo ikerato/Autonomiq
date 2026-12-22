@@ -17,6 +17,8 @@ const required = [
   [/enqueue_stripe_subscription_reconciliation/, "per-subscription reconciliation queue"],
   [/claim_stripe_subscription_reconciliation/, "per-subscription lease"],
   [/https:\/\/api\.stripe\.com\/v1\/subscriptions\//, "fetch canonical subscription from Stripe"],
+  [/AbortSignal\.timeout\(10_000\)/, "bounded Stripe API request"],
+  [/redirect: "error"/, "reject unexpected Stripe API redirects"],
   [/apply_stripe_subscription_snapshot/, "fenced canonical snapshot application"],
   [/finish_stripe_webhook_event/, "durable event finalization"],
   [/stripe_customer_id/, "trusted customer mapping"],
