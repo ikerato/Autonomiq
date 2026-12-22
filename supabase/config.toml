@@ -7,3 +7,7 @@ verify_jwt = false
 # Stripe signs provider callbacks; the Edge Function verifies the raw-body signature.
 [functions.stripe-webhook]
 verify_jwt = false
+
+# Authenticated Checkout and Customer Portal creation is handled server-side.
+[functions.stripe-billing]
+verify_jwt = false
