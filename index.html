@@ -881,6 +881,7 @@ async function loadBillingSettings() {
   if (!BILLING_UI_ENABLED || !currentCompany || !panel) return;
   panel.classList.remove('hidden');
   panel.setAttribute('aria-hidden', 'false');
+  applyInterfaceLanguage(currentInterfaceLanguage);
   $('billingMessage').textContent = '';
   $('billingStatus').textContent = tr('billingLoading', 'Loading billing status...');
   const { data, error } = await supabase
