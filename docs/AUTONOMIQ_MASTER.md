@@ -1012,3 +1012,16 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Esto valida los contratos estáticos y tests automatizados locales; no valida todavía la migración en PostgreSQL real ni concurrencia real en Supabase.
 - La migración 202612220001_atomic_email_drafts.sql y la nueva versión de autonomiq-email siguen sin desplegarse en AUTONOMIQ-TEST. No se ha tocado producción, no se ha enviado correo ni configurado Resend.
 - Próximo paso: revisión final de compatibilidad de la RPC con esquema/grants actuales y preparar la ejecución manual de la migración solo en AUTONOMIQ-TEST. Después desplegar Edge Function solo en TEST y probar creación/reutilización autenticada, incluyendo llamadas concurrentes. Mantener el envío real desactivado.
+
+
+### Revisión de seguridad de migración de borradores atómicos (2026-12-22)
+
+- Revisados en GitHub, rama feature/auth-recovery-test, los archivos 202612220001_atomic_email_drafts.sql, 202612210001_email_outbox.sql y supabase/functions/autonomiq-email/index.ts.
+- La RPC nueva exige auth.uid(), obtiene company_id/customer_id desde service_requests y customers, y limita la solicitud a una company cuyo owner_id coincide con el usuario autenticado. No acepta company_id ni customer_id aportados por el cliente.
+- El advisory transaction lock por request_id serializa la búsqueda/inserción dentro de una transacción. La RPC reutiliza el draft activo sin sobrescribirlo; si no existe, inserta uno nuevo. La Edge Function invoca la RPC con el cliente Supabase autenticado.
+- Los privilegios de la función revocan PUBLIC y anon y conceden EXECUTE a authenticated. SECURITY DEFINER con search_path fijo a public. No se observa una vía directa para elegir otra empresa mediante parámetros.
+- La validación de email en SQL es deliberadamente básica (presencia de @); la Edge Function también comprueba una cadena con @. No equivale a verificar entregabilidad, pero el destinatario se resuelve desde customers y no se acepta desde el body.
+- Mejora menor identificada: al insertar, nullif(p_text_body, '')/nullif(p_html_body, '') no recorta espacios antes de guardar. La validación sí rechaza contenido totalmente vacío. No bloquea el despliegue, pero podría normalizarse con btrim en un ajuste posterior.
+- La revisión de código no sustituye una ejecución contra PostgreSQL real. Aún no se ha aplicado esta migración en AUTONOMIQ-TEST ni probado concurrencia real. CI #209 (run 51046408757) sí pasó todos los checks estáticos/Playwright; deployed-test-smoke fue skipped.
+- Decisión: la migración es coherente para pasar a una validación controlada en AUTONOMIQ-TEST. Aplicarla únicamente allí, después comprobar existencia/definición/grants de la RPC. Luego desplegar la Edge Function de la misma rama en TEST y probar creación/reutilización y concurrencia sin configurar Resend ni ejecutar approve_and_send.
+- Sin cambios en producción, secretos, envíos ni datos de negocio durante esta revisión.
