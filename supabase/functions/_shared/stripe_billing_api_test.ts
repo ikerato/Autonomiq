@@ -9,8 +9,8 @@ const baseEnv: Record<string, string> = {
   STRIPE_SECRET_KEY: "sk_test_unit",
   STRIPE_CHECKOUT_ENABLED: "true",
   STRIPE_PORTAL_ENABLED: "true",
-  STRIPE_PRICE_MONTHLY: "price_monthly_test",
-  STRIPE_PRICE_ANNUAL: "price_annual_test",
+  STRIPE_PRICE_MONTHLY: "price_monthlytest",
+  STRIPE_PRICE_ANNUAL: "price_annualtest",
   APP_ALLOWED_ORIGINS: "https://app.example.test",
   APP_BASE_URL: "https://app.example.test/",
 };
@@ -95,7 +95,7 @@ Deno.test("Checkout uses only server-configured price and test-mode Stripe key",
   if (test.calls.length !== 2) throw new Error("Expected one customer and one Checkout API call");
   const checkout = test.calls[1];
   const form = new URLSearchParams(String(checkout.init?.body));
-  if (form.get("line_items[0][price]") !== "price_monthly_test") throw new Error("Client price override was accepted");
+  if (form.get("line_items[0][price]") !== "price_monthlytest") throw new Error("Client price override was accepted");
   if (form.get("customer") !== "cus_unit123") throw new Error("Checkout customer mapping missing");
   if (form.get("mode") !== "subscription") throw new Error("Checkout mode must be subscription");
   if (String((checkout.init?.headers as Record<string, string>)["Idempotency-Key"]) !== `autonomiq-checkout-${companyId}-monthly`) {
