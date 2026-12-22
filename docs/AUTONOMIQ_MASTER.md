@@ -1105,3 +1105,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Corregido `tests/ai-manager.spec.cjs` en commit `5ba9778757a0a5ad887a044afb8df61ba76ba2d2`: primero verifica que la reapertura recupera el borrador original, después acepta la confirmación y reemplaza, y finalmente vuelve a abrir para verificar la persistencia del contenido nuevo.
 - CI de este último commit pendiente de ejecución/resultado. No se ha aplicado migración ni desplegado nada en Supabase/Preview. No Resend, no correos, no producción.
 - Siguiente paso: comprobar el nuevo CI y corregir cualquier fallo antes de pedir intervención del usuario.
+
+
+- Resultado posterior: CI run `51055931176` (run #219), asociado al commit de código `5ba9778757a0a5ad887a044afb8df61ba76ba2d2`, terminó `completed/success`. Quedan superadas las comprobaciones automáticas, incluida la prueba Playwright corregida.
+- El documento maestro se actualiza en este commit para reflejar el resultado. La migración `202612220002_replace_email_drafts.sql` y la Edge Function modificada siguen pendientes de aplicar/desplegar en AUTONOMIQ-TEST; CI no equivale a validación funcional contra Supabase.
