@@ -1066,3 +1066,11 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - El workflow asociado al nuevo commit todavía no aparecía en la consulta inmediata de GitHub Actions; CI queda pendiente de confirmación. No considerar validada la corrección hasta que el run termine con success.
 - No se modificó `index.html`, Supabase, Edge Functions, preview ni producción. No se configuraron secretos Resend ni se envió correo.
 - Siguiente paso: confirmar CI del commit `18034d2`. Si pasa, realizar la validación controlada de creación/reutilización atómica del borrador con sesión autenticada en AUTONOMIQ-TEST, sin envío externo.
+
+
+### Mock de borradores persistente en Playwright — CI pendiente (2026-12-22)
+
+- CI run `51053357838` del commit `18034d237e152479581c710df4692fef6cde8d26`: failure únicamente en `tests/ai-manager.spec.cjs` (11 tests passed, 1 failed). El test reabrió la solicitud y esperaba recuperar el borrador, pero el mock de `email_outbox` siempre devolvía `null`; el mock de `functions.invoke` tampoco persistía el borrador creado. El fallo era una inconsistencia del mock, no evidencia de fallo de la aplicación real.
+- Corregido `tests/ai-manager.spec.cjs` en commit `51b0b9cb160c697fdda21e34ade943938cdbbf9e`: el mock conserva el borrador creado, devuelve `created` correctamente y lo devuelve al consultar `email_outbox`, permitiendo probar el ciclo guardar/cerrar/reabrir.
+- CI del commit `51b0b9c` pendiente de resultado. No se ha tocado `index.html`, Supabase, Edge Functions, preview ni producción. No se ha enviado correo ni activado Resend.
+- Siguiente paso: verificar el CI del nuevo commit; si pasa, continuar con la validación controlada de la RPC atómica en AUTONOMIQ-TEST.
