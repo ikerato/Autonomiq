@@ -152,13 +152,29 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
     return new Response("Stripe subscription reconciliation will be retried", { status });
   };
 
+  // A new subscription event is the first point at which Stripe supplies the
+  // subscription ID. Bind it only to the company row already mapped to the
+  // customer ID from the signature-verified event; the canonical API snapshot
+  // below still verifies the customer and price before changing billing state.
+  const { data: boundCompanyId, error: bindingError } = await admin.rpc(
+    "bind_stripe_subscription_to_customer",
+    {
+      p_stripe_subscription_id: parsed.subscriptionId,
+      p_stripe_customer_id: parsed.customerId,
+    },
+  );
+  if (bindingError || typeof boundCompanyId !== "string") {
+    return await fail("subscription_customer_mapping_unavailable", 409);
+  }
+
   const { data: billing, error: billingError } = await admin
     .from("company_billing")
     .select("stripe_customer_id,stripe_price_id,subscription_status,past_due_since")
     .eq("stripe_subscription_id", parsed.subscriptionId)
     .maybeSingle();
 
-  if (billingError || !billing?.stripe_customer_id || !billing?.stripe_price_id) {
+  if (billingError || !billing?.stripe_customer_id ||
+      billing.stripe_customer_id !== parsed.customerId || !billing?.stripe_price_id) {
     return await fail("subscription_mapping_unavailable");
   }
 
