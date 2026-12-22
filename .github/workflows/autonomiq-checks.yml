@@ -82,8 +82,27 @@ jobs:
           if 'if (action === "approve_and_send")' not in edge or 'if (action === "send")' in edge:
               print("Email delivery must use the explicit approve_and_send action.")
               sys.exit(1)
-          if 'Deno.env.get("RESEND_SEND_ENABLED") !== "true"' not in edge:
-              print("Resend delivery must remain disabled unless explicitly enabled.")
+          resend_shared = Path("supabase/functions/_shared/resend.ts").read_text()
+          resend_tests = Path("supabase/functions/_shared/resend_test.ts").read_text()
+          if "isResendSendEnabled(Deno.env.get(\"RESEND_SEND_ENABLED\"))" not in edge:
+              print("Email Edge Function must use the tested fail-closed delivery gate.")
+              sys.exit(1)
+          if "return value === \"true\";" not in resend_shared:
+              print("Resend delivery gate must require the exact explicit true value.")
+              sys.exit(1)
+          for gate_case in ['undefined, "", "false", "TRUE", " true", "true "',
+                            'isResendSendEnabled("true")']:
+              if gate_case not in resend_tests:
+                  print("Missing Resend delivery gate test:", gate_case)
+                  sys.exit(1)
+          if 'Deno.env.get("RESEND_SEND_ENABLED") !== "true"' in edge:
+              print("Inline Resend gate must not bypass the tested helper.")
+              sys.exit(1)
+          if "and eo.status = 'draft'" not in migration:
+              print("Only draft email rows may be claimed; needs_review must not be retried.")
+              sys.exit(1)
+          if "when p_outcome = 'uncertain' then 'needs_review'" not in migration:
+              print("Uncertain provider outcomes must be held for manual review.")
               sys.exit(1)
           frontend = Path("index.html").read_text()
           if 'body: { action: \'approve_and_send\', email_id: activeEmailDraftId }' not in frontend:
