@@ -1301,3 +1301,15 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Los controles estáticos también finalizaron en success. No se modificó `main`, no hubo merge ni despliegue a producción.
 - Resend sigue sin credenciales `RESEND_API_KEY`/`RESEND_FROM_EMAIL`, con `RESEND_SEND_ENABLED` desactivado; no se invocó el envío ni se mandó correo. No se habilitó facturación ni se activó ningún servicio de pago.
 - Siguiente paso: completar la revisión final de robustez/i18n de la rama y el procedimiento de conciliación `needs_review` de Resend. Mantener el proveedor desactivado; no pasar a Stripe hasta cerrar Resend y obtener autorización para cualquier acción externa.
+
+
+## 47. Diseño de conciliación segura de Resend — 2026-12-22
+
+- Rama revisada: `feature/auth-recovery-test`. No se modificó código ni se activó envío.
+- Revisión de `supabase/functions/autonomiq-email/index.ts`, `supabase/functions/_shared/resend.ts`, sus pruebas y la migración `202612210001_email_outbox.sql`.
+- Estado actual: resultados de red/5xx/respuesta ilegible se marcan `needs_review`; el borrador deja de ser reclamable por `approve_and_claim_email`, que solo acepta `draft`. Esto evita un reenvío ciego, pero aún no existe flujo de conciliación.
+- El sistema genera una clave estable `autonomiq-email-<email_id>` y la envía como `Idempotency-Key`. La documentación oficial de Resend indica que la retención de claves es de 24 horas; repetir la misma petición y clave dentro de la ventana devuelve el resultado original, mientras que no se debe confiar en esa garantía después de expirar. La API ofrece consulta por ID de email, pero no se identificó un endpoint de búsqueda por clave de idempotencia.
+- Decisión de diseño: no reabrir `needs_review` como `draft` ni reenviar a ciegas. Dentro de la ventana documentada podría diseñarse una recuperación controlada con el payload original inmutable y la misma clave, previa comprobación de elegibilidad. Fuera de ventana, resolver mediante evidencia verificable (ID/evento del proveedor) o mantener bloqueo y escalar a revisión humana.
+- Pendiente antes de implementar: comprobar la política exacta de retención/consulta de eventos y el contrato de webhooks de Resend; definir persistencia de eventos con verificación de firma, deduplicación, asociación inequívoca al outbox y RPC de conciliación service-role-only. Añadir pruebas de ventana expirada, eventos duplicados/fuera de orden, identidad de tenant y ausencia de reenvío.
+- No se configuró `RESEND_API_KEY`, `RESEND_FROM_EMAIL` ni `RESEND_SEND_ENABLED`; no se llamó a Resend ni se envió correo. Sin cambios en `main` ni producción.
+- Siguiente paso: diseñar y probar el contrato de eventos/webhook y la RPC de conciliación en tests locales/mocks antes de aplicar migraciones o desplegar a AUTONOMIQ-TEST.
