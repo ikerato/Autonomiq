@@ -956,3 +956,14 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - No se ha desplegado el frontend, no se ha fusionado la rama, no se han añadido secretos de Resend, no se ha enviado correo y no se ha tocado producción.
 - Limitación pendiente: el control de borrador existente depende de que la política SELECT RLS permita al usuario consultar la fila. Si la consulta falla, la UI informa de error pero permite continuar; la protección de duplicados no es una garantía transaccional ante concurrencia entre pestañas/dispositivos. Debe validarse con sesiones reales y reforzarse con idempotencia/constraint si procede tras inspeccionar el esquema.
 - Siguiente paso: obtener conclusión final del CI y revisar/corregir cualquier fallo Playwright. Después validar en entorno local/TEST la consulta de borrador existente y el flujo visual, manteniendo el envío real bloqueado. No configurar `RESEND_API_KEY` ni `RESEND_FROM_EMAIL` hasta que exista una aprobación explícita segura y el usuario lo autorice.
+
+
+### Resultado final CI de integración de borradores (2026-12-22)
+
+- El workflow GitHub Actions run `51043964116` terminó con `status=completed`, `conclusion=success` (actualizado a las 11:22:49 UTC).
+- Job `static-checks`: completado con éxito, sin pasos fallidos.
+- Chromium se instaló correctamente; el servidor local de pruebas arrancó correctamente; `Run browser validation and AI Manager tests` terminó con éxito; la carga de captura AI Manager también terminó con éxito.
+- Job `deployed-test-smoke`: `skipped` intencionadamente. Este CI valida el entorno local de pruebas y contratos estáticos; no demuestra el comportamiento de la interfaz desplegada contra Supabase TEST.
+- Resultado: integración frontend de preparación/guardado de borradores supera el CI asociado. No se ha desplegado el frontend, no se ha fusionado la rama ni se ha tocado producción.
+- Se mantiene bloqueado el envío real: no hay secretos Resend configurados, no se ejecutó `approve_and_send` y no se envió ningún correo.
+- Siguiente paso seguro: revisar el estado final del código y los controles de error/duplicados de la consulta de borrador; después preparar una validación controlada en AUTONOMIQ-TEST solo si no requiere activar envío externo. Antes de cualquier envío, completar una interfaz explícita de revisión/consentimiento y obtener autorización del usuario.
