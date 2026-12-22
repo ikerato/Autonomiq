@@ -2026,3 +2026,42 @@ Resultados:
 
 ### Siguiente paso
 - Ejecutar localmente el `deno check` del workflow sobre las Edge Functions indicadas y resolver solo errores reproducibles. Después revisar los contratos estáticos y pruebas de navegador, sin desplegar ni activar servicios externos.
+
+
+## 91. Comprobación de tipos Deno de Edge Functions completada (2026-12-22)
+
+### Rama y documento
+- Repositorio: `ikerato/Autonomiq`.
+- Rama remota verificada: `feature/auth-recovery-test`.
+- HEAD previo: `dcea2fbfd812cb997d97eaa5d2f3b90adf5630bc` (`docs: record passing security and integration unit tests`).
+- Documento maestro leído antes de actualizarlo.
+
+### Comando ejecutado por el usuario
+Desde el repositorio local:
+```bash
+deno check \
+  supabase/functions/_shared/billing.ts \
+  supabase/functions/_shared/stripe_webhook.ts \
+  supabase/functions/_shared/stripe_webhook_handler.ts \
+  supabase/functions/autonomiq-ai/index.ts \
+  supabase/functions/autonomiq-email/index.ts \
+  supabase/functions/resend-webhook/index.ts \
+  supabase/functions/stripe-webhook/index.ts
+```
+- Deno mostró `Check` para los siete archivos y volvió al prompt sin errores visibles.
+- Resultado reportado: comprobación de tipos completada sin errores en los siete módulos.
+- No se ejecutó aquí una compilación/deploy ni una invocación live de Edge Functions.
+
+### Resultado acumulado
+- Tests unitarios Deno registrados en secciones 89–90: 45 PASS, 0 FAIL.
+- `deno check`: 7/7 módulos comprobados sin errores visibles.
+- Pruebas de contrato Node de Resend registradas en sección 88: 3/3 PASS.
+- Estas pruebas estáticas/unitarias no demuestran entrega real, persistencia transaccional/concurrencia en PostgreSQL ni end-to-end con el proveedor.
+
+### Alcance y seguridad
+- No se habilitó `RESEND_SEND_ENABLED`, no se enviaron correos, no se modificaron secretos, no se aplicaron migraciones, no se ejecutó deploy y no se tocó producción.
+- El workflow `.github/workflows/autonomiq-checks.yml` contiene además contratos Node, controles estáticos de privilegios/alcance de correo, comprobación HTML/JavaScript, AI Manager, Playwright y un smoke remoto limitado a AUTONOMIQ-TEST; los checks remotos y la ejecución completa del workflow no quedan acreditados por el comando local anterior.
+- El workflow de push ignora cambios bajo `docs/**`; un commit de documentación no dispara esas comprobaciones automáticamente.
+
+### Siguiente paso
+- Ejecutar en local los contratos Node y las validaciones HTML/JavaScript/Playwright disponibles, evitando reinstalaciones/repeticiones innecesarias. Después, revisar el estado real de AUTONOMIQ-TEST para validar creación y aprobación de borradores sin permitir envío externo. Mantener servicios de pago y producción intactos.
