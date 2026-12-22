@@ -1190,3 +1190,13 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - En la primera consulta posterior al commit correctivo aún no aparecía un run asociado; su CI queda pendiente de consultar. No declarar superada la validación live hasta comprobar `deployed-test-smoke`.
 - No se ha aplicado la migración de hardening, no se ha configurado `RESEND_API_KEY` ni `RESEND_FROM_EMAIL`, no se ha ejecutado la acción de envío, no se ha enviado correo, no se ha habilitado facturación y no se ha tocado producción.
 - Siguiente paso: comprobar el CI del commit `32ad30931a51934ad56f23ee4eb8412312d1803c`. Si pasa el smoke TEST, aplicar en AUTONOMIQ-TEST únicamente `202612220003_restrict_email_outbox_insert.sql` y verificar por SQL que `authenticated` conserva `SELECT` y pierde `INSERT`. Después continuar con pruebas negativas de permisos y flujo Resend sin envío externo.
+
+## 37. Resultado del smoke live tras incluir auth-recovery-test — 2026-12-22
+
+- CI run ID `51064499073`, commit de workflow `32ad30931a51934ad56f23ee4eb8412312d1803c`.
+- `static-checks=success`: contrato SQL de Resend, tests Deno, `deno check`, validación HTML/JS y Playwright completados correctamente.
+- `deployed-test-smoke=failure`: la prueba de preflight CORS esperaba `Access-Control-Allow-Origin: http://localhost:8005`, pero la Edge Function de AUTONOMIQ-TEST no devolvió ese origen permitido. La segunda prueba del smoke (POST sin sesión) pasó con el 401 esperado.
+- La prueba live de persistencia de preferencias se ejecutó y pasó (1 passed). Gemini E2E quedó `skipped` por su gate explícito; no se hizo una nueva llamada Gemini.
+- Diagnóstico aún abierto: `autonomiq-ai` construye CORS a partir de `APP_ALLOWED_ORIGINS`; el test fija `http://localhost:8005`. No se ha comprobado el valor actual de esa variable en Supabase TEST, así que no asumir que la función esté rota ni modificar la allowlist a ciegas.
+- Siguiente paso: revisar en Supabase Dashboard, proyecto AUTONOMIQ-TEST, Edge Functions → Secrets, el valor de `APP_ALLOWED_ORIGINS` (solo los orígenes, sin copiar claves). Compararlo con el origen real de Preview `https://ikerato.github.io`. Después ajustar el test al origen realmente permitido o, si falta el origen necesario, corregir la variable únicamente en TEST y volver a ejecutar CI.
+- No se ha aplicado `202612220003_restrict_email_outbox_insert.sql`; no se ha configurado Resend, no se ha enviado correo, no se ha activado facturación y no se ha tocado producción.
