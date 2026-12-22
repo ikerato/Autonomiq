@@ -197,8 +197,7 @@ Al cerrar cada bloque importante, añadir una entrada al historial con:
 - Decisiones/limitaciones de seguridad.
 - Siguiente paso concreto.
 
-Mantener este documento conciso pero suficiente para que otro chat pueda reanudar el trabajo sin reconstruirlo de memoria.## 11. Actualización de continuidad — auditoría dinámica, validación TEST y bloqueos (2026-12-20)### Cambios del bloque
-- `index.html`: mensajes dinámicos de autenticación, empresa, clientes, solicitudes, respuestas, citas, notificaciones, seguimientos, AI Manager, fallos de análisis, refresco y estados vacíos traducidos en EN/ES/FR/IT/DE.
+Mantener este documento conciso pero suficiente para que otro chat pueda reanudar el trabajo sin reconstruirlo de memoria.## 11. Actualización de continuidad — auditoría dinámica, validación TEST y bloqueos (2026-12-20)### Cambios del bloque- `index.html`: mensajes dinámicos de autenticación, empresa, clientes, solicitudes, respuestas, citas, notificaciones, seguimientos, AI Manager, fallos de análisis, refresco y estados vacíos traducidos en EN/ES/FR/IT/DE.
 - Se añadió `translateStatus()` para mostrar estados de solicitudes/citas en el idioma de la interfaz.
 - `tests/i18n.spec.cjs`: amplía cobertura de claves dinámicas, detecta llamadas directas a message/alert/confirm con literales sin traducir y verifica el slug de la Edge Function.
 - `tests/ai-manager.spec.cjs`: ajusta el texto esperado del botón en español.
@@ -397,8 +396,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 ## 22. Robustez Gemini y nueva validación CI — run #144 (2026-12-21)
 ### Cambios en la rama feature/complete-interface-i18n
 - Se añadió `supabase/functions/_shared/gemini.ts` para validar la respuesta completa de Gemini antes de guardar nada: objeto JSON válido, idioma permitido (ES/EN/FR/IT/DE), prioridad permitida, categoría/resumen/respuesta no vacíos y tipos correctos. Los campos se limitan a 100/200/1500 caracteres.- `supabase/functions/_shared/gemini_test.ts` añade cuatro grupos de pruebas unitarias: respuesta válida y límites; payload vacío/malformado; campos ausentes, tipos incorrectos y enums no permitidos; mapeo de errores 429 y otros errores del proveedor.
-- `supabase/functions/autonomiq-ai/index.ts` usa el validador estricto, aplica timeout de 20 segundos a la llamada HTTP y responde con error 502 ante fallo de red/timeout; mantiene 429 específico para rate limit y 502 para otros errores del proveedor. No guarda respuestas incompletas o con esquema incorrecto.
-- `tests/edge-function-contract.spec.cjs` verifica el contrato actualizado.
+- `supabase/functions/autonomiq-ai/index.ts` usa el validador estricto, aplica timeout de 20 segundos a la llamada HTTP y responde con error 502 ante fallo de red/timeout; mantiene 429 específico para rate limit y 502 para otros errores del proveedor. No guarda respuestas incompletas o con esquema incorrecto.- `tests/edge-function-contract.spec.cjs` verifica el contrato actualizado.
 - `.github/workflows/autonomiq-checks.yml` ejecuta los tests Deno nuevos y comprueba tipos del código de la Edge Function mediante `deno check`.
 - Para evitar llamadas Gemini automáticas en cada push (consumo de cuota), la prueba E2E con generación real queda limitada a `workflow_dispatch` manual y a la variable `AUTONOMIQ_TEST_GEMINI_FREE_TIER_CONFIRMED=true`. Los smoke y la persistencia live continúan en CI. Los cambios exclusivamente documentales (`docs/**`) no disparan el workflow.
 
@@ -597,8 +595,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 ## 37. Resend — CI #176 y siguiente validación (21-12-2026)
 - CI run #176, ID `50706808838`, commit `83ad855f010f2bb9d1e25c0422cdfc4d0d0bae95`: `static-checks=success` y `deployed-test-smoke=success`.
-- Superados: tests unitarios de seguridad Edge Functions, guardia CI del contrato de permisos de outbox, `deno check`, validaciones HTML/JS, Playwright/browser validation y smoke tests live de AUTONOMIQ-TEST (incluida persistencia de idioma).
-- Gemini E2E se omitió deliberadamente; no hubo envío de correos.
+- Superados: tests unitarios de seguridad Edge Functions, guardia CI del contrato de permisos de outbox, `deno check`, validaciones HTML/JS, Playwright/browser validation y smoke tests live de AUTONOMIQ-TEST (incluida persistencia de idioma).- Gemini E2E se omitió deliberadamente; no hubo envío de correos.
 - El commit #176 corrigió el delimitador dollar-quote de `finalize_email_send` en la migración.
 - Alcance: CI confirma sintaxis/tipos, tests unitarios y checks de contrato; todavía no valida la ejecución real de la migración/RPC en PostgreSQL ni el flujo autenticado de `autonomiq-email`.
 - Siguiente paso: inspección local de rama/configuración y estado remoto, vincular explícitamente Supabase CLI a `agizfwkfguahrkjxedrc` (AUTONOMIQ-TEST), revisar dry-run y aplicar migración solo tras confirmar destino. No desplegar ni enviar correo todavía. Producción `avnedfegdiswigsnoyie` queda fuera de alcance.
@@ -797,8 +794,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Se amplió `tests/ai-manager.spec.cjs` para probar con un mock local de Supabase tres acciones de Requests: cambio de estado, edición de `ai_reply` mediante el diálogo del navegador y activación de `waiting_for_customer`.- Las aserciones verifican el contenido de cada actualización, el identificador de solicitud, el filtro `company_id` y la actualización del estado en memoria. También verifican que estas acciones no invocan la Edge Function de Gemini.
 - Commit: `287b635f0c5f0bd86dfb5958f0e806373ff5e72a`.
 - CI run #189, ID `50788960814`: `success`. Job `static-checks` completado, incluidas instalación de Chromium y ejecución de validación Playwright/navegador; `deployed-test-smoke` quedó `skipped` deliberadamente porque esta rama no ejecuta pruebas live. Las nuevas pruebas simuladas quedan superadas.
-- No se modificó `index.html`, no se modificaron datos de AUTONOMIQ-TEST ni producción, no se envió ninguna comunicación y no se invocó Gemini.
-- Siguiente paso: consultar el resultado de CI #189. Si falla, corregir según el log y repetir; si pasa, registrar el resultado y cerrar esta comprobación simulada antes de preparar la validación segura de Resend en AUTONOMIQ-TEST.
+- No se modificó `index.html`, no se modificaron datos de AUTONOMIQ-TEST ni producción, no se envió ninguna comunicación y no se invocó Gemini.- Siguiente paso: consultar el resultado de CI #189. Si falla, corregir según el log y repetir; si pasa, registrar el resultado y cerrar esta comprobación simulada antes de preparar la validación segura de Resend en AUTONOMIQ-TEST.
 
 
 - Cierre de bloque: CI #189 finalizó correctamente. Las tres acciones de escritura de Requests quedan cubiertas por pruebas Playwright con mocks, sin escrituras reales ni llamadas a Gemini.
@@ -998,7 +994,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 
 ### Aplicación de RPC atómica en AUTONOMIQ-TEST (2026-12-22)
-
 - El usuario aplicó en SQL Editor de AUTONOMIQ-TEST la definición de public.create_or_get_service_request_email_draft desde la migración 202612220001_atomic_email_drafts.sql. Resultado comunicado: Success.
 - Verificación de catálogo/privilegios ejecutada en el mismo proyecto: SECURITY DEFINER=true; function_config=["search_path=public"]; authenticated_can_execute=true; anon_can_execute=false; service_role_can_execute=false.
 - Resultado: función y permisos coinciden con el diseño esperado. Esto no valida todavía su comportamiento funcional con sesión autenticada ni concurrencia real.
@@ -1197,8 +1192,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 
 ## 41. Auditoría de RPC y resultados Resend — 2026-12-22
 
-- Inspeccionadas las funciones SQL de `supabase/migrations/202612210001_email_outbox.sql`: `approve_and_claim_email(uuid)` reclama atómicamente solo filas `draft`, valida propiedad de empresa y email vinculado, registra `approved_by/approved_at`, incrementa `attempt_count` (máximo 3) y devuelve el destinatario desde `customers`.
-- `finalize_email_send` acepta únicamente outcomes `rejected`, `uncertain` o `sent`; convierte `uncertain` en `needs_review`, y solo la Edge Function con service role puede invocarla. El backend usa una clave de idempotencia estable `autonomiq-email-<email_id>`.
+- Inspeccionadas las funciones SQL de `supabase/migrations/202612210001_email_outbox.sql`: `approve_and_claim_email(uuid)` reclama atómicamente solo filas `draft`, valida propiedad de empresa y email vinculado, registra `approved_by/approved_at`, incrementa `attempt_count` (máximo 3) y devuelve el destinatario desde `customers`.- `finalize_email_send` acepta únicamente outcomes `rejected`, `uncertain` o `sent`; convierte `uncertain` en `needs_review`, y solo la Edge Function con service role puede invocarla. El backend usa una clave de idempotencia estable `autonomiq-email-<email_id>`.
 - `supabase/functions/_shared/resend_test.ts` cubre ausencia de credenciales, contenido inválido, clave de idempotencia, header de idempotencia, 429/4xx, 5xx, error de red y respuesta malformada. No se ha encontrado cobertura de integración del flujo UI `approve_and_send` porque todavía no existe ese control en frontend.
 - Riesgo/limitación confirmada: aunque `attempt_count` tiene límite 3, la RPC solo reclama filas en estado `draft`; tras `failed` o `needs_review` no existe un mecanismo de reintento. No añadir reintentos automáticos ni presentar `needs_review` como seguro para reintentar: primero se necesita un procedimiento explícito de conciliación/revisión para evitar duplicados.
 - No se ha configurado Resend ni se ha invocado `approve_and_send`; no se ha enviado correo real ni se ha tocado producción.
@@ -1397,8 +1391,7 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - Se revisó el workflow activo: `.github/workflows/autonomiq-checks.yml` ejecuta explícitamente `tests/i18n.spec.cjs` junto con AI Manager, validación de solicitudes, contrato de Edge Function y recuperación de cuenta.
 - Logs de `static-checks` en CI #241 (`51079322152`) confirman que Playwright ejecutó 12 tests y terminó `12 passed (8.8s)`; el job completo terminó SUCCESS.
 - La suite i18n comprueba: políticas/migración de preferencias por usuario y cinco idiomas soportados (en/es/fr/it/de); presencia de todas las claves de diccionario en los cinco idiomas; claves dinámicas; ausencia de literales ingleses en llamadas message/alert/confirm; slug correcto de la Edge Function; textos estáticos y atributos placeholder/aria-label etiquetados; y recuperación de idioma tras cerrar/iniciar sesión con mock de Supabase.
-- Resultado: cobertura automatizada de i18n y su flujo principal está verde en CI. Esto no demuestra por sí solo revisión lingüística humana de la calidad de cada traducción ni cobertura de cada pantalla/estado dinámico en navegador real; mantener esos puntos como revisión funcional pendiente si se detectan textos no traducidos.
-- No se modificó código de producto ni datos de Supabase en esta auditoría. El test live de preferencias ya quedó validado y restauró el valor anterior.
+- Resultado: cobertura automatizada de i18n y su flujo principal está verde en CI. Esto no demuestra por sí solo revisión lingüística humana de la calidad de cada traducción ni cobertura de cada pantalla/estado dinámico en navegador real; mantener esos puntos como revisión funcional pendiente si se detectan textos no traducidos.- No se modificó código de producto ni datos de Supabase en esta auditoría. El test live de preferencias ya quedó validado y restauró el valor anterior.
 - Próximo bloque técnico: continuar con la implementación del webhook de Resend (parser puro ya existe, pero falta endpoint público con verificación Svix, deduplicación, persistencia de eventos y transiciones monotónicas). Mantener envío desactivado; no configurar secretos ni activar proveedor sin autorización.
 
 ## 55. Correlación de correo saliente con eventos Resend — 2026-12-22
@@ -1502,6 +1495,6 @@ El acceso de esta sesión permite modificar y probar el repositorio, pero no dis
 - La lógica de envío backend, el gate `RESEND_SEND_ENABLED`, la comprobación de destinatario/campos, la idempotencia y el tratamiento fail-closed de resultado incierto no se modificaron. No se envió ningún correo durante este rediseño. No se cambió ninguna Edge Function, migración, secreto ni proyecto Supabase.
 - Commits: interfaz `71fac4de87dd4d7bbdb0f9d4c6fb62674a39106c`; corrección para aplicar idioma al abrir diálogo `d3816639346194785df6dd247b5083e035c4e160`; test de contrato `4d887a4318e8783c5a4afedf471fcb31557ce3fc`; incorporación del test al CI `ae0908ffa8f9f92aa55cf66a33e6051f4bca93f5`.
 - Se añadió `tests/email-composer-ui-contract.spec.cjs` para comprobar tarjeta, destinatario de solo lectura, botón de envío oculto/deshabilitado por defecto, diálogo accesible, campos de resumen, confirmación no nativa, traducciones en cinco idiomas y conservación de la llamada al ID de borrador y del fail-closed. El workflow `.github/workflows/autonomiq-checks.yml` ejecuta el nuevo contrato.
-- CI de AUTONOMIQ branch checks para commit `ae0908ffa8f9f92aa55cf66a33e6051f4bca93f5`: run `51103509868`, consultado en estado `queued` al registrar esta sección. No declarar aún las pruebas superadas; verificar su conclusión antes de dar el bloque por validado.
+- CI de AUTONOMIQ branch checks para commit `ae0908ffa8f9f92aa55cf66a33e6051f4bca93f5`: run `51103509868` terminó `failure` por un test antiguo que esperaba el diálogo nativo. Se corrigió el test en el commit `2534ab6139dbf4d9b83b85c956e316eda9244dcd`, y una segunda ejecución `51103970070` detectó una expectativa de email mock incorrecta. Corregida en `470952a600d7ee0a32bd9d025a2b82d2dcb3a3e5`; CI run `51104265036` terminó `success` el 2026-12-22. `static-checks` y `deployed-test-smoke` pasaron; los tests live de persistencia de preferencias y Gemini/database estaban `skipped`, no se consideran validados en esta ejecución.
 - El rediseño está en el repositorio principal, rama de feature. No se ha actualizado `Autonomiq-preview/main` ni GitHub Pages; no se ha hecho merge, no se ha tocado `main` ni producción.
 - Siguiente paso: comprobar resultado CI y corregir cualquier fallo. Solo después, solicitar/confirmar autorización antes de publicar la interfaz en el repositorio de preview. Mantener `RESEND_SEND_ENABLED` ausente y no realizar más envíos.
