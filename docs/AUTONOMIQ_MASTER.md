@@ -12658,3 +12658,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No se ha ejecutado `supabase db push`. Aplicar estas migraciones cambiaría el esquema remoto (auditoría de email y persistencia/seguridad de trial); requiere autorización explícita del usuario antes de ejecutar.
 - No se han desplegado funciones, activado Stripe, cambiado secretos/flags ni realizado operaciones económicas.
 - HEAD de GitHub al documentar: `db6783aef5858d884ae79c5a39e02f9c692cd452`.
+
+
+### 214.10. Autorización del usuario y preparación de aplicación remota
+
+- El usuario autorizó expresamente aplicar las cinco migraciones pendientes en el proyecto `AUTONOMIQ-TEST` (`agizfwkfguahrkjxedrc`).
+- Antes de modificar el proyecto, se realizará una previsualización no destructiva con `supabase db push --dry-run --remote=agizfwkfguahrkjxedrc`.
+- Se revisará la salida para confirmar que el destino es AUTONOMIQ-TEST y que el único conjunto de cambios son las cinco migraciones `202612230001` a `202612230005`; si aparece cualquier otro cambio, no se continuará.
+- La aplicación real se ejecutará después con `supabase db push --remote=agizfwkfguahrkjxedrc`, sin `--yes`, para conservar la confirmación interactiva de Supabase CLI.
+- La autorización no incluye desplegar Edge Functions, activar flags/Stripe, enviar correos, cambiar secretos ni tocar `main`.
+- Estado al documentar: autorización concedida; dry-run y aplicación todavía no ejecutados. No se ha modificado la base de datos remota.
+- HEAD de GitHub al documentar: `793fc404e544e9efb46320b488946f3edb620045`.
