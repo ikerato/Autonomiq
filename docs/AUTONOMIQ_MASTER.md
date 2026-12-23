@@ -12722,3 +12722,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No se desplegaron Edge Functions ni se cambiaron secretos/flags. Stripe Checkout/Portal continúan desactivados; no se enviaron correos ni se realizaron cobros.
 - Próximo bloque: integrar de forma controlada el ciclo de reserva de trial en Checkout y webhooks, incluyendo validación de identidad, metadata, idempotencia y recuperación canónica de sesiones. Mantener los flags desactivados y no probar pagos reales.
 - HEAD de GitHub al documentar: `1ff9c61e904ec8545478a4fc158b0b88f5f08941`.
+
+
+### 214.15. Auditoría del flujo de trial en Edge Functions y pruebas
+
+- Se revisaron en el HEAD actual `supabase/functions/_shared/stripe_billing_api.ts`, `stripe_webhook_handler.ts`, `stripe_webhook.ts`, sus pruebas Deno, `supabase/tests/stripe_billing.test.sql` y los contratos Node.
+- El Checkout exige sesión válida, propiedad de la empresa, flags exactos `STRIPE_CHECKOUT_ENABLED=true`, clave `sk_test_`, precio elegido en servidor, correo Auth verificado y `TRIAL_IDENTITY_HMAC_SECRET` de al menos 32 caracteres. La reserva se crea vía RPC service-role-only antes de llamar a Stripe.
+- La identidad se normaliza con trim + lowercase y se persiste solo como HMAC SHA-256; el email original no se almacena en el ledger de identidad. La clave HMAC debe ser estable entre despliegues: cambiarla sin una estrategia de migración/rehash haría que la misma dirección produjera un digest diferente y podría debilitar la prevención de trials repetidos.
+- El Checkout asigna 14 días desde el servidor, incluye reservation/company metadata en Session y Subscription, usa idempotency key derivada de la reserva y adjunta la sesión a la reserva. Los retries inciertos reutilizan la reserva/clave Stripe.
+- El webhook verifica firma sobre raw body, deduplica eventos, consulta el estado canónico de Stripe. Solo consume la reserva cuando la suscripción canónica está `trialing`, el customer/company/reservation coinciden y la duración es exactamente 14 días. Solo libera reserva con evento de expiración firmado y GET canónico que confirma `status=expired`, `subscription=null` y metadata/customer coincidentes.
+- La base SQL prueba: reserva idempotente, recuperación tras pérdida de estado del navegador, bloqueo de segunda empresa del mismo propietario, consumo idempotente, bloqueo de cuenta recreada con el mismo digest, liberación tras expiración verificada y reserva nueva tras liberación. Las funciones/tablas privilegiadas están restringidas a `service_role`.
+- El código y los tests Deno/SQL actuales son idénticos al commit CI `1ca868c9733417a3fcc0edfe5dacf8dcc2324e10`; run `51376774587` pasó `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`.
+- Riesgo operativo pendiente: `TRIAL_IDENTITY_HMAC_SECRET` no constaba entre los secretos configurados en la última comprobación del usuario. Sin él el endpoint falla cerrado y no puede crear Checkout. No generar ni configurar esta clave sin acordar cómo conservarla de forma permanente; nunca cambiarla rutinariamente.
+- No se ha desplegado `stripe-billing` ni `stripe-webhook`; no se ha habilitado Checkout/Portal, no se ha creado ninguna sesión/customer en Stripe y no se ha probado un pago real. El smoke test de CI no acredita el flujo Stripe end-to-end.
+- Siguiente paso: preparar una prueba integral en modo Stripe TEST, con claves/secretos de prueba y flags temporalmente desactivados por defecto; antes de configurar la clave HMAC o desplegar funciones, revisar el flujo de interfaz y confirmar el mecanismo seguro de generación/backup de esa clave. Cualquier activación temporal de flags o despliegue requerirá autorización específica.
+- No se realizaron cambios de código en este bloque; solo auditoría y documentación.
+- HEAD de GitHub al documentar: `42c18dc87aca5975e2c97bcfd987638e73fbb7bd`.
