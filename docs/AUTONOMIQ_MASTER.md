@@ -1,7 +1,7 @@
 # AUTONOMIQ — Documento maestro de continuidad
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
-> Última actualización: 2026-12-22 (UTC/fecha del repositorio).
+> Última actualización: 2026-12-23 (UTC/fecha del repositorio).
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
 > Entorno de pruebas: `AUTONOMIQ-TEST` (separado de producción).
@@ -10687,3 +10687,23 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Se mantiene la autorización explícita del usuario para aplicar únicamente estas seis migraciones, en ese orden y solo en AUTONOMIQ-TEST.
 - Siguiente acción operativa: ejecutar `supabase db push --remote` desde la rama/copia sincronizada, tras comprobar de nuevo que el destino mostrado es `AUTONOMIQ-TEST (agizfwkfguahrkjxedrc)`. Detenerse si el destino difiere o el CLI propone migraciones adicionales.
 - Después, verificar `supabase migration list --remote`; las seis deben figurar en Remote. Ejecutar pruebas de regresión pertinentes y registrar resultados. No desplegar funciones, configurar Stripe, habilitar Checkout/Portal, realizar cargos ni enviar correos como parte de esta autorización.
+
+
+## 117. Aplicación de migraciones de facturación y Resend en AUTONOMIQ-TEST (2026-12-23)
+
+### Resultado comunicado desde Terminal
+- El usuario sincronizó la copia local con `git pull --ff-only origin feature/auth-recovery-test`; Git realizó fast-forward de `250d347` a `266b745` y actualizó únicamente `docs/AUTONOMIQ_MASTER.md` en ese pull.
+- Supabase CLI mostró como destino `AUTONOMIQ-TEST`, ref `agizfwkfguahrkjxedrc` (etiqueta interna `production` del proyecto principal de TEST).
+- Tras confirmación explícita `Yes`, CLI informó de la ejecución de las seis migraciones autorizadas, en orden: `202612220005_company_billing.sql`, `202612220006_stripe_trial_and_webhook_ledger.sql`, `202612220007_stripe_subscription_reconciliation.sql`, `202612220008_resend_draft_replace_requires_existing.sql`, `202612220009_stripe_subscription_customer_binding.sql` y `202612220010_stripe_customer_mapping.sql`; finalizó con `Finished supabase db push` y no mostró errores.
+- **Estado de evidencia:** el comando terminó correctamente según la salida compartida. Falta aún la verificación independiente con `supabase migration list --remote` para confirmar que 005–010 figuran como aplicadas en el historial remoto.
+
+### Límites de autorización y seguridad
+- Se aplicaron únicamente las seis migraciones aprobadas y solo al proyecto AUTONOMIQ-TEST.
+- No se ha desplegado ninguna Edge Function, configurado ninguna credencial/Price ID de Stripe, activado Checkout/Portal, creado suscripciones ni realizado cargos.
+- No se habilitó el envío de Resend ni se envió ningún correo.
+- No se modificó producción, no se hizo merge y no se tocó `main`.
+- El aviso de CLI 3.8.0 es informativo; se mantuvo la versión instalada 3.7.0. No es necesario actualizar para verificar el historial de migraciones.
+
+### Siguiente paso exacto
+- Ejecutar `supabase migration list --remote` y comprobar que las seis migraciones 005–010 aparecen aplicadas tanto en Local como en Remote. Si falta alguna, aparece divergencia o el destino no es `agizfwkfguahrkjxedrc`, detenerse y revisar antes de cualquier nuevo push.
+- Tras confirmar el historial, revisar el workflow CI más reciente del commit de la rama y ejecutar las pruebas de regresión pertinentes. Mantener Checkout/Portal y envío de correo desactivados. No ejecutar el workflow manual de despliegue Stripe sin autorización independiente.
