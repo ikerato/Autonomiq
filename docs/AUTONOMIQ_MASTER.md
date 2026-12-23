@@ -10958,3 +10958,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Decisión provisional
 - No comprar dominios, registrar marcas, contratar servicios ni invertir en identidad visual basada en AUTONOMIQ hasta completar búsqueda de marcas en OEPM/EUIPO/TMview y revisión de dominios.
 - Evaluar un nombre alternativo distintivo antes de lanzamiento. No renombrar todavía repositorio, Supabase, identificadores internos ni código: primero elegir y validar el nombre.
+
+## 136. Diagnóstico de preview móvil: versión publicada antigua en tema oscuro (2026-12-23)
+
+### Evidencia GitHub
+- El repositorio principal `ikerato/Autonomiq` tiene `main` como rama por defecto. Su `index.html` (blob `b220b9e3958261abc5956b4e85deb2e1fdd0493b`) conserva el diseño anterior y define `body{background:#0b1020;color:#f1f5f9}`, que explica la apariencia negra/oscura.
+- La rama de desarrollo `feature/auth-recovery-test` contiene el `index.html` actualizado (blob `e5d7c230a80667a2f36cba4f472087f4cc641bc9`) con una capa de estilos posterior que establece el tema claro y la interfaz actual.
+- El repositorio separado `ikerato/Autonomiq-preview` también tiene `main` por defecto y su `index.html` (blob `2c7922b5d7e03fe6e79eba671f18b072d5e30e09`) conserva el CSS antiguo oscuro. Por tanto, no es una copia válida de la versión actual para revisar en móvil.
+- La herramienta no pudo verificar la respuesta HTTP ni los ajustes de GitHub Pages; no afirmar que el enlace público esté operativo ni que sirva un commit concreto. La explicación más probable de la pantalla oscura es que el enlace está mostrando el build antiguo de `main`/preview, no una regresión responsive de la rama actual.
+
+### Decisión
+- No corregir el tema oscuro en `main` ni hacer merge. No publicar desde la rama de trabajo a producción.
+- Para facilitar la grabación móvil, preparar una actualización aislada del repositorio `Autonomiq-preview` con el artefacto de `feature/auth-recovery-test`, solo tras confirmar el origen de GitHub Pages y mantenerlo separado del repositorio principal. No se ha realizado ese despliegue en esta revisión.
+- El rediseño responsive de Requests sigue pendiente de captura móvil; la captura negra actual no sirve como validación visual de la versión nueva.
+
+### Marca
+- Se mantiene la decisión de no comercializar AUTONOMIQ sin una búsqueda formal de marcas idénticas/similares en España y la UE. La coincidencia con AutonomIQ en software/automatización constituye riesgo comercial y jurídico que aconseja explorar otro nombre, pero no permite afirmar por sí sola que usarlo sea automáticamente ilegal.
