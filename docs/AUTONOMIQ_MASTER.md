@@ -10927,3 +10927,18 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Completar la inspección visual de Requests en desktop/móvil y comprobar traducciones del selector/botón en los idiomas relevantes. Una vez confirmada por el usuario, cerrar la comprobación pendiente de interfaz.
 - A continuación continuar el bloque Stripe con revisión local adicional de seguridad y preparar una lista operativa de prerrequisitos de TEST (credencial `sk_test_`, Price IDs de prueba, webhook signing secret, URL/origen permitido y secreto `SUPABASE_ACCESS_TOKEN` de Actions). No solicitar que se comparta ningún secreto en el chat.
 - No ejecutar el workflow manual ni desplegar funciones hasta autorización específica; mantener `STRIPE_CHECKOUT_ENABLED=false`, `STRIPE_PORTAL_ENABLED=false` y `BILLING_UI_ENABLED=false`. Sin cargos ni activación de facturación.
+
+## 134. Revisión visual de Requests en escritorio y propuesta de rediseño (2026-12-23)
+
+### Evidencia recibida
+- El usuario aportó captura de Requests en escritorio (1151 × 516 px). En ella aparecen correctamente en español las acciones «Ver detalles», «Analizar de nuevo», «Editar respuesta», «Copiar respuesta» y «En espera del cliente».
+- La captura muestra la primera columna/encabezado parcialmente fuera del área visible, texto de cliente y resumen con demasiados saltos de línea, filas altas y cinco botones de acción grandes en línea que dominan la tabla.
+- Revisión del CSS actual en `index.html`: la tabla tiene `min-width:1280px`, `table-layout:fixed` y anchos fijos por columna (150/160/150/100/260/280/180 px). El contenedor permite scroll horizontal. La celda de acciones no tiene una composición compacta; los cinco botones se insertan directamente en ella.
+- La inspección móvil aún no se ha recibido; por tanto, no se declara cerrada la validación visual responsive.
+
+### Decisión de diseño
+- No aumentar simplemente los anchos ni reducir indiscriminadamente el tamaño de letra. El siguiente bloque visual debe convertir Requests en una vista B2B más escaneable: columnas y jerarquía equilibradas, estado/prioridad claramente identificables, acciones secundarias agrupadas, mejor densidad de filas y responsive móvil sin recortes involuntarios.
+- Mantener todos los flujos funcionales, traducciones, permisos y valores persistidos actuales. No modificar comportamiento de IA, estados, borradores Resend ni envío de correos como parte de un rediseño CSS/UI.
+
+### Siguiente paso
+- Obtener la captura móvil de Requests para detectar problemas reales de breakpoint antes de implementar el rediseño. Después, modificar únicamente la interfaz de Requests en `feature/auth-recovery-test`, añadir/ajustar pruebas de contrato responsive y ejecutar la regresión pertinente. No tocar `main`, producción, secretos ni servicios de pago.
