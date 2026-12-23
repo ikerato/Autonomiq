@@ -12342,3 +12342,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `2d5cbcac2a31968390e089a057eaaa76d6bfa229`.
 - Sin cambios en código, dominios, cuentas, identidad visual, Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 205. Integración inicial de Checkout con trial de 14 días (2026-12-23)
+
+- Decisión de producto aplicada al código de la rama: duración del trial = **14 días**. La UI de facturación sigue deshabilitada (`BILLING_UI_ENABLED = false`) y el backend mantiene la protección `STRIPE_CHECKOUT_ENABLED`; esto no activa pagos.
+- `stripe_billing_api.ts` ahora exige `checkout_request_id` UUID después de verificar sesión y propiedad de empresa; crea/resuelve la reserva con RPC `reserve_company_trial` antes de contactar con Stripe.
+- Checkout usa el precio configurado en servidor, incluye metadata `company_id` y `trial_reservation_id` tanto en la sesión como en la suscripción, y configura `subscription_data[trial_period_days]=14`.
+- La idempotencia de Stripe se vincula al ID persistente de reserva, no a una clave derivada solo de empresa/plan. Tras crear sesión, la Edge Function asocia customer y session con `attach_company_trial_checkout`; si falla la asociación, devuelve error y pide reintentar la misma operación, sin exponer URL incompleta.
+- Nueva migración `202612230003_stripe_trial_reservation_recovery.sql`: sustituye la RPC de reserva para devolver también la empresa asociada y recuperar una reserva pending de la misma empresa incluso si el navegador perdió la respuesta/UUID original. Una reserva pending de otra empresa del mismo propietario sigue bloqueando el intento. RPC sigue siendo solo `service_role`.
+- `index.html` genera un UUID de solicitud para Checkout, pero la interfaz permanece oculta y no ejecuta el flujo en producción/TEST actualmente.
+- Pruebas API actualizadas para precio server-side, trial de 14 días, metadata coherente, clave idempotente, reserva y asociación de sesión, ausencia de request ID y fallo de Stripe sin consumir la reserva.
+- Commits del bloque: `facffd635db2d1f79de2c1db482a8152033a5292`, `12283efbcef2c7666a0a4fc2f04f2806f9b9001c`, `85bb47bf11594001e0cdaf1ed0c2f5e778c95f7c`, `bdadb3f7afcd94df70eb8ad2792217da8f7f5870`, `a3293652d15f0f0919a35ae3e36268afba25b4b8`, `1ad104a3dc788917543517bc5abefde5fa758d8b`, `0c97ebe40faf6fd631230f78f5dfbe80a52080d4`, `ce0248432fbf413b7d56951d39918f5f13816f10`, `2aff7024a3e0abf78295546023f1ea71422bd124`.
+- CI run `51366505436` (commit `2aff7024...`) estaba ejecutándose al registrar esta sección: `static-checks`, `resend-postgres-isolated`, `deployed-test-smoke` en curso. No se afirma todavía que pase.
+- Riesgos/pendientes antes de activar: revisar resultados CI; validar la migración de recuperación y sus permisos; probar reintentos tras pérdida de respuesta y reserva pendiente de otra empresa; comprobar el contrato frontend/API y el webhook de extremo a extremo. La reserva pendiente no se libera por simple tiempo; solo tras expiración canónica confirmada por Stripe.
+- Sin migraciones aplicadas a Supabase remoto, sin llamadas reales a Stripe, sin cambios de secretos/flags, sin despliegues ni cambios en `main`.
+
