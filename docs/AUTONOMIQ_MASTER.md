@@ -11207,3 +11207,27 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso
 - Abrir `https://ikerato.github.io/Autonomiq-preview/` en Safari, forzar recarga y revisar una tarjeta de Cliente. Confirmar que «Correo electrónico» no se rompe letra a letra y que el correo completo se lee sin scroll horizontal de página.
 - Si queda bien, cerrar Clientes responsive y pasar al siguiente módulo móvil, sin volver a ejecutar las pruebas ya superadas salvo regresión.
+
+
+## 148. Correo de Clientes a ancho completo en tarjetas móviles (2026-12-23)
+
+### Diagnóstico visual
+- El usuario aportó una nueva captura real de Safari en iPhone tras la sincronización del preview.
+- La etiqueta «CORREO ELECTRÓNICO» ya se muestra en dos líneas completas y legibles, pero el valor de correo quedaba comprimido en la columna derecha y se partía de forma poco natural (por ejemplo, después de «@g»).
+- Causa identificada en el CSS móvil: todas las celdas usaban dos columnas etiqueta/valor, incluida la celda de correo.
+
+### Cambios guardados en la rama de desarrollo
+- `index.html`: en móvil, la segunda celda de cada tarjeta de Clientes (correo) pasa a una única columna. La etiqueta queda arriba y el valor ocupa todo el ancho disponible; las demás filas mantienen su distribución etiqueta/valor y el escritorio no cambia.
+- Commit CSS: `2a9aa743fd46da3a94b64d34753685ebe76d0a05`.
+- `tests/requests-responsive.spec.cjs`: se añade una aserción para comprobar que la celda de correo usa una sola columna en la tarjeta móvil.
+- Commit de prueba y ajuste de aserción: `f233e1bbc22e5fff85bd2cf225de9c062a8bf9c7` y `f8fe117ef69cc488f3d800f65621c6dc0c700c45`.
+
+### Validación y límites
+- Los cambios están guardados en `feature/auth-recovery-test`; todavía no se han ejecutado localmente los tests actualizados.
+- No se ha sincronizado este cambio al repositorio de preview; la captura recibida corresponde a la versión anterior.
+- No se han tocado `Autonomiq/main`, Supabase, Auth, datos, Edge Functions, claves, pagos ni servicios externos.
+
+### Siguiente paso
+- Ejecutar `git pull --ff-only origin feature/auth-recovery-test`.
+- Ejecutar `npx playwright test tests/requests-responsive.spec.cjs`. Si pasa, sincronizar el HTML validado al repositorio aislado `Autonomiq-preview/main` y volver a comprobar el correo en Safari del iPhone.
+- No cerrar todavía la adaptación móvil de Clientes hasta verificar visualmente que el correo ocupa el ancho completo y se lee correctamente.
