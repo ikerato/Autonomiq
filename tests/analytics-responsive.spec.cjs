@@ -72,3 +72,16 @@ test('Analytics charts keep long translated labels inside narrow mobile cards', 
     }
   }
 });
+
+
+test('Analytics translates known priorities and service labels while preserving custom names', async () => {
+  expect(source).toContain("function translateAnalyticsPriority(value)");
+  expect(source).toContain("return ['high', 'medium', 'low'].includes(normalized) ? tr(normalized, value) : value;");
+  expect(source).toContain("function translateAnalyticsService(value)");
+  for (const key of ['analyticsGasLeak', 'analyticsAirConditioningRepair', 'analyticsHeatingRepair', 'analyticsElectricalInstallation', 'analyticsPlumbingRepair', 'analyticsSystemTest']) {
+    expect(source).toContain(key);
+  }
+  expect(source).toContain("return key ? tr(key, original) : original;");
+  expect(source).toContain("translateAnalyticsPriority(item.ai_priority)");
+  expect(source).toContain("translateAnalyticsService(item.ai_category || item.service_type");
+});
