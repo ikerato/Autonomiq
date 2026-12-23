@@ -11094,3 +11094,25 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Abrir `https://ikerato.github.io/Autonomiq-preview/` en iPhone, entrar con la cuenta de prueba existente de AUTONOMIQ-TEST y comprobar Requests como tarjetas apiladas; no compartir credenciales ni modificar estados/datos.
 - Revisar especialmente que no exista scroll horizontal de página, que cada campo tenga etiqueta clara y que todas las acciones estén accesibles sin botones cortados.
 - Si la vista real queda correcta, cerrar el bloque responsive de Requests y continuar con la evaluación de la siguiente pantalla móvil.
+
+## 143. Diseño responsive de Clientes (2026-12-23)
+
+### Problema confirmado
+- El usuario confirma que desde iPhone debe desplazarse horizontalmente en la sección Clientes.
+- Inspección directa de `index.html` en `feature/auth-recovery-test`: `#customersTableContainer` conservaba `overflow-x:auto`; la tabla no tenía adaptación móvil y la celda de acciones carecía de etiqueta/cabecera explícita.
+
+### Cambios guardados
+- `index.html`: se elimina el estilo inline de scroll horizontal; se añade cabecera de acciones; cada celda dinámica recibe etiquetas localizadas con `data-label`; se incorpora CSS responsive para convertir las filas en tarjetas apiladas bajo 760 px, manteniendo la tabla de escritorio por encima de ese ancho. Los botones Ver perfil y Eliminar se agrupan y adaptan al ancho disponible.
+- `tests/requests-responsive.spec.cjs`: se añade un segundo test que verifica el layout de tarjetas de Clientes a 390 px, las etiquetas y la ausencia de desbordamiento horizontal en el documento.
+- Commit de interfaz: `dce3852446021f38d5998c01db13e4725b691ed6`.
+- Commit de prueba: `9a1811d6c1bceb9e2830b9cecd04c48772001ddc`.
+
+### Validación pendiente
+- Los cambios se han guardado y releído desde GitHub, pero aún no se han ejecutado localmente. No afirmar que pasan.
+- La prueba usa DOM sintético y CSS real extraído del HTML; después será necesaria la comprobación visual en el iPhone con sesión TEST.
+- No se ha actualizado `Autonomiq-preview`; no se ha tocado `Autonomiq/main`, Supabase, Auth, datos, Edge Functions, pagos ni servicios externos.
+
+### Siguiente paso
+- Ejecutar `git pull --ff-only origin feature/auth-recovery-test`.
+- Ejecutar `npx playwright test tests/requests-responsive.spec.cjs` (ahora incluye Requests y Clientes).
+- Si pasa, sincronizar el HTML al repositorio aislado de preview y comprobar Clientes en iPhone. Si falla, corregir según el resultado concreto.
