@@ -264,7 +264,7 @@ Deno.test("handler consumes a trial reservation only from a canonical trialing s
       },
       items: { data: [{ price: { id: "price_123", recurring: { interval: "month" } } }] },
       trial_start: 1_800_000_000,
-      trial_end: 1_802_592_000,
+      trial_end: 1_801_209_600,
       current_period_start: 1_800_000_000,
       current_period_end: 1_802_592_000,
       cancel_at_period_end: false,
@@ -276,6 +276,31 @@ Deno.test("handler consumes a trial reservation only from a canonical trialing s
   assert(setup.calls.includes("consume_company_trial_reservation"), "canonical trial reservation was not consumed");
 });
 
+
+Deno.test("handler rejects a canonical trial whose duration differs from the approved 14 days", async () => {
+  const setup = makeDependencies({
+    stripeSubscription: {
+      id: "sub_123",
+      customer: "cus_123",
+      status: "trialing",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "company_123",
+      },
+      items: { data: [{ price: { id: "price_123", recurring: { interval: "month" } } }] },
+      trial_start: 1_800_000_000,
+      trial_end: 1_802_592_000,
+      current_period_start: 1_800_000_000,
+      current_period_end: 1_802_592_000,
+      cancel_at_period_end: false,
+    },
+  });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const response = await handler(await signedRequest(setup.secretBytes, event()));
+  assert(response.status === 409, "non-14-day trial must be rejected");
+  assert(!setup.calls.includes("consume_company_trial_reservation"), "wrong-duration trial must not consume reservation");
+});
+
 Deno.test("handler refuses to consume trial reservation when canonical subscription metadata is missing", async () => {
   const setup = makeDependencies({
     stripeSubscription: {
@@ -285,7 +310,7 @@ Deno.test("handler refuses to consume trial reservation when canonical subscript
       metadata: {},
       items: { data: [{ price: { id: "price_123", recurring: { interval: "month" } } }] },
       trial_start: 1_800_000_000,
-      trial_end: 1_802_592_000,
+      trial_end: 1_801_209_600,
       current_period_start: 1_800_000_000,
       current_period_end: 1_802_592_000,
       cancel_at_period_end: false,
