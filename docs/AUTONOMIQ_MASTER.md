@@ -10707,3 +10707,22 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso exacto
 - Ejecutar `supabase migration list --remote` y comprobar que las seis migraciones 005–010 aparecen aplicadas tanto en Local como en Remote. Si falta alguna, aparece divergencia o el destino no es `agizfwkfguahrkjxedrc`, detenerse y revisar antes de cualquier nuevo push.
 - Tras confirmar el historial, revisar el workflow CI más reciente del commit de la rama y ejecutar las pruebas de regresión pertinentes. Mantener Checkout/Portal y envío de correo desactivados. No ejecutar el workflow manual de despliegue Stripe sin autorización independiente.
+
+
+## 118. Verificación del historial remoto de migraciones (2026-12-23)
+
+### Resultado verificado por el usuario
+- Comando ejecutado: `supabase migration list --remote`.
+- Destino mostrado: `AUTONOMIQ-TEST`, ref `agizfwkfguahrkjxedrc` (etiqueta interna `production` del proyecto Supabase TEST).
+- La salida muestra coincidencia exacta entre Local y Remote para todas las migraciones existentes: `202612200001`, `202612200002`, `202612200003`, `202612210001`, y `202612220001` a `202612220010`. En particular, 005–010 figuran ya en Remote.
+- Resultado: historial remoto sincronizado con los archivos locales; la aplicación de las seis migraciones queda verificada por el registro de versiones remoto.
+
+### Comprobación de GitHub Actions
+- El commit documental actual es `84bda6f8d6361e92c1d38720b85c887210bbde5f` en `feature/auth-recovery-test`.
+- Para ese SHA se encontraron dos ejecuciones de workflows de despliegue: `Deploy AUTONOMIQ email to TEST` y `Deploy Resend webhook to AUTONOMIQ-TEST`; ambas terminaron `skipped`. No hubo despliegue automático por este commit.
+- No se ha afirmado que exista un nuevo run de pruebas de aplicación asociado a este commit documental. Los resultados CI previos siguen siendo los registrados en las secciones anteriores.
+
+### Seguridad y siguiente paso
+- No se desplegaron Edge Functions, no se configuraron secretos y no se activó Stripe Checkout/Portal ni el envío Resend.
+- No se tocó producción, no se fusionó ninguna rama y no se modificó `main`.
+- Siguiente paso: ejecutar/consultar una suite de regresión sobre el esquema ya aplicado en AUTONOMIQ-TEST, reutilizando las pruebas existentes sin duplicar operaciones live ni enviar correos. Antes de cualquier despliegue de funciones, obtener autorización específica y mantener todos los interruptores de envío/cobro desactivados.
