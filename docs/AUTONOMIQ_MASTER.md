@@ -11888,3 +11888,37 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Siguiente paso seguro
 - Auditar en solo lectura el contrato de la función desplegada y su endpoint de creación de borradores, y preparar una prueba autenticada que solo cree/lea un borrador de prueba, sin ejecutar la acción de envío. Antes de esa prueba, revisar en el código las condiciones exactas, la identidad de prueba y los efectos sobre la base de datos. No activar `RESEND_SEND_ENABLED` ni realizar llamadas al proveedor que envíen correo.
+
+
+## 179. Auditoría de solo lectura del flujo de revisión y aprobación Resend (2026-12-23)
+
+### Estado de rama y archivos comprobados
+- Rama remota: `feature/auth-recovery-test`, punta comprobada `37ced9e6494a719d23fd07659e688cd7580391f1` (`docs: record Resend deployment and secrets audit`).
+- Documento maestro leído antes de esta actualización; blob previo: `0ee4cc051747b40d3fdcb6f0281c0170210aceb3`.
+- Revisados en esa rama: `index.html`, `supabase/functions/autonomiq-email/index.ts`, `supabase/functions/_shared/resend.ts`, `supabase/functions/resend-webhook/index.ts`, `supabase/functions/_shared/resend_webhook.ts`, migraciones `202612210001_email_outbox.sql` y `202612220002_replace_email_drafts.sql`–`202612220004_resend_webhook_events.sql`, y contratos/tests Resend de UI, endpoint, migraciones y persistencia.
+
+### Hallazgos confirmados
+- La acción `draft` exige una sesión verificada, consulta la solicitud bajo RLS y usa la RPC atómica `create_or_get_service_request_email_draft`. No llama a Resend ni a la acción de envío.
+- La RPC serializa por solicitud mediante advisory transaction lock, limita la operación al propietario de la empresa y puede reutilizar o reemplazar explícitamente solo un borrador que siga en estado `draft`. La migración `202612220003_restrict_email_outbox_insert.sql` revoca el INSERT directo a clientes autenticados.
+- La UI carga el borrador existente, permite guardar/reemplazar y falla de forma cerrada si no puede comprobar si existe un borrador. El destinatario es de solo lectura.
+- La UI incluye botón «Aprobar y enviar» y diálogo accesible de confirmación, traducidos a EN/ES/FR/IT/DE. La acción de envío solo se invoca tras la confirmación explícita en ese diálogo.
+- La Edge Function vuelve a leer el borrador guardado y su cliente desde Supabase; no toma destinatario/asunto/cuerpo del body de aprobación. Exige `RESEND_SEND_ENABLED === "true"`, credenciales Resend y service role, y además contiene un bloqueo temporal que solo admite una combinación exacta de destinatario, asunto y texto de prueba. Si el flag falta o no es exactamente `true`, responde 503 antes de llamar al proveedor.
+- El helper Resend usa una clave de idempotencia estable, timeout de 15 segundos y distingue rechazos definitivos de resultados inciertos. Los tests unitarios usan un fetch simulado; no hacen llamadas reales.
+- El webhook acepta solo POST, limita el cuerpo, verifica firma Svix antes de parsear, deduplica por ID de evento y reconcilia eventos pendientes. Su función está configurada con `verify_jwt = false` porque la autenticación del proveedor se realiza mediante firma Svix.
+
+### Riesgo funcional que requiere corrección antes de habilitar envíos generales
+- El diálogo de confirmación muestra los valores actuales de los campos editables del navegador (destinatario, asunto y texto), pero la llamada posterior envía únicamente `activeEmailDraftId`; la Edge Function recupera y envía el contenido persistido en `email_outbox`.
+- Por tanto, si el usuario modifica asunto o texto después de cargar/guardar el borrador y antes de confirmar, la vista de confirmación puede no coincidir con el contenido que el servidor enviaría. La aprobación debe mostrar una versión recuperada del servidor o bloquearse si el contenido mostrado no coincide exactamente con el borrador persistido. No habilitar envíos generales hasta corregirlo y probarlo.
+- La restricción temporal de un único mensaje de prueba reduce el alcance actual del endpoint, pero no sustituye un flujo de aprobación general con revisión del contenido persistido, consentimiento/base jurídica y auditoría de aprobación.
+
+### Pruebas existentes y límites
+- Existen `tests/email-composer-ui-contract.spec.cjs`, `tests/email-draft-flow-contract.spec.cjs`, `tests/deployed-resend-drafts-contract.spec.cjs`, `tests/deployed-resend-drafts.spec.cjs` y contratos del webhook/migraciones.
+- El test Playwright del flujo de Requests simula la función en memoria para el caso de confirmación/envío; no demuestra que Resend haya enviado un correo real.
+- El test de integración de borradores está fijado al host AUTONOMIQ-TEST y prohíbe `approve_and_send`; crea datos temporales, comprueba recuperación/reemplazo/RLS y limpia la solicitud/cliente al finalizar.
+- Esta sesión realizó inspección de código/contratos en GitHub; no ejecutó tests, no llamó a Edge Functions, no modificó Supabase, no usó secretos ni envió correo.
+- El usuario había comunicado previamente una prueba real de creación de borrador en AUTONOMIQ-TEST con resultado satisfactorio y sin envío; no se repitió.
+
+### Decisiones y siguiente paso
+- Mantener `RESEND_SEND_ENABLED` desactivado; no ejecutar `approve_and_send`, no configurar secretos ni registrar/alterar el webhook en el proveedor.
+- Siguiente trabajo: corregir el desacoplamiento entre el contenido mostrado para aprobación y el contenido persistido que el servidor enviaría; añadir una prueba que modifique los campos tras cargar el borrador y garantice que la confirmación representa exactamente el payload almacenado o impide aprobarlo. Después ejecutar CI y revisar el cambio en AUTONOMIQ-TEST sin activar envío.
+- Sin cambios de aplicación, despliegues, migraciones, secretos, envíos, merge ni operaciones en producción durante esta auditoría.
