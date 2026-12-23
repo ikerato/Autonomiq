@@ -11375,3 +11375,20 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso
 - Continuar con la auditoría de la navegación horizontal del Dashboard en móvil: comprobar acceso a todas las secciones y desplazamiento de la barra sin provocar scroll horizontal global. Inspeccionar implementación y pruebas antes de cambiar nada.
 - Mantener preview aislado; no tocar `Autonomiq/main`, Supabase ni datos.
+
+
+## 155. Mejora de navegación horizontal en móvil: implementación y prueba pendiente (2026-12-23)
+
+### Inspección
+- `index.html` contiene ocho botones de navegación: Dashboard, Customers, Requests, AI Manager, Automations, Calendar, Analytics y Settings.
+- En móvil (`max-width:600px`) la barra ya era un contenedor flex de una sola línea con `overflow-x:auto` y desplazamiento táctil; el acceso a los últimos módulos depende de desplazar esa barra.
+- No se cambia el número, el orden, los textos ni los destinos de los módulos.
+
+### Cambios
+- `index.html`: añadido `scroll-snap-type:x proximity` y `scroll-padding-inline` al contenedor; cada botón usa `scroll-snap-align:start`. Commit `48d93fa43ae822dc25dbe50ad205c58633aa41e0`.
+- Nuevo `tests/navigation-responsive.spec.cjs`: comprueba que existen ocho módulos, que el overflow queda dentro de la barra, que Settings puede quedar visible al desplazarla hasta el final y que la página no adquiere scroll horizontal global. Commit `48c2589ab83c3095ba1348fe38724198f71afc69`.
+
+### Estado
+- Implementación guardada en `feature/auth-recovery-test`.
+- Prueba automatizada aún no ejecutada; no sincronizar preview hasta recibir resultado PASS.
+- No se ha tocado `Autonomiq-preview/main`, `Autonomiq/main`, Supabase ni datos.
