@@ -12708,3 +12708,17 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No se ejecutaron pruebas directamente contra datos remotos. Próximo paso: revisión de la configuración de pruebas y ejecución PostgreSQL aislada en local/CI, evitando mutaciones de AUTONOMIQ-TEST.
 - No se desplegaron Edge Functions, no se cambiaron secretos/flags, Stripe permanece desactivado y no se enviaron correos ni se realizaron cobros.
 - HEAD de GitHub al documentar: `74fe92961ca162e021706fbeb1f5652d43a95956`.
+
+
+### 214.14. Validación aislada posterior a las cinco migraciones
+
+- Se comprobó el workflow `AUTONOMIQ branch checks` run `51376774587`, commit `1ca868c9733417a3fcc0edfe5dacf8dcc2324e10`, que incluye la migración `202612230005` y la ampliación de pruebas a 68 aserciones.
+- Los tres jobs finalizaron correctamente:
+  - `static-checks`: success.
+  - `resend-postgres-isolated`: success; inicia una instancia Supabase local desechable, aplica el conjunto de migraciones con `supabase db reset --local` y ejecuta `supabase test db`.
+  - `deployed-test-smoke`: success; smoke de Edge Functions en AUTONOMIQ-TEST.
+- Esta ejecución valida el esquema y los tests PostgreSQL en un entorno local aislado de CI, no ejecuta las pruebas SQL contra los datos persistentes de AUTONOMIQ-TEST.
+- La lista remota aportada por el usuario confirma las cinco migraciones registradas en AUTONOMIQ-TEST.
+- No se desplegaron Edge Functions ni se cambiaron secretos/flags. Stripe Checkout/Portal continúan desactivados; no se enviaron correos ni se realizaron cobros.
+- Próximo bloque: integrar de forma controlada el ciclo de reserva de trial en Checkout y webhooks, incluyendo validación de identidad, metadata, idempotencia y recuperación canónica de sesiones. Mantener los flags desactivados y no probar pagos reales.
+- HEAD de GitHub al documentar: `1ff9c61e904ec8545478a4fc158b0b88f5f08941`.
