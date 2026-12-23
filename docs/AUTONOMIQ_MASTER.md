@@ -10673,3 +10673,17 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Aún no se ha aplicado ninguna de las migraciones 005–010; no se ha realizado ningún cambio remoto de esquema durante esta revisión.
 - Antes de ejecutar, realizar una previsualización no destructiva con `supabase db push --dry-run` desde la copia local sincronizada y comprobar que el destino sigue siendo `agizfwkfguahrkjxedrc` y que la lista pendiente contiene exactamente 005–010. Detenerse si aparece cualquier otra migración o destino.
 - Tras revisar la previsualización, aplicar únicamente las seis migraciones autorizadas en orden, verificar el historial remoto con `supabase migration list --remote` y ejecutar las pruebas pertinentes. Registrar los resultados reales antes de continuar con el despliegue manual Stripe TEST.
+
+## 116. Previsualización de migraciones pendientes en AUTONOMIQ-TEST (2026-12-23)
+
+### Resultado verificado
+- El primer `supabase db push --dry-run` apuntó por defecto al stack local y falló por no existir un servidor PostgreSQL local en 127.0.0.1:54322. No se modificó ninguna base de datos.
+- Se repitió correctamente con `supabase db push --dry-run --remote`.
+- Destino confirmado por CLI: proyecto `AUTONOMIQ-TEST`, ref `agizfwkfguahrkjxedrc` (etiqueta interna `production` del proyecto Supabase).
+- La simulación anunció exactamente estas seis migraciones, en orden: 005 `company_billing`, 006 `stripe_trial_and_webhook_ledger`, 007 `stripe_subscription_reconciliation`, 008 `resend_draft_replace_requires_existing`, 009 `stripe_subscription_customer_binding`, 010 `stripe_customer_mapping`.
+- La simulación terminó correctamente y explícitamente indicó que las migraciones no se ejecutarían. No se ha aplicado ninguna migración todavía.
+
+### Autorización y siguiente paso
+- Se mantiene la autorización explícita del usuario para aplicar únicamente estas seis migraciones, en ese orden y solo en AUTONOMIQ-TEST.
+- Siguiente acción operativa: ejecutar `supabase db push --remote` desde la rama/copia sincronizada, tras comprobar de nuevo que el destino mostrado es `AUTONOMIQ-TEST (agizfwkfguahrkjxedrc)`. Detenerse si el destino difiere o el CLI propone migraciones adicionales.
+- Después, verificar `supabase migration list --remote`; las seis deben figurar en Remote. Ejecutar pruebas de regresión pertinentes y registrar resultados. No desplegar funciones, configurar Stripe, habilitar Checkout/Portal, realizar cargos ni enviar correos como parte de esta autorización.
