@@ -36,6 +36,7 @@ function makeDependencies(overrides: {
   applied?: boolean;
   signatureSecret?: string;
   stripeSubscription?: Record<string, unknown>;
+  stripeCheckoutSession?: Record<string, unknown>;
 } = {}) {
   const calls: string[] = [];
   const secretBytes = new Uint8Array(32).fill(7);
@@ -50,6 +51,7 @@ function makeDependencies(overrides: {
       if (name === "claim_stripe_subscription_reconciliation") return { data: 1, error: null };
       if (name === "apply_stripe_subscription_snapshot") return { data: overrides.applied === false ? false : true, error: null };
       if (name === "consume_company_trial_reservation") return { data: true, error: null };
+      if (name === "release_company_trial_reservation_after_verified_expiry") return { data: true, error: null };
       if (name === "finish_stripe_webhook_event") return { data: null, error: null };
       throw new Error(`Unexpected RPC: ${name}`);
     },
@@ -79,9 +81,22 @@ function makeDependencies(overrides: {
     createAdmin: (_url: string, _key: string, _options: any) => admin,
     fetchStripe: async (input: RequestInfo | URL, init?: RequestInit) => {
       calls.push("stripe_fetch");
-      assert(String(input).includes("/v1/subscriptions/sub_123"), "unexpected Stripe URL");
       assert(init?.redirect === "error", "redirect policy missing");
       const status = overrides.stripeStatus ?? 200;
+      if (String(input).includes("/v1/checkout/sessions/")) {
+        return new Response(status === 200 ? JSON.stringify(overrides.stripeCheckoutSession || {
+          id: "cs_test_123",
+          object: "checkout.session",
+          customer: "cus_123",
+          status: "expired",
+          subscription: null,
+          metadata: {
+            trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+            company_id: "650e8400-e29b-41d4-a716-446655440000",
+          },
+        }) : "Stripe unavailable", { status });
+      }
+      assert(String(input).includes("/v1/subscriptions/sub_123"), "unexpected Stripe URL");
       return new Response(status === 200 ? JSON.stringify(overrides.stripeSubscription || {
         id: "sub_123",
         customer: "cus_123",
@@ -156,22 +171,85 @@ Deno.test("handler retries stale generation instead of acknowledging it", async 
   assert(setup.calls.includes("finish_stripe_webhook_event"), "stale attempt should be recorded as failed");
 });
 
-Deno.test("Checkout session events remain ignored until trial reservation reconciliation is implemented", async () => {
-  for (const type of ["checkout.session.completed", "checkout.session.expired"]) {
-    const setup = makeDependencies();
-    const handler = createStripeWebhookHandler(setup.deps);
-    const payload = {
-      id: type.endsWith("completed") ? "evt_checkoutcompleted" : "evt_checkoutexpired",
-      type,
-      created: Math.floor(Date.now() / 1000),
-      data: { object: { object: "checkout.session", id: "cs_test_123", customer: "cus_123" } },
-    };
-    const response = await handler(await signedRequest(setup.secretBytes, payload));
-    assert(response.status === 200, `${type} should be safely acknowledged as unsupported`);
-    const result = await response.json();
-    assert(result.ignored === true, `${type} should be marked ignored`);
-    assert(setup.calls.length === 0, `${type} must not mutate billing or trial state yet`);
-  }
+Deno.test("Checkout completed event is acknowledged while subscription event remains canonical", async () => {
+  const setup = makeDependencies();
+  const handler = createStripeWebhookHandler(setup.deps);
+  const payload = {
+    id: "evt_checkoutcompleted",
+    type: "checkout.session.completed",
+    created: Math.floor(Date.now() / 1000),
+    data: { object: {
+      object: "checkout.session",
+      id: "cs_test_123",
+      customer: "cus_123",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "650e8400-e29b-41d4-a716-446655440000",
+      },
+    } },
+  };
+  const response = await handler(await signedRequest(setup.secretBytes, payload));
+  assert(response.status === 200, "Checkout completion should be acknowledged");
+  const result = await response.json();
+  assert(result.ignored === true, "Checkout completion should defer to subscription reconciliation");
+  assert(setup.calls.length === 0, "Checkout completion must not mutate billing or trial state");
+});
+
+Deno.test("expired Checkout releases reservation only after canonical Stripe verification", async () => {
+  const setup = makeDependencies();
+  const handler = createStripeWebhookHandler(setup.deps);
+  const payload = {
+    id: "evt_checkoutexpired",
+    type: "checkout.session.expired",
+    created: Math.floor(Date.now() / 1000),
+    data: { object: {
+      object: "checkout.session",
+      id: "cs_test_123",
+      customer: "cus_123",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "650e8400-e29b-41d4-a716-446655440000",
+      },
+    } },
+  };
+  const response = await handler(await signedRequest(setup.secretBytes, payload));
+  assert(response.status === 200, "verified expired Checkout should release reservation");
+  assert(setup.calls.includes("release_company_trial_reservation_after_verified_expiry"), "verified expiry did not release reservation");
+  assert(setup.calls.includes("stripe_fetch"), "canonical Checkout session was not fetched");
+});
+
+Deno.test("expired Checkout with non-canonical state cannot release reservation", async () => {
+  const setup = makeDependencies({
+    stripeCheckoutSession: {
+      id: "cs_test_123",
+      object: "checkout.session",
+      customer: "cus_123",
+      status: "complete",
+      subscription: "sub_123",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "650e8400-e29b-41d4-a716-446655440000",
+      },
+    },
+  });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const payload = {
+    id: "evt_checkoutexpiredbad",
+    type: "checkout.session.expired",
+    created: Math.floor(Date.now() / 1000),
+    data: { object: {
+      object: "checkout.session",
+      id: "cs_test_123",
+      customer: "cus_123",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "650e8400-e29b-41d4-a716-446655440000",
+      },
+    } },
+  };
+  const response = await handler(await signedRequest(setup.secretBytes, payload));
+  assert(response.status === 409, "non-expired canonical Checkout must be rejected");
+  assert(!setup.calls.includes("release_company_trial_reservation_after_verified_expiry"), "unverified Checkout must not release reservation");
 });
 
 Deno.test("handler consumes a trial reservation only from a canonical trialing subscription with matching metadata", async () => {
