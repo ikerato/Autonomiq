@@ -57,12 +57,12 @@ assert.ok(outboxMigration.includes('if auth.uid() is null then'));
 assert.ok(outboxMigration.includes('c.owner_id = auth.uid()'));
 
 // Append-only audit ledger is written by a privileged trigger; clients cannot forge events.
-assert.match(auditMigration, /create table if not exists public\\.email_outbox_audit_events/);
+assert.match(auditMigration, /create table if not exists public[.]email_outbox_audit_events/);
 assert.match(auditMigration, /after insert or update of status, delivery_status, approved_by, approved_at/);
 assert.match(auditMigration, /approval_claimed/);
 assert.match(auditMigration, /delivery_sent/);
-assert.match(auditMigration, /revoke all on table public\\.email_outbox_audit_events from public, anon, authenticated/);
-assert.match(auditMigration, /grant select on table public\\.email_outbox_audit_events to service_role/);
+assert.match(auditMigration, /revoke all on table public[.]email_outbox_audit_events from public, anon, authenticated/);
+assert.match(auditMigration, /grant select on table public[.]email_outbox_audit_events to service_role/);
 assert.doesNotMatch(auditMigration, /text_body|html_body|recipient_email/);
 
 // UI: lookup is company/request scoped, existing draft is loaded, lookup errors
