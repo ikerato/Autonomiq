@@ -12386,3 +12386,18 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `460358b43964b432d009e47fc9158b8f42821329`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 208. CI completa superada para trial de 14 días (2026-12-23)
+
+- CI run `51367464400`, commit probado `460358b43964b432d009e47fc9158b8f42821329`, finalizó `success`.
+- Jobs verificados:
+  - `static-checks`: success.
+  - `resend-postgres-isolated`: success; migraciones y pruebas PostgreSQL/Auth/RLS aisladas aplicadas y ejecutadas.
+  - `deployed-test-smoke`: success.
+- Queda validada en CI la comprobación de duración exacta de 14 días antes de consumir la reserva y aplicar el snapshot de suscripción.
+- La validación no equivale a una compra/trial real con Stripe ni a un despliegue. No se ha habilitado Checkout.
+- Próximo trabajo: ampliar pruebas de integración del flujo Checkout-reserva-webhook con simulaciones de timeout, reintento, sesión completada y suscripción trialing; después planificar WhatsApp Business y Google Calendar según el orden del proyecto.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `ca4507258d8204cd1a250594ca25bb8bbde62ff9`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
