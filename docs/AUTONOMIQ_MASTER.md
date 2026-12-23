@@ -10655,3 +10655,21 @@ Antes de activar Stripe, cerrar la validación de Resend en AUTONOMIQ-TEST con e
 
 ### Siguiente paso exacto
 Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 010 en AUTONOMIQ-TEST. No ejecutar el workflow manual hasta confirmar la migración y la configuración TEST. No activar cobros ni enviar correos.
+
+## 115. Revisión y autorización de migraciones pendientes de facturación (2026-12-23)
+
+### Estado remoto verificado
+- Rama de trabajo: `feature/auth-recovery-test`; HEAD verificado antes de este registro: `da193c2c604cd23cebefad95141e1910fd5d849d`.
+- Copia local sincronizada con `origin/feature/auth-recovery-test`, sin cambios pendientes, según comprobaciones realizadas por el usuario.
+- Proyecto remoto confirmado por Supabase CLI: `AUTONOMIQ-TEST`, ref `agizfwkfguahrkjxedrc`. La etiqueta de Supabase `production` corresponde a la rama principal interna del proyecto TEST, no al entorno comercial.
+- `supabase migration list --remote` muestra aplicadas hasta `202612220004`; las migraciones `202612220005` a `202612220010` aparecen solo en Local y no en Remote.
+
+### Revisión y autorización
+- Se revisó el contenido de las seis migraciones pendientes en GitHub: 005 crea `company_billing` y su política de lectura; 006 añade elegibilidad de prueba y ledger/idempotencia de webhooks Stripe; 007 añade cola y RPCs de reconciliación; 008 actualiza la RPC de borradores Resend para impedir reemplazos inexistentes; 009 vincula suscripciones Stripe con clientes mapeados; 010 persiste el identificador de cliente Stripe por empresa con ejecución restringida a `service_role`.
+- El usuario autorizó expresamente aplicar las seis migraciones, una por una y en ese orden, exclusivamente en AUTONOMIQ-TEST.
+- Esta autorización no incluye despliegues, activación de Checkout/Portal, configuración de credenciales Stripe, cargos, envío de correos ni cambios en el entorno comercial.
+
+### Resultado y siguiente paso
+- Aún no se ha aplicado ninguna de las migraciones 005–010; no se ha realizado ningún cambio remoto de esquema durante esta revisión.
+- Antes de ejecutar, realizar una previsualización no destructiva con `supabase db push --dry-run` desde la copia local sincronizada y comprobar que el destino sigue siendo `agizfwkfguahrkjxedrc` y que la lista pendiente contiene exactamente 005–010. Detenerse si aparece cualquier otra migración o destino.
+- Tras revisar la previsualización, aplicar únicamente las seis migraciones autorizadas en orden, verificar el historial remoto con `supabase migration list --remote` y ejecutar las pruebas pertinentes. Registrar los resultados reales antes de continuar con el despliegue manual Stripe TEST.
