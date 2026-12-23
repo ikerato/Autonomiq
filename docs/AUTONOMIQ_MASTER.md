@@ -12738,3 +12738,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Siguiente paso: preparar una prueba integral en modo Stripe TEST, con claves/secretos de prueba y flags temporalmente desactivados por defecto; antes de configurar la clave HMAC o desplegar funciones, revisar el flujo de interfaz y confirmar el mecanismo seguro de generación/backup de esa clave. Cualquier activación temporal de flags o despliegue requerirá autorización específica.
 - No se realizaron cambios de código en este bloque; solo auditoría y documentación.
 - HEAD de GitHub al documentar: `42c18dc87aca5975e2c97bcfd987638e73fbb7bd`.
+
+
+### 214.16. Preparación de despliegue Stripe: gate de migración actualizado
+
+- En la revisión del workflow manual `.github/workflows/deploy-stripe-billing-test.yml` se detectó que el listado de migraciones requeridas terminaba en `202612230004` y no comprobaba `202612230005_trial_reservations_survive_auth_deletion.sql`.
+- Se añadió `202612230005` al gate de migraciones antes de cualquier despliegue. El workflow sigue limitado a `feature/auth-recovery-test` y al proyecto AUTONOMIQ-TEST; fija `STRIPE_CHECKOUT_ENABLED=false` y `STRIPE_PORTAL_ENABLED=false` antes de desplegar.
+- No se ejecutó el workflow manual ni se desplegó ninguna Edge Function.
+- CI de la rama iniciado para el commit `9f7054e0c5a84480438af2a09e8578988dbe8a91`, run `51381063338`: `deployed-test-smoke` ya pasó; `static-checks` y `resend-postgres-isolated` seguían en progreso al documentar.
+- La auditoría confirma que Checkout reserva antes de llamar a Stripe, asigna trial de 14 días desde servidor, conserva metadata e idempotencia, y el webhook consume solo una suscripción canónica `trialing` con mapping y duración correctos. La expiración libera solo tras GET canónico de Checkout.
+- La interfaz mantiene `BILLING_UI_ENABLED = false`. No se han activado flags, configurado secretos, creado sesiones/customer en Stripe ni hecho pagos.
+- Bloqueo para la prueba end-to-end: falta confirmar/configurar de forma duradera `TRIAL_IDENTITY_HMAC_SECRET`, además de verificar nombres de los secretos de Stripe TEST y su conservación segura. No pedir ni registrar valores secretos en chats o documentos. No desplegar ni habilitar flags hasta que esta preparación esté acordada y autorizada.
+- Siguiente paso: esperar resultado final de CI; luego revisar de forma no sensible los nombres de secretos disponibles y preparar un procedimiento seguro para generar/respaldar la clave HMAC sin exponerla. No se realizará una prueba real de Checkout sin autorización específica.
+- HEAD de GitHub al documentar: `9f7054e0c5a84480438af2a09e8578988dbe8a91`.
