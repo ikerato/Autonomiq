@@ -12766,3 +12766,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Estado operativo sin cambios: no se ejecutó el workflow manual de Stripe, no se desplegaron funciones, Checkout/Portal siguen desactivados y no se realizaron operaciones con Stripe.
 - Próximo paso: inspección de nombres de secretos de AUTONOMIQ-TEST sin revelar valores. El usuario puede ejecutar `supabase secrets list --project-ref agizfwkfguahrkjxedrc` y compartir únicamente los nombres que devuelve la CLI; nunca copiar valores. Confirmar si existen los nombres requeridos por el código, en particular `TRIAL_IDENTITY_HMAC_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID` y `STRIPE_PORTAL_CONFIGURATION_ID` (los nombres exactos deben contrastarse con el código antes de configurar nada).
 - HEAD de GitHub al documentar: `5e06b5b2d43d6d880cc15f56870b63ce461f535f`.
+
+
+### 214.18. Inventario de secretos de AUTONOMIQ-TEST
+
+- El usuario ejecutó `supabase secrets list --project-ref agizfwkfguahrkjxedrc` y compartió únicamente nombres, sin valores.
+- La lista incluye secretos Supabase, Gemini y Resend, pero no aparecen secretos Stripe ni `TRIAL_IDENTITY_HMAC_SECRET`.
+- El código de Checkout requiere `TRIAL_IDENTITY_HMAC_SECRET` (mínimo 32 caracteres), `STRIPE_SECRET_KEY` (clave TEST `sk_test_`), `STRIPE_PRICE_ID` y `APP_ALLOWED_ORIGINS`, además de credenciales Supabase. El webhook requiere `STRIPE_WEBHOOK_SECRET` para verificar la firma. Los nombres se han contrastado con los archivos actuales de las Edge Functions.
+- No se ha configurado ningún secreto ni activado flags. No se deben compartir valores secretos en el chat ni en commits/documentación.
+- El sistema falla cerrado mientras falte la clave HMAC y los flags de Stripe permanezcan desactivados.
+- Próximo paso: preparar un procedimiento local seguro para generar y custodiar una clave HMAC estable (32 bytes aleatorios o más, sin mostrarla ni incluirla en historial de shell), y decidir un método de backup seguro. Después, solo con autorización específica, añadirla a Supabase TEST y configurar credenciales Stripe TEST obtenidas desde la cuenta Stripe del usuario. No usar claves live ni habilitar pagos reales.
+- HEAD de GitHub al documentar: `747a9099235b4d5bff19b02d604a290f245c87f3`.
