@@ -273,6 +273,35 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
 
   if (applyError) return await fail(safeErrorCode(applyError));
   if (applied !== true) return await fail("stale_subscription_snapshot");
+  if (status === "trialing") {
+    const metadata = subscription.metadata && typeof subscription.metadata === "object" &&
+        !Array.isArray(subscription.metadata)
+      ? subscription.metadata as Record<string, unknown>
+      : null;
+    const reservationId = typeof metadata?.trial_reservation_id === "string"
+      ? metadata.trial_reservation_id : null;
+    const metadataCompanyId = typeof metadata?.company_id === "string"
+      ? metadata.company_id : null;
+    if (!reservationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId) ||
+        metadataCompanyId !== boundCompanyId || !trialStart || !trialEnd) {
+      return await fail("trial_reservation_metadata_or_period_mismatch", 409);
+    }
+    const { data: consumed, error: consumeError } = await admin.rpc(
+      "consume_company_trial_reservation",
+      {
+        p_reservation_id: reservationId,
+        p_company_id: boundCompanyId,
+        p_customer_id: customerId,
+        p_subscription_id: parsed.subscriptionId,
+        p_trial_started_at: trialStart,
+        p_trial_ends_at: trialEnd,
+      },
+    );
+    if (consumeError || consumed !== true) {
+      return await fail("trial_reservation_consumption_rejected", 409);
+    }
+  }
+
   if (!await finish(true)) {
     console.error("Stripe subscription reconciled but event ledger finalization failed");
     return new Response("Webhook finalization will be retried", { status: 503 });
