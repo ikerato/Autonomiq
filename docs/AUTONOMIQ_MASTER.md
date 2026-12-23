@@ -12327,3 +12327,18 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `4ab36f93ccf4e2bc9775b73836fba9093f639910`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 204. Revisión reforzada de NERQALIA y límites de disponibilidad (2026-12-23)
+
+- Nueva búsqueda exacta de `NERQALIA` y variantes de dominio `nerqalia.com`, `nerqalia.ai`, `nerqalia.io`, empresa, software, SaaS, CRM, automatización, IA, marca y redes: no aparecieron coincidencias exactas indexadas en los buscadores públicos consultados.
+- Hallazgo de riesgo de similitud: existe `NEFERGALIA`, empresa española con presencia en Madrid y Valencia, cuya actividad incluye informática, programación, IA y servicios tecnológicos. Aunque no es idéntica, la terminación y estructura fonética/visual presentan proximidad suficiente para no presentar NERQALIA como recomendación segura sin un análisis de similitud formal.
+- La búsqueda web no permite verificar de forma concluyente la titularidad/disponibilidad registral de `nerqalia.com`, `.ai` o `.io`. No se obtuvo una consulta RDAP autoritativa satisfactoria.
+- Se descarta también `QORVANTA`: se encontraron solicitudes/empresas con esa denominación y similitudes en registros de marcas y sociedades. No proponerla.
+- La OEPM explica que para cobertura en España deben consultarse marcas nacionales/nombres comerciales, internacionales con efecto en España y marcas de la UE. La EUIPO recomienda TMview/eSearch plus y advierte que búsquedas sin resultados no garantizan ausencia de conflictos.
+- Conclusión: no hay actualmente un candidato que pueda certificarse como disponible con la evidencia pública accesible en esta revisión. No inventar una disponibilidad ni etiquetar un nombre como libre por ausencia de resultados de buscador. AUTONOMIQ permanece como nombre interno provisional.
+- Próximo paso de marca: generar una lista muy corta y someter cada candidato a búsquedas exactas y fonéticas en OEPM/TMview/EUIPO, WIPO, registros empresariales y RDAP/registradores antes de recomendar uno. La comprobación registral final requerirá revisar directamente los resultados oficiales y, antes de presentar solicitud, asesoramiento especializado.
+- Referencias oficiales: OEPM Localizador de Marcas (`https://consultas2.oepm.es/LocalizadorWeb/busquedaDenominacion`); EUIPO Búsquedas (`https://www.euipo.europa.eu/es/search-ip`) y disponibilidad (`https://www.euipo.europa.eu/es/trade-marks/before-applying/availability`).
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `2d5cbcac2a31968390e089a057eaaa76d6bfa229`.
+- Sin cambios en código, dominios, cuentas, identidad visual, Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
