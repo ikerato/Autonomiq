@@ -11720,3 +11720,35 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No se ha modificado `Autonomiq/main`, ni se ha desplegado a producción comercial.
 - No se han modificado datos, Auth, migraciones ni servicios de pago.
 - Pendiente: abrir/recargar el preview en Safari del iPhone y revisar los tres filtros de Solicitudes, incluidos los textos largos con el idioma alemán/francés. Si se detecta recorte, aportar captura.
+
+
+
+## 171. Revisión de continuidad y CI #403 (2026-12-23)
+
+### Estado del repositorio y evidencia CI
+- Repositorio: `ikerato/Autonomiq`; rama consultada: `feature/auth-recovery-test`.
+- Último commit de código registrado para el bloque responsive: `69846105d29a2b91e0efaae3d2546b3b2586f11a`.
+- Último commit documental visible antes de esta actualización: `4ed4946706dc2f8ffca012ef6691f41443e7a848` (solo modifica `docs/AUTONOMIQ_MASTER.md`).
+- GitHub Actions run #403, asociado al commit de código anterior: `success`.
+- Jobs verificados: `static-checks=success`, `deployed-test-smoke=success` y `resend-postgres-isolated=success`.
+- El job aislado de Resend aplicó migraciones únicamente a una instancia local efímera de Supabase y superó pruebas PostgreSQL/Auth/RLS. No equivale a aplicar migraciones en AUTONOMIQ-TEST.
+- Las pruebas de contrato de Resend y Stripe, los tests de seguridad Deno, comprobaciones de sintaxis/HTML y pruebas de navegador del workflow finalizaron correctamente.
+- En ese run se omitieron expresamente la prueba live de persistencia de borradores Resend, la persistencia live de preferencias y la integración Gemini. El smoke de Edge Function de AUTONOMIQ-TEST sí pasó.
+- El código y la migración inicial de Resend ya existen en esta rama; no reconstruirlos. La migración `202612210001_email_outbox.sql` está diseñada para revisión y aplicación en TEST, no se debe asumir aplicada allí.
+
+### Internacionalización y revisión visual
+- El usuario informó de que la suite `tests/i18n.spec.cjs` pasó localmente: 8/8 pruebas, 2,6 s, sin cambios de código en esa sincronización.
+- La revisión visual móvil de Analytics en Safari/iPhone quedó completada para la pantalla observada: etiquetas traducidas, nombres largos ajustados y sin desbordamiento horizontal en la captura.
+- Sigue pendiente la revisión visual de los cuatro idiomas restantes respecto del idioma ya revisado, además de cerrar la auditoría de textos residuales de interfaz. Los datos libres de clientes/solicitudes no deben traducirse como si fueran etiquetas de interfaz.
+- La revisión visual de los filtros de Requests en el preview sigue siendo un punto de comprobación documentado hasta disponer de evidencia explícita de su validación en Safari/iPhone.
+
+### Decisiones y límites
+- Esta actualización es documental y de continuidad; no modifica código de aplicación, migraciones, datos ni configuración.
+- No se ha aplicado ninguna migración de Resend en AUTONOMIQ-TEST ni se ha desplegado la Edge Function de correo.
+- No se ha enviado correo real, no se ha activado facturación, no se ha tocado producción y no se ha hecho merge.
+- La rama `main` permanece fuera de este trabajo.
+
+### Siguiente paso exacto
+1. Cerrar la revisión visual de EN/FR/IT/DE (según el idioma ya revisado), comprobar los filtros de Requests en el preview y resolver cualquier texto propio de interfaz que siga sin traducción.
+2. Una vez cerrado i18n, continuar con Resend en AUTONOMIQ-TEST: revisar el estado remoto de las migraciones, aplicar solo las pendientes tras confirmar el proyecto `agizfwkfguahrkjxedrc`, verificar secretos y orígenes permitidos sin exponerlos, y ejecutar la prueba autenticada de borradores. Mantener el envío real desactivado hasta una aprobación explícita.
+3. No ejecutar despliegues ni operaciones contra producción.
