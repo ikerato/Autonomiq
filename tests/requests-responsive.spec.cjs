@@ -51,3 +51,45 @@ test('Requests renders as readable stacked cards on narrow mobile screens', asyn
   }));
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
 });
+
+
+test('Customers renders as readable stacked cards without horizontal page scrolling on mobile', async ({ page }) => {
+  expect(source).toContain('id="customersTableContainer"');
+  for (const labelAssignment of [
+    "name.dataset.label = tr('customer'",
+    "email.dataset.label = tr('email'",
+    "phone.dataset.label = tr('phone'",
+    "actions.dataset.label = tr('action'"
+  ]) {
+    expect(source).toContain(labelAssignment);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setContent(`
+    <style>${style}</style>
+    <main id="customersView">
+      <div id="customersTableContainer">
+        <table>
+          <thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr>
+              <td data-label="Customer">Test customer</td>
+              <td data-label="Email">customer@example.com</td>
+              <td data-label="Phone">+34 600 000 000</td>
+              <td data-label="Action"><button>View profile</button><button>Delete</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  `);
+
+  await expect(page.locator('#customersView tbody tr')).toHaveCSS('display', 'grid');
+  await expect(page.locator('#customersView tbody td').first()).toHaveCSS('display', 'grid');
+  await expect(page.locator('#customersView table')).toHaveCSS('min-width', '0px');
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    page: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+});
