@@ -11530,3 +11530,30 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Ejecutar `npx playwright test tests/analytics-responsive.spec.cjs` y revisar Analytics en Safari/iPhone en español.
 - No sincronizar preview hasta que el test pase; después solicitar comprobación visual.
 - No se ha tocado `Autonomiq-preview/main`, `Autonomiq/main`, Supabase, Auth, datos ni servicios de pago.
+
+
+## 163. Analytics localizado: pruebas superadas y preview sincronizado (2026-12-23)
+
+### Validación aportada por el usuario
+- El usuario ejecutó `git pull --ff-only origin feature/auth-recovery-test` y `npx playwright test tests/analytics-responsive.spec.cjs`.
+- Resultado: **2 passed (1.2 s)**.
+- Primera prueba: etiquetas extensas de gráficos dentro de tarjetas a 320, 360 y 390 px, filas sin desbordamiento y ausencia de scroll horizontal global.
+- Segunda prueba: traductores de prioridades y servicios conocidos, cinco idiomas, y conservación de nombres personalizados desconocidos.
+
+### Cambios funcionales de presentación
+- Prioridades internas `high`, `medium`, `low` usan i18n existente para mostrarse en el idioma de la interfaz.
+- Se localizan los servicios conocidos del catálogo y seis categorías frecuentes en EN/ES/FR/IT/DE.
+- Los nombres personalizados desconocidos conservan el valor original.
+- Los valores de base de datos, consultas y filas de solicitudes no se modifican.
+
+### Sincronización
+- HEAD comprobado de `feature/auth-recovery-test`: `7ba17efc3d3403571775338c7488884bdead36b8`.
+- Fuente `index.html` blob: `e9853d9c5586f1cc0240fa21ada532fc2f876c05`.
+- Destino `Autonomiq-preview/main` blob: `e9853d9c5586f1cc0240fa21ada532fc2f876c05`.
+- Commit de preview: `5c1837bc510ccc1799064db070bd3d435a03e653`.
+- Verificación posterior: contenido de ambos `index.html` idéntico.
+- Solo se sincronizó `Autonomiq-preview/main/index.html`.
+
+### Pendiente visual
+- Falta revisar en Safari/iPhone que Analytics muestre las prioridades en español y traduzca las categorías de servicio reconocidas, manteniendo las etiquetas personalizadas.
+- No se ha tocado `Autonomiq/main`, Supabase, Auth, datos ni servicios de pago.
