@@ -10812,3 +10812,13 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - npm install --no-save --package-lock=false @playwright/test@1.66.1 terminó con up to date; no se ha reportado modificación del manifiesto raíz.
 - Siguiente paso: ejecutar comprobación del servidor local y las cinco suites Playwright mockeadas de autonomiq-checks.yml desde el puerto 4173. Excluir deployed-test-smoke, preferences live, Resend drafts live y Gemini integration.
 - Sin despliegues, correos, pagos, llamadas a proveedores ni cambios Supabase remoto.
+
+## 126. Regresión Playwright local de interfaz (2026-12-23)
+
+- El usuario ejecutó desde ~/Autonomiq: npx playwright test tests/ai-manager.spec.cjs tests/request-validation.spec.cjs tests/edge-function-contract.spec.cjs tests/i18n.spec.cjs tests/auth-recovery.spec.cjs.
+- Playwright ejecutó 12 tests con 4 workers; resultado literal: 12 passed (9.7s), 0 fallidos.
+- Pasaron pruebas de AI Manager con solicitudes simuladas; validación de descripción de nueva solicitud; contrato de seguridad/errores de autonomiq-ai; URL de redirección de recuperación; RLS y locales de preferencias; consistencia de slug Edge Function; cobertura de traducciones en cinco idiomas; ausencia de literales no traducidos; persistencia de preferencia lingüística tras cerrar/abrir sesión; flujo de formulario y actualización de contraseña con mocks.
+- Las pruebas son locales/mocked y no demuestran despliegue ni ejecución contra usuarios/proveedores reales.
+- Resultado acumulado local: SQL 56/56 PASS; Deno unitario 52/52 PASS; deno check 9/9 sin errores; HTML 137 IDs sin duplicados; node --check PASS; contrato AI Manager PASS; Playwright 12/12 PASS.
+- No se enviaron correos, no se realizaron operaciones Stripe, no hubo llamadas a Gemini/Resend/Stripe, ni despliegues o cambios en Supabase remoto.
+- Siguiente paso: detener servidor HTTP local con Ctrl+C cuando ya no se necesite; revisar estado Git y CI reciente en la rama antes de decidir si hay pruebas adicionales seguras. Mantener fuera las pruebas live/deployed.
