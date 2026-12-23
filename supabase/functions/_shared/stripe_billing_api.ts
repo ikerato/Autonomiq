@@ -23,7 +23,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 async function trialIdentityKeyHash(email: string, secret: string): Promise<string> {
   const normalized = email.trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized) || secret.length < 32) {
+  if (!/^[^@ ]+@[^@ ]+\\.[^@ ]+$/.test(normalized) || /\\s/.test(normalized) || secret.length < 32) {
     throw new Error("Verified trial identity configuration is required");
   }
   const key = await crypto.subtle.importKey(
