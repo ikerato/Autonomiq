@@ -12128,3 +12128,26 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `64a75a3247604886e88131a129a28498e25e8616`.
 - Próximo bloque: diseñar una reserva transaccional con estados y clave de idempotencia, junto con un reconciliador verificable, y cubrir las transiciones con tests antes de conectar la reserva a Checkout.
 
+
+
+## 189. Reserva recuperable de trial Stripe: primera migración y corrección CI (2026-12-23)
+
+### Implementación en la rama
+- Se añadió `supabase/migrations/202612230002_stripe_trial_reservations.sql` con tabla privada `company_trial_reservations` y estados `pending`, `consumed`, `released`.
+- Reserva por propietario con advisory lock, clave de idempotencia y restricción de una única reserva pendiente por propietario, aunque tenga varias empresas.
+- RPC para reservar, asociar customer/session de Stripe, consumir tras validación canónica de suscripción en trial y liberar tras verificación externa de Checkout expirado.
+- Tabla sin permisos para `public`, `anon` ni `authenticated`; RPC reservadas a `service_role`.
+- Se ampliaron `supabase/tests/stripe_billing.test.sql` y `tests/stripe-trial-webhook-migration-contract.spec.cjs` para cubrir idempotencia, exclusión entre empresas del mismo propietario, consumo, liberación, re-reserva y permisos.
+- La migración todavía no está conectada a Checkout ni a los webhooks. La liberación solo es segura si el futuro handler verifica firma y recupera de Stripe la sesión canónica (estado `expired`, sin suscripción y metadata/customer/session coincidentes). No hay liberación automática por tiempo.
+
+### CI y corrección
+- CI run `51356690009`, commit `6e48245d674b730ba5a25a358117dcbe245a7a3a`: `static-checks` y `deployed-test-smoke` pasaron; `resend-postgres-isolated` falló al compilar la RPC `reserve_company_trial` por ambigüedad en `RETURNING reservation_id` (nombre compartido por variable de salida y columna).
+- Corrección aplicada en commit `0db25b97a87d113fed024e7c94f8130234b5b507`: columna cualificada como `company_trial_reservations.reservation_id`.
+- Estado de CI para el commit correctivo: pendiente de nueva ejecución/confirmación en el momento de esta actualización.
+
+### Límites de seguridad y siguiente paso
+- No se ha aplicado esta migración al proyecto Supabase remoto AUTONOMIQ-TEST; CI la ejecutó solo sobre la base PostgreSQL local aislada.
+- No se llamó a Stripe, no se configuraron claves ni flags, no se activó Checkout/Portal/trial, no se enviaron correos, no se desplegó ninguna función y no se tocó `main` ni producción.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `0db25b97a87d113fed024e7c94f8130234b5b507`.
+- Antes de integrar esta reserva, ampliar pruebas para concurrencia real y eventos duplicados/fuera de orden; después implementar la orquestación Stripe y su reconciliación canónica, manteniendo flags desactivados.
+
