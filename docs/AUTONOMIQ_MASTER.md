@@ -10822,3 +10822,17 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Resultado acumulado local: SQL 56/56 PASS; Deno unitario 52/52 PASS; deno check 9/9 sin errores; HTML 137 IDs sin duplicados; node --check PASS; contrato AI Manager PASS; Playwright 12/12 PASS.
 - No se enviaron correos, no se realizaron operaciones Stripe, no hubo llamadas a Gemini/Resend/Stripe, ni despliegues o cambios en Supabase remoto.
 - Siguiente paso: detener servidor HTTP local con Ctrl+C cuando ya no se necesite; revisar estado Git y CI reciente en la rama antes de decidir si hay pruebas adicionales seguras. Mantener fuera las pruebas live/deployed.
+
+## 127. CI completo de rama y smoke remoto AUTONOMIQ-TEST (2026-12-23)
+
+- El usuario confirmó en Terminal git status --short --branch: feature/auth-recovery-test...origin/feature/auth-recovery-test, sin cambios pendientes. El estado local generado supabase/.branches/ quedó correctamente ignorado tras el cambio en .gitignore.
+- GitHub HEAD comprobado: 62163e2f302602d7ec9800632c6b0f91cdc258a0. Para este commit se lanzó AUTONOMIQ branch checks run #367 (ID 51304021659).
+- Resultado del run #367: los tres jobs static-checks, resend-postgres-isolated y deployed-test-smoke finalizaron success.
+- static-checks: todos los contratos de migraciones Resend/Stripe, tests Deno, deno check, parser HTML/JS, contrato AI Manager y cinco suites Playwright terminaron correctamente.
+- resend-postgres-isolated: se inició Supabase efímero en runner de GitHub, se aplicaron migraciones localmente a esa base aislada y pasaron los tests PostgreSQL/Auth/RLS de Resend.
+- deployed-test-smoke: el test remoto de autonomiq-ai en AUTONOMIQ-TEST pasó. Inspección del archivo tests/deployed-edge-function-smoke.spec.cjs confirma que solo realiza un OPTIONS CORS preflight y una petición POST sin sesión que debe responder 401; no envía solicitud autenticada, no invoca Gemini y no modifica registros por el flujo de autorización esperado.
+- Dentro de deployed-test-smoke quedaron skipped: prueba autenticada de borradores Resend, persistencia live de preferencias y prueba autenticada Gemini/database. Por tanto, esas integraciones live no están validadas por este run.
+- Los workflows Deploy AUTONOMIQ email to TEST y Deploy Resend webhook to AUTONOMIQ-TEST asociados al commit terminaron skipped; no hubo despliegues.
+- Resultado acumulado: SQL local 56/56; Deno unit tests 52/52; deno check 9/9; HTML 137 IDs sin duplicados y sintaxis JS PASS; AI Manager contract PASS; Playwright local 12/12; CI run #367 3/3 jobs success.
+- Seguridad: no se habilitó Resend Send ni Stripe Checkout/Portal, no hubo correos, pagos, suscripciones, pruebas autenticadas live de Resend/Gemini ni cambios de producción. Smoke remoto limitado a preflight y rechazo 401 sin sesión.
+- Siguiente paso: sincronizar el commit documental y realizar revisión final de estado de rama/CI. Mantener sin desplegar las Edge Functions de billing/Resend y sin activar proveedores hasta autorización específica y pruebas live planificadas.
