@@ -11154,7 +11154,8 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - `index.html`: la columna de etiquetas de Clientes pasa a `minmax(104px,34%)`; se conserva una segunda columna flexible para los datos y se impide partir palabras de las etiquetas (`overflow-wrap:normal; word-break:normal`). Los valores de correo/teléfono siguen pudiendo ajustarse al ancho disponible.
 - `tests/requests-responsive.spec.cjs`: se amplía la prueba de Clientes para verificar el comportamiento a 320, 390 y 430 px, el ancho mínimo de la columna de etiquetas, la regla de no partir palabras y la ausencia de scroll horizontal global.
 - Commit de interfaz: `47ff6ed232a07e12d6de868fe31d1575dfc9cd52`.
-- Commit de prueba: `d2ca381483dbb9c0cd2b01a40ba122397d92420f`.
+- Commit inicial de prueba: `d2ca381483dbb9c0cd2b01a40ba122397d92420f`.
+- Ajuste de la aserción CSS del pseudo-elemento: `55e87afe4649a8042d0e3846dc81624caeabc458`.
 
 ### Validación pendiente
 - Los cambios se guardaron directamente en GitHub en `feature/auth-recovery-test), pero el usuario aún debe hacer pull y ejecutar Playwright localmente. No afirmar que la nueva prueba pasa hasta recibir el resultado.
