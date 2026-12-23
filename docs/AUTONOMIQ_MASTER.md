@@ -11166,3 +11166,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Ejecutar `git pull --ff-only origin feature/auth-recovery-test`.
 - Ejecutar `npx playwright test tests/requests-responsive.spec.cjs`.
 - Si pasa, sincronizar el HTML probado al repositorio aislado `Autonomiq-preview/main` y comprobar visualmente Clientes en iPhone. Si falla, corregir según el error concreto.
+
+## 146. Ajuste visual adicional de etiquetas en Clientes (2026-12-23)
+
+### Cambios guardados
+- A partir de la captura real del iPhone, se aumentó la primera columna de las tarjetas de Clientes a `minmax(132px,40%)`, reduciendo ligeramente el tracking y manteniendo `word-break:normal`, `overflow-wrap:normal` y `hyphens:none` en las etiquetas para impedir divisiones artificiales.
+- Commit CSS: `e4c87601b7973472c619e005cbc668aaba2536d1`.
+- Se añadió un tercer caso Playwright a `tests/requests-responsive.spec.cjs` para comprobar una etiqueta de dos palabras en 320 px, anchura de columna mínima y ausencia de overflow. Commit de prueba: `836c0c298346141a6383a1d09c7d0bda271bbc09`.
+- La corrección previa había pasado 2/2 tests responsive antes de este nuevo ajuste. La nueva regla y el tercer caso aún no han sido ejecutados localmente.
+
+### Riesgos/pendientes
+- La acción destructiva «Eliminar» sigue teniendo el mismo estilo visual azul que la acción «Ver perfil» en el HTML actual; se debe revisar el flujo completo de eliminación antes de cambiarlo para no introducir una confirmación inconsistente ni afectar a datos. No se ha modificado su lógica.
+- No se ha actualizado el preview con este último ajuste. No se tocó producción, Supabase, Auth, datos o Stripe.
+
+### Siguiente paso
+- Ejecutar pull y `npx playwright test tests/requests-responsive.spec.cjs`; después sincronizar al preview y validar en iPhone.
+- En un bloque separado, revisar `deleteCustomer()` y su confirmación actual antes de modificar la jerarquía visual del botón destructivo.
