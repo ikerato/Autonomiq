@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const endpoint = read('supabase/functions/autonomiq-email/index.ts');
 const createMigration = read('supabase/migrations/202612220001_atomic_email_drafts.sql');
+const outboxMigration = read('supabase/migrations/202612210001_email_outbox.sql');
 const replaceMigration = read('supabase/migrations/202612220002_replace_email_drafts.sql');
 const insertHardening = read('supabase/migrations/202612220003_restrict_email_outbox_insert.sql');
 const html = read('index.html');
@@ -51,8 +52,8 @@ assert.ok(!approval.includes('await admin.rpc(\n        "approve_and_claim_email
 assert.ok(approval.includes('const admin = createClient(supabaseUrl, serviceRoleKey)'));
 assert.ok(approval.includes('await admin.rpc(\n        "finalize_email_send"'));
 assert.ok(approval.includes('await admin.rpc("reconcile_pending_resend_events"'));
-assert.ok(createMigration.includes('if auth.uid() is null then'));
-assert.ok(createMigration.includes('c.owner_id = auth.uid()'));
+assert.ok(outboxMigration.includes('if auth.uid() is null then'));
+assert.ok(outboxMigration.includes('c.owner_id = auth.uid()'));
 
 // UI: lookup is company/request scoped, existing draft is loaded, lookup errors
 // fail closed, and save/replacement call only the draft action.
