@@ -96,15 +96,15 @@ select extensions.is(
   1, 'a different owner can reserve independently'
 );
 select extensions.is(
-  public.attach_company_trial_checkout((select owner_c_reservation from trial_reservation_test_ids),'cus_trialownerc','cs_test_trialownerc'),
+  public.attach_company_trial_checkout((select owner_c_reservation from trial_reservation_test_ids where owner_c_reservation is not null),'cus_trialownerc','cs_test_trialownerc'),
   true, 'second owner reservation attaches to its own Checkout session'
 );
 select extensions.is(
-  public.release_company_trial_reservation_after_verified_expiry((select owner_c_reservation from trial_reservation_test_ids),'cus_trialownerc','cs_test_trialownerc'),
+  public.release_company_trial_reservation_after_verified_expiry((select owner_c_reservation from trial_reservation_test_ids where owner_c_reservation is not null),'cus_trialownerc','cs_test_trialownerc'),
   true, 'verified expired Checkout releases pending reservation'
 );
 select extensions.is(
-  public.release_company_trial_reservation_after_verified_expiry((select owner_c_reservation from trial_reservation_test_ids),'cus_trialownerc','cs_test_trialownerc'),
+  public.release_company_trial_reservation_after_verified_expiry((select owner_c_reservation from trial_reservation_test_ids where owner_c_reservation is not null),'cus_trialownerc','cs_test_trialownerc'),
   false, 'released reservation cannot be released twice'
 );
 select extensions.is(
