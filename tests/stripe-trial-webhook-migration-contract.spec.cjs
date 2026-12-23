@@ -69,3 +69,7 @@ assert.match(identityGuard, /company_trial_reservations_pending_identity_uidx/i)
 assert.match(identityGuard, /where r\.identity_key_hash=p_identity_key_hash and r\.status='pending'/i);
 assert.match(identityGuard, /drop constraint if exists company_trial_claims_owner_id_fkey/i);
 console.log("Stripe trial identity persistence contract passed");
+
+const reservationRecovery = fs.readFileSync(path.join(root, "supabase/migrations/202612230005_trial_reservations_survive_auth_deletion.sql"), "utf8");
+assert.match(reservationRecovery, /alter table public\.company_trial_reservations[\s\S]*?drop constraint if exists company_trial_reservations_owner_id_fkey/i);
+console.log("Stripe trial reservation survives Auth deletion contract passed");
