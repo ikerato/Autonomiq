@@ -149,11 +149,34 @@ export function createStripeBillingHandler(deps: StripeBillingDependencies) {
     if (action === "checkout") {
       const interval = body.interval;
       if (interval !== "monthly" && interval !== "annual") return respond({ error: "A valid billing interval is required" }, 400);
+      const checkoutRequestId = body.checkout_request_id;
+      if (typeof checkoutRequestId !== "string" || !UUID.test(checkoutRequestId)) {
+        return respond({ error: "A valid checkout_request_id is required for safe retries" }, 400);
+      }
       const priceId = deps.env(interval === "monthly" ? "STRIPE_PRICE_MONTHLY" : "STRIPE_PRICE_ANNUAL");
       if (!priceId || !/^price_[A-Za-z0-9]+$/.test(priceId)) return respond({ error: "The selected plan is not configured" }, 503);
       if (billing?.stripe_subscription_id) {
         return respond({ error: "A subscription is already associated with this company" }, 409);
       }
+
+      // Reserve the owner's one-time trial before contacting Stripe. The same
+      // request UUID reuses the reservation across retries; another pending
+      // request or an already-consumed trial fails closed.
+      const { data: reservationData, error: reservationError } = await admin.rpc(
+        "reserve_company_trial",
+        { p_company_id: companyId, p_idempotency_key: checkoutRequestId },
+      );
+      const reservation = Array.isArray(reservationData) ? reservationData[0] : reservationData;
+      if (reservationError || !reservation || typeof reservation.reservation_id !== "string" ||
+          !UUID.test(reservation.reservation_id) || reservation.reservation_status !== "pending") {
+        return respond({
+          error: reservationError ? "Trial eligibility could not be reserved" :
+            reservation?.reservation_status === "consumed" ? "This account has already used its trial" :
+            reservation?.reservation_status === "pending" ? "Another Checkout attempt is already pending" :
+            "Trial reservation is unavailable",
+        }, reservationError ? 503 : 409);
+      }
+      const reservationId = reservation.reservation_id;
 
       let customerId = billing?.stripe_customer_id as string | null | undefined;
       if (!customerId) {
@@ -186,14 +209,26 @@ export function createStripeBillingHandler(deps: StripeBillingDependencies) {
         customer: customerId,
         "line_items[0][price]": priceId,
         "line_items[0][quantity]": "1",
+        "subscription_data[trial_period_days]": "14",
         success_url: success.toString(),
         cancel_url: cancel.toString(),
         client_reference_id: companyId,
         "metadata[company_id]": companyId,
+        "metadata[trial_reservation_id]": reservationId,
         "subscription_data[metadata][company_id]": companyId,
-      }, `autonomiq-checkout-${companyId}-${interval}`);
-      if (typeof session?.url !== "string" || !session.url.startsWith("https://checkout.stripe.com/")) {
-        return respond({ error: "Stripe did not return a valid Checkout URL" }, 502);
+        "subscription_data[metadata][trial_reservation_id]": reservationId,
+      }, `autonomiq-checkout-${reservationId}`);
+      if (typeof session?.id !== "string" || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(session.id) ||
+          typeof session?.url !== "string" || !session.url.startsWith("https://checkout.stripe.com/")) {
+        return respond({ error: "Stripe did not return a valid Checkout session" }, 502);
+      }
+      const { data: attached, error: attachError } = await admin.rpc("attach_company_trial_checkout", {
+        p_reservation_id: reservationId,
+        p_customer_id: customerId,
+        p_session_id: session.id,
+      });
+      if (attachError || attached !== true) {
+        return respond({ error: "Checkout was created but its trial reservation could not be attached; retry the same request" }, 409);
       }
       return respond({ success: true, url: session.url });
     }
