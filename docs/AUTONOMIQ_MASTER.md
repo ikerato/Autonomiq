@@ -11070,3 +11070,27 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso exacto
 - En Terminal, dentro de `~/Autonomiq`, ejecutar `git pull --ff-only origin feature/auth-recovery-test` y luego `npx playwright test tests/requests-responsive.spec.cjs`.
 - Si pasa, realizar la inspección responsive real en iPhone y solo entonces actualizar el repositorio preview aislado con la versión validada. Si falla, corregir según el error concreto; no repetir i18n por ahora.
+
+## 142. Prueba responsive superada y preview sincronizado (2026-12-23)
+
+### Evidencia aportada por el usuario
+- El usuario ejecutó `git pull --ff-only origin feature/auth-recovery-test`; Git realizó fast-forward desde `4b095ff` hasta `0ef9fee`.
+- El usuario ejecutó `npx playwright test tests/requests-responsive.spec.cjs`: **1 passed (775 ms)**.
+- La suite `tests/i18n.spec.cjs` inmediatamente anterior terminó con **8/8 PASS (2.3 s)**. No se repite sin regresión.
+
+### Publicación aislada de preview
+- Fuente validada: `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, `index.html` blob `bc78848958e1a07de6d1049c4e7a99f65ee9c4e7`.
+- Destino: `ikerato/Autonomiq-preview`, rama `main`.
+- Commit de sincronización del preview: `87441d82b84424fa91e0e149287eb32f8923067c`.
+- Blob de destino verificado: `bc78848958e1a07de6d1049c4e7a99f65ee9c4e7`; el contenido descargado de GitHub coincide exactamente con la fuente validada.
+- La comprobación previa confirma referencia única a Supabase AUTONOMIQ-TEST `agizfwkfguahrkjxedrc`, clave publicable de cliente y ausencia de patrones de secretos de servidor/Stripe/Resend/Gemini en el HTML.
+- El cambio solo actualizó `index.html` del repositorio aislado `Autonomiq-preview`; no se modificó `Autonomiq/main`, no se desplegaron Edge Functions ni se tocaron Auth, migraciones, pagos o datos.
+
+### Límites de verificación
+- GitHub confirma el contenido de `Autonomiq-preview/main`; no se ha consultado ni cambiado la configuración de GitHub Pages. La propagación pública debe comprobarse abriendo el enlace de preview.
+- La prueba Playwright valida un viewport de 390 px con DOM sintético; todavía falta confirmar visualmente la pantalla real autenticada en iPhone con datos de TEST.
+
+### Siguiente paso
+- Abrir `https://ikerato.github.io/Autonomiq-preview/` en iPhone, entrar con la cuenta de prueba existente de AUTONOMIQ-TEST y comprobar Requests como tarjetas apiladas; no compartir credenciales ni modificar estados/datos.
+- Revisar especialmente que no exista scroll horizontal de página, que cada campo tenga etiqueta clara y que todas las acciones estén accesibles sin botones cortados.
+- Si la vista real queda correcta, cerrar el bloque responsive de Requests y continuar con la evaluación de la siguiente pantalla móvil.
