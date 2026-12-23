@@ -11522,7 +11522,8 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Los nombres no reconocidos se conservan literalmente; no se traducen descripciones libres ni se actualizan filas en Supabase.
 - Los resúmenes de texto y los gráficos utilizan las etiquetas de presentación localizadas; los valores persistidos y las consultas no cambian.
 - Añadida prueba estática a `tests/analytics-responsive.spec.cjs` para comprobar los traductores, claves de los cinco idiomas y preservación de nombres personalizados.
-- Commit de interfaz: `408fe568efa62d2049f94ba23e51f48f92073e9d`.
+- Commit inicial de interfaz: `408fe568efa62d2049f94ba23e51f48f92073e9d`.
+- Corrección de normalización de espacios en etiquetas: `f29ab1f8f2cfe43b9b2a5929bcf200bf362501e6`.
 - Commit de prueba: `05c1ae2827d0d4b8527fcadc5137ac362b3b3a4e`.
 
 ### Validación pendiente
