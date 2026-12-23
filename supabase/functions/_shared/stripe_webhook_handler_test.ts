@@ -49,6 +49,7 @@ function makeDependencies(overrides: {
       if (name === "enqueue_stripe_subscription_reconciliation") return { data: 1, error: null };
       if (name === "claim_stripe_subscription_reconciliation") return { data: 1, error: null };
       if (name === "apply_stripe_subscription_snapshot") return { data: overrides.applied === false ? false : true, error: null };
+      if (name === "consume_company_trial_reservation") return { data: true, error: null };
       if (name === "finish_stripe_webhook_event") return { data: null, error: null };
       throw new Error(`Unexpected RPC: ${name}`);
     },
