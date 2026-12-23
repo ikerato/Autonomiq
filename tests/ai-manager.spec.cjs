@@ -275,9 +275,24 @@ test('AI Manager opens and renders mocked request insights', async ({ page }) =>
   // Approval and sending are tested only against the in-memory function mock.
   await detailButton.click();
   await expect(page.locator('#approveAndSendEmail')).toBeVisible();
+
+  // Approval must be blocked if editable fields no longer match the persisted draft.
+  await page.locator('#emailDraftSubject').fill('Unsaved subject change');
+  await page.locator('#emailDraftText').fill('Unsaved body change');
+  await page.locator('#approveAndSendEmail').click();
+  await expect(page.locator('#emailSendConfirmation')).toBeHidden();
+  await expect(page.locator('#emailDraftMessage')).toContainText('fields differ from the saved draft');
+  const blockedApprovalCalls = await page.evaluate(() => globalThis.__autonomiqTestState.emailSendCalls.length);
+  expect(blockedApprovalCalls).toBe(0);
+
+  // Restoring the exact saved values allows confirmation to show the persisted payload.
+  await page.locator('#emailDraftSubject').fill('Updated plumbing appointment');
+  await page.locator('#emailDraftText').fill('We have updated your request and will contact you shortly.');
   await page.locator('#approveAndSendEmail').click();
   await expect(page.locator('#emailSendConfirmation')).toBeVisible();
   await expect(page.locator('#emailConfirmationRecipient')).toHaveText('customer@example.test');
+  await expect(page.locator('#emailConfirmationSubject')).toHaveText('Updated plumbing appointment');
+  await expect(page.locator('#emailConfirmationBody')).toHaveText('We have updated your request and will contact you shortly.');
   await page.locator('#confirmEmailSend').click();
   await expect(page.locator('#emailDraftMessage')).toContainText('Email sent successfully.');
   await expect(page.locator('#approveAndSendEmail')).toBeHidden();
