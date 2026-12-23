@@ -10847,3 +10847,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - La mejora está guardada en la rama de trabajo, pero queda pendiente sincronizarla en el Mac, revisar visualmente en navegador desktop/móvil y ejecutar regresión Playwright/CI antes de considerarla validada.
 - Sin despliegue, merge, cambios Supabase, activación de Resend/Stripe ni operaciones externas.
 - Siguiente paso: pull fast-forward, ejecutar las cinco suites Playwright existentes y revisar visualmente el preview local. Ajustar únicamente CSS a partir de observaciones; no tocar producción.
+
+## 129. Ajuste de legibilidad de la tabla de solicitudes (2026-12-23)
+
+- El usuario señaló que el selector de estado de las solicitudes aparecía truncado en la interfaz.
+- Revisión del HTML/CSS confirmó que los controles select heredan ancho del 100% y que la tabla de solicitudes comparte reglas globales de tabla; la columna Estado no tenía un ancho mínimo propio.
+- Se añadió CSS específico y limitado a #requestsView: tabla con ancho mínimo de 1280px y distribución fija de columnas; columna Estado de 150px; selector con mínimo de 132px y texto en una línea; resúmenes y respuestas con ajuste de línea; contenedor con scroll horizontal para pantallas estrechas.
+- No se modificaron JavaScript, IDs, traducciones, consultas, datos, estados permitidos ni operaciones Supabase.
+- Commit de código: 48dadffbd0315fe131ccb90a72d047c72217f5a5. El cambio se limita a presentación y está guardado en feature/auth-recovery-test.
+- Pendiente: sincronizar en el Mac, revisar la tabla en navegador desktop y móvil y ejecutar regresión Playwright. La mejora visual aún no se considera validada hasta completar esas comprobaciones.
+- Sin despliegue, merge, migraciones, cambios de Supabase remoto, envíos Resend ni operaciones Stripe.
+- Siguiente paso: pull fast-forward y validación visual/Playwright en AUTONOMIQ-TEST/local.
