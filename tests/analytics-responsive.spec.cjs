@@ -85,3 +85,16 @@ test('Analytics translates known priorities and service labels while preserving 
   expect(source).toContain("translateAnalyticsPriority(item.ai_priority)");
   expect(source).toContain("translateAnalyticsService(item.ai_category || item.service_type");
 });
+
+
+test('Analytics avoids duplicate text summaries and keeps chart states accessible', async () => {
+  expect(source).not.toContain('id="analyticsPriority"');
+  expect(source).not.toContain('id="analyticsServices"');
+  expect(source).toContain('aria-labelledby="priorityChartTitle"');
+  expect(source).toContain('aria-labelledby="servicesChartTitle"');
+  expect(source).toContain('role="list"');
+  expect(source).toContain("row.setAttribute('role', 'listitem')");
+  expect(source).toContain("empty.textContent = tr('noData', 'No data')");
+  expect(source).toContain("$('priorityChart').textContent = errorMessage");
+  expect(source).toContain("$('servicesChart').textContent = errorMessage");
+});
