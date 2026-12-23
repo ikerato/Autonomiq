@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(65);
+select extensions.plan(67);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -435,6 +435,25 @@ select extensions.is(
   has_function_privilege('service_role', 'public.set_stripe_customer_for_company(uuid,text)', 'EXECUTE'),
   true,
   'service role can call the Stripe customer mapping RPC'
+);
+
+select extensions.is(
+  not exists (
+    select 1 from pg_constraint
+    where conrelid='public.company_trial_claims'::regclass
+      and confrelid='auth.users'::regclass and contype='f'
+  ),
+  true,
+  'consumed trial claim survives deletion of its original Auth user'
+);
+select extensions.is(
+  not exists (
+    select 1 from pg_constraint
+    where conrelid='public.company_trial_identity_claims'::regclass
+      and confrelid='auth.users'::regclass and contype='f'
+  ),
+  true,
+  'identity trial ledger survives deletion of its original Auth user'
 );
 
 select extensions.is(
