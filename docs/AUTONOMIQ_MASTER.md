@@ -12185,3 +12185,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`. El commit documental previo `d633d31e5da4ef97e456d6c5712c709e6ab481fe` ya contenía la sección 191.
 - Sin migraciones remotas, llamadas a Stripe, cambios de secretos/flags, despliegues ni modificaciones de `main`.
 
+
+
+## 193. Parser tipado de eventos Checkout para reservas Stripe (2026-12-23)
+
+- Se añadió `parseStripeCheckoutSessionEvent` en `supabase/functions/_shared/stripe_webhook.ts`.
+- Reconoce exclusivamente `checkout.session.completed` y `checkout.session.expired`, valida el sobre del evento, ID de sesión/customer, y UUIDs de `trial_reservation_id` y `company_id` en metadata.
+- El parser solo valida la estructura del evento firmado; no considera autoritativos el estado, la suscripción ni los metadatos embebidos. La futura reconciliación debe recuperar la sesión y suscripción canónicas mediante GET autenticado a Stripe antes de consumir o liberar la reserva.
+- Se añadieron pruebas Deno para sesión completada/expirada, metadata ausente y tipo de objeto incorrecto en `stripe_webhook_test.ts`.
+- Commits de código: `7ba2a30a1217aaf2cdf89c54982f8254278b0df6` (parser) y `d327046889882ec0b2ad202a6a1581994b2ea42e` (tests).
+- CI run `51359886731`: smoke test AUTONOMIQ-TEST correcto; comprobaciones estáticas y PostgreSQL aislado seguían en ejecución al registrar esta sección.
+- Este bloque todavía no procesa los eventos en el handler ni cambia Checkout. Sin migraciones remotas, llamadas a Stripe, cambios de secretos/flags, despliegues ni activación de facturación.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `d327046889882ec0b2ad202a6a1581994b2ea42e`.
+
