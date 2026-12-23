@@ -12358,3 +12358,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Riesgos/pendientes antes de activar: revisar resultados CI; validar la migración de recuperación y sus permisos; probar reintentos tras pérdida de respuesta y reserva pendiente de otra empresa; comprobar el contrato frontend/API y el webhook de extremo a extremo. La reserva pendiente no se libera por simple tiempo; solo tras expiración canónica confirmada por Stripe.
 - Sin migraciones aplicadas a Supabase remoto, sin llamadas reales a Stripe, sin cambios de secretos/flags, sin despliegues ni cambios en `main`.
 
+
+
+## 206. Recuperación de Checkout y corrección de contrato CI (2026-12-23)
+
+- Se actualizó el contrato estático `tests/stripe-billing-api-contract.spec.cjs` para reflejar que la clave idempotente ahora deriva de la reserva persistida y que Checkout exige reserva, metadata y 14 días. También comprueba la migración de recuperación. Commit `a6ee8541fe7199ee6af07efa4a167a575f5580b2`.
+- El primer CI del nuevo flujo (`51366505436`) detectó que el contrato estático aún esperaba la clave antigua `company_id + interval`; el smoke test pasó. El fallo era del test de contrato desactualizado, no de ejecución del webhook.
+- Se añadió una aserción SQL para verificar que un reintento de la misma empresa, incluso con un nuevo UUID tras perder el estado del navegador, recupera la misma reserva pending. El plan SQL se incrementó de 63 a 64. Commit `a5977d73641a45181bd65df4e5bbe2aa9e88f341`.
+- CI run `51366784747`, sobre `a5977d7...`: smoke test correcto; estáticos y PostgreSQL aislado en ejecución al registrar esta sección.
+- La recuperación devuelve el ID de la reserva pendiente para la misma empresa; si pertenece a otra empresa del mismo propietario, bloquea la petición. La clave idempotente de Stripe sigue siendo la reserva persistida, por lo que un retry recupera la misma sesión en caso de respuesta perdida.
+- Documento máster actualizado en sección 205 con la implementación inicial; esta sección registra el ajuste de contrato y la prueba adicional.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `a5977d73641a45181bd65df4e5bbe2aa9e88f341`.
+- Sin cambios en Supabase remoto, Stripe real, secretos, flags, despliegues ni `main`.
+
