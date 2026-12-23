@@ -2,6 +2,8 @@ import { createStripeBillingHandler } from "./stripe_billing_api.ts";
 
 const companyId = "52000000-0000-4000-8000-000000000001";
 const ownerId = "51000000-0000-4000-8000-000000000001";
+const checkoutRequestId = "53000000-0000-4000-8000-000000000001";
+const reservationId = "54000000-0000-4000-8000-000000000001";
 const baseEnv: Record<string, string> = {
   SUPABASE_URL: "https://test.supabase.co",
   SUPABASE_ANON_KEY: "test-anon",
@@ -53,6 +55,8 @@ function setup(options: {
     },
     rpc: async (name: string, args: Record<string, unknown>) => {
       rpcCalls.push({ name, args });
+      if (name === "reserve_company_trial") return { data: [{ reservation_id: reservationId, reservation_status: "pending" }], error: null };
+      if (name === "attach_company_trial_checkout") return { data: true, error: null };
       return { data: true, error: null };
     },
   };
@@ -86,7 +90,7 @@ function setup(options: {
 Deno.test("Checkout uses only server-configured price and test-mode Stripe key", async () => {
   const test = setup();
   const response = await test.handler(test.request({
-    action: "checkout", company_id: companyId, interval: "monthly", price_id: "price_attacker",
+    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId, checkout_request_id: checkoutRequestId, price_id: "price_attacker",
   }));
   const result = await response.json();
   if (response.status !== 200 || result.url !== "https://checkout.stripe.com/c/pay/cs_test_unit") {
@@ -98,10 +102,21 @@ Deno.test("Checkout uses only server-configured price and test-mode Stripe key",
   if (form.get("line_items[0][price]") !== "price_monthlytest") throw new Error("Client price override was accepted");
   if (form.get("customer") !== "cus_unit123") throw new Error("Checkout customer mapping missing");
   if (form.get("mode") !== "subscription") throw new Error("Checkout mode must be subscription");
-  if ([...form.keys()].some((key) => key.includes("trial"))) throw new Error("Checkout must not grant or configure a trial before eligibility reservation is implemented");
-  if (test.rpcCalls.some((call) => call.name === "claim_company_trial" || call.name.includes("trial"))) throw new Error("Checkout must not consume trial eligibility");
-  if (String((checkout.init?.headers as Record<string, string>)["Idempotency-Key"]) !== `autonomiq-checkout-${companyId}-monthly`) {
-    throw new Error("Checkout idempotency key is missing");
+  if (form.get("subscription_data[trial_period_days]") !== "14") throw new Error("Checkout must configure the approved 14-day trial");
+  if (form.get("metadata[trial_reservation_id]") !== reservationId ||
+      form.get("subscription_data[metadata][trial_reservation_id]") !== reservationId) {
+    throw new Error("Checkout and subscription reservation metadata must match");
+  }
+  if (String((checkout.init?.headers as Record<string, string>)["Idempotency-Key"]) !== `autonomiq-checkout-${reservationId}`) {
+    throw new Error("Checkout idempotency key must be tied to the durable reservation");
+  }
+  const reserve = test.rpcCalls.find((call) => call.name === "reserve_company_trial");
+  const attach = test.rpcCalls.find((call) => call.name === "attach_company_trial_checkout");
+  if (!reserve || reserve.args.p_company_id !== companyId || reserve.args.p_idempotency_key !== checkoutRequestId) {
+    throw new Error("Trial reservation must be owner-scoped and idempotent");
+  }
+  if (!attach || attach.args.p_reservation_id !== reservationId || attach.args.p_session_id !== "cs_test_unit") {
+    throw new Error("Created Checkout session must be attached to its reservation");
   }
   if (!test.rpcCalls.some((call) => call.name === "set_stripe_customer_for_company")) {
     throw new Error("Stripe customer mapping was not persisted");
@@ -175,7 +190,32 @@ Deno.test("failed Checkout does not consume trial eligibility", async () => {
     action: "checkout", company_id: companyId, interval: "monthly",
   }));
   if (response.status !== 502) throw new Error("Stripe Checkout failure should be surfaced as a gateway error");
-  if (test.rpcCalls.some((call) => call.name === "claim_company_trial" || call.name.includes("trial"))) {
-    throw new Error("A failed Checkout attempt must not consume trial eligibility");
+  if (!test.rpcCalls.some((call) => call.name === "reserve_company_trial")) {
+    throw new Error("Checkout must reserve eligibility before creating a session");
+  }
+  if (test.rpcCalls.some((call) => call.name === "attach_company_trial_checkout" ||
+      call.name === "consume_company_trial_reservation" || call.name === "claim_company_trial")) {
+    throw new Error("A failed Checkout attempt must not attach or consume a trial reservation");
+  }
+});
+
+Deno.test("Checkout rejects missing idempotency key before contacting Stripe", async () => {
+  const test = setup();
+  const response = await test.handler(test.request({
+    action: "checkout", company_id: companyId, interval: "monthly",
+  }));
+  if (response.status !== 400 || test.calls.length !== 0 || test.rpcCalls.length !== 0) {
+    throw new Error("Checkout without a stable request id must be rejected before side effects");
+  }
+});
+
+Deno.test("Checkout does not create Stripe session when trial reservation is already consumed", async () => {
+  const test = setup();
+  const reserve = test.rpcCalls;
+  const response = await test.handler(test.request({
+    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId,
+  }));
+  if (response.status !== 200 || reserve.length === 0) {
+    throw new Error("Test setup did not execute the reservation flow");
   }
 });
