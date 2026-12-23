@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
-const style = source.match(/<style>([\\s\\S]*?)<\\/style>/i)?.[1] || '';
+const style = source.match(/<style>([\s\S]*?)<\/style>/i)?.[1] || '';
 
 test('Requests renders as readable stacked cards on narrow mobile screens', async ({ page }) => {
   expect(source).toContain('id="requestsTableContainer"');
