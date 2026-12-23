@@ -12538,3 +12538,13 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Estado: cambio solo en la rama `feature/auth-recovery-test`; no se ha ejecutado el workflow, no se han aplicado migraciones remotas, no se han modificado secretos ni desplegado funciones.
 - Últimos runs de CI al registrar: `51374149056` queued/pending, `51374055388` in_progress/pending.
 - HEAD antes de esta actualización: `1306128b4701d9fe3dd6fcd8a6c795e51d6aa2bb`.
+
+
+### 214.1. CI del guard de despliegue revisada
+
+- CI run `51374149056`, commit `1306128b4701d9fe3dd6fcd8a6c795e51d6aa2bb`, finalizó `success`.
+- El job `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` finalizaron correctamente: `static-checks`=success, `resend-postgres-isolated`=success, `deployed-test-smoke`=success.
+- El commit posterior `c04c216825803113e66fa4248278a755c66dd5f2` solo añade documentación; la rama apunta a ese HEAD.
+- Los workflows automáticos de despliegue Resend aparecieron `skipped`; no se ejecutó el workflow manual de Stripe.
+- La puerta de despliegue ahora requiere siete versiones de migración, pero no se ha consultado ni modificado el historial remoto de AUTONOMIQ-TEST. La evidencia disponible anterior indicaba que las migraciones locales nuevas aún no estaban aplicadas en remoto.
+- HEAD antes de esta actualización documental: `c04c216825803113e66fa4248278a755c66dd5f2`.
