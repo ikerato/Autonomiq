@@ -12371,3 +12371,18 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `a5977d73641a45181bd65df4e5bbe2aa9e88f341`.
 - Sin cambios en Supabase remoto, Stripe real, secretos, flags, despliegues ni `main`.
 
+
+
+## 207. Endurecimiento de trial de 14 días y estabilidad de CI (2026-12-23)
+
+- Auditoría del flujo de Checkout confirmó que la Edge Function reserva el trial antes de llamar a Stripe, exige propiedad de empresa y feature flag explícita, usa precios solo del servidor, metadata de reserva/empresa y clave idempotente derivada de la reserva. El Checkout configura 14 días según decisión del usuario.
+- Se detectó una laguna de validación: el webhook aceptaba cualquier duración positiva para una suscripción canónica `trialing`, aunque el producto aprobado es 14 días. Se añadió comprobación estricta de que `trial_end - trial_start` sea exactamente 14 días (tolerancia máxima de 1 segundo), antes de consumir la reserva y antes de aplicar el snapshot de facturación.
+- Se actualizaron los fixtures de trial válido a 14 días y se añadió una prueba negativa que rechaza una suscripción canónica de 30 días sin consumir la reserva.
+- CI había fallado antes de ejecutar PostgreSQL porque `supabase/setup-cli@v1` consultaba la última versión y GitHub API respondió `rate limit exceeded`. Se fijó la versión de CLI en `3.8.0` en `.github/workflows/autonomiq-checks.yml` para evitar la consulta dinámica a `latest`.
+- Commits de este bloque: `348b84e98c7a17d68cd5c8ef60a19bb2560c5332` (CLI fija), `26ff4bda2a94d8d6caeb2331bf3cf560e1d342e0` (validación 14 días), `460358b43964b432d009e47fc9158b8f42821329` (test de duración incorrecta).
+- CI run `51367464400` para el commit de test: smoke test de AUTONOMIQ-TEST correcto; PostgreSQL aislado y pruebas estáticas en ejecución al registrar esta sección. Validación completa pendiente.
+- El Checkout sigue oculto en UI (`BILLING_UI_ENABLED=false`) y condicionado por `STRIPE_CHECKOUT_ENABLED=true` en servidor. No se ha habilitado ningún flag ni se han realizado llamadas reales a Stripe.
+- Riesgo/pendiente: verificar que CI aplique en DB aislada las migraciones `202612230002` y `202612230003`, y que todos los tests de reservas y webhook pasen antes de considerar el flujo validado.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `460358b43964b432d009e47fc9158b8f42821329`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
