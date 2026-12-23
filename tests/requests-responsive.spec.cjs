@@ -132,7 +132,7 @@ test('Customers keeps multiword labels readable on 320px screens', async ({ page
   expect(metrics.column).toBeGreaterThanOrEqual(132);
   expect(metrics.wordBreak).toBe('normal');
   expect(metrics.overflowWrap).toBe('normal');
-  const emailColumns = await page.locator('#customersView tbody td').first().evaluate(el => getComputedStyle(el).gridTemplateColumns);
+  const emailColumns = await page.locator('#customersView tbody td').nth(1).evaluate(el => getComputedStyle(el).gridTemplateColumns);
   expect(emailColumns.trim().split(/\s+/)).toHaveLength(1);
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
 });
