@@ -11557,3 +11557,24 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Pendiente visual
 - Falta revisar en Safari/iPhone que Analytics muestre las prioridades en español y traduzca las categorías de servicio reconocidas, manteniendo las etiquetas personalizadas.
 - No se ha tocado `Autonomiq/main`, Supabase, Auth, datos ni servicios de pago.
+
+
+## 164. Auditoría i18n completa: pruebas superadas (2026-12-23)
+
+### Validación aportada por el usuario
+- El usuario ejecutó `git pull --ff-only origin feature/auth-recovery-test` y `npx playwright test tests/i18n.spec.cjs`.
+- Resultado: **8 passed (2.6 s)**, 0 fallos.
+- Cobertura verificada: migración de preferencias por usuario/RLS y locales admitidos; claves de traducción en EN/ES/FR/IT/DE; etiquetas de estado; mensajes dinámicos; ausencia de literales sin traducir en llamadas de mensajes/alertas; consistencia del slug de Edge Function; texto estático y atributos visibles; recuperación de preferencia de idioma tras cerrar e iniciar sesión.
+
+### GitHub Actions
+- HEAD de `feature/auth-recovery-test` comprobado: `733d8798c1e5d8e988c63c634b86fd005173aae7`.
+- Ejecuciones asociadas al HEAD:
+- Deploy Resend webhook to AUTONOMIQ-TEST: completed / skipped
+- Deploy AUTONOMIQ email to TEST: completed / skipped
+- Las ejecuciones con conclusión `skipped` corresponden a workflows de despliegue no activados; no constituyen despliegues realizados.
+
+### Estado y siguiente paso
+- La suite i18n local está superada según la ejecución aportada por el usuario. Esto no sustituye una revisión visual de los cinco idiomas ni una validación de entrega real de servicios externos.
+- Bloque de internacionalización: cobertura automatizada general superada; quedan posibles literales residuales identificados en auditorías por pantalla y validación visual de idiomas adicionales.
+- Mantener la rama de trabajo y preview aislados. No realizar merge a `Autonomiq/main` ni despliegue productivo sin autorización expresa.
+- No se ha tocado Supabase, datos, Auth ni servicios externos en este bloque.
