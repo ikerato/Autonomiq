@@ -168,7 +168,7 @@ export function createStripeBillingHandler(deps: StripeBillingDependencies) {
       );
       const reservation = Array.isArray(reservationData) ? reservationData[0] : reservationData;
       if (reservationError || !reservation || typeof reservation.reservation_id !== "string" ||
-          !UUID.test(reservation.reservation_id) || reservation.reservation_status !== "pending") {
+          !UUID.test(reservation.reservation_id) || reservation.reservation_status !== "pending" || reservation.reserved_company_id !== companyId) {
         return respond({
           error: reservationError ? "Trial eligibility could not be reserved" :
             reservation?.reservation_status === "consumed" ? "This account has already used its trial" :
