@@ -12173,3 +12173,15 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `95e6d32e66131b5bc1bb826a2ca6b92de4c23f79`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 192. Validación CI de la migración de reservas Stripe (2026-12-23)
+
+- CI run `51358294445`, sobre el commit de código `95e6d32e66131b5bc1bb826a2ca6b92de4c23f79`, terminó `success`.
+- Jobs verificados: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`, todos correctos.
+- PostgreSQL ejecutó correctamente las 63 aserciones de `stripe_billing.test.sql` y las 14 de `resend_email_drafts.test.sql` (77 en total).
+- La corrección RLS acotó la aserción a la fila de la primera empresa, evitando contar como fuga la fila legítima del segundo propietario.
+- Esto valida la migración `202612230002_stripe_trial_reservations.sql` y las pruebas en la base local aislada de CI; no equivale a aplicarla ni probarla en Supabase remoto.
+- Rama: `feature/auth-recovery-test`. El commit documental previo `d633d31e5da4ef97e456d6c5712c709e6ab481fe` ya contenía la sección 191.
+- Sin migraciones remotas, llamadas a Stripe, cambios de secretos/flags, despliegues ni modificaciones de `main`.
+
