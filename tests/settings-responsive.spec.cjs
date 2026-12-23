@@ -62,7 +62,7 @@ test('Settings fields and long translated text fit narrow mobile screens', async
     });
 
     expect(metrics.page).toBeLessThanOrEqual(metrics.viewport);
-    expect(metrics.formColumns.trim().split(/\\s+/)).toHaveLength(1);
+    expect(metrics.formColumns.trim().split(/\s+/)).toHaveLength(1);
     expect(metrics.languageWidth).toBeLessThanOrEqual(metrics.formWidth);
     expect(metrics.companyWidth).toBeLessThanOrEqual(metrics.formWidth);
     for (const rect of Object.values(metrics.rects)) {
