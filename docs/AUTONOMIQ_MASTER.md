@@ -12031,3 +12031,29 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Consentimiento / preferencias
 - El flujo actual está restringido a respuestas de servicio solicitadas (`purpose = 'service_request_reply'`), no a campañas ni marketing.
 - No se añadió un consentimiento genérico como requisito de envío: la base jurídica y las preferencias aplicables dependen del tipo de comunicación y del contexto. Antes de abrir envíos generales habrá que definir reglas explícitas de exclusión/preferencias para comunicaciones no solicitadas y mantener trazabilidad de la autorización/solicitud que origina cada respuesta.
+
+
+
+## 185. CI Resend verde y auditoría preliminar Stripe (2026-12-23)
+
+### Resultado definitivo de Resend
+- Rama: `feature/auth-recovery-test`; commit validado: `5fbfad82a029274370208f1951a73ad1f5643842`.
+- GitHub Actions run `51352976437`, workflow `AUTONOMIQ branch checks`, conclusión global `success`.
+- Jobs `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`: todos `success`.
+- La regresión PostgreSQL de auditoría se corrigió en dos iteraciones: se ejecutó la lectura de auditoría bajo el rol de prueba con privilegios adecuados, manteniendo el ledger privado; después se corrigió el delimitador dollar-quoted de la aserción que comprueba que un usuario autenticado no puede insertar eventos falsificados.
+- La migración `202612230001_email_approval_audit.sql` y sus pruebas están validadas por el CI local aislado de GitHub Actions, pero NO se han aplicado a Supabase AUTONOMIQ-TEST.
+- Los workflows de despliegue de Resend/webhook quedaron omitidos. No se envió correo real, no se activó `RESEND_SEND_ENABLED`, no se cambiaron secretos ni se tocó `main`.
+
+### Auditoría preliminar de Stripe (solo lectura)
+- Se inspeccionaron la UI, `supabase/functions/_shared/stripe_billing_api.ts`, `stripe_webhook_handler.ts`, `stripe_webhook.ts`, las migraciones `202612220005` a `202612220010`, los contratos y la suite SQL `supabase/tests/stripe_billing.test.sql`.
+- La UI conserva `BILLING_UI_ENABLED = false`; el panel permanece oculto y el contrato lo exige. La UI valida que Checkout y Customer Portal redirijan exclusivamente a los hosts HTTPS esperados.
+- El backend exige sesión Supabase verificada, propiedad de la empresa, flags independientes `STRIPE_CHECKOUT_ENABLED`/`STRIPE_PORTAL_ENABLED) en valor exacto `true`, clave `sk_test_`, precios elegidos en servidor y URL base HTTPS incluida en `APP_ALLOWED_ORIGINS`. El cliente no controla precio ni URLs de retorno.
+- Checkout y creación de cliente usan claves de idempotencia estables; la persistencia del customer ID está protegida por RPC service-role-only. La suite SQL Stripe declara y contiene 46 aserciones; el job PostgreSQL aislado de CI también ejecuta `stripe_billing.test.sql`.
+- El webhook verifica firma sobre el cuerpo raw con tolerancia temporal, limita tamaño, deduplica event IDs, rechaza reutilización de ID con hash distinto, aplica leases/reintentos y recupera una suscripción canónica desde Stripe antes de actualizar estado. Las RPC/tablas internas son service-role-only.
+- Pendientes de producto/validación detectados: la función `claim_company_trial` no aparece invocada por el backend `stripe-billing` inspeccionado; por tanto la elegibilidad/claim de trial existe en SQL pero no queda demostrado que esté integrada en Checkout. No habilitar ni anunciar trials hasta completar esa integración y sus pruebas. Tampoco se ha probado un ciclo real de Checkout/Portal/webhook con Stripe TEST, y no hay evidencia en esta auditoría de que los secretos Stripe estén configurados. La prueba SQL y los contratos estáticos no equivalen a una compra de extremo a extremo.
+- El workflow `deploy-stripe-billing-test.yml` es manual y exige confirmación; si se ejecuta, comprueba migración ya aplicada y fija ambos flags a false antes del despliegue. No se ejecutó.
+
+### Decisiones y siguientes pasos
+- Resend: CI de rama verde, pero mantener deshabilitado el envío hasta que la migración de auditoría se revise/aplique de forma autorizada en AUTONOMIQ-TEST y se complete la validación del flujo; no enviar mensajes.
+- Stripe: continuar auditoría de solo lectura y cerrar el hueco de trial antes de cualquier despliegue/prueba de Checkout. Mantener UI y flags desactivados.
+- No se aplicaron migraciones, no se desplegaron Edge Functions, no se configuraron secretos, no se activó facturación, no se enviaron correos, no se tocó producción ni `main`.
