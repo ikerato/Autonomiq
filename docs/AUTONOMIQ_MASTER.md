@@ -11831,3 +11831,22 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Comenzar la fase Resend en AUTONOMIQ-TEST con una inspección de solo lectura del estado remoto de migraciones, funciones, variables requeridas (sin revelar valores) y configuración de envío.
 - No aplicar migraciones ni desplegar funciones hasta confirmar el destino y el impacto exactos. Mantener `RESEND_SEND_ENABLED` desactivado; no enviar correos reales ni activar servicios de pago sin autorización explícita.
 - No se ha tocado `main` ni producción, no se ha hecho merge/rebase y no se ha enviado correo real.
+
+
+## 176. Primera inspección de solo lectura de Resend (2026-12-23)
+
+### Archivos remotos revisados en `feature/auth-recovery-test`
+- `supabase/migrations/202612210001_email_outbox.sql` (blob `abc041121b680cb0b5d332f695504a82b15b79ae`): la migración inicial de outbox existe en el repositorio. Su presencia en Git no demuestra que esté aplicada en AUTONOMIQ-TEST.
+- `supabase/functions/autonomiq-email/index.ts` (blob `6bb94cdd364e0e79cdac317629469004078865ca`): exige sesión autenticada para crear borradores; la acción de envío requiere `RESEND_SEND_ENABLED` exactamente en `true`, credenciales de Resend y service role; contiene además una restricción temporal que solo permite un mensaje de prueba concreto a la dirección de prueba configurada en el código.
+- `.github/workflows/deploy-autonomiq-email-test.yml`: el despliegue solo se activa con un push a `feature/auth-recovery-test` cuyo mensaje incluya `[deploy-autonomiq-email-test]`; el destino está fijado al proyecto `agizfwkfguahrkjxedrc`. Requiere el secreto GitHub Actions `SUPABASE_ACCESS_TOKEN`; no aplica migraciones ni configura secretos de Supabase.
+- `.github/workflows/deploy-resend-webhook-test.yml`: requiere el marcador explícito `[deploy-resend-webhook-test]` y despliega únicamente `resend-webhook` al mismo proyecto; no aplica migraciones ni configura secretos.
+- `supabase/functions/resend-webhook/index.ts` y `supabase/config.toml`: la función de webhook está configurada sin verificación JWT de Supabase porque valida la firma del proveedor; el código incluye verificación de firma del webhook.
+
+### Estado y límites de esta inspección
+- La ejecución de CI previamente revisada dejó ambos workflows de despliegue de correo/webhook en estado `skipped`; no hay evidencia de un despliegue realizado por esos runs.
+- No se dispone en esta sesión de una conexión de lectura al panel/CLI de Supabase para comprobar la tabla de migraciones remotas, la versión desplegada de las Edge Functions o la presencia/estado de secretos. No se infiere ninguno de esos estados a partir del código.
+- El usuario informó anteriormente que las migraciones `202612220001` a `202612220004` fueron marcadas como aplicadas en AUTONOMIQ-TEST; la migración `202612210001_email_outbox.sql` sigue sin confirmación remota independiente.
+- No se ha desplegado ninguna función, aplicado ninguna migración, consultado ni revelado ningún valor secreto, habilitado el envío ni enviado correo real.
+
+### Próximo paso seguro
+- Antes de modificar el entorno, obtener una lectura de `supabase migration list --remote` para el proyecto `agizfwkfguahrkjxedrc` y comprobar el estado de las funciones/secrets sin mostrar sus valores. Si la CLI ya está instalada en el Mac, ejecutar solo comandos de lectura; no usar `db push`, `functions deploy`, `secrets set` ni habilitar `RESEND_SEND_ENABLED` en esta fase.
