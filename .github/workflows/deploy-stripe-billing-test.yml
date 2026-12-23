@@ -53,10 +53,21 @@ jobs:
           supabase link --project-ref agizfwkfguahrkjxedrc
           migration_status="$(supabase migration list --linked)"
           printf '%s\n' "$migration_status"
-          if ! printf '%s\n' "$migration_status" | grep -E '202612220010[[:space:]]*\|[[:space:]]*202612220010'; then
-            echo "::error::Migration 202612220010 must already be applied to AUTONOMIQ-TEST. No migration will be applied by this workflow."
-            exit 1
-          fi
+          required_migrations=(
+            202612220006
+            202612220007
+            202612220009
+            202612220010
+            202612230002
+            202612230003
+            202612230004
+          )
+          for version in "${required_migrations[@]}"; do
+            if ! printf '%s\n' "$migration_status" | grep -E "$version[[:space:]]*\\|[[:space:]]*$version"; then
+              echo "::error::Required migration $version is not applied to AUTONOMIQ-TEST. No migration will be applied by this workflow."
+              exit 1
+            fi
+          done
           supabase secrets set STRIPE_CHECKOUT_ENABLED=false STRIPE_PORTAL_ENABLED=false --project-ref agizfwkfguahrkjxedrc
 
       - name: Deploy Stripe billing and webhook functions to AUTONOMIQ-TEST only
