@@ -12444,3 +12444,22 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `df31b020edfaf66c70b67f115c00ab4724a91265`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 212. Protección de trial único por identidad verificada (2026-12-23)
+
+- Se revisó el riesgo de repetición de trial. La protección previa limitaba el uso a un `owner_id`, pero `company_trial_claims.owner_id` tenía FK `ON DELETE CASCADE`; eliminar la cuenta podía borrar el claim.
+- Se añadió migración `supabase/migrations/202612230004_trial_identity_guard.sql`:
+  - El claim histórico deja de depender por FK de la existencia de la cuenta Auth, por lo que eliminar el usuario no borra el registro de elegibilidad.
+  - Se crea `company_trial_identity_claims`, ledger privado y permanente por identidad verificada, sin FK a `auth.users`.
+  - Las reservas guardan un HMAC-SHA256 del correo verificado normalizado; no se almacena el correo en este ledger.
+  - La RPC `reserve_company_trial` ahora exige hash de identidad y bloquea tanto claims consumidos como reservas pendientes para esa identidad, incluso si se intenta con otra cuenta.
+  - El consumo canónico del trial inserta la identidad en el ledger permanente; una identidad ya reclamada no puede consumir otra reserva.
+- Edge Function `stripe-billing` calcula el HMAC con `TRIAL_IDENTITY_HMAC_SECRET`, exige `email_confirmed_at` y falla cerrada si falta la configuración o el correo verificado. El secreto no se ha creado ni configurado en ningún entorno.
+- Se ampliaron tests Deno para bloquear Checkout sin secreto o sin correo verificado; contratos estáticos para la migración/identidad; pruebas SQL para impedir que una cuenta recreada con el mismo hash reclame otro trial. Plan SQL actualizado a 65 aserciones.
+- Alcance real: evita repetición por misma cuenta y por mismo correo verificado, incluso recreando la cuenta. No es una garantía absoluta contra identidades distintas, alias de correo o datos de pago distintos; antes de producción se puede añadir una señal adicional de Stripe/payment method fingerprint con revisión de privacidad y normativa.
+- CI run más reciente al registrar: `51370950896`, commit `424b740dd1f05714d67ce3b0a7857f4596109bc1`, en cola; validación completa pendiente.
+- Requisito previo a habilitar Checkout: generar y configurar un secreto aleatorio fuerte (mínimo 32 bytes) como `TRIAL_IDENTITY_HMAC_SECRET` en AUTONOMIQ-TEST; no se ha configurado ni se ha activado ningún flag.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `424b740dd1f05714d67ce3b0a7857f4596109bc1`.
+- Sin migraciones aplicadas a Supabase remoto, sin llamadas reales a Stripe, sin cambios de secretos/flags, sin despliegues ni `main`.
+
