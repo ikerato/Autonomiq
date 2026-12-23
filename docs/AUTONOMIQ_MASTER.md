@@ -11353,3 +11353,25 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Falta comprobación visual en Safari del iPhone; el test usa DOM sintético.
 - No se ha tocado `Autonomiq/main`, Supabase, Auth, datos, Edge Functions, claves ni servicios económicos.
 - Abrir `https://ikerato.github.io/Autonomiq-preview/`, recargar y revisar Notificaciones. Confirmar que cada aviso aparece como tarjeta compacta y que siguen visibles todos los seguimientos. Después continuar con la barra de navegación móvil.
+
+
+## 154. Validación visual de Notificaciones del Dashboard en iPhone (2026-12-23)
+
+### Evidencia aportada
+- Dos capturas reales de Safari en iPhone tras sincronizar el preview.
+- Se confirma que los avisos se muestran como tarjetas individuales con borde, separación y texto legible.
+- Se ven los avisos distribuidos en ambas capturas, incluidos los últimos elementos; la lista completa sigue accesible y no se ha truncado.
+- El bloque «Próximas citas» aparece después de la lista y muestra el estado vacío «No hay próximas citas».
+- El formulario «Nueva solicitud de cliente» continúa debajo, sin evidencias de solapamiento con el contenido de la aplicación.
+
+### Resultado
+- Mejora de presentación móvil de Notificaciones: **validada visualmente en iPhone**.
+- Test automatizado correspondiente: **1/1 PASS**, según ejecución del usuario registrada en sección 153.
+- No se ha modificado la lógica de consulta ni el contenido de los avisos.
+
+### Observación
+- La barra flotante del navegador Safari se superpone temporalmente al contenido mientras se desplaza la página; corresponde a la interfaz del navegador en las capturas, no a un elemento de AUTONOMIQ. No se cambia el layout de la aplicación por este comportamiento.
+
+### Siguiente paso
+- Continuar con la auditoría de la navegación horizontal del Dashboard en móvil: comprobar acceso a todas las secciones y desplazamiento de la barra sin provocar scroll horizontal global. Inspeccionar implementación y pruebas antes de cambiar nada.
+- Mantener preview aislado; no tocar `Autonomiq/main`, Supabase ni datos.
