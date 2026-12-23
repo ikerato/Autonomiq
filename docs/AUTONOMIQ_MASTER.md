@@ -11922,3 +11922,26 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Mantener `RESEND_SEND_ENABLED` desactivado; no ejecutar `approve_and_send`, no configurar secretos ni registrar/alterar el webhook en el proveedor.
 - Siguiente trabajo: corregir el desacoplamiento entre el contenido mostrado para aprobación y el contenido persistido que el servidor enviaría; añadir una prueba que modifique los campos tras cargar el borrador y garantice que la confirmación representa exactamente el payload almacenado o impide aprobarlo. Después ejecutar CI y revisar el cambio en AUTONOMIQ-TEST sin activar envío.
 - Sin cambios de aplicación, despliegues, migraciones, secretos, envíos, merge ni operaciones en producción durante esta auditoría.
+
+
+## 180. Protección de aprobación contra cambios no guardados en borradores Resend (2026-12-23)
+
+### Cambios realizados en la rama de trabajo
+- Rama: `feature/auth-recovery-test`. Cambios de aplicación en `index.html` y regresión Playwright en `tests/ai-manager.spec.cjs`; refuerzo del contrato estático en `tests/email-composer-ui-contract.spec.cjs`.
+- La UI conserva una instantánea del destinatario, asunto y texto del borrador persistido cuando lo carga desde `email_outbox` o confirma su creación/reemplazo.
+- Antes de abrir el diálogo de aprobación compara los tres campos visibles con esa instantánea. Si alguno difiere, bloquea la aprobación y pide guardar los cambios como reemplazo.
+- El diálogo se rellena con la instantánea guardada, no con valores arbitrarios modificados en los campos.
+- Se añadieron traducciones de la nueva advertencia en EN/ES/FR/IT/DE.
+- La regresión automatizada modifica asunto y texto tras cargar el borrador, comprueba que el diálogo no se abre y que no se invoca el envío; después restaura el contenido guardado y comprueba que la confirmación muestra destinatario, asunto y cuerpo exactos.
+
+### CI y límites de validación
+- Commit de código y pruebas: `1b6032360437f05ff7c8f1d6743f065c330b40f2` (`test: assert email approval uses saved draft snapshot`).
+- Ejecución GitHub Actions #406, run `51349826709`, workflow `AUTONOMIQ branch checks`, disparado por push a `feature/auth-recovery-test`.
+- En la última consulta, los contratos estáticos de UI/flujo Resend, verificación de sintaxis JavaScript, comprobaciones de HTML y type-check de Edge Function habían terminado correctamente. La ejecución Playwright y la suite PostgreSQL aislada seguían en curso; no registrar aún resultado final.
+- El smoke test de Edge Functions AUTONOMIQ-TEST terminó correctamente. Las pruebas autenticadas de persistencia Resend, preferencias y Gemini aparecieron como skipped; no se consideran validadas por esta ejecución.
+- No se ejecutó `approve_and_send` ni se envió correo real. El test de navegador simula el cliente Supabase y la función en memoria.
+
+### Decisión y siguiente paso
+- Mantener deshabilitado el envío general. La instantánea del navegador reduce el riesgo de discrepancia por cambios locales, pero no sustituye una futura comprobación autoritativa del contenido y destinatario en servidor justo antes de registrar la aprobación.
+- Esperar y revisar el resultado final del run #406. Si pasa, continuar con auditoría del control servidor de aprobación y del consentimiento/registro de auditoría antes de considerar habilitar envíos.
+- No se modificó Supabase, no se desplegó ninguna función, no se alteraron secretos, no se tocó `main` ni se hizo merge.
