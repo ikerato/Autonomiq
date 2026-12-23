@@ -11992,3 +11992,15 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No se ejecutó `approve_and_send`, no se envió correo, no se cambió `RESEND_SEND_ENABLED`, no se modificaron secretos ni Supabase.
 - No se desplegó ninguna función; los workflows de despliegue correspondientes quedaron `skipped`. No se tocó `main`, no hubo merge ni operaciones en producción.
 - Siguiente paso: confirmar el resultado final del CI run `51350889766`; después diseñar la comprobación de preferencias/consentimiento y una auditoría de aprobación robusta antes de habilitar envíos generales.
+
+
+
+## 183. Resultado final CI de corrección de identidad Resend (2026-12-23)
+
+- Run GitHub Actions `51350889766`, commit de código/pruebas `432066aec9da90bfa1ce0148ff25b39eef4201af`, terminó con conclusión global `failure`.
+- `static-checks`: `success`; el contrato de aprobación Resend y las comprobaciones estáticas terminaron correctamente.
+- `resend-postgres-isolated`: `success`; las pruebas PostgreSQL/Auth/RLS aisladas terminaron correctamente.
+- `deployed-test-smoke`: `failure` en `Run live AUTONOMIQ-TEST Edge Function smoke tests`. El log muestra `apiRequestContext.post: Request context disposed`; no contiene evidencia de rechazo funcional de la Edge Function ni de envío de correo. Tratarlo como fallo de infraestructura/contexto de la prueba, no como validación superada.
+- Los dos workflows de despliegue de Resend/webhook quedaron `skipped`; no se desplegó código.
+- Conclusión: la corrección del contexto JWT pasa los contratos estáticos, pero el CI global no está verde por el smoke live. Repetir únicamente la prueba smoke fallida cuando proceda y comprobar si el fallo transitorio se reproduce; no repetir los jobs que ya pasaron.
+- No se ejecutó `approve_and_send`, no se envió correo, no se cambió `RESEND_SEND_ENABLED`, no se modificó Supabase ni secretos, no se tocó `main` ni producción.
