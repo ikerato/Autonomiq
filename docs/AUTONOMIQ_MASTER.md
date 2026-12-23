@@ -12057,3 +12057,22 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Resend: CI de rama verde, pero mantener deshabilitado el envío hasta que la migración de auditoría se revise/aplique de forma autorizada en AUTONOMIQ-TEST y se complete la validación del flujo; no enviar mensajes.
 - Stripe: continuar auditoría de solo lectura y cerrar el hueco de trial antes de cualquier despliegue/prueba de Checkout. Mantener UI y flags desactivados.
 - No se aplicaron migraciones, no se desplegaron Edge Functions, no se configuraron secretos, no se activó facturación, no se enviaron correos, no se tocó producción ni `main`.
+
+
+## 186. Revisión de elegibilidad de trial y límites de activación (2026-12-23)
+
+### Hallazgo confirmado
+- La Edge Function `stripe-billing` y su handler `supabase/functions/_shared/stripe_billing_api.ts` no contienen ninguna llamada a `claim_company_trial` ni lógica de trial en la creación de Checkout.
+- La migración `202612220006_stripe_trial_and_webhook_ledger.sql` define `claim_company_trial` como RPC exclusiva de `service_role`; registra un único claim por propietario y persiste fechas de inicio/fin. La tabla no tiene estado de reserva/cancelación ni RPC para liberar un claim si Stripe no crea la sesión.
+- Por tanto, añadir una llamada ingenua antes de Checkout podría consumir irrevocablemente la elegibilidad si falla la creación del customer/sesión. No se ha añadido ese comportamiento.
+- El webhook sí reconcilia el estado canónico y guarda `trial_started_at`/`trial_ends_at` en `company_billing`, pero eso no sustituye el control previo de elegibilidad.
+
+### Decisión técnica
+- No habilitar ni anunciar trial todavía. Antes de integrarlo, diseñar una reserva transaccional recuperable (estado/lease, idempotencia, expiración y recuperación ante fallo) o un flujo equivalente que no consuma elegibilidad hasta confirmar la creación de Checkout.
+- Añadir pruebas para: dos empresas del mismo propietario, concurrencia, reintento tras fallo de Stripe, Checkout creado, webhook canónico y ausencia de doble trial. Mantener el claim no accesible a clientes autenticados.
+- La migración `202612230001_email_approval_audit.sql` de Resend está validada en CI aislado, pero no se ha aplicado al Supabase remoto. El envío Resend sigue deshabilitado y limitado por el bloqueo temporal a un único mensaje de prueba; no ejecutar ese envío sin autorización específica.
+
+### Estado operativo
+- Rama revisada: `feature/auth-recovery-test`; HEAD al iniciar esta revisión: `c607bed6c796f16633fb2ec44f86c3a64e8ba01a`.
+- Solo lectura en esta revisión; no se modificó código, configuración, secretos, Supabase ni despliegues.
+- Próximo bloque seguro: diseñar y probar el mecanismo de reserva/recuperación del trial en la rama feature, sin habilitar Checkout ni desplegar. La migración de auditoría Resend queda pendiente de autorización para AUTONOMIQ-TEST.
