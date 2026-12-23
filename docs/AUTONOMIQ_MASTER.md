@@ -12401,3 +12401,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `ca4507258d8204cd1a250594ca25bb8bbde62ff9`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 209. Prueba de recuperación de Checkout tras timeout incierto (2026-12-23)
+
+- Se añadió una prueba Deno a `stripe_billing_api_test.ts` que simula timeout de red después de que Stripe pudiera haber aceptado la primera creación de Checkout.
+- La segunda petición usa un nuevo UUID de solicitud (caso de navegador que perdió estado), recupera la reserva pendiente de la misma empresa mediante la RPC y debe reutilizar la misma clave idempotente Stripe derivada del ID de reserva.
+- La prueba comprueba que el primer intento no adjunta una sesión no confirmada, el segundo recupera la sesión y la asocia una sola vez, y ambos intentos pasan por la RPC de recuperación.
+- Commit: `60c74b6e1f97553c80ec0be5248e0ac968acbfff`.
+- CI run `51368357340` creado para este commit y en cola al registrar esta sección; resultado pendiente.
+- Esto es una prueba simulada con mocks, no una llamada real a Stripe. La función Checkout sigue oculta en UI y protegida por flags desactivados.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `60c74b6e1f97553c80ec0be5248e0ac968acbfff`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
