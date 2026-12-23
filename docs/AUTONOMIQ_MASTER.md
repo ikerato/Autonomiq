@@ -11622,3 +11622,30 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Siguiente paso
 - Esperar el CI de `c1263a0`. Si pasa, sincronizar la vista previa aislada y pedir una comprobación visual breve de Analytics en iPhone; si falla, corregir según el log antes de publicar la preview.
+
+
+## 167. Revisión móvil de Customers y Requests (2026-12-23)
+
+### Evidencia visual aportada por el usuario
+- Revisión realizada en Safari/iPhone sobre la vista previa conectada a AUTONOMIQ-TEST.
+- Customers (listado): tarjetas apiladas; nombre, correo, teléfono y acciones aparecen dentro de cada tarjeta. En la captura se aprecia que el correo electrónico no se rompe letra a letra y los botones caben en la tarjeta.
+- Customers (perfil): información de contacto, solicitudes y citas se muestran en bloques verticales; no se aprecia desbordamiento horizontal en la captura.
+- Customers (edición): campos de nombre, correo y teléfono, y botones Guardar cambios/Cancelar, se muestran dentro de la tarjeta. Prueba exclusivamente visual; el usuario no guardó cambios.
+- Requests: el usuario abrió la vista de solicitudes y aportó una captura vertical de la lista. El archivo recibido mide 75 × 2048 píxeles, por lo que solo permite reconocer la página y la disposición apilada; no permite verificar con fiabilidad la legibilidad de textos, estados o botones. No declarar la revisión visual de Requests completada.
+
+### Hallazgos y pendientes
+- La navegación superior sigue siendo una fila horizontal de pestañas y en capturas anteriores se veía parcialmente cortada en el borde. Debe comprobarse su desplazamiento táctil y la accesibilidad de todos los módulos.
+- En el perfil de cliente, las métricas «Solicitudes totales» y «Citas totales» aparecen visualmente descompensadas en la distribución móvil. Candidata a ajuste de grid.
+- En la lista de Customers, «Eliminar» tiene una jerarquía visual similar a «Ver perfil». Antes de cambiar el estilo, revisar `deleteCustomer()`, confirmación y protección contra borrado accidental.
+- No se ha pulsado Guardar cambios ni Eliminar. No se han modificado clientes, solicitudes, citas ni otros datos.
+
+### Rama, estado y límites
+- Repositorio: `ikerato/Autonomiq`.
+- Rama confirmada: `feature/auth-recovery-test`.
+- HEAD previo a esta actualización documental: `50692acaa9b8ef42d7cca4dd2cd095a3c0eafdf5`.
+- La revisión de capturas no equivale a una prueba funcional ni sustituye Playwright en viewport real.
+- No se ha modificado código de aplicación en este bloque; no se ha tocado Supabase, Auth, producción ni `Autonomiq/main`. No se ha hecho merge ni despliegue productivo.
+
+### Siguiente paso
+- Solicitar una nueva captura de Requests a resolución normal (sin reducir la página completa a una miniatura), preferiblemente mostrando una tarjeta y sus acciones.
+- Después revisar la navegación superior y el formulario/detalle de Requests en móvil. Mantener sin cambios los datos de prueba y actualizar este documento al cerrar el siguiente bloque.
