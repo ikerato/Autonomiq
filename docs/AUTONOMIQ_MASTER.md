@@ -12501,3 +12501,13 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `91e7c2402218fde070bdffa04f1cdb392fed9346`.
 - Sin aplicar migraciones remotas, configurar secretos, activar Stripe, desplegar o modificar `main`.
 
+
+
+### 212.4. Resultado final de CI para persistencia tras borrar cuenta
+
+- CI run `51372536177`, commit probado `91e7c2402218fde070bdffa04f1cdb392fed9346`, finalizó `success`.
+- Los tres jobs quedaron en verde: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`.
+- Quedan validadas en CI las 67 aserciones PostgreSQL de Stripe, incluidas las dos nuevas comprobaciones de ausencia de FK a `auth.users`.
+- Esta validación corresponde al commit de código `91e7c240...`; el HEAD actual incluye además la actualización documental de esta sección 212.3.
+- Estado operativo sin cambios: migraciones aún no aplicadas a Supabase remoto; `TRIAL_IDENTITY_HMAC_SECRET` no configurado; Checkout/Portal continúan desactivados; sin operaciones reales de Stripe ni despliegues.
+- HEAD antes de esta actualización documental: `b45891044f5ff1b3157ecfcec4a08dc4eccc6691`.
