@@ -199,6 +199,50 @@ Deno.test("failed Checkout does not consume trial eligibility", async () => {
   }
 });
 
+
+Deno.test("Checkout retry after an uncertain network result reuses the durable reservation idempotency key", async () => {
+  let checkoutAttempts = 0;
+  const test = setup({
+    stripe: async (url, init) => {
+      if (url.endsWith("/customers")) return Response.json({ id: "cus_unit123" });
+      if (url.endsWith("/checkout/sessions")) {
+        checkoutAttempts += 1;
+        const key = (init?.headers as Record<string, string>)["Idempotency-Key"];
+        if (key !== `autonomiq-checkout-${reservationId}`) {
+          throw new Error("Checkout retry changed its Stripe idempotency key");
+        }
+        if (checkoutAttempts === 1) throw new TypeError("simulated network timeout after Stripe accepted request");
+        return Response.json({ id: "cs_test_unit", url: "https://checkout.stripe.com/c/pay/cs_test_unit" });
+      }
+      return new Response("unexpected Stripe endpoint", { status: 404 });
+    },
+  });
+  const first = await test.handler(test.request({
+    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId,
+  }));
+  if (first.status !== 502) throw new Error("uncertain first attempt should return a retryable gateway error");
+  if (test.rpcCalls.some((call) => call.name === "attach_company_trial_checkout")) {
+    throw new Error("timed-out attempt must not attach an unconfirmed Checkout session");
+  }
+  const retryRequestId = "53000000-0000-4000-8000-000000000002";
+  const second = await test.handler(test.request({
+    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: retryRequestId,
+  }));
+  const result = await second.json();
+  if (second.status !== 200 || result.url !== "https://checkout.stripe.com/c/pay/cs_test_unit") {
+    throw new Error("retry did not recover the idempotent Checkout session");
+  }
+  const reservationCalls = test.rpcCalls.filter((call) => call.name === "reserve_company_trial");
+  if (reservationCalls.length !== 2) throw new Error("both attempts should recover the durable reservation");
+  if (reservationCalls[0].args.p_idempotency_key !== checkoutRequestId ||
+      reservationCalls[1].args.p_idempotency_key !== retryRequestId) {
+    throw new Error("request idempotency keys were not passed to reservation recovery");
+  }
+  if (test.rpcCalls.filter((call) => call.name === "attach_company_trial_checkout").length !== 1) {
+    throw new Error("recovered Checkout session must be attached exactly once");
+  }
+});
+
 Deno.test("Checkout rejects missing idempotency key before contacting Stripe", async () => {
   const test = setup();
   const response = await test.handler(test.request({
