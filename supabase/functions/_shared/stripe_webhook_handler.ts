@@ -256,23 +256,6 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
       : new Date().toISOString())
     : null;
 
-  const { data: applied, error: applyError } = await admin.rpc("apply_stripe_subscription_snapshot", {
-    p_stripe_subscription_id: parsed.subscriptionId,
-    p_generation: generation,
-    p_stripe_customer_id: customerId,
-    p_stripe_price_id: priceId,
-    p_plan_interval: interval,
-    p_subscription_status: status,
-    p_trial_started_at: trialStart,
-    p_trial_ends_at: trialEnd,
-    p_past_due_since: pastDueSince,
-    p_current_period_start: periodStart,
-    p_current_period_end: periodEnd,
-    p_cancel_at_period_end: subscription.cancel_at_period_end === true,
-  });
-
-  if (applyError) return await fail(safeErrorCode(applyError));
-  if (applied !== true) return await fail("stale_subscription_snapshot");
   if (status === "trialing") {
     const metadata = subscription.metadata && typeof subscription.metadata === "object" &&
         !Array.isArray(subscription.metadata)
@@ -301,6 +284,25 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
       return await fail("trial_reservation_consumption_rejected", 409);
     }
   }
+
+  const { data: applied, error: applyError } = await admin.rpc("apply_stripe_subscription_snapshot", {
+    p_stripe_subscription_id: parsed.subscriptionId,
+    p_generation: generation,
+    p_stripe_customer_id: customerId,
+    p_stripe_price_id: priceId,
+    p_plan_interval: interval,
+    p_subscription_status: status,
+    p_trial_started_at: trialStart,
+    p_trial_ends_at: trialEnd,
+    p_past_due_since: pastDueSince,
+    p_current_period_start: periodStart,
+    p_current_period_end: periodEnd,
+    p_cancel_at_period_end: subscription.cancel_at_period_end === true,
+  });
+
+  if (applyError) return await fail(safeErrorCode(applyError));
+  if (applied !== true) return await fail("stale_subscription_snapshot");
+
 
   if (!await finish(true)) {
     console.error("Stripe subscription reconciled but event ledger finalization failed");
