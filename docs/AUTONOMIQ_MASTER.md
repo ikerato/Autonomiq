@@ -12314,3 +12314,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `0239aa1e67f77379023f3661e1b0b0e4e69e498e`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 203. Cribado de nueva denominación y criterio de disponibilidad (2026-12-23)
+
+- El usuario solicita no recibir propuestas de marca hasta haber comprobado previamente coincidencias empresariales, sectoriales, dominios y marcas.
+- Se han descartado en este cribado nombres con coincidencias sectoriales o de dominio verificadas: Virelta (SaaS de IA para contenido), Avenqor (consultoría tecnológica/cloud/automatización), Orqentra (software/IA/automatización), Zenvora (SaaS español de gestión de empresas de servicios), Velqora (software de trading), Tavryon (agencia/servicios digitales y dominio .com registrado), además de otras coincidencias anteriores documentadas.
+- `Nerqalia` no ha devuelto coincidencias exactas indexadas en las búsquedas públicas realizadas. Sin embargo, no se ha podido obtener una respuesta RDAP verificable para `nerqalia.com`, `nerqalia.ai` o `nerqalia.io`, ni un resultado directo y concluyente de EUIPO/TMview/OEPM para la denominación y clases pertinentes.
+- Por tanto, `Nerqalia` es únicamente un candidato de cribado, NO una marca disponible ni aprobada. No debe usarse públicamente, registrarse ni sustituir AUTONOMIQ hasta completar la búsqueda oficial de marcas (incluidas similitudes fonéticas/visuales y clases 9, 35 y 42 según el alcance definitivo) y una consulta registral RDAP/registrador para el dominio elegido.
+- La EUIPO advierte que incluso una búsqueda sin resultados no garantiza que no existan marcas anteriores que puedan impugnar una solicitud. Referencia oficial: búsqueda eSearch plus/TMview y servicio de similitud.
+- Decisión operativa: AUTONOMIQ permanece como nombre interno provisional. No cambiar repositorio, interfaz, dominios, cuentas, identidad visual ni código. No comprar dominios ni incurrir en gastos.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `4ab36f93ccf4e2bc9775b73836fba9093f639910`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
