@@ -11010,3 +11010,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - GitHub confirma que el archivo quedó guardado, pero no se dispone de confirmación de los ajustes de GitHub Pages ni de una respuesta HTTP del sitio. No afirmar todavía que la página pública esté publicada.
 - Comprobar en `Autonomiq-preview → Settings → Pages` que la fuente sea `Deploy from a branch`, rama `main`, carpeta `/(root)`. Si Pages no está activo, el usuario debe confirmar antes de habilitarlo; no se ha cambiado esa configuración.
 - Cuando el sitio esté publicado, probar login solo con cuenta de AUTONOMIQ-TEST ya creada. No pedir contraseñas, tokens ni utilizar datos reales.
+
+## 139. Primera verificación real del preview desde iPhone (2026-12-23)
+
+### Evidencia aportada por el usuario
+- El usuario abrió correctamente `https://ikerato.github.io/Autonomiq-preview/` desde iPhone. La captura muestra el dashboard autenticado, la etiqueta verde `AUTONOMIQ TEST`, la empresa de demostración y métricas de solicitudes (15 totales, 14 pendientes, 0 en curso, 1 completada y 0 sin analizar).
+- Esto confirma que GitHub Pages está sirviendo la versión clara actualizada del repositorio preview y que, en esa sesión, la autenticación de AUTONOMIQ-TEST permitió acceder al dashboard. El mensaje de credenciales inválidas de la captura anterior correspondía a la versión/enlace antiguo o a un intento anterior; no se debe modificar Auth basándose en esa captura previa.
+- La pantalla es responsive en parte: el menú de módulos se desplaza horizontalmente, las tarjetas de métricas se muestran en dos columnas y el contenido principal es visible. La captura también deja ver una barra de desplazamiento horizontal inferior y la navegación no muestra todos los módulos a la vez; revisar si existe overflow horizontal global y mejorar la navegación móvil para que no parezca una tabla comprimida.
+- Esta captura corresponde al Dashboard, no a Requests. La validación móvil de la tabla de solicitudes y sus acciones sigue pendiente.
+
+### Siguiente paso
+- Pedir al usuario que pulse `Solicitudes` en la navegación horizontal y envíe una captura completa de esa vista móvil, desplazándose lateralmente solo si hace falta para mostrar las acciones. No repetir login ni pedir credenciales.
+- Después priorizar una mejora responsive mobile-first de navegación y Requests: eliminar overflow horizontal global accidental, mantener acceso claro a módulos, convertir acciones de cada solicitud en un menú/agrupación compacta y presentar los datos esenciales con buena legibilidad. Mantener el tema claro y el indicador AUTONOMIQ-TEST.
+- No modificar todavía el CSS ni publicar cambios hasta completar la inspección de Requests móvil y aislar los elementos responsables del overflow. No tocar el repositorio principal `main`, producción ni configuración de Auth.
