@@ -146,8 +146,9 @@ serve(async (req) => {
       // The actor ID always comes from the verified session above.
       const admin = createClient(supabaseUrl, serviceRoleKey);
 
-      // This RPC atomically records the user's approval and claims the draft.
-      // It derives the recipient from the linked customer row, never from input.
+      // This RPC must run with the verified user's JWT: its SECURITY DEFINER
+      // implementation relies on auth.uid() to enforce company ownership and
+      // record the approving actor. Keep service_role for finalization only.
       const { data: claimedRows, error: claimError } = await supabase.rpc(
         "approve_and_claim_email",
         { p_email_id: emailId },
