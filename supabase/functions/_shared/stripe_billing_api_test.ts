@@ -98,6 +98,8 @@ Deno.test("Checkout uses only server-configured price and test-mode Stripe key",
   if (form.get("line_items[0][price]") !== "price_monthlytest") throw new Error("Client price override was accepted");
   if (form.get("customer") !== "cus_unit123") throw new Error("Checkout customer mapping missing");
   if (form.get("mode") !== "subscription") throw new Error("Checkout mode must be subscription");
+  if ([...form.keys()].some((key) => key.includes("trial"))) throw new Error("Checkout must not grant or configure a trial before eligibility reservation is implemented");
+  if (test.rpcCalls.some((call) => call.name === "claim_company_trial" || call.name.includes("trial"))) throw new Error("Checkout must not consume trial eligibility");
   if (String((checkout.init?.headers as Record<string, string>)["Idempotency-Key"]) !== `autonomiq-checkout-${companyId}-monthly`) {
     throw new Error("Checkout idempotency key is missing");
   }
@@ -158,5 +160,22 @@ Deno.test("oversized request bodies are rejected without contacting Stripe", asy
   }));
   if (response.status !== 400 || test.calls.length !== 0) {
     throw new Error("Oversized request body was not rejected before Stripe access");
+  }
+});
+
+Deno.test("failed Checkout does not consume trial eligibility", async () => {
+  const test = setup({
+    stripe: async (url) => {
+      if (url.endsWith("/customers")) return Response.json({ id: "cus_unit123" });
+      if (url.endsWith("/checkout/sessions")) return new Response("temporary Stripe failure", { status: 503 });
+      return new Response("unexpected Stripe endpoint", { status: 404 });
+    },
+  });
+  const response = await test.handler(test.request({
+    action: "checkout", company_id: companyId, interval: "monthly",
+  }));
+  if (response.status !== 502) throw new Error("Stripe Checkout failure should be surfaced as a gateway error");
+  if (test.rpcCalls.some((call) => call.name === "claim_company_trial" || call.name.includes("trial"))) {
+    throw new Error("A failed Checkout attempt must not consume trial eligibility");
   }
 });
