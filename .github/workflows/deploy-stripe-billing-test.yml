@@ -61,6 +61,7 @@ jobs:
             202612230002
             202612230003
             202612230004
+            202612230005
           )
           for version in "${required_migrations[@]}"; do
             if ! printf '%s\n' "$migration_status" | grep -E "$version[[:space:]]*\|[[:space:]]*$version"; then
