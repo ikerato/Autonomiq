@@ -15,6 +15,7 @@ const baseEnv: Record<string, string> = {
   STRIPE_PRICE_ANNUAL: "price_annualtest",
   APP_ALLOWED_ORIGINS: "https://app.example.test",
   APP_BASE_URL: "https://app.example.test/",
+  TRIAL_IDENTITY_HMAC_SECRET: "test-only-hmac-secret-with-at-least-32-bytes",
 };
 
 function setup(options: {
@@ -29,7 +30,7 @@ function setup(options: {
   const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
   const company = options.company === undefined ? { id: companyId, name: "Test Co" } : options.company;
   const billing = options.billing === undefined ? null : options.billing;
-  const user = options.user === undefined ? { id: ownerId, email: "owner@example.test" } : options.user;
+  const user = options.user === undefined ? { id: ownerId, email: "owner@example.test", email_confirmed_at: "2026-01-01T00:00:00.000Z" } : options.user;
   const userClient = {
     auth: { getUser: async () => ({ data: { user }, error: null }) },
     from: (table: string) => {
