@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(63);
+select extensions.plan(64);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -51,6 +51,11 @@ select reservation_id from public.reserve_company_trial(
 select extensions.is(
   (select count(*)::integer from trial_reservation_test_ids where owner_b_reservation is not null),
   1, 'first reservation is created for the owner'
+);
+select extensions.is(
+  (select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000003','53000000-0000-4000-8000-000000000006')),
+  (select owner_b_reservation from trial_reservation_test_ids),
+  'retry after browser state loss recovers same-company pending reservation'
 );
 select extensions.is(
   (select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000003','53000000-0000-4000-8000-000000000001')),
