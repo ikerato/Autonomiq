@@ -11578,3 +11578,26 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Bloque de internacionalización: cobertura automatizada general superada; quedan posibles literales residuales identificados en auditorías por pantalla y validación visual de idiomas adicionales.
 - Mantener la rama de trabajo y preview aislados. No realizar merge a `Autonomiq/main` ni despliegue productivo sin autorización expresa.
 - No se ha tocado Supabase, datos, Auth ni servicios externos en este bloque.
+
+
+## 165. Revisión visual móvil de módulos y localización (2026-12-23)
+
+### Material revisado
+- Tres capturas de Safari en iPhone y dos grabaciones de pantalla (recorridos por Analytics, Settings, Requests, Customers y Calendar).
+- Rama inspeccionada: `feature/auth-recovery-test`, HEAD `236cb15b9b131d08b031130df71705ac4a68f364`.
+- La revisión es visual/manual; no se han ejecutado acciones de escritura ni pruebas funcionales sobre los datos.
+
+### Hallazgos
+- La navegación móvil se presenta como una fila horizontal desplazable; los módulos observados caben en el viewport sin evidencia clara de scroll horizontal global.
+- Requests y Customers usan tarjetas apiladas en móvil; los campos largos se ajustan dentro de las tarjetas. Los botones de acción se distribuyen en filas y pueden ocupar varias líneas.
+- Calendar muestra las citas en tarjetas verticales. En el ejemplo se ven los botones de finalizar y cancelar.
+- Analytics mantiene los indicadores y ambos gráficos dentro del ancho móvil. Las etiquetas de servicio extensas se parten en varias líneas y generan una sección muy larga.
+- Analytics repite los mismos datos dos veces: el resumen textual de prioridades/servicios y, a continuación, las barras con sus etiquetas y valores. Es redundancia visual que aumenta el desplazamiento vertical; posible mejora: conservar el gráfico como representación principal y mantener el resumen textual solo para lectores de pantalla o eliminarlo de la vista.
+- Se observan pantallas en italiano, francés y alemán. Los nombres de clientes, títulos de solicitudes y descripciones libres permanecen en su idioma de origen; esto coincide con el texto de ayuda de Settings, que indica que el contenido de solicitudes y respuestas IA conserva su propio idioma. No se clasifica como fallo i18n de la interfaz.
+- En Calendar se aprecia un registro de prueba con título/descripción en inglés dentro de la interfaz francesa; es contenido de prueba, no una etiqueta del sistema.
+
+### Decisiones y límites
+- No se ha modificado `index.html`, CSS, JavaScript, pruebas, Supabase, datos ni configuración de despliegue durante esta revisión.
+- No se ha tocado `Autonomiq/main` ni se ha desplegado nada a producción.
+- Próxima mejora candidata: reducir la redundancia del bloque Analytics sin alterar consultas, agregaciones ni datos; inspeccionar y ampliar `tests/analytics-responsive.spec.cjs` antes de cambiarlo.
+- Antes de modificar, comprobar si el usuario desea conservar también el resumen textual compacto o prefiere mostrar únicamente los gráficos con sus etiquetas y valores.
