@@ -159,7 +159,7 @@ Deno.test("Checkout session events remain ignored until trial reservation reconc
     const setup = makeDependencies();
     const handler = createStripeWebhookHandler(setup.deps);
     const payload = {
-      id: type.endsWith("completed") ? "evt_checkout_completed" : "evt_checkout_expired",
+      id: type.endsWith("completed") ? "evt_checkoutcompleted" : "evt_checkoutexpired",
       type,
       created: Math.floor(Date.now() / 1000),
       data: { object: { object: "checkout.session", id: "cs_test_123", customer: "cus_123" } },
