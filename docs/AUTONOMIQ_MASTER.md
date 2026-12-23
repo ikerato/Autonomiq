@@ -12571,3 +12571,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Siguiente paso seguro: ejecutar `git fetch origin` y comprobar `git status -sb` / `git rev-list --left-right --count HEAD...origin/feature/auth-recovery-test`. No hacer pull, reset, merge ni push hasta ver el resultado.
 - No se ha modificado la copia local ni Supabase.
 - HEAD de GitHub al documentar: `b91f4d6792e0ee1ab9bc17e4c2b9d37a480ccca3`.
+
+
+### 214.4. Fetch local completado: rama lista para fast-forward
+
+- El usuario ejecutó `git fetch origin` correctamente.
+- Git confirma que `origin/feature/auth-recovery-test` avanzó de `733d879` a `ac12dfc`.
+- `git status -sb`: rama local `feature/auth-recovery-test` está `behind 130`, sin indicación de commits locales por delante.
+- `git rev-list --left-right --count HEAD...origin/feature/auth-recovery-test`: `0 130`. Por tanto, la copia local no tiene commits exclusivos y la actualización debe poder hacerse por fast-forward, sin merge.
+- No ejecutar `git pull` hasta que el usuario confirme que sigue en esta rama y el working tree permanece limpio; el siguiente comando seguro previsto es `git pull --ff-only origin feature/auth-recovery-test`.
+- Después comprobar `git status -sb` y `ls supabase/migrations | tail -10`; solo cuando estén presentes las migraciones 202612230001–004 volver a comparar Local/Remote en Supabase.
+- No ejecutar `supabase db push` todavía. Las nuevas migraciones implican auditoría de Resend y trial Stripe; aplicar requiere autorización específica previa.
+- Rama GitHub actual: `feature/auth-recovery-test`; HEAD al documentar: `ac12dfcaae89f5337c9392c7840d5cbdec3b1433`.
+- Sin cambios en Supabase remoto ni despliegues.
