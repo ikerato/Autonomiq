@@ -11869,3 +11869,22 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Siguiente paso exacto
 - Continuar con inspección de solo lectura del estado de las Edge Functions y de los nombres/presencia de secretos necesarios, sin mostrar valores. Después decidir si hace falta desplegar o configurar algo en AUTONOMIQ-TEST; cualquier cambio requerirá revisar el impacto y autorización antes de ejecutarlo. Mantener el envío real bloqueado.
+
+
+## 178. Inspección remota de Edge Functions y nombres de secretos Resend (2026-12-23)
+
+### Evidencia aportada por el usuario desde Supabase CLI
+- Proyecto objetivo identificado en ambas consultas: `AUTONOMIQ-TEST` (`agizfwkfguahrkjxedrc`).
+- `supabase functions list --project-ref agizfwkfguahrkjxedrc` devuelve tres funciones relevantes con estado `ACTIVE`: `autonomiq-email` (slug `autonomiq-email`, versión 13), `resend-webhook` (slug `resend-webhook`, versión 6) y una función IA con slug `autonom-a-ai` (versión 9).
+- La lista también muestra una segunda entrada `autonomiq-ai` con slug `autonomiq-ai` (versión 8). Hay, por tanto, dos despliegues con el mismo nombre visible y slugs distintos. No se debe eliminar ni modificar ninguno sin determinar referencias y uso.
+- `supabase secrets list --project-ref agizfwkfguahrkjxedrc` muestra los nombres `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y `RESEND_WEBHOOK_SECRET`, además de variables de Supabase/Gemini y `APP_ALLOWED_ORIGINS`. Solo se compartieron nombres y digests, no valores secretos.
+- El nombre `RESEND_SEND_ENABLED` no aparece en la lista aportada. Según el código inspeccionado en la sección 176, el envío requiere que esta variable sea exactamente `true`; no se debe inferir ni activar su valor.
+
+### Conclusiones y límites
+- La migración `202612210001` está registrada en remoto (sección 177), y las funciones de correo/webhook aparecen desplegadas y activas en AUTONOMIQ-TEST.
+- La presencia de funciones activas y nombres de secretos no demuestra que las versiones desplegadas coincidan con el código actual, que las credenciales sean válidas, que el webhook esté correctamente registrado en Resend ni que la creación de borradores funcione.
+- La ausencia de `RESEND_SEND_ENABLED` en la salida es una señal compatible con el envío deshabilitado, pero no se hará ninguna prueba de envío para confirmarlo.
+- No se ha desplegado, modificado ni eliminado ninguna función; no se han cambiado secretos; no se ha enviado correo; no se ha tocado producción comercial ni la rama `main`.
+
+### Siguiente paso seguro
+- Auditar en solo lectura el contrato de la función desplegada y su endpoint de creación de borradores, y preparar una prueba autenticada que solo cree/lea un borrador de prueba, sin ejecutar la acción de envío. Antes de esa prueba, revisar en el código las condiciones exactas, la identidad de prueba y los efectos sobre la base de datos. No activar `RESEND_SEND_ENABLED` ni realizar llamadas al proveedor que envíen correo.
