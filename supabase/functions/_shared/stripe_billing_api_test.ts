@@ -244,6 +244,27 @@ Deno.test("Checkout retry after an uncertain network result reuses the durable r
   }
 });
 
+
+Deno.test("Checkout fails closed when the verified-email identity secret is missing", async () => {
+  const test = setup({ env: { TRIAL_IDENTITY_HMAC_SECRET: undefined } });
+  const response = await test.handler(test.request({
+    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId,
+  }));
+  if (response.status !== 503 || test.rpcCalls.length !== 0 || test.calls.length !== 0) {
+    throw new Error("Checkout must not proceed without durable identity protection");
+  }
+});
+
+Deno.test("Checkout fails closed when the account email is not verified", async () => {
+  const test = setup({ user: { id: ownerId, email: "owner@example.test", email_confirmed_at: null } });
+  const response = await test.handler(test.request({
+    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId,
+  }));
+  if (response.status !== 503 || test.rpcCalls.length !== 0 || test.calls.length !== 0) {
+    throw new Error("Unverified email must not receive a trial reservation");
+  }
+});
+
 Deno.test("Checkout rejects missing idempotency key before contacting Stripe", async () => {
   const test = setup();
   const response = await test.handler(test.request({
