@@ -70,6 +70,57 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+
+/** Parses signed Checkout lifecycle events without trusting their embedded state as canonical. */
+export function parseStripeCheckoutSessionEvent(value: unknown):
+  | {
+    ok: true;
+    event: StripeWebhookEnvelope;
+    sessionId: string;
+    customerId: string;
+    reservationId: string;
+    companyId: string;
+    type: "checkout.session.completed" | "checkout.session.expired";
+  }
+  | { ok: false; reason: string; ignored?: boolean } {
+  if (!isRecord(value) || typeof value.id !== "string" || !/^evt_[A-Za-z0-9]+$/.test(value.id) ||
+      typeof value.type !== "string" || !Number.isSafeInteger(value.created) ||
+      !isRecord(value.data) || !isRecord(value.data.object)) {
+    return { ok: false, reason: "invalid_event_envelope" };
+  }
+  if (value.type !== "checkout.session.completed" && value.type !== "checkout.session.expired") {
+    return { ok: false, reason: "unsupported_event_type", ignored: true };
+  }
+  const object = value.data.object;
+  const customerValue = object.customer;
+  const customerId = typeof customerValue === "string"
+    ? customerValue
+    : isRecord(customerValue) && typeof customerValue.id === "string"
+      ? customerValue.id
+      : null;
+  const metadata = isRecord(object.metadata) ? object.metadata : null;
+  const reservationId = metadata && typeof metadata.trial_reservation_id === "string"
+    ? metadata.trial_reservation_id : null;
+  const companyId = metadata && typeof metadata.company_id === "string"
+    ? metadata.company_id : null;
+  if (object.object !== "checkout.session" || typeof object.id !== "string" ||
+      !/^cs_(test|live)_[A-Za-z0-9]+$/.test(object.id) ||
+      typeof customerId !== "string" || !/^cus_[A-Za-z0-9]+$/.test(customerId) ||
+      !reservationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId) ||
+      !companyId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(companyId)) {
+    return { ok: false, reason: "invalid_checkout_session_mapping" };
+  }
+  return {
+    ok: true,
+    event: value as unknown as StripeWebhookEnvelope,
+    sessionId: object.id,
+    customerId,
+    reservationId,
+    companyId,
+    type: value.type,
+  };
+}
+
 /** Only subscription lifecycle events are reconciliation triggers in this version. */
 export function parseStripeSubscriptionEvent(value: unknown):
   | { ok: true; event: StripeWebhookEnvelope; subscriptionId: string; customerId: string }
