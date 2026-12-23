@@ -11509,3 +11509,23 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - El test utiliza DOM sintético; falta comprobación visual en Safari del iPhone con los datos de AUTONOMIQ-TEST.
 - Abrir `https://ikerato.github.io/Autonomiq-preview/`, recargar y entrar en Analytics. Revisar indicadores, etiquetas de prioridad y nombres de servicios, especialmente los largos.
 - No se ha tocado `Autonomiq/main`, Supabase, Auth, datos ni servicios de pago.
+
+
+## 162. Analytics: etiquetas de prioridad y servicios localizadas sin alterar datos (2026-12-23)
+
+### Inspección
+- Verificada la rama activa de GitHub: `feature/auth-recovery-test`, HEAD previo `bc0e4c83a4460c58e79ec8bd77b42877e3716f0d`.
+- La función `loadAnalytics()` agrupaba y mostraba directamente `ai_priority`, `ai_category` y `service_type`; las traducciones existentes para `high`, `medium`, `low` no se aplicaban a esos gráficos.
+
+### Cambios
+- `index.html`: prioridades conocidas pasan por el sistema i18n existente; se localizan nombres de servicios conocidos (catálogo y seis categorías frecuentes) en EN/ES/FR/IT/DE.
+- Los nombres no reconocidos se conservan literalmente; no se traducen descripciones libres ni se actualizan filas en Supabase.
+- Los resúmenes de texto y los gráficos utilizan las etiquetas de presentación localizadas; los valores persistidos y las consultas no cambian.
+- Añadida prueba estática a `tests/analytics-responsive.spec.cjs` para comprobar los traductores, claves de los cinco idiomas y preservación de nombres personalizados.
+- Commit de interfaz: `408fe568efa62d2049f94ba23e51f48f92073e9d`.
+- Commit de prueba: `05c1ae2827d0d4b8527fcadc5137ac362b3b3a4e`.
+
+### Validación pendiente
+- Ejecutar `npx playwright test tests/analytics-responsive.spec.cjs` y revisar Analytics en Safari/iPhone en español.
+- No sincronizar preview hasta que el test pase; después solicitar comprobación visual.
+- No se ha tocado `Autonomiq-preview/main`, `Autonomiq/main`, Supabase, Auth, datos ni servicios de pago.
