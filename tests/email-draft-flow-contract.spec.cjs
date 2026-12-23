@@ -41,6 +41,19 @@ assert.match(replaceMigration, /raise exception 'Draft is no longer editable'/);
 assert.match(replaceMigration, /return query select saved_draft\.id, saved_draft\.status, saved_draft\.created_at, false/);
 assert.match(insertHardening, /revoke insert on table public\.email_outbox from authenticated/i);
 
+// Approval: claim must execute with the verified user's JWT so auth.uid()
+// is available to the owner-scoped SECURITY DEFINER RPC. Service role is
+// reserved for finalization and webhook reconciliation only.
+const approvalStart = endpoint.indexOf('if (action === "approve_and_send")');
+const approval = endpoint.slice(approvalStart);
+assert.match(approval, /await supabase\\.rpc\\(\\s*"approve_and_claim_email"/);
+assert.doesNotMatch(approval, /admin\\.rpc\\(\\s*"approve_and_claim_email"/);
+assert.match(approval, /const admin = createClient\\(supabaseUrl, serviceRoleKey\\)/);
+assert.match(approval, /await admin\\.rpc\\(\\s*"finalize_email_send"/);
+assert.match(approval, /await admin\\.rpc\\(\\s*"reconcile_pending_resend_events"/);
+assert.match(createMigration, /if auth\\.uid\\(\\) is null then/);
+assert.match(createMigration, /c\\.owner_id = auth\\.uid\\(\\)/);
+
 // UI: lookup is company/request scoped, existing draft is loaded, lookup errors
 // fail closed, and save/replacement call only the draft action.
 const lookupStart = html.indexOf(".from('email_outbox')", html.indexOf('async function openRequestDetails'));
