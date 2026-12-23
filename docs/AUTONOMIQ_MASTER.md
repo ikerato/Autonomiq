@@ -12560,3 +12560,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - La CLI avisa de que `--project-ref` está obsoleto; en adelante usar `supabase migration list --remote=agizfwkfguahrkjxedrc`.
 - No se ha aplicado ninguna migración ni ejecutado ningún cambio remoto.
 - HEAD de la rama GitHub antes de esta actualización: `b5a55a6142acfc7ab5e8707685e7b08ec9832f86`.
+
+
+### 214.3. Diagnóstico de la copia local del Mac
+
+- El usuario confirma que la copia local está en `feature/auth-recovery-test`.
+- `git status --short` no devuelve cambios: el árbol de trabajo local está limpio.
+- `ls supabase/migrations | tail -15` muestra migraciones locales hasta `202612220010_stripe_customer_mapping.sql`; no están presentes las cuatro migraciones nuevas `202612230001` a `202612230004`.
+- La lista remota de AUTONOMIQ-TEST también coincidía solo hasta `202612220010`. Esto indica que la copia local no contiene aún los commits recientes de GitHub que añadieron el ledger de auditoría y la protección de trials.
+- Siguiente paso seguro: ejecutar `git fetch origin` y comprobar `git status -sb` / `git rev-list --left-right --count HEAD...origin/feature/auth-recovery-test`. No hacer pull, reset, merge ni push hasta ver el resultado.
+- No se ha modificado la copia local ni Supabase.
+- HEAD de GitHub al documentar: `b91f4d6792e0ee1ab9bc17e4c2b9d37a480ccca3`.
