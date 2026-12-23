@@ -12210,3 +12210,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `dfad536ab08137420cd4ac3df8bbe28ee1f50a64`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 195. CI verde del parser de eventos Checkout (2026-12-23)
+
+- La ejecución posterior CI run `51359923627`, sobre commit `d327046889882ec0b2ad202a6a1581994b2ea42e`, terminó `success`.
+- Jobs confirmados: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`, todos correctos.
+- La limitación temporal de GitHub que impidió inicializar Supabase CLI en run `51359886731` no se reprodujo en esta ejecución.
+- Queda validado el parser de eventos Checkout y sus pruebas Deno en CI. Esto no valida todavía una reconciliación funcional: el handler aún debe recuperar estado canónico de Stripe y ejecutar las RPC de reserva con todas las comprobaciones.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `bf9c287011038dc2f4732a66bb9c168149ce982b`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
