@@ -12151,3 +12151,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `0db25b97a87d113fed024e7c94f8130234b5b507`.
 - Antes de integrar esta reserva, ampliar pruebas para concurrencia real y eventos duplicados/fuera de orden; después implementar la orquestación Stripe y su reconciliación canónica, manteniendo flags desactivados.
 
+
+
+## 190. Corrección adicional de pruebas de reservas Stripe (2026-12-23)
+
+- La nueva CI del commit `0db25b97a87d113fed024e7c94f8130234b5b507` terminó con `static-checks` y `deployed-test-smoke` correctos, pero `resend-postgres-isolated` falló en `stripe_billing.test.sql`.
+- El error ya no estaba en la migración: una subconsulta escalar sobre la tabla temporal de IDs devolvía dos filas después de insertar la reserva del segundo propietario.
+- Corrección aplicada en `supabase/tests/stripe_billing.test.sql`, commit `9cb92e7db8592185f170037c6ed1e834ea864ee3`: las referencias a la reserva del propietario C filtran la fila no nula para garantizar un único resultado.
+- La corrección está pendiente de validación por una nueva ejecución completa de CI. No se considera superada hasta que PostgreSQL ejecute las 63 aserciones y todos los jobs requeridos terminen correctamente.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `9cb92e7db8592185f170037c6ed1e834ea864ee3`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
