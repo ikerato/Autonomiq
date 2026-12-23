@@ -11045,3 +11045,7 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso
 - Ejecutar en el equipo local: `git pull --ff-only origin feature/auth-recovery-test`, después `npx playwright test tests/requests-responsive.spec.cjs` y la regresión existente de i18n/solicitudes.
 - Si pasan, sincronizar únicamente el `index.html` probado al repositorio aislado `Autonomiq-preview/main`, comprobarlo desde iPhone y entonces continuar con los demás módulos responsive.
+
+### Nota de ajuste de la prueba responsive
+- Se afinó `tests/requests-responsive.spec.cjs` para comprobar los nombres reales de las variables de celdas (`name`, `summary`, etc.) y no asumir nombres de traducción como variables. Commit de ajuste: `27d0be9561426ee687e0fafbc2743da2aeb61341`.
+- La prueba sigue pendiente de ejecución local/CI; no se declara superada.
