@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(10);
+select extensions.plan(14);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -32,6 +32,12 @@ select extensions.is(
   (select count(*)::integer from public.email_outbox where service_request_id = '40000000-0000-4000-8000-000000000001'),
   1,
   'first create stores exactly one draft'
+);
+
+select extensions.is(
+  (select count(*)::integer from public.email_outbox_audit_events
+   where email_id = (select id from public.email_outbox where service_request_id = '40000000-0000-4000-8000-000000000001')
+     and event_type = 'draft_created'), 1, 'draft creation writes one audit event'
 );
 
 select extensions.is(
@@ -88,11 +94,16 @@ select extensions.throws_ok(
 );
 
 reset role;
-update public.email_outbox
-set status = 'sent',
-    approved_by = '10000000-0000-4000-8000-000000000001',
-    approved_at = now()
+update public.email_outbox set status = 'sending', approved_by = '10000000-0000-4000-8000-000000000001', approved_at = now()
 where service_request_id = '40000000-0000-4000-8000-000000000001';
+select extensions.is((select count(*)::integer from public.email_outbox_audit_events where email_id = (select id from public.email_outbox where service_request_id = '40000000-0000-4000-8000-000000000001') and event_type = 'approval_claimed' and actor_id = '10000000-0000-4000-8000-000000000001'), 1, 'approval claim records authenticated actor');
+update public.email_outbox set status = 'sent', provider_message_id = 'resend-test-message'
+where service_request_id = '40000000-0000-4000-8000-000000000001';
+select extensions.is((select count(*)::integer from public.email_outbox_audit_events where email_id = (select id from public.email_outbox where service_request_id = '40000000-0000-4000-8000-000000000001') and event_type = 'delivery_sent' and provider_message_id = 'resend-test-message'), 1, 'delivery transition records provider reference');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select extensions.throws_ok($ insert into public.email_outbox_audit_events(email_id,company_id,event_type) values ('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','draft_created') $, '42501', null, 'authenticated clients cannot forge audit events');
+reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
