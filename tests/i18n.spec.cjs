@@ -46,6 +46,29 @@ test('every translation key is present in all five supported languages', async (
   }
 });
 
+
+test('request status controls use localized labels in all five locales', async () => {
+  const start = source.indexOf('const interfaceTranslations =');
+  const end = source.indexOf('function tr(', start);
+  const dictionariesSource = source.slice(start, end) + '\\nglobalThis.__i18nDictionaries = { interfaceTranslations, extendedInterfaceTranslations, finalViewTranslations };';
+  const sandbox = {};
+  vm.runInNewContext(dictionariesSource, sandbox);
+  const dictionaries = sandbox.__i18nDictionaries;
+  for (const language of ['en', 'es', 'fr', 'it', 'de']) {
+    const merged = Object.assign({}, dictionaries.interfaceTranslations[language],
+      dictionaries.extendedInterfaceTranslations[language],
+      dictionaries.finalViewTranslations[language]);
+    for (const key of ['pending', 'inProgress', 'completed', 'cancelled', 'waitingForCustomer', 'removeCustomerReminder']) {
+      expect(merged[key], 'Missing request status translation ' + key + ' in ' + language).toBeTruthy();
+    }
+  }
+  expect(source).toContain("['pending', tr('pending', 'Pending')]");
+  expect(source).toContain("['in_progress', tr('inProgress', 'In progress')]");
+  expect(source).toContain("tr('removeCustomerReminder', 'Remove customer reminder')");
+  expect(source).toContain("tr('waitingForCustomer', 'Waiting for customer')");
+  expect(source).not.toContain("? 'Remove customer reminder'\\n      : 'Waiting for customer'");
+});
+
 test('dynamic interface message keys are translated in all five locales', async () => {
   const start = source.indexOf('const interfaceTranslations =');
   const end = source.indexOf('function tr(', start);
