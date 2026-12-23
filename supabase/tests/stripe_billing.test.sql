@@ -451,7 +451,7 @@ select extensions.is(
 select set_config('request.jwt.claim.sub', '51000000-0000-4000-8000-000000000002', true);
 
 select extensions.is(
-  (select count(*)::integer from public.company_billing),
+  (select count(*)::integer from public.company_billing where company_id='52000000-0000-4000-8000-000000000001'),
   0,
   'another company owner cannot read the first owner billing row'
 );
