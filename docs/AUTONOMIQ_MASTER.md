@@ -12104,3 +12104,27 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Próximo paso técnico
 - Proponer e implementar en la rama feature una migración append-only de reservas de trial y los cambios de Edge Function/webhook, empezando por las RPC SQL y pruebas de concurrencia aisladas. No desplegar ni aplicar a AUTONOMIQ-TEST sin autorización explícita.
+
+
+## 188. Guardas de trial Stripe y regresión CI (2026-12-23)
+
+### Cambios realizados en la rama feature
+- Se amplió `supabase/functions/_shared/stripe_billing_api_test.ts`: el contrato Checkout comprueba que no se envíen parámetros de trial y que no se invoque ninguna RPC de trial mientras no exista el flujo de reserva.
+- Se añadió una prueba en la que Stripe devuelve error al crear Checkout; la prueba confirma que el intento fallido no consume elegibilidad de trial.
+- Se amplió `supabase/functions/_shared/stripe_webhook_handler_test.ts`: los eventos firmados `checkout.session.completed` y `checkout.session.expired` se reconocen como no soportados y se confirman sin crear cliente privilegiado, consultar Stripe ni mutar datos.
+- Primera ejecución detectó IDs de evento de prueba no válidos (contenían guiones bajos fuera del prefijo); se corrigieron a IDs válidos y se repitió CI.
+
+### Verificación
+- Commit con los cambios de tests: `64a75a3247604886e88131a129a28498e25e8616`.
+- Workflow `AUTONOMIQ branch checks`, run `51355114842`: conclusión `success`.
+- Jobs `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`: todos `success`.
+- En `static-checks` pasaron las pruebas Deno de Edge Functions, contratos, type-check, validación HTML/JavaScript y Playwright.
+- En `resend-postgres-isolated` se iniciaron Supabase local y migraciones únicamente en la base aislada de CI; pruebas PostgreSQL/Auth/RLS completadas correctamente.
+- Los workflows de despliegue Resend aparecieron omitidos; no se desplegó ninguna función ni se aplicaron migraciones al proyecto remoto.
+
+### Límites y estado
+- Estos tests son guardas preventivas, no implementan todavía reservas ni trials. Checkout sigue sin conceder trial y los webhooks de Checkout siguen ignorados de forma segura.
+- No se llamó a Stripe, no se configuraron claves ni flags, no se activó facturación, no se enviaron correos, no se tocó Supabase remoto, `main` ni producción.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `64a75a3247604886e88131a129a28498e25e8616`.
+- Próximo bloque: diseñar una reserva transaccional con estados y clave de idempotencia, junto con un reconciliador verificable, y cubrir las transiciones con tests antes de conectar la reserva a Checkout.
+
