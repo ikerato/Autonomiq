@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(64);
+select extensions.plan(65);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -36,6 +36,12 @@ values
   ('52000000-0000-4000-8000-000000000003', 'cus_trialownerb'),
   ('52000000-0000-4000-8000-000000000005', 'cus_trialownerc');
 
+
+insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+values ('51000000-0000-0000-8000-000000000004', 'authenticated', 'authenticated', 'stripe-owner-b-recreated@test.invalid', '', now(), now(), now());
+insert into public.companies (id, name, owner_id)
+values ('52000000-0000-4000-8000-000000000006', 'Recreated identity company B', '51000000-0000-0000-8000-000000000004');
+
 set local role service_role;
 
 create temporary table trial_reservation_test_ids (
@@ -46,24 +52,24 @@ create temporary table trial_reservation_test_ids (
 insert into trial_reservation_test_ids(owner_b_reservation)
 select reservation_id from public.reserve_company_trial(
   '52000000-0000-4000-8000-000000000003',
-  '53000000-0000-4000-8000-000000000001'
+  '53000000-0000-4000-8000-000000000001', repeat('b',64)
 );
 select extensions.is(
   (select count(*)::integer from trial_reservation_test_ids where owner_b_reservation is not null),
   1, 'first reservation is created for the owner'
 );
 select extensions.is(
-  (select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000003','53000000-0000-4000-8000-000000000006')),
+  (select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000003','53000000-0000-4000-8000-000000000006',repeat('b',64))),
   (select owner_b_reservation from trial_reservation_test_ids),
   'retry after browser state loss recovers same-company pending reservation'
 );
 select extensions.is(
-  (select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000003','53000000-0000-4000-8000-000000000001')),
+  (select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000003','53000000-0000-4000-8000-000000000001',repeat('b',64))),
   (select owner_b_reservation from trial_reservation_test_ids),
   'retry with same idempotency key returns original reservation'
 );
 select extensions.is(
-  (select reservation_status from public.reserve_company_trial('52000000-0000-4000-8000-000000000004','53000000-0000-4000-8000-000000000002')),
+  (select reservation_status from public.reserve_company_trial('52000000-0000-4000-8000-000000000004','53000000-0000-4000-8000-000000000002',repeat('b',64))),
   'pending', 'another company of same owner cannot reserve concurrently'
 );
 select extensions.is(
@@ -95,11 +101,20 @@ select extensions.is(
   'consumed', 'consumed claim blocks another company of the same owner'
 );
 insert into trial_reservation_test_ids(owner_c_reservation)
-select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000005','53000000-0000-4000-8000-000000000004');
+select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000005','53000000-0000-4000-8000-000000000004',repeat('c',64));
 select extensions.is(
   (select count(*)::integer from trial_reservation_test_ids where owner_c_reservation is not null),
   1, 'a different owner can reserve independently'
 );
+
+select extensions.is(
+  (select reservation_id from public.reserve_company_trial(
+    '52000000-0000-4000-8000-000000000006','53000000-0000-4000-8000-000000000007',repeat('b',64)
+  )),
+  null::uuid,
+  'a recreated account with the same verified identity cannot claim a second trial'
+);
+
 select extensions.is(
   public.attach_company_trial_checkout((select owner_c_reservation from trial_reservation_test_ids where owner_c_reservation is not null),'cus_trialownerc','cs_test_trialownerc'),
   true, 'second owner reservation attaches to its own Checkout session'
@@ -113,7 +128,7 @@ select extensions.is(
   false, 'released reservation cannot be released twice'
 );
 select extensions.is(
-  (select reservation_id is not null from public.reserve_company_trial('52000000-0000-4000-8000-000000000005','53000000-0000-4000-8000-000000000005')),
+  (select reservation_id is not null from public.reserve_company_trial('52000000-0000-4000-8000-000000000005','53000000-0000-4000-8000-000000000005',repeat('c',64))),
   true, 'verified release permits a fresh reservation with a new idempotency key'
 );
 
