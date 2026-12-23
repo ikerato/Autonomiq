@@ -12490,3 +12490,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Documento verificado en la rama `feature/auth-recovery-test`; HEAD antes de esta actualización: `be1e11b017ca8383bc62d87bf367bd1103090572`.
 - Sin cobros reales, sin llamadas a Stripe, sin cambios de secretos/flags, sin despliegues ni `main`.
 
+
+
+### 212.3. Pruebas de persistencia del bloqueo tras borrar una cuenta
+
+- Se añadieron dos aserciones PostgreSQL a `supabase/tests/stripe_billing.test.sql` para comprobar que ni `company_trial_claims` ni `company_trial_identity_claims` conservan una FK a `auth.users`; así el borrado de la cuenta Auth no puede eliminar por cascada la evidencia del trial consumido.
+- El plan de pruebas Stripe pasa de 65 a 67 aserciones.
+- Commit de pruebas: `91e7c2402218fde070bdffa04f1cdb392fed9346`.
+- CI run `51372536177`: smoke test AUTONOMIQ-TEST success; estáticos y PostgreSQL aislado seguían en ejecución al registrar este apunte. Resultado final pendiente.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `91e7c2402218fde070bdffa04f1cdb392fed9346`.
+- Sin aplicar migraciones remotas, configurar secretos, activar Stripe, desplegar o modificar `main`.
+
