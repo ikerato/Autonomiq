@@ -11326,3 +11326,10 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso
 - El usuario ejecutará pull de `feature/auth-recovery-test` y `npx playwright test tests/dashboard-responsive.spec.cjs`.
 - Si pasa, sincronizar solo el `index.html` validado a `Autonomiq-preview/main`, comprobar identidad de contenido y pedir captura móvil nueva.
+
+
+### Incidencia en la primera ejecución del test de Dashboard (2026-12-23)
+- El usuario ejecutó el nuevo test y Playwright se detuvo al cargar el archivo por un `SyntaxError: Invalid regular expression flag` en la extracción del bloque `<style>`; resultado: no se ejecutó ningún test.
+- Causa: la expresión regular se escapó incorrectamente al generar el archivo de prueba. El código de interfaz no provocó este error.
+- Corrección: sustituida la expresión regular por una extracción con `indexOf('<style>')`, `indexOf('</style>')` y `slice()`, evitando el problema de escape. Commit: `4dba214e960ea281b9061f78582690e6adc2f2f2`.
+- Pendiente: el usuario debe hacer pull y repetir `npx playwright test tests/dashboard-responsive.spec.cjs`. No declarar el test superado ni actualizar preview hasta tener el resultado.
