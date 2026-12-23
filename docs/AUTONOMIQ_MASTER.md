@@ -11182,3 +11182,28 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso
 - Ejecutar pull y `npx playwright test tests/requests-responsive.spec.cjs`; después sincronizar al preview y validar en iPhone.
 - En un bloque separado, revisar `deleteCustomer()` y su confirmación actual antes de modificar la jerarquía visual del botón destructivo.
+
+## 147. Ajuste de etiquetas de Clientes validado y preview actualizado (2026-12-23)
+
+### Evidencia aportada por el usuario
+- `git pull --ff-only origin feature/auth-recovery-test` completó fast-forward local desde `1f1a042` hasta `5f7ffe9`.
+- El usuario ejecutó `npx playwright test tests/requests-responsive.spec.cjs`: **3 passed (1.0 s)**.
+- Cobertura reportada: Requests en móvil, Customers sin scroll horizontal a 390 px y etiquetas multilínea legibles en 320 px. La prueba de Clientes también comprueba 320/390/430 px, el ancho de columna y la ausencia de overflow.
+- Las suites anteriores de i18n (8/8) y responsive (2/2) permanecen como evidencia previa; no se repiten en este bloque.
+
+### Sincronización del preview
+- Fuente: `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, `index.html` blob `a6623c436316bb5fabfd04d73ecc97cf4c0b34af`.
+- Destino: `ikerato/Autonomiq-preview`, rama `main`.
+- Commit de sincronización: `7a0126cd6a2cc17ebf3f50218c98ab707cb261d7`.
+- Blob de destino: `a6623c436316bb5fabfd04d73ecc97cf4c0b34af`; el contenido descargado coincide exactamente con la fuente.
+- Revisión previa confirma referencia única al proyecto Supabase AUTONOMIQ-TEST `agizfwkfguahrkjxedrc`, clave `sb_publishable_` y ausencia de patrones detectados de secretos de servidor, Stripe live, Resend, Gemini o webhook.
+- El HTML incluye ambas vistas responsive y la corrección `minmax(132px,40%)`, `word-break:normal`, `hyphens:none`.
+
+### Límites
+- El preview contiene ya el código validado, pero falta comprobar visualmente en iPhone que el texto «Correo electrónico» ocupa menos líneas y que los datos siguen alineados.
+- Las pruebas Playwright usan DOM sintético; no equivalen a una validación visual completa con Safari real.
+- Solo se modificó `Autonomiq-preview/main/index.html`. No se tocó `Autonomiq/main`, Supabase, Auth, datos, Edge Functions, secretos, Stripe ni producción.
+
+### Siguiente paso
+- Abrir `https://ikerato.github.io/Autonomiq-preview/` en Safari, forzar recarga y revisar una tarjeta de Cliente. Confirmar que «Correo electrónico» no se rompe letra a letra y que el correo completo se lee sin scroll horizontal de página.
+- Si queda bien, cerrar Clientes responsive y pasar al siguiente módulo móvil, sin volver a ejecutar las pruebas ya superadas salvo regresión.
