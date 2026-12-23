@@ -11392,3 +11392,25 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Implementación guardada en `feature/auth-recovery-test`.
 - Prueba automatizada aún no ejecutada; no sincronizar preview hasta recibir resultado PASS.
 - No se ha tocado `Autonomiq-preview/main`, `Autonomiq/main`, Supabase ni datos.
+
+
+## 156. Navegación móvil: test superado y preview sincronizado (2026-12-23)
+
+### Validación aportada por el usuario
+- El usuario ejecutó `git pull --ff-only origin feature/auth-recovery-test` y `npx playwright test tests/navigation-responsive.spec.cjs`.
+- Resultado: **1 passed (1.6 s)**.
+- La prueba comprueba ocho módulos, scroll horizontal encapsulado dentro de la barra, acceso al último módulo (Settings) y ausencia de scroll horizontal global.
+
+### Sincronización
+- Fuente: `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, `index.html` blob `adf723694a590ca408cb736bf1cb56ed8a1e642f`.
+- Destino: `ikerato/Autonomiq-preview`, rama `main`.
+- Commit de preview: `1d9fba323227f4fc7e5a6e3f9e610e8059806047`.
+- Verificación posterior: blob destino `adf723694a590ca408cb736bf1cb56ed8a1e642f`; contenido idéntico al archivo de la rama de desarrollo.
+- Solo se actualizó `Autonomiq-preview/main/index.html`.
+
+### Pendiente visual
+- El test usa Playwright y DOM sintético; falta confirmar desplazamiento táctil y acceso a Settings en Safari del iPhone.
+- Próximo paso: abrir `https://ikerato.github.io/Autonomiq-preview/`, recargar, desplazar la barra de navegación hasta el final y confirmar que aparece Settings y puede abrirse. No hacer cambios de datos.
+
+### Límites
+- No se tocó `Autonomiq/main`, Supabase, Auth, datos ni servicios de pago.
