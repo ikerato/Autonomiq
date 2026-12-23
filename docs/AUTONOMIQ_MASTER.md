@@ -12630,3 +12630,15 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Estado remoto: las migraciones `202612230001` a `202612230005` siguen pendientes en AUTONOMIQ-TEST. No se ha ejecutado `supabase db push`, no se han modificado secretos ni flags, no se ha activado Checkout/Portal ni realizado ninguna operación Stripe.
 - Requisito pendiente antes de aplicar: sincronizar el nuevo commit en el Mac, volver a listar migraciones y obtener autorización expresa para aplicar las cinco migraciones a AUTONOMIQ-TEST.
 - HEAD de GitHub al documentar: `1ca868c9733417a3fcc0edfe5dacf8dcc2324e10`.
+
+
+### 214.8. Última migración sincronizada en el Mac
+
+- El usuario ejecutó `git pull --ff-only origin feature/auth-recovery-test` correctamente.
+- Git hizo fast-forward desde `0b6e7f5` hasta `4bd6838`, incorporando la migración `202612230005_trial_reservations_survive_auth_deletion.sql`, dos cambios de pruebas y documentación.
+- `git status -sb` quedó limpio y alineado con `origin/feature/auth-recovery-test`; no hay commits pendientes ni modificaciones locales indicadas.
+- La copia local debe contener ya las cinco migraciones nuevas `202612230001` a `202612230005`.
+- Siguiente comprobación: ejecutar `supabase migration list --remote=agizfwkfguahrkjxedrc` para confirmar que las cinco aparecen Local y sin versión Remote.
+- No ejecutar `supabase db push` todavía. La auditoría de SQL está terminada para el bloque, pero la aplicación de cambios a AUTONOMIQ-TEST requiere confirmación explícita tras mostrar el listado final y resumir los efectos.
+- Sin cambios en Supabase remoto, secretos, flags, funciones desplegadas ni `main`.
+- HEAD de GitHub al documentar: `4bd6838ab5b857ded3e577ddbaad09460ff967c5`.
