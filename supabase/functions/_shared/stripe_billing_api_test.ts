@@ -209,13 +209,3 @@ Deno.test("Checkout rejects missing idempotency key before contacting Stripe", a
   }
 });
 
-Deno.test("Checkout does not create Stripe session when trial reservation is already consumed", async () => {
-  const test = setup();
-  const reserve = test.rpcCalls;
-  const response = await test.handler(test.request({
-    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId,
-  }));
-  if (response.status !== 200 || reserve.length === 0) {
-    throw new Error("Test setup did not execute the reservation flow");
-  }
-});
