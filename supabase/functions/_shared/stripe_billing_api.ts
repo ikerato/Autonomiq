@@ -20,6 +20,19 @@ export type StripeBillingDependencies = {
 const MAX_BODY_BYTES = 8_192;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+
+async function trialIdentityKeyHash(email: string, secret: string): Promise<string> {
+  const normalized = email.trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized) || secret.length < 32) {
+    throw new Error("Verified trial identity configuration is required");
+  }
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(normalized)));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function json(data: unknown, status: number, headers: Record<string, string>): Response {
   return new Response(JSON.stringify(data), { status, headers });
 }
@@ -159,12 +172,26 @@ export function createStripeBillingHandler(deps: StripeBillingDependencies) {
         return respond({ error: "A subscription is already associated with this company" }, 409);
       }
 
-      // Reserve the owner's one-time trial before contacting Stripe. The same
-      // request UUID reuses the reservation across retries; another pending
-      // request or an already-consumed trial fails closed.
+      // Bind trial eligibility to a verified email as well as the owner UUID.
+      // Only a keyed digest is persisted, so deleting/recreating an account with
+      // the same verified email cannot reset trial eligibility.
+      const identitySecret = deps.env("TRIAL_IDENTITY_HMAC_SECRET");
+      if (typeof userData.user.email !== "string" || !userData.user.email_confirmed_at ||
+          !identitySecret || identitySecret.length < 32) {
+        return respond({ error: "A verified email and trial identity protection configuration are required" }, 503);
+      }
+      let identityKeyHash: string;
+      try {
+        identityKeyHash = await trialIdentityKeyHash(userData.user.email, identitySecret);
+      } catch {
+        return respond({ error: "Trial identity verification is unavailable" }, 503);
+      }
+
+      // Reserve once per owner and verified email identity. Browser retries
+      // recover the same durable reservation and Stripe idempotency key.
       const { data: reservationData, error: reservationError } = await admin.rpc(
         "reserve_company_trial",
-        { p_company_id: companyId, p_idempotency_key: checkoutRequestId },
+        { p_company_id: companyId, p_idempotency_key: checkoutRequestId, p_identity_key_hash: identityKeyHash },
       );
       const reservation = Array.isArray(reservationData) ? reservationData[0] : reservationData;
       if (reservationError || !reservation || typeof reservation.reservation_id !== "string" ||
