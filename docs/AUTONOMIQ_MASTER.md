@@ -12697,3 +12697,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Próximo paso: ejecutar esa consulta de solo lectura y compartir la salida. Después ejecutar las pruebas PostgreSQL de forma aislada/local contra AUTONOMIQ-TEST sin alterar datos remotos; no ejecutar SQL de pruebas directamente sobre el proyecto remoto.
 - La autorización aplicada cubría solo estas cinco migraciones. No se desplegaron Edge Functions, no se cambiaron secretos/flags, no se activó Stripe, no se enviaron correos ni se realizaron cobros.
 - HEAD de GitHub al documentar: `9a1eb869fe7f7c85bd981988550d4e5788dfaabd`.
+
+
+### 214.13. Verificación posterior de historial de migraciones
+
+- El usuario ejecutó `supabase migration list --remote=agizfwkfguahrkjxedrc` después del push.
+- Las cinco migraciones `202612230001` a `202612230005` aparecen ahora con el mismo identificador en Local y Remote.
+- Las 19 migraciones del historial mostrado (desde `202612200001` hasta `202612230005`) coinciden en ambas columnas, sin versiones pendientes ni divergencias.
+- Esto confirma el registro remoto de las cinco migraciones tras su aplicación.
+- No se ejecutaron pruebas directamente contra datos remotos. Próximo paso: revisión de la configuración de pruebas y ejecución PostgreSQL aislada en local/CI, evitando mutaciones de AUTONOMIQ-TEST.
+- No se desplegaron Edge Functions, no se cambiaron secretos/flags, Stripe permanece desactivado y no se enviaron correos ni se realizaron cobros.
+- HEAD de GitHub al documentar: `74fe92961ca162e021706fbeb1f5652d43a95956`.
