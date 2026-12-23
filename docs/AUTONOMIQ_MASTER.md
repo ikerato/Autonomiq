@@ -11333,3 +11333,23 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Causa: la expresión regular se escapó incorrectamente al generar el archivo de prueba. El código de interfaz no provocó este error.
 - Corrección: sustituida la expresión regular por una extracción con `indexOf('<style>')`, `indexOf('</style>')` y `slice()`, evitando el problema de escape. Commit: `4dba214e960ea281b9061f78582690e6adc2f2f2`.
 - Pendiente: el usuario debe hacer pull y repetir `npx playwright test tests/dashboard-responsive.spec.cjs`. No declarar el test superado ni actualizar preview hasta tener el resultado.
+
+
+## 153. Notificaciones compactas del Dashboard: test superado y preview sincronizado (2026-12-23)
+
+### Validación aportada por el usuario
+- Tras el arreglo de sintaxis de la prueba, el usuario ejecutó `git pull --ff-only origin feature/auth-recovery-test` y `npx playwright test tests/dashboard-responsive.spec.cjs`.
+- Resultado: **1 passed (1.0 s)**.
+- El test comprueba 11 avisos presentes, tarjetas compactas en móvil y ausencia de scroll horizontal de página.
+
+### Sincronización
+- Fuente: `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, `index.html` blob `6c59b80646e1d770cb369972d0aca8b5ba271167`.
+- Destino: `ikerato/Autonomiq-preview`, rama `main`.
+- Commit de preview: `4daa8ea3d09ea8219bd7b66042b4557f18eef5b7`.
+- Verificación posterior: blob destino `6c59b80646e1d770cb369972d0aca8b5ba271167`; contenido de ambos `index.html` idéntico.
+- Solo se sincronizó `Autonomiq-preview/main/index.html`.
+
+### Límites y siguiente paso
+- Falta comprobación visual en Safari del iPhone; el test usa DOM sintético.
+- No se ha tocado `Autonomiq/main`, Supabase, Auth, datos, Edge Functions, claves ni servicios económicos.
+- Abrir `https://ikerato.github.io/Autonomiq-preview/`, recargar y revisar Notificaciones. Confirmar que cada aviso aparece como tarjeta compacta y que siguen visibles todos los seguimientos. Después continuar con la barra de navegación móvil.
