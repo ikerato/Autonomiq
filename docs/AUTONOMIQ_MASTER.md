@@ -10726,3 +10726,32 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No se desplegaron Edge Functions, no se configuraron secretos y no se activó Stripe Checkout/Portal ni el envío Resend.
 - No se tocó producción, no se fusionó ninguna rama y no se modificó `main`.
 - Siguiente paso: ejecutar/consultar una suite de regresión sobre el esquema ya aplicado en AUTONOMIQ-TEST, reutilizando las pruebas existentes sin duplicar operaciones live ni enviar correos. Antes de cualquier despliegue de funciones, obtener autorización específica y mantener todos los interruptores de envío/cobro desactivados.
+
+## 119. Inicio de Supabase local y regresión SQL Resend/Stripe (2026-12-23)
+
+### Entorno local
+- El usuario instaló Docker Desktop en macOS Apple Silicon; Docker Engine responde correctamente con versión 29.10.2 y arquitectura aarch64.
+- Se corrigió el PATH de zsh añadiendo /Applications/Docker.app/Contents/Resources/bin a ~/.zshrc. La CLI docker funciona directamente desde Terminal.
+- Equipo: 8 GB de memoria física; Docker Desktop dispone de aproximadamente 3.825 GiB. Supabase CLI instalada: 3.7.0 (aviso disponible 3.8.0, actualización no realizada).
+- Rama de trabajo confirmada por el usuario: feature/auth-recovery-test; estado Git limpio. HEAD remoto comprobado antes de actualizar este registro: 7121f1e15712c7ba92f736db40609bf5a3e5b44d.
+- supabase status inicialmente indicó que no existía el contenedor local esperado, por lo que se inició el stack local desde cero.
+
+### Inicio y migraciones locales
+- Comando ejecutado: supabase start -x studio,edge-runtime,logflare,vector.
+- Durante la descarga de imágenes apareció un Rate exceeded temporal del registry; los reintentos completaron las descargas y el inicio continuó sin intervención adicional.
+- Supabase informó Started supabase local development setup y Waiting for health checks completado.
+- El stack local aplicó las 14 migraciones existentes, desde 202612200001 hasta 202612220010, incluidas las seis migraciones 005–010 de billing/Stripe y endurecimiento Resend.
+- Endpoints locales mostrados: API http://127.0.0.1:54321 y Mailpit http://127.0.0.1:54324. No compartir claves, secretos ni contraseñas locales en el chat.
+
+### Regresión SQL ejecutada
+- Comando: supabase test db.
+- Destino explícito mostrado por CLI: local stack (127.0.0.1:54322); no se usó --remote.
+- Archivos ejecutados: supabase/tests/resend_email_drafts.test.sql y supabase/tests/stripe_billing.test.sql.
+- Resultado comunicado por Terminal: All tests successful; Files=2, Tests=56; Result: PASS.
+- La suite cubrió contratos SQL locales de borradores/seguridad Resend y billing, trial, mapeo de customer/subscription, idempotencia de webhook, reconciliación y permisos/RLS Stripe según los tests existentes.
+- Este resultado valida los dos archivos SQL de supabase/tests/ sobre la base local recién migrada. No equivale a una prueba live de Edge Functions ni a un nuevo CI de GitHub.
+
+### Seguridad y siguiente paso
+- Las pruebas se ejecutaron exclusivamente contra el stack local; no se envió correo, no se creó ningún objeto ni pago en Stripe y no se modificó AUTONOMIQ-TEST remoto durante esta ejecución.
+- No se desplegaron Edge Functions, no se activaron Resend Send, Stripe Checkout ni Customer Portal, no se modificó producción y no se hizo merge.
+- Siguiente paso: verificar el estado del stack local y revisar los tests/contratos de Edge Functions y navegador disponibles. Ejecutar únicamente pruebas locales o mocks seguros; cualquier prueba autenticada contra servicios remotos, uso de Gemini o acción con efectos externos requiere revisión específica antes de lanzarse.
