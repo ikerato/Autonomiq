@@ -90,7 +90,7 @@ function setup(options: {
 Deno.test("Checkout uses only server-configured price and test-mode Stripe key", async () => {
   const test = setup();
   const response = await test.handler(test.request({
-    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId, checkout_request_id: checkoutRequestId, price_id: "price_attacker",
+    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId, price_id: "price_attacker",
   }));
   const result = await response.json();
   if (response.status !== 200 || result.url !== "https://checkout.stripe.com/c/pay/cs_test_unit") {
@@ -187,7 +187,7 @@ Deno.test("failed Checkout does not consume trial eligibility", async () => {
     },
   });
   const response = await test.handler(test.request({
-    action: "checkout", company_id: companyId, interval: "monthly",
+    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId,
   }));
   if (response.status !== 502) throw new Error("Stripe Checkout failure should be surfaced as a gateway error");
   if (!test.rpcCalls.some((call) => call.name === "reserve_company_trial")) {
