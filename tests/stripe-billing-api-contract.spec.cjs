@@ -6,6 +6,7 @@ const handler = fs.readFileSync(path.join(root, "supabase/functions/_shared/stri
 const endpoint = fs.readFileSync(path.join(root, "supabase/functions/stripe-billing/index.ts"), "utf8");
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/202612220010_stripe_customer_mapping.sql"), "utf8");
 const config = fs.readFileSync(path.join(root, "supabase/config.toml"), "utf8");
+const trialReservationMigration = fs.readFileSync(path.join(root, "supabase/migrations/202612230003_stripe_trial_reservation_recovery.sql"), "utf8");
 
 for (const [pattern, label] of [
   [/STRIPE_CHECKOUT_ENABLED/, "explicit Checkout feature gate"],
@@ -16,7 +17,12 @@ for (const [pattern, label] of [
   [/STRIPE_PRICE_MONTHLY/, "server-side monthly price"],
   [/STRIPE_PRICE_ANNUAL/, "server-side annual price"],
   [/line_items\[0\]\[price\]/, "server-selected Checkout price"],
-  [/autonomiq-checkout-\$\{companyId\}-\$\{interval\}/, "stable Checkout idempotency key"],
+  [/autonomiq-checkout-\$\{reservationId\}/, "reservation-bound Checkout idempotency key"],
+  [/checkout_request_id/, "stable client retry request identifier"],
+  [/reserve_company_trial/, "durable one-time trial reservation"],
+  [/subscription_data\[trial_period_days\]": "14"/, "approved 14-day trial duration"],
+  [/attach_company_trial_checkout/, "durable Checkout session association"],
+  [/metadata\[trial_reservation_id\]/, "reservation metadata on Checkout session"],
   [/autonomiq-customer-\$\{companyId\}/, "stable customer idempotency key"],
   [/set_stripe_customer_for_company/, "server-side customer mapping persistence"],
   [/https:\/\/checkout\.stripe\.com\//, "validated Stripe Checkout URL"],
@@ -28,6 +34,10 @@ for (const [pattern, label] of [
 
 assert.match(endpoint, /serve\(createStripeBillingHandler\(/);
 assert.match(config, /\[functions\.stripe-billing\][\s\S]*?verify_jwt = false/);
+assert.match(trialReservationMigration, /drop function if exists public\.reserve_company_trial\(uuid,uuid\)/i);
+assert.match(trialReservationMigration, /reserved_company_id uuid/i);
+assert.match(trialReservationMigration, /where r\.owner_id=v_owner and r\.status='pending'/i);
+assert.match(trialReservationMigration, /grant execute on function public\.reserve_company_trial\(uuid,uuid\) to service_role/i);
 assert.match(migration, /create or replace function public\.set_stripe_customer_for_company\(\s*p_company_id uuid,\s*p_stripe_customer_id text\s*\)/i);
 assert.match(migration, /revoke all on function public\.set_stripe_customer_for_company\(uuid, text\)\s+from public, anon, authenticated/i);
 assert.match(migration, /grant execute on function public\.set_stripe_customer_for_company\(uuid, text\)\s+to service_role/i);
