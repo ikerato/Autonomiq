@@ -87,9 +87,15 @@ test('Customers renders as readable stacked cards without horizontal page scroll
   await expect(page.locator('#customersView tbody tr')).toHaveCSS('display', 'grid');
   await expect(page.locator('#customersView tbody td').first()).toHaveCSS('display', 'grid');
   await expect(page.locator('#customersView table')).toHaveCSS('min-width', '0px');
-  const dimensions = await page.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    page: document.documentElement.scrollWidth
-  }));
-  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+  await expect(page.locator('#customersView tbody td::before').nth(1)).toHaveCSS('word-break', 'normal');
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      page: document.documentElement.scrollWidth,
+      labelColumn: parseFloat(getComputedStyle(document.querySelector('#customersView tbody td')).gridTemplateColumns.split(' ')[0])
+    }));
+    expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+    expect(dimensions.labelColumn).toBeGreaterThanOrEqual(104);
+  }
 });
