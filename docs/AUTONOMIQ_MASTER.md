@@ -11284,3 +11284,24 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Siguiente paso
 - Continuar la auditoría responsive del siguiente módulo pendiente, empezando por inspeccionar el estado actual de sus estilos, estructura y pruebas antes de realizar cambios. Mantener el preview aislado y no repetir las pruebas de Clientes salvo regresión.
+
+
+## 151. Auditoría visual inicial del Dashboard en iPhone (2026-12-23)
+
+### Evidencia aportada por el usuario
+- Tres capturas reales de Safari en iPhone: parte superior del Dashboard, bloque de Notificaciones y formulario de nueva solicitud.
+- El layout se adapta al ancho móvil: las tarjetas de métricas se muestran en dos columnas, sin recortes visibles; el formulario y el botón «Registrar solicitud» ocupan el ancho disponible.
+- El encabezado permanece visible y el contenido de las tarjetas no muestra desbordamiento horizontal en las capturas.
+- La barra de navegación cambia a disposición horizontal desplazable en móvil, según CSS `@media(max-width:900px)`.
+
+### Hallazgos
+- Notificaciones: las métricas están ordenadas en dos columnas y se leen correctamente. La lista de seguimientos atrasados (11 elementos en la captura) ocupa mucho espacio vertical; conviene mejorar su escaneabilidad sin ocultar alertas ni alterar su prioridad.
+- Navegación: la barra horizontal deja visibles solo algunas secciones simultáneamente. Debe comprobarse la facilidad de desplazamiento y el acceso a las opciones finales.
+- La tarjeta de empresa, las métricas del Dashboard y el formulario de nueva solicitud no presentan defectos visuales bloqueantes en las capturas.
+- No se ha identificado todavía un fallo que justifique cambiar el CSS general o la estructura del Dashboard.
+
+### Estado y siguiente paso
+- Auditoría visual inicial: completada; correcciones aún no realizadas.
+- Antes de modificar código, inspeccionar el renderizado y la estructura de `notificationList` y confirmar cómo se generan los elementos; después diseñar una presentación compacta y accesible que mantenga los 11 avisos disponibles.
+- Revisar la navegación horizontal en móvil, especialmente el acceso a las últimas secciones, sin introducir scroll horizontal en toda la página.
+- Mantener `feature/auth-recovery-test` y el repositorio `Autonomiq-preview` aislado. No tocar `Autonomiq/main`, Supabase ni datos de prueba durante esta auditoría.
