@@ -10869,3 +10869,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Pendiente: inspección visual real de Solicitudes en desktop/móvil y comprobación del estado completo, columnas y scroll horizontal. No afirmar todavía que el defecto visual está resuelto hasta recibir/verificar esa captura.
 - Sin cambios funcionales, escrituras en Supabase, despliegues, envíos Resend ni operaciones Stripe.
 - Siguiente paso: actualizar la copia local si hay un nuevo commit documental; revisar la pantalla Solicitudes y aportar captura con el selector Estado desplegado/cerrado. Después revisar CI del HEAD que contiene el fix CSS.
+
+## 131. Corrección de traducciones en controles de Solicitudes (2026-12-23)
+
+- La captura del usuario confirmó dos textos en inglés en la vista española: las opciones del selector de estado (por ejemplo, "Pending") y el botón de recordatorio ("Waiting for customer" / "Remove customer reminder").
+- Causa verificada en index.html: statusOptions generaba etiquetas literales en inglés; customerWaitingButton.textContent también utilizaba literales y no llamaba a tr().
+- Corrección en index.html: las cuatro etiquetas de estado usan tr() con las claves existentes pending, inProgress, completed y cancelled; el botón usa waitingForCustomer y la nueva clave removeCustomerReminder.
+- Añadidas traducciones de removeCustomerReminder para EN/ES/FR/IT/DE.
+- Añadida prueba en tests/i18n.spec.cjs para exigir las seis claves en los cinco idiomas y comprobar que ambos controles utilizan tr(), sin cambiar los valores persistidos de estado ni waiting_for_customer.
+- Commit de interfaz: 1a9600915ff110d1c872b61e29c28e2b3ac15b47. Commit de prueba: 585a9cac376849a0187ea1b33b99f43067d42c4c.
+- HEAD de feature/auth-recovery-test al registrar: 585a9cac376849a0187ea1b33b99f43067d42c4c.
+- Cambios verificados en GitHub. Las pruebas nuevas todavía no se han ejecutado; pendiente sincronizar en Mac y ejecutar i18n.spec.cjs y la regresión completa.
+- Sin cambios de esquema, datos, credenciales, despliegues, envíos Resend ni operaciones Stripe.
+- Siguiente paso: git pull --ff-only origin feature/auth-recovery-test; ejecutar npx playwright test tests/i18n.spec.cjs y después las cinco suites de regresión; verificar visualmente el selector y botón en español y en los otros idiomas.
