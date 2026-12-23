@@ -12751,3 +12751,18 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Bloqueo para la prueba end-to-end: falta confirmar/configurar de forma duradera `TRIAL_IDENTITY_HMAC_SECRET`, además de verificar nombres de los secretos de Stripe TEST y su conservación segura. No pedir ni registrar valores secretos en chats o documentos. No desplegar ni habilitar flags hasta que esta preparación esté acordada y autorizada.
 - Siguiente paso: esperar resultado final de CI; luego revisar de forma no sensible los nombres de secretos disponibles y preparar un procedimiento seguro para generar/respaldar la clave HMAC sin exponerla. No se realizará una prueba real de Checkout sin autorización específica.
 - HEAD de GitHub al documentar: `9f7054e0c5a84480438af2a09e8578988dbe8a91`.
+
+
+### 214.17. CI finalizado para el gate de despliegue Stripe
+
+- Se volvió a consultar el run `51381063338`, commit `9f7054e0c5a84480438af2a09e8578988dbe8a91`.
+- Resultado final: workflow `AUTONOMIQ branch checks` = `success`.
+- Jobs:
+  - `static-checks`: success.
+  - `resend-postgres-isolated`: success.
+  - `deployed-test-smoke`: success.
+- La modificación del gate que exige `202612230005` queda validada por CI.
+- El commit documental de la sección 214.16 (`5e06b5b2d43d6d880cc15f56870b63ce461f535f`) se encuentra en HEAD de la rama; no se ha modificado `main`.
+- Estado operativo sin cambios: no se ejecutó el workflow manual de Stripe, no se desplegaron funciones, Checkout/Portal siguen desactivados y no se realizaron operaciones con Stripe.
+- Próximo paso: inspección de nombres de secretos de AUTONOMIQ-TEST sin revelar valores. El usuario puede ejecutar `supabase secrets list --project-ref agizfwkfguahrkjxedrc` y compartir únicamente los nombres que devuelve la CLI; nunca copiar valores. Confirmar si existen los nombres requeridos por el código, en particular `TRIAL_IDENTITY_HMAC_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID` y `STRIPE_PORTAL_CONFIGURATION_ID` (los nombres exactos deben contrastarse con el código antes de configurar nada).
+- HEAD de GitHub al documentar: `5e06b5b2d43d6d880cc15f56870b63ce461f535f`.
