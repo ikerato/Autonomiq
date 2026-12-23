@@ -1,5 +1,6 @@
 import {
   parseStripeSubscriptionEvent,
+  parseStripeCheckoutSessionEvent,
   verifyStripeWebhookSignature,
 } from "./stripe_webhook.ts";
 
@@ -91,6 +92,113 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
     payload = JSON.parse(rawBody);
   } catch {
     return new Response("Invalid JSON", { status: 400 });
+  }
+
+  const checkoutEvent = parseStripeCheckoutSessionEvent(payload);
+  if (checkoutEvent.ok) {
+    // Checkout completion is reconciled by the subsequent subscription event.
+    // Only an expiry event can release a reservation, and only after a fresh
+    // authenticated GET confirms the canonical Checkout state.
+    if (checkoutEvent.type === "checkout.session.completed") {
+      return Response.json({ received: true, ignored: true, reason: "subscription_event_is_reconciliation_source" });
+    }
+    const supabaseUrl = deps.env("SUPABASE_URL");
+    const serviceRoleKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
+    const stripeSecretKey = deps.env("STRIPE_SECRET_KEY");
+    if (!supabaseUrl || !serviceRoleKey || !stripeSecretKey) {
+      return new Response("Webhook temporarily unavailable", { status: 503 });
+    }
+    const admin = deps.createAdmin(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const checkout = checkoutEvent;
+    const event = checkout.event;
+    const { data: recorded, error: recordError } = await admin.rpc("record_stripe_webhook_event", {
+      p_stripe_event_id: event.id,
+      p_event_type: event.type,
+      p_stripe_object_id: checkout.sessionId,
+      p_payload_sha256: await sha256Hex(rawBody),
+      p_event_created_at: new Date(event.created * 1000).toISOString(),
+    });
+    if (recordError) {
+      if (recordError.code === "23505") return new Response("Conflicting webhook event", { status: 409 });
+      return new Response("Webhook temporarily unavailable", { status: 503 });
+    }
+    const currentRecord = Array.isArray(recorded) ? recorded[0] : recorded;
+    if (currentRecord?.recorded_status === "processed") {
+      return Response.json({ received: true, duplicate: true });
+    }
+    const { data: attempt, error: claimError } = await admin.rpc("claim_stripe_webhook_event", {
+      p_stripe_event_id: event.id,
+    });
+    if (claimError || typeof attempt !== "number") {
+      return new Response("Webhook event is already being processed", { status: 503 });
+    }
+    const finishCheckout = async (success: boolean, errorCode?: string) => {
+      const { error } = await admin.rpc("finish_stripe_webhook_event", {
+        p_stripe_event_id: event.id,
+        p_attempt_count: attempt,
+        p_success: success,
+        p_error_code: errorCode || null,
+      });
+      return !error;
+    };
+    const failCheckout = async (code: string, status = 503) => {
+      await finishCheckout(false, code);
+      return new Response("Stripe Checkout expiry reconciliation will be retried", { status });
+    };
+    let canonicalResponse: Response;
+    try {
+      canonicalResponse = await deps.fetchStripe(
+        `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(checkout.sessionId)}`,
+        {
+          headers: { Authorization: `Bearer ${stripeSecretKey}` },
+          signal: AbortSignal.timeout(10_000),
+          redirect: "error",
+        },
+      );
+    } catch {
+      return await failCheckout("stripe_checkout_api_unreachable");
+    }
+    if (!canonicalResponse.ok) return await failCheckout(`stripe_checkout_api_${canonicalResponse.status}`);
+    let canonical: Record<string, unknown>;
+    try {
+      canonical = await canonicalResponse.json();
+    } catch {
+      return await failCheckout("stripe_checkout_api_invalid_json");
+    }
+    const canonicalCustomer = typeof canonical.customer === "string"
+      ? canonical.customer
+      : canonical.customer && typeof canonical.customer === "object" &&
+          typeof (canonical.customer as Record<string, unknown>).id === "string"
+        ? (canonical.customer as Record<string, unknown>).id as string
+        : null;
+    const canonicalMetadata = canonical.metadata && typeof canonical.metadata === "object" &&
+        !Array.isArray(canonical.metadata)
+      ? canonical.metadata as Record<string, unknown>
+      : null;
+    if (canonical.id !== checkout.sessionId || canonical.object !== "checkout.session" ||
+        canonical.status !== "expired" || canonical.subscription !== null ||
+        canonicalCustomer !== checkout.customerId ||
+        canonicalMetadata?.trial_reservation_id !== checkout.reservationId ||
+        canonicalMetadata?.company_id !== checkout.companyId) {
+      return await failCheckout("stripe_checkout_expiry_snapshot_mismatch", 409);
+    }
+    const { data: released, error: releaseError } = await admin.rpc(
+      "release_company_trial_reservation_after_verified_expiry",
+      {
+        p_reservation_id: checkout.reservationId,
+        p_customer_id: canonicalCustomer,
+        p_session_id: checkout.sessionId,
+      },
+    );
+    if (releaseError || released !== true) {
+      return await failCheckout("trial_reservation_release_rejected", 409);
+    }
+    if (!await finishCheckout(true)) {
+      return new Response("Webhook finalization will be retried", { status: 503 });
+    }
+    return Response.json({ received: true, released: true });
   }
 
   const parsed = parseStripeSubscriptionEvent(payload);
