@@ -12584,3 +12584,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No ejecutar `supabase db push` todavía. Las nuevas migraciones implican auditoría de Resend y trial Stripe; aplicar requiere autorización específica previa.
 - Rama GitHub actual: `feature/auth-recovery-test`; HEAD al documentar: `ac12dfcaae89f5337c9392c7840d5cbdec3b1433`.
 - Sin cambios en Supabase remoto ni despliegues.
+
+
+### 214.5. Fast-forward local completado por el usuario
+
+- El usuario ejecutó correctamente `git pull --ff-only origin feature/auth-recovery-test`.
+- Git realizó un fast-forward desde `733d879` hasta `0b6e7f5`, incorporando 24 archivos y las cuatro migraciones `202612230001` a `202612230004`.
+- Tras la operación, `git status -sb` mostró `feature/auth-recovery-test...origin/feature/auth-recovery-test` sin ahead/behind ni cambios pendientes.
+- El inventario local confirma las cuatro migraciones nuevas:
+  - `202612230001_email_approval_audit.sql`
+  - `202612230002_stripe_trial_reservations.sql`
+  - `202612230003_stripe_trial_reservation_recovery.sql`
+  - `202612230004_trial_identity_guard.sql`
+- La sincronización fue fast-forward, sin merge y sin pérdida de cambios locales.
+- Próximo paso: ejecutar de nuevo `supabase migration list --remote=agizfwkfguahrkjxedrc` para confirmar que las migraciones aparecen como Local y no aplicadas en Remote. No ejecutar `supabase db push` todavía; la aplicación remota requiere autorización explícita.
+- Rama: `feature/auth-recovery-test`; HEAD actual de GitHub al documentar: `0b6e7f5de7a999729124b161bc971095bc40bf65`.
+- Sin cambios en Supabase remoto ni despliegues.
