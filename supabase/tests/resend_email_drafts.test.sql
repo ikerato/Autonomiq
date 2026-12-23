@@ -106,8 +106,8 @@ select extensions.is((select count(*)::integer from public.email_outbox_audit_ev
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 select extensions.throws_ok(
-  $ insert into public.email_outbox_audit_events(email_id,company_id,event_type)
-     values ('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','draft_created') $,
+  $audit$ insert into public.email_outbox_audit_events(email_id,company_id,event_type)
+     values ('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','draft_created') $audit$,
   '42501', null, 'authenticated clients cannot forge audit events'
 );
 reset role;
