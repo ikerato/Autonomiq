@@ -36,12 +36,12 @@ values
   ('52000000-0000-4000-8000-000000000003', 'cus_trialownerb'),
   ('52000000-0000-4000-8000-000000000005', 'cus_trialownerc');
 
+set local role service_role;
+
 create temporary table trial_reservation_test_ids (
   owner_b_reservation uuid,
   owner_c_reservation uuid
 );
-
-set local role service_role;
 
 insert into trial_reservation_test_ids(owner_b_reservation)
 select reservation_id from public.reserve_company_trial(
