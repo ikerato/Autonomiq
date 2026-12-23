@@ -12428,3 +12428,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `8752ee295219138745ac5521aca4b7e5e52ea312`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 211. Cobertura de cancelaciones y estados de impago Stripe (2026-12-23)
+
+- Auditoría del handler confirma que los eventos `customer.subscription.created`, `updated` y `deleted` se reconcilian consultando el objeto canónico en Stripe; el payload firmado solo aporta IDs para localizar la suscripción. Los eventos de invoice no son fuente directa de estado en esta implementación; el estado se deriva de la suscripción canónica.
+- Se ampliaron los tests Deno `stripe_webhook_handler_test.ts` para comprobar:
+  - Estado canónico `canceled` y persistencia de `cancel_at_period_end`.
+  - Inicio de `past_due_since` en la primera transición a impago.
+  - Conservación del timestamp original durante eventos `past_due` repetidos, evitando reiniciar indebidamente el periodo de gracia.
+- La lógica existente mantiene el timestamp de impago cuando el estado anterior también era `past_due`, y lo limpia para estados distintos de `past_due`; los nuevos tests verifican esas ramas.
+- Commit de tests: `df31b020edfaf66c70b67f115c00ab4724a91265`.
+- CI run `51369347244`: smoke test AUTONOMIQ-TEST completado correctamente; static checks y PostgreSQL aislado seguían en ejecución al registrar esta sección. Resultado completo pendiente.
+- No se ha añadido envío ni cobro, no se ha conectado invoice.payment_failed/payment_succeeded a acciones de cuenta, y no se ha cambiado ninguna política de suspensión. Antes de diseñar dunning o suspensión deben fijarse reglas comerciales y periodo de gracia.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `df31b020edfaf66c70b67f115c00ab4724a91265`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
