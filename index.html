@@ -1154,6 +1154,7 @@ let currentCompany = null;
 
 // Keep billing UI unavailable until stripe-billing is deployed and verified in AUTONOMIQ-TEST.
 const BILLING_UI_ENABLED = false;
+let activeCheckoutRequestId = null;
 
 const $ = id => document.getElementById(id);
 
@@ -1207,6 +1208,10 @@ async function startStripeBilling(action, interval = null) {
   try {
     const body = { action, company_id: currentCompany.id };
     if (interval) body.interval = interval;
+    if (action === "checkout") {
+      activeCheckoutRequestId ||= crypto.randomUUID();
+      body.checkout_request_id = activeCheckoutRequestId;
+    }
     const { data, error } = await supabase.functions.invoke('stripe-billing', { body });
     if (error || !data?.success || typeof data.url !== 'string') {
       throw new Error(error?.message || tr('billingRequestFailed', 'The billing request could not be completed.'));
