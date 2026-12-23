@@ -11649,3 +11649,32 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso
 - Solicitar una nueva captura de Requests a resolución normal (sin reducir la página completa a una miniatura), preferiblemente mostrando una tarjeta y sus acciones.
 - Después revisar la navegación superior y el formulario/detalle de Requests en móvil. Mantener sin cambios los datos de prueba y actualizar este documento al cerrar el siguiente bloque.
+
+
+## 168. Requests en Safari/iPhone: tarjetas homogéneas y filtros truncados (2026-12-23)
+
+### Evidencia visual aportada por el usuario
+- Capturas de la vista Requests en Safari/iPhone a resolución normal.
+- Todas las solicitudes se presentan con la misma estructura de tarjeta apilada: Cliente, Servicio, Estado, Prioridad, Resumen IA, Respuesta sugerida y Acciones.
+- Los textos extensos del resumen y de la respuesta se ajustan en varias líneas dentro de la tarjeta.
+- El selector de estado de cada solicitud y los botones de acción permanecen dentro de las tarjetas. No se aprecia desbordamiento horizontal global en las capturas.
+- La consistencia visual entre tarjetas queda validada visualmente para los registros mostrados; no se han pulsado controles ni modificado estados.
+
+### Hallazgo pendiente
+- En el bloque «Buscar y filtrar solicitudes», los textos de los tres desplegables superiores aparecen cortados horizontalmente en móvil (por ejemplo, «Todos los estados», «Todas las prioridades» y «Todos los servicios» no se leen completos).
+- La captura permite identificar el problema en los filtros, no en la estructura repetida de las tarjetas.
+- El CSS actual coloca los filtros dentro de `.stats` con dos columnas en el breakpoint móvil. Debe revisarse la distribución y el ancho mínimo de cada selector para que las opciones seleccionadas sean legibles, sin provocar scroll horizontal.
+- La corrección debe conservar la traducción en EN/ES/FR/IT/DE y comprobar cadenas largas, especialmente en alemán y francés.
+
+### Rama, archivos y verificación
+- Repositorio: `ikerato/Autonomiq`.
+- Rama consultada: `feature/auth-recovery-test`.
+- HEAD consultado: `4ed4946706dc2f8ffca012ef6691f41443e7a848`.
+- `index.html` blob consultado: `132ed2c637ee3f1da82698e83f181172acc84667`.
+- `tests/requests-responsive.spec.cjs` blob consultado: `94ba127ace11dc104c0b51f52cdfad40da76a4e0`; cubre tarjetas móviles y ausencia de scroll horizontal, pero no comprueba que los textos de los filtros se vean completos.
+- Este bloque es una revisión visual y documental. No se ha modificado código de aplicación, no se han ejecutado nuevas pruebas y no se han cambiado solicitudes ni datos.
+- No se ha tocado `Autonomiq/main`, Supabase, Auth ni servicios externos. Sin merge ni despliegue productivo.
+
+### Siguiente paso
+- Añadir una prueba responsive específica para los tres filtros de Requests a 320, 360 y 390 px, incluyendo etiquetas traducidas largas.
+- Ajustar únicamente el layout de filtros si la prueba confirma el recorte; ejecutar Playwright y solicitar nueva captura de Safari/iPhone antes de sincronizar el preview.
