@@ -100,3 +100,37 @@ test('Customers renders as readable stacked cards without horizontal page scroll
     expect(dimensions.labelColumn).toBeGreaterThanOrEqual(104);
   }
 });
+
+
+test('Customers keeps multiword labels readable on 320px screens', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.setContent(`
+    <style>${style}</style>
+    <main id="customersView">
+      <div id="customersTableContainer">
+        <table><tbody><tr>
+          <td data-label="Correo electrónico">autonomiq.contact@example.com</td>
+          <td data-label="Cliente">AUTONOMIQ TEST</td>
+          <td data-label="Teléfono">—</td>
+          <td data-label="Acción"><button>Ver perfil</button><button>Eliminar</button></td>
+        </tr></tbody></table>
+      </div>
+    </main>
+  `);
+
+  const label = page.locator('#customersView tbody td').first();
+  const metrics = await label.evaluate(el => {
+    const labelStyle = getComputedStyle(el, '::before');
+    return {
+      column: parseFloat(getComputedStyle(el).gridTemplateColumns.split(' ')[0]),
+      wordBreak: labelStyle.wordBreak,
+      overflowWrap: labelStyle.overflowWrap,
+      clientWidth: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth
+    };
+  });
+  expect(metrics.column).toBeGreaterThanOrEqual(132);
+  expect(metrics.wordBreak).toBe('normal');
+  expect(metrics.overflowWrap).toBe('normal');
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
+});
