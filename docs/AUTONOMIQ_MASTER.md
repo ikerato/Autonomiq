@@ -11238,3 +11238,26 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - El fallo estaba en la aserción añadida: el fixture sintético coloca el correo en la segunda celda, igual que la tabla real, pero el selector de la aserción apuntaba a la primera celda. La regla CSS `:nth-child(2)` del correo no se aplicaba a esa primera celda del fixture.
 - Corregido el selector a `tbody td:nth-child(2)` en commit `b6308247befc37684a538355339d6d6c7d7e0fff`. No se ha cambiado el CSS de la interfaz por esta incidencia.
 - Pendiente: el usuario debe hacer pull y repetir los tres tests. Preview sigue sin actualizar para este cambio.
+
+
+## 149. Correo móvil de Clientes: pruebas superadas y preview sincronizado (2026-12-23)
+
+### Validación aportada por el usuario
+- Tras corregir el selector de la aserción, el usuario ejecutó `git pull --ff-only origin feature/auth-recovery-test` y `npx playwright test tests/requests-responsive.spec.cjs`.
+- Resultado: **3 passed (895 ms)**, 0 fallos.
+- Cobertura: tarjetas móviles de Requests, tarjetas móviles de Customers sin scroll horizontal y campo de correo en una sola columna a 320 px.
+
+### Sincronización del preview
+- Fuente: `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, `index.html` blob `02005b582edd133788bc7b1a1ce87262d929d15a`.
+- Destino: `ikerato/Autonomiq-preview`, rama `main`.
+- Commit de sincronización: `f36a4af5da5c0ea7c04b95a92e06716b1e1dc288`.
+- La lectura posterior confirmó que el blob de destino es `02005b582edd133788bc7b1a1ce87262d929d15a` y que el contenido de ambos `index.html` coincide exactamente.
+- Solo se actualizó `Autonomiq-preview/main/index.html`.
+
+### Límites
+- El preview incorpora la corrección validada por Playwright, pero falta la comprobación visual en Safari del iPhone.
+- No se ha tocado `Autonomiq/main`, Supabase, Auth, datos, Edge Functions, secretos, Stripe, Resend ni otros servicios externos.
+
+### Siguiente paso
+- Abrir `https://ikerato.github.io/Autonomiq-preview/` en Safari, recargar la página y comprobar que el valor del correo aparece debajo de su etiqueta y ocupa el ancho de la tarjeta, sin scroll horizontal de página.
+- Si la captura confirma el resultado, cerrar la adaptación móvil de Clientes y continuar con el siguiente módulo responsive.
