@@ -12526,3 +12526,15 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Estado: integración validada en código/CI, pero no operativa en Supabase remoto. Las migraciones nuevas no están aplicadas allí; no se ha configurado `TRIAL_IDENTITY_HMAC_SECRET`, no se han habilitado flags Stripe ni desplegado las funciones. No se han creado sesiones, customers, suscripciones ni cargos reales.
 - Próximo paso técnico seguro: revisar workflow y dependencias de despliegue TEST, planificar aplicación ordenada de migraciones en AUTONOMIQ-TEST solo con autorización explícita y preparar pruebas de Stripe TEST sin cobros ni habilitación accidental de Checkout/Portal.
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `3a761a4b608461c14243f76e295236d44d952b4b`.
+
+
+## 214. Guardas del despliegue Stripe a AUTONOMIQ-TEST (2026-12-23)
+
+- Auditoría del workflow `.github/workflows/deploy-stripe-billing-test.yml` detectó que el despliegue manual comprobaba únicamente la migración `202612220010`, aunque el código de trial depende también de las migraciones `202612230002`, `202612230003` y `202612230004` (además de las migraciones Stripe base `202612220006`, `202612220007` y `202612220009`).
+- Se reforzó la puerta previa al despliegue: ahora exige que las siete migraciones requeridas consten aplicadas en AUTONOMIQ-TEST antes de desplegar; el workflow no aplica migraciones.
+- Se corrigió el escape de la expresión regular que comprueba el separador de la salida de `supabase migration list`.
+- El workflow sigue siendo `workflow_dispatch` manual con confirmación booleana obligatoria, proyecto fijado a `agizfwkfguahrkjxedrc`, y fija `STRIPE_CHECKOUT_ENABLED=false` y `STRIPE_PORTAL_ENABLED=false` antes de desplegar funciones. No configura claves Stripe ni habilita billing.
+- Commits del cambio: `06cf1b4eea4d83a95502f76477b05b2d8f7f3749` y corrección de regex `1306128b4701d9fe3dd6fcd8a6c795e51d6aa2bb`.
+- Estado: cambio solo en la rama `feature/auth-recovery-test`; no se ha ejecutado el workflow, no se han aplicado migraciones remotas, no se han modificado secretos ni desplegado funciones.
+- Últimos runs de CI al registrar: `51374149056` queued/pending, `51374055388` in_progress/pending.
+- HEAD antes de esta actualización: `1306128b4701d9fe3dd6fcd8a6c795e51d6aa2bb`.
