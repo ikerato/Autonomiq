@@ -11850,3 +11850,22 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Próximo paso seguro
 - Antes de modificar el entorno, obtener una lectura de `supabase migration list --remote` para el proyecto `agizfwkfguahrkjxedrc` y comprobar el estado de las funciones/secrets sin mostrar sus valores. Si la CLI ya está instalada en el Mac, ejecutar solo comandos de lectura; no usar `db push`, `functions deploy`, `secrets set` ni habilitar `RESEND_SEND_ENABLED` en esta fase.
+
+
+## 177. Confirmación remota de migraciones Resend en AUTONOMIQ-TEST (2026-12-23)
+
+### Comprobación realizada por el usuario
+- El usuario ejecutó `supabase migration list --remote=agizfwkfguahrkjxedrc` desde la carpeta local `Autonomiq`.
+- Supabase CLI 3.7.0 identificó el proyecto `AUTONOMIQ-TEST` (`agizfwkfguahrkjxedrc`).
+- La salida muestra coincidencia entre Local y Remote para todas las migraciones listadas, desde `202612200001` hasta `202612220010`.
+- En particular, `202612210001` aparece tanto en Local como en Remote. Queda confirmada como registrada/aplicada en el historial remoto de migraciones de AUTONOMIQ-TEST; esto resuelve la incertidumbre indicada en la sección 176 sobre la migración inicial de `email_outbox`.
+- La CLI añade la etiqueta `production` al destino, pero el proyecto identificado es AUTONOMIQ-TEST (`agizfwkfguahrkjxedrc`). Se mantiene la aclaración de que esa etiqueta de rama/proyecto de Supabase no cambia la identificación del proyecto TEST ni autoriza acciones sobre el entorno productivo comercial.
+
+### Alcance y límites
+- La consulta fue de solo lectura: no se aplicaron migraciones ni se ejecutaron despliegues.
+- La coincidencia del historial de migraciones no demuestra que `autonomiq-email` o `resend-webhook` estén desplegadas, ni que los secretos estén configurados, ni que la autenticación, creación de borradores o envío funcionen.
+- No se ha habilitado `RESEND_SEND_ENABLED`, no se ha enviado correo real, no se han revelado secretos, no se ha activado facturación y no se ha tocado el repositorio `main` ni producción comercial.
+- La CLI instalada es v3.7.0; informó de la disponibilidad de v3.8.0. No se actualizó durante esta comprobación.
+
+### Siguiente paso exacto
+- Continuar con inspección de solo lectura del estado de las Edge Functions y de los nombres/presencia de secretos necesarios, sin mostrar valores. Después decidir si hace falta desplegar o configurar algo en AUTONOMIQ-TEST; cualquier cambio requerirá revisar el impacto y autorización antes de ejecutarlo. Mantener el envío real bloqueado.
