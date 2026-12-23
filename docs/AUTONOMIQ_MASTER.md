@@ -10883,3 +10883,22 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Cambios verificados en GitHub. Las pruebas nuevas todavía no se han ejecutado; pendiente sincronizar en Mac y ejecutar i18n.spec.cjs y la regresión completa.
 - Sin cambios de esquema, datos, credenciales, despliegues, envíos Resend ni operaciones Stripe.
 - Siguiente paso: git pull --ff-only origin feature/auth-recovery-test; ejecutar npx playwright test tests/i18n.spec.cjs y después las cinco suites de regresión; verificar visualmente el selector y botón en español y en los otros idiomas.
+
+## 132. CI de correcciones i18n de Solicitudes superado (2026-12-23)
+
+### Evidencia GitHub
+- Rama: `feature/auth-recovery-test`.
+- Commit de código probado: `66419b670a4fe74b31b1b5aba5e6c23f58400a66`, con las correcciones de traducción de los estados de Solicitudes y del control `Waiting for customer`, además de la cobertura en `tests/i18n.spec.cjs`.
+- GitHub Actions run #372, ID `51307328335`: **success** en los tres jobs: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`.
+- En `static-checks` terminaron correctamente los contratos del compositor y del flujo de borradores Resend, la sintaxis JavaScript y la validación Playwright/navegador.
+- `resend-postgres-isolated`: success; `deployed-test-smoke`: success.
+- Los workflows de despliegue de `autonomiq-email` y `resend-webhook` asociados al commit quedaron `skipped`; no se desplegó ninguna función.
+- La comparación de GitHub sitúa la rama actual 1 commit por delante de `66419b6` y 0 por detrás; el único archivo adicional modificado en ese avance es este documento. No hay cambios de código posteriores pendientes de CI identificados en esa comparación.
+
+### Alcance y límites
+- La corrección i18n y sus pruebas automatizadas quedan validadas por CI. El run #372 no sustituye la inspección visual manual de la tabla de Solicitudes en escritorio y móvil.
+- No se ejecutaron nuevas pruebas live de borradores Resend, no se invocó `approve_and_send`, no se enviaron correos, no se modificaron secretos, no se activó billing y no se tocó producción.
+
+### Siguiente paso exacto
+- Completar la inspección visual manual de Solicitudes en escritorio y móvil: comprobar que la columna Estado y su selector no se cortan, que el scroll horizontal funciona y que las cuatro opciones del estado y el botón de recordatorio aparecen traducidos en ES/EN/FR/IT/DE.
+- Si la inspección visual confirma el resultado, cerrar el bloque de interfaz/i18n y continuar con la revisión de Stripe en modo test, sin configurar claves, activar billing, crear cargos ni desplegar. No repetir las suites automatizadas que ya pasan salvo que aparezca una regresión.
