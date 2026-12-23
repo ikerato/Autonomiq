@@ -10878,6 +10878,7 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Añadidas traducciones de removeCustomerReminder para EN/ES/FR/IT/DE.
 - Añadida prueba en tests/i18n.spec.cjs para exigir las seis claves en los cinco idiomas y comprobar que ambos controles utilizan tr(), sin cambiar los valores persistidos de estado ni waiting_for_customer.
 - Commit de interfaz: 1a9600915ff110d1c872b61e29c28e2b3ac15b47. Commit de prueba: 585a9cac376849a0187ea1b33b99f43067d42c4c.
+- Corrección posterior del escape de salto de línea en el test: commit 66419b670a4fe74b31b1b5aba5e6c23f58400a66; comprobado el contenido actualizado. HEAD actual: 66419b670a4fe74b31b1b5aba5e6c23f58400a66.
 - HEAD de feature/auth-recovery-test al registrar: 585a9cac376849a0187ea1b33b99f43067d42c4c.
 - Cambios verificados en GitHub. Las pruebas nuevas todavía no se han ejecutado; pendiente sincronizar en Mac y ejecutar i18n.spec.cjs y la regresión completa.
 - Sin cambios de esquema, datos, credenciales, despliegues, envíos Resend ni operaciones Stripe.
