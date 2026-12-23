@@ -11451,3 +11451,20 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Test pendiente de ejecución por el usuario; no se ha cambiado `index.html` ni sincronizado preview.
 - Solicitar ejecución de `npx playwright test tests/settings-responsive.spec.cjs`. En este bloque no se han realizado cambios de interfaz.
 - No se ha tocado `Autonomiq-preview/main`, `Autonomiq/main`, Supabase, datos ni servicios de pago.
+
+
+## 159. Configuración responsive: test superado (2026-12-23)
+
+### Validación aportada por el usuario
+- El usuario ejecutó `git pull --ff-only origin feature/auth-recovery-test` y `npx playwright test tests/settings-responsive.spec.cjs`.
+- Resultado: **1 passed (1.9 s)**.
+- El test cubre anchos 320, 360 y 390 px, texto largo en alemán, selector de idioma, campo del nombre de empresa, formulario a una columna y ausencia de scroll horizontal global.
+
+### Estado
+- No se ha modificado `index.html` en este bloque; no hay cambios de interfaz que sincronizar.
+- El `index.html` de la rama de desarrollo y el preview pueden seguir teniendo blobs distintos debido al cambio de navegación móvil ya sincronizado; comprobar identidad solo cuando haya cambios nuevos de interfaz.
+- La captura previa de Settings en iPhone mostró el selector y el formulario adaptados al ancho disponible. La prueba amplía la cobertura automatizada a 320/360/390 px.
+- No se han tocado `Autonomiq/main`, `Autonomiq-preview/main`, Supabase, Auth, datos ni servicios de pago.
+
+### Siguiente paso
+- Cerrar la auditoría responsive básica de Settings y continuar con Analytics, inspeccionando estructura, gráficas, tablas y pruebas existentes antes de tocar código.
