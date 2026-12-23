@@ -12298,3 +12298,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No se han modificado código, identidad visual, dominios, cuentas ni nombre del repositorio.
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `16158e842788df1663db76c949dd9772194ffae0`.
 
+
+
+## 202. Revisión ampliada de la propuesta de marca KLYVERA (2026-12-23)
+
+- Decisión: descartar KLYVERA como nueva marca de AUTONOMIQ por conflicto directo de sector y coincidencia de nombre.
+- Hallazgo principal: `klyvera.cl` es el sitio oficial de una iniciativa tecnológica chilena que ofrece una plataforma empresarial, automatización, análisis de datos y soluciones tecnológicas a medida; describe capacidades y público objetivo muy próximos al producto que estamos construyendo.
+- La propia entidad explica que KLYVERA Chile desarrolla software empresarial y servicios tecnológicos, y aclara que no está afiliada a otros dominios con el mismo nombre.
+- Coincidencias adicionales: existen registros societarios KLYVERA LTD (Companies House, Reino Unido, constituida el 17-02-2026) y KLYVERA CONSULTING LTD (20-08-2026), así como usos comerciales del término en dominios .com/.net. No se afirma que estas sociedades tengan derechos de marca en España.
+- El dominio `klyvera.com` ya está registrado y aloja/ha alojado una tienda minorista distinta del software B2B. `klyvera.cl` ya está en uso por la plataforma empresarial mencionada.
+- La búsqueda web pública no ha proporcionado un resultado registral concluyente de EUIPO/OEPM para la denominación exacta; la ausencia de resultado indexado no acredita disponibilidad. Antes de registrar cualquier marca se requiere consulta directa en TMview/EUIPO/OEPM y revisión profesional de similitud fonética/visual y clases pertinentes.
+- Conclusión comercial: la coincidencia directa en software de gestión empresarial y automatización hace que KLYVERA no sea suficientemente diferenciable y eleva el riesgo de confusión. No adoptar.
+- AUTONOMIQ continúa como nombre interno provisional. No cambiar repositorio, interfaz, dominios, cuentas, identidad visual ni código hasta seleccionar una marca y completar comprobaciones.
+- Fuentes públicas consultadas: sitio oficial `klyvera.cl` y página "Sobre KLYVERA"; Companies House para KLYVERA LTD y KLYVERA CONSULTING LTD; registros públicos de dominios/tiendas para `klyvera.com` y `klyvera.net`.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `0239aa1e67f77379023f3661e1b0b0e4e69e498e`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
