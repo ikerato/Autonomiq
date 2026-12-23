@@ -11795,3 +11795,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Esta revisión no modificó código de aplicación, filtros, solicitudes, datos de Supabase ni configuración del preview.
 - No se ha tocado `Autonomiq/main`, producción ni servicios de pago; no se ha hecho merge.
 - Siguiente paso: completar la revisión visual restante de i18n y textos propios de interfaz. Solo después de cerrar ese bloque, continuar con la validación de Resend en AUTONOMIQ-TEST, manteniendo bloqueado cualquier envío real hasta autorización.
+
+## 174. Confirmación visual móvil de todos los idiomas (2026-12-23)
+
+### Confirmación del usuario
+- El usuario confirma que ha comprobado en el móvil todos los idiomas y que funcionan correctamente.
+- Se da por cerrada la comprobación visual móvil pendiente de internacionalización, incluidos los filtros de Solicitudes, para los idiomas disponibles: español, inglés, francés, italiano y alemán.
+- Esta es una validación visual comunicada por el usuario; no se atribuye a una ejecución automatizada ni a una inspección independiente de cada pantalla por parte del asistente.
+
+### Estado y siguiente paso
+- No se requiere repetir las comprobaciones móviles de idioma ya realizadas, salvo que aparezca una incidencia concreta.
+- Queda pendiente la auditoría final de cobertura de textos/interfaz y revisar el estado de pruebas/CI antes de declarar cerrado todo el bloque i18n.
+- Tras cerrar esa auditoría, continuar con Resend exclusivamente en AUTONOMIQ-TEST, sin envíos reales ni activación de servicios de pago sin autorización.
+- No se ha modificado código de aplicación, datos, configuración de Supabase ni producción en este bloque.
