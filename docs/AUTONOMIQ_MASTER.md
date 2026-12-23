@@ -11678,3 +11678,26 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso
 - Añadir una prueba responsive específica para los tres filtros de Requests a 320, 360 y 390 px, incluyendo etiquetas traducidas largas.
 - Ajustar únicamente el layout de filtros si la prueba confirma el recorte; ejecutar Playwright y solicitar nueva captura de Safari/iPhone antes de sincronizar el preview.
+
+
+## 169. Filtros de Requests: corrección responsive y prueba automatizada añadida (2026-12-23)
+
+### Cambios realizados
+- Rama: `feature/auth-recovery-test`; repositorio: `ikerato/Autonomiq`.
+- `index.html`: el contenedor de los tres filtros superiores pasa de `.stats` a `.request-filters`, evitando que herede la cuadrícula general de dos columnas.
+- En escritorio, los filtros se distribuyen en tres columnas equilibradas.
+- En pantallas de hasta 760 px, cada selector ocupa una fila completa, con ancho mínimo controlado, altura táctil y espaciado uniforme. Esto da espacio a textos largos localizados (alemán/francés incluidos) y evita el recorte causado por las columnas estrechas.
+- `tests/requests-responsive.spec.cjs`: añadida una cuarta prueba con textos largos en alemán, en anchuras 320, 360 y 390 px. Comprueba una columna, ancho completo de los tres selectores, orden vertical y ausencia de scroll horizontal global.
+
+### Commits y comprobación
+- Commit de interfaz: `2340db1f1beadd5338dfb93094d918347a0247f0`.
+- Commit de prueba y HEAD actual de la rama al verificar: `69846105d29a2b91e0efaae3d2546b3b2586f11a`.
+- Blob `index.html`: `c902e314f4f52fed74bf7fc50840fd842e5c4043`.
+- Blob `tests/requests-responsive.spec.cjs`: `dc1f9a74109d265d58289883ec4053f43f27045d`.
+- Verificación de lectura posterior en GitHub: los tres filtros usan `.request-filters`, la regla móvil está presente y la prueba nueva está incluida; el archivo contiene cuatro pruebas en total.
+- Las pruebas Playwright todavía no se han ejecutado en un entorno local en este bloque. No declarar el cambio validado hasta recibir resultado de `npx playwright test tests/requests-responsive.spec.cjs` o CI equivalente.
+
+### Límites y siguiente paso
+- No se han modificado los valores de filtros, consultas, solicitudes ni datos de Supabase.
+- No se ha sincronizado el preview; esperar a que pasen las pruebas y, después, pedir comprobación visual en Safari/iPhone.
+- No se ha tocado `Autonomiq/main`, producción, Auth ni servicios externos. Sin merge ni despliegue productivo.
