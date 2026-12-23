@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(67);
+select extensions.plan(68);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -455,6 +455,16 @@ select extensions.is(
   true,
   'identity trial ledger survives deletion of its original Auth user'
 );
+select extensions.is(
+  not exists (
+    select 1 from pg_constraint
+    where conrelid='public.company_trial_reservations'::regclass
+      and confrelid='auth.users'::regclass and contype='f'
+  ),
+  true,
+  'pending and consumed trial reservations survive deletion of their original Auth user'
+);
+
 
 select extensions.is(
   has_function_privilege('authenticated', 'public.reserve_company_trial(uuid,uuid,text)', 'EXECUTE'),
