@@ -374,7 +374,8 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
     const metadataCompanyId = typeof metadata?.company_id === "string"
       ? metadata.company_id : null;
     if (!reservationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId) ||
-        metadataCompanyId !== boundCompanyId || !trialStart || !trialEnd) {
+        metadataCompanyId !== boundCompanyId || !trialStart || !trialEnd ||
+        Math.abs(Date.parse(trialEnd) - Date.parse(trialStart) - 14 * 24 * 60 * 60 * 1000) > 1000) {
       return await fail("trial_reservation_metadata_or_period_mismatch", 409);
     }
     const { data: consumed, error: consumeError } = await admin.rpc(
