@@ -12198,3 +12198,15 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Este bloque todavía no procesa los eventos en el handler ni cambia Checkout. Sin migraciones remotas, llamadas a Stripe, cambios de secretos/flags, despliegues ni activación de facturación.
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `d327046889882ec0b2ad202a6a1581994b2ea42e`.
 
+
+
+## 194. Incidencia externa al ejecutar CI del parser Checkout (2026-12-23)
+
+- En CI run `51359886731`, el job `deployed-test-smoke` terminó correctamente.
+- El job `resend-postgres-isolated` no llegó a iniciar PostgreSQL: falló en el paso `Set up Supabase CLI` porque la API de GitHub respondió `rate limit exceeded` al resolver la versión `latest` de Supabase CLI. No es un fallo de la migración ni de las pruebas SQL.
+- `static-checks` seguía en ejecución al registrar esta incidencia; queda pendiente confirmar su resultado.
+- No se ha repetido todavía el job ni cambiado la configuración del workflow. Cuando se estabilice el límite de GitHub, reejecutar CI para validar parser y tests.
+- El documento ya contiene la sección 193 con los commits del parser y sus pruebas.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `dfad536ab08137420cd4ac3df8bbe28ee1f50a64`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
