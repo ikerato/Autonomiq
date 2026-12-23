@@ -12681,3 +12681,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - La autorización se limita a estas cinco migraciones en AUTONOMIQ-TEST. No incluye despliegues de Edge Functions, cambios de secretos/flags, activación de Stripe, envíos de correo ni modificaciones de `main`.
 - Estado: dry-run validado; aplicación real aún pendiente. No se ha modificado Supabase remoto.
 - HEAD de GitHub al documentar: `43ef158afcbfdb04c0702037d31dc22cb9cf7a48`.
+
+
+### 214.12. Aplicación de cinco migraciones en AUTONOMIQ-TEST
+
+- El usuario ejecutó `supabase db push --remote=agizfwkfguahrkjxedrc` y confirmó explícitamente el prompt de Supabase CLI para el proyecto `AUTONOMIQ-TEST`.
+- La CLI informó y aplicó, en orden, las cinco migraciones:
+  - `202612230001_email_approval_audit.sql`
+  - `202612230002_stripe_trial_reservations.sql`
+  - `202612230003_stripe_trial_reservation_recovery.sql`
+  - `202612230004_trial_identity_guard.sql`
+  - `202612230005_trial_reservations_survive_auth_deletion.sql`
+- El comando terminó con `Finished supabase db push.`; no se mostró error de aplicación.
+- Estado verificado hasta ahora: Supabase CLI informa que las cinco migraciones se aplicaron. Falta la comprobación independiente con `supabase migration list --remote=agizfwkfguahrkjxedrc` para confirmar que Local y Remote coinciden.
+- Próximo paso: ejecutar esa consulta de solo lectura y compartir la salida. Después ejecutar las pruebas PostgreSQL de forma aislada/local contra AUTONOMIQ-TEST sin alterar datos remotos; no ejecutar SQL de pruebas directamente sobre el proyecto remoto.
+- La autorización aplicada cubría solo estas cinco migraciones. No se desplegaron Edge Functions, no se cambiaron secretos/flags, no se activó Stripe, no se enviaron correos ni se realizaron cobros.
+- HEAD de GitHub al documentar: `9a1eb869fe7f7c85bd981988550d4e5788dfaabd`.
