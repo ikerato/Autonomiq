@@ -12463,3 +12463,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `424b740dd1f05714d67ce3b0a7857f4596109bc1`.
 - Sin migraciones aplicadas a Supabase remoto, sin llamadas reales a Stripe, sin cambios de secretos/flags, sin despliegues ni `main`.
 
+
+
+### 212.1. Correcciones detectadas por CI en la protección de identidad
+
+- El primer CI del bloque (`51370950896`) detectó dos problemas reales de implementación:
+  - El patrón de validación del correo en el HMAC tenía escapes duplicados y rechazaba correos normales.
+  - La expresión regular de 64 caracteres en la migración provocaba un error de parseo SQL.
+- Se corrigió la normalización/validación del correo en `stripe_billing_api.ts` y se sustituyó el patrón SQL por comprobación explícita de longitud y caracteres hexadecimales.
+- Se mantienen los tests de cierre seguro para secreto ausente y correo no verificado. La migración añade además índice único para reservas pendientes por identidad, y serializa las reservas por hash para evitar concurrencia entre cuentas.
+- Commits correctivos: `b1acf46baa3882e77e91f4dcb3ac8321c4f3076a`, `be1732a3ad4bceda090835abe1ba1e2198e7811e`, `d24553b3533a1610da1bbab5454840a94eafce84`.
+- CI de la última revisión: run `51371493862` sobre `d24553b3533a1610da1bbab5454840a94eafce84`, en cola; pendiente confirmar estáticos y PostgreSQL.
+- No se ha aplicado la migración a AUTONOMIQ-TEST remoto ni se ha configurado `TRIAL_IDENTITY_HMAC_SECRET`.
+
