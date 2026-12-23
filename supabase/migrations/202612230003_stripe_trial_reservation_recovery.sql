@@ -1,6 +1,8 @@
 -- Recover a same-company pending Checkout safely after a browser/network retry.
 -- A pending reservation for a different company remains blocked for this owner.
-create or replace function public.reserve_company_trial(p_company_id uuid,p_idempotency_key uuid)
+drop function if exists public.reserve_company_trial(uuid,uuid);
+
+create function public.reserve_company_trial(p_company_id uuid,p_idempotency_key uuid)
 returns table(reservation_id uuid,reservation_status text,reserved_company_id uuid)
 language plpgsql security definer set search_path=''
 as $$
