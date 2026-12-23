@@ -12221,3 +12221,17 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `bf9c287011038dc2f4732a66bb9c168149ce982b`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 196. Consumo de reserva desde suscripción Stripe canónica (2026-12-23)
+
+- Se amplió `stripe_webhook_handler.ts`: después de recuperar y validar la suscripción directamente desde Stripe, si su estado canónico es `trialing`, exige `metadata.trial_reservation_id`, `metadata.company_id` coincidente con la empresa ligada al customer y fechas `trial_start`/`trial_end` válidas.
+- Solo entonces invoca la RPC privilegiada `consume_company_trial_reservation` con reserva, empresa, customer, subscription y fechas verificadas. Si metadata, periodo o RPC no coinciden, el evento queda fallido/reintentable y no se consume la reserva.
+- No se confía en el payload del webhook para el estado trial; la fuente es el GET canónico `/v1/subscriptions/{id}`.
+- Pruebas añadidas a `stripe_webhook_handler_test.ts`: consumo cuando el snapshot canónico tiene metadata y periodo correctos; rechazo cerrado si falta metadata. El mock de RPC registra la llamada de consumo.
+- Commits: `5cca9ced3496f8d69a2fd252f9e1bf06ba47c579`, `16c02560cdacce347421410d169982dd34acad5d`, `8cbeb2dc707137b4190258d1a454d8df3ea23646`.
+- CI para el cambio: run `51361410380` sobre el último commit, en cola al registrar esta sección; run `51361337672` para el commit intermedio seguía ejecutándose. Validación pendiente.
+- Importante: Checkout todavía no crea ni asocia reservas ni añade metadata de trial; el handler de `checkout.session.expired` tampoco está implementado. Por tanto no se debe activar Stripe ni anunciar trials.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `8cbeb2dc707137b4190258d1a454d8df3ea23646`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
