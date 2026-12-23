@@ -10991,3 +10991,22 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Confirmar el origen/configuración de GitHub Pages del repositorio `Autonomiq-preview` y preparar una sincronización aislada desde la rama de desarrollo, conservando el repositorio principal y producción sin cambios. Antes de publicar, comprobar que el HTML no expone secretos y que el proyecto Supabase referenciado es AUTONOMIQ-TEST; si no se puede garantizar, detenerse.
 - Tras actualizar preview, el usuario probará el login solo con una cuenta de prueba ya creada en AUTONOMIQ-TEST. Nunca solicitar credenciales por chat ni usar cuentas/datos reales para la demostración.
 - La captura móvil de Requests queda pendiente hasta que preview sirva la versión actual y se pueda autenticar con una cuenta de prueba válida.
+
+## 138. Preview sincronizado con la interfaz actual de TEST (2026-12-23)
+
+### Cambio realizado con autorización del usuario
+- El usuario aceptó preparar la actualización aislada de `Autonomiq-preview`.
+- Fuente: `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, `index.html` blob `e5d7c230a80667a2f36cba4f472087f4cc641bc9`.
+- Destino: `ikerato/Autonomiq-preview`, rama `main`, commit `50f8eb257ac3ed7b384d3f467c0d856847cbd956`; el blob de `index.html` resultante coincide exactamente con la fuente.
+- URL prevista según README del repositorio preview: `https://ikerato.github.io/Autonomiq-preview/`. La URL anterior `/Autonomiq/` corresponde a otro repositorio y no debe usarse para validar esta actualización.
+
+### Seguridad verificada antes de sincronizar
+- El HTML referencia exclusivamente el proyecto Supabase `agizfwkfguahrkjxedrc` (AUTONOMIQ-TEST) y una clave `sb_publishable_` de cliente.
+- No se encontraron service-role keys, claves live de Stripe, secretos Resend/Gemini ni webhook secrets en el HTML.
+- El README del repositorio confirma que es un preview estático aislado: no despliega migraciones ni Edge Functions y prohíbe datos reales.
+- Solo se actualizó `index.html` de `Autonomiq-preview/main`; no se modificó `Autonomiq/main`, la rama de desarrollo ni Supabase. No se hicieron despliegues de funciones, cambios de Auth, cargos ni operaciones de producción.
+
+### Verificación pendiente
+- GitHub confirma que el archivo quedó guardado, pero no se dispone de confirmación de los ajustes de GitHub Pages ni de una respuesta HTTP del sitio. No afirmar todavía que la página pública esté publicada.
+- Comprobar en `Autonomiq-preview → Settings → Pages` que la fuente sea `Deploy from a branch`, rama `main`, carpeta `/(root)`. Si Pages no está activo, el usuario debe confirmar antes de habilitarlo; no se ha cambiado esa configuración.
+- Cuando el sitio esté publicado, probar login solo con cuenta de AUTONOMIQ-TEST ya creada. No pedir contraseñas, tokens ni utilizar datos reales.
