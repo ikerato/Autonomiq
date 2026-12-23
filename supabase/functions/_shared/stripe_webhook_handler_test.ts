@@ -35,6 +35,7 @@ function makeDependencies(overrides: {
   stripeStatus?: number;
   applied?: boolean;
   signatureSecret?: string;
+  stripeSubscription?: Record<string, unknown>;
 } = {}) {
   const calls: string[] = [];
   const secretBytes = new Uint8Array(32).fill(7);
@@ -80,7 +81,7 @@ function makeDependencies(overrides: {
       assert(String(input).includes("/v1/subscriptions/sub_123"), "unexpected Stripe URL");
       assert(init?.redirect === "error", "redirect policy missing");
       const status = overrides.stripeStatus ?? 200;
-      return new Response(status === 200 ? JSON.stringify({
+      return new Response(status === 200 ? JSON.stringify(overrides.stripeSubscription || {
         id: "sub_123",
         customer: "cus_123",
         status: "active",
@@ -170,4 +171,49 @@ Deno.test("Checkout session events remain ignored until trial reservation reconc
     assert(result.ignored === true, `${type} should be marked ignored`);
     assert(setup.calls.length === 0, `${type} must not mutate billing or trial state yet`);
   }
+});
+
+Deno.test("handler consumes a trial reservation only from a canonical trialing subscription with matching metadata", async () => {
+  const setup = makeDependencies({
+    stripeSubscription: {
+      id: "sub_123",
+      customer: "cus_123",
+      status: "trialing",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "company_123",
+      },
+      items: { data: [{ price: { id: "price_123", recurring: { interval: "month" } } }] },
+      trial_start: 1_800_000_000,
+      trial_end: 1_802_592_000,
+      current_period_start: 1_800_000_000,
+      current_period_end: 1_802_592_000,
+      cancel_at_period_end: false,
+    },
+  });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const response = await handler(await signedRequest(setup.secretBytes, event()));
+  assert(response.status === 200, "canonical trial should be reconciled");
+  assert(setup.calls.includes("consume_company_trial_reservation"), "canonical trial reservation was not consumed");
+});
+
+Deno.test("handler refuses to consume trial reservation when canonical subscription metadata is missing", async () => {
+  const setup = makeDependencies({
+    stripeSubscription: {
+      id: "sub_123",
+      customer: "cus_123",
+      status: "trialing",
+      metadata: {},
+      items: { data: [{ price: { id: "price_123", recurring: { interval: "month" } } }] },
+      trial_start: 1_800_000_000,
+      trial_end: 1_802_592_000,
+      current_period_start: 1_800_000_000,
+      current_period_end: 1_802_592_000,
+      cancel_at_period_end: false,
+    },
+  });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const response = await handler(await signedRequest(setup.secretBytes, event()));
+  assert(response.status === 409, "trial without reservation metadata must fail closed");
+  assert(!setup.calls.includes("consume_company_trial_reservation"), "invalid trial metadata must not consume reservation");
 });
