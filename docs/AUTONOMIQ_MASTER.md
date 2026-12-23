@@ -11116,3 +11116,28 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Ejecutar `git pull --ff-only origin feature/auth-recovery-test`.
 - Ejecutar `npx playwright test tests/requests-responsive.spec.cjs` (ahora incluye Requests y Clientes).
 - Si pasa, sincronizar el HTML al repositorio aislado de preview y comprobar Clientes en iPhone. Si falla, corregir según el resultado concreto.
+
+## 144. Responsive Requests y Customers superado; preview sincronizado (2026-12-23)
+
+### Evidencia aportada por el usuario
+- `git pull --ff-only origin feature/auth-recovery-test` terminó correctamente, avanzando de `0ef9fee` a `66fc037`.
+- El usuario ejecutó `npx playwright test tests/requests-responsive.spec.cjs`: **2 passed (1.0 s)**.
+- Los dos casos cubiertos: tarjetas apiladas de Requests y Customers en viewport simulado de 390 px, incluyendo ausencia de overflow horizontal del documento.
+- Las pruebas i18n previas estaban en **8/8 PASS**; no se repiten en este bloque.
+
+### Sincronización del preview
+- Fuente: `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, `index.html` blob `0c73985c1263c858c8cc1d60c697ba6f230ed270`.
+- Destino: `ikerato/Autonomiq-preview`, rama `main`.
+- Commit de preview: `2d223eeb0e77de54494c2fd43b2b0c30350e4735`.
+- Blob del preview verificado: `0c73985c1263c858c8cc1d60c697ba6f230ed270`; el contenido coincide exactamente con la fuente.
+- Revisión previa confirma URL única del proyecto Supabase AUTONOMIQ-TEST `agizfwkfguahrkjxedrc`, clave publicable cliente y ausencia de patrones detectados de secretos server-side, Stripe live, Resend, Gemini o webhook.
+- Solo se modificó `Autonomiq-preview/main/index.html`. No se modificó `Autonomiq/main`, Supabase, Auth, datos, Edge Functions, claves ni servicios económicos.
+
+### Estado y límites
+- Las dos pruebas son automatizadas con DOM sintético en viewport 390 px. No sustituyen la comprobación visual en el iPhone real.
+- La interfaz real de Requests ya se mostró como tarjetas y el usuario aportó captura que confirma legibilidad y acciones completas.
+- La vista real de Customers en iPhone sigue pendiente de captura; el usuario comentó que debía desplazarse horizontalmente antes del arreglo.
+
+### Siguiente paso
+- Abrir `https://ikerato.github.io/Autonomiq-preview/` desde iPhone, entrar en Clientes y comprobar las tarjetas, correo/teléfono y botones Ver perfil/Eliminar, sin pulsar Eliminar ni modificar datos.
+- Si visualmente queda correcta, seguir el mismo estándar responsive en otros módulos. Mantener el naming AUTONOMIQ provisional hasta búsqueda formal de marca OEPM/EUIPO/TMview.
