@@ -11141,3 +11141,27 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso
 - Abrir `https://ikerato.github.io/Autonomiq-preview/` desde iPhone, entrar en Clientes y comprobar las tarjetas, correo/teléfono y botones Ver perfil/Eliminar, sin pulsar Eliminar ni modificar datos.
 - Si visualmente queda correcta, seguir el mismo estándar responsive en otros módulos. Mantener el naming AUTONOMIQ provisional hasta búsqueda formal de marca OEPM/EUIPO/TMview.
+
+
+## 145. Ajuste fino de etiquetas en tarjetas móviles de Clientes (2026-12-23)
+
+### Diagnóstico
+- El usuario confirmó que en iPhone la etiqueta «CORREO ELECTRÓNICO» se partía en demasiadas líneas dentro de la tarjeta de cliente.
+- Inspección del CSS actual: la primera columna de cada tarjeta tenía un mínimo de 76 px y un ancho máximo del 27%; además, el estilo permitía partir palabras dentro de la etiqueta.
+- Estado local confirmado por el usuario antes del cambio: rama `feature/auth-recovery-test`, sincronizada con `origin/feature/auth-recovery-test`, árbol limpio.
+
+### Cambios guardados en la rama de desarrollo
+- `index.html`: la columna de etiquetas de Clientes pasa a `minmax(104px,34%)`; se conserva una segunda columna flexible para los datos y se impide partir palabras de las etiquetas (`overflow-wrap:normal; word-break:normal`). Los valores de correo/teléfono siguen pudiendo ajustarse al ancho disponible.
+- `tests/requests-responsive.spec.cjs`: se amplía la prueba de Clientes para verificar el comportamiento a 320, 390 y 430 px, el ancho mínimo de la columna de etiquetas, la regla de no partir palabras y la ausencia de scroll horizontal global.
+- Commit de interfaz: `47ff6ed232a07e12d6de868fe31d1575dfc9cd52`.
+- Commit de prueba: `d2ca381483dbb9c0cd2b01a40ba122397d92420f`.
+
+### Validación pendiente
+- Los cambios se guardaron directamente en GitHub en `feature/auth-recovery-test), pero el usuario aún debe hacer pull y ejecutar Playwright localmente. No afirmar que la nueva prueba pasa hasta recibir el resultado.
+- No se ha actualizado `Autonomiq-preview/main`; falta validación automatizada y visual en iPhone antes de sincronizar preview.
+- No se han tocado `Autonomiq/main`, Supabase, Auth, datos, Edge Functions, secretos, pagos ni servicios externos.
+
+### Siguiente paso exacto
+- Ejecutar `git pull --ff-only origin feature/auth-recovery-test`.
+- Ejecutar `npx playwright test tests/requests-responsive.spec.cjs`.
+- Si pasa, sincronizar el HTML probado al repositorio aislado `Autonomiq-preview/main` y comprobar visualmente Clientes en iPhone. Si falla, corregir según el error concreto.
