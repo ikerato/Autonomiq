@@ -11049,3 +11049,24 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Nota de ajuste de la prueba responsive
 - Se afinó `tests/requests-responsive.spec.cjs` para comprobar los nombres reales de las variables de celdas (`name`, `summary`, etc.) y no asumir nombres de traducción como variables. Commit de ajuste: `27d0be9561426ee687e0fafbc2743da2aeb61341`.
 - La prueba sigue pendiente de ejecución local/CI; no se declara superada.
+
+## 141. Corrección del error de sintaxis en la prueba responsive (2026-12-23)
+
+### Resultado aportado por el usuario
+- `git pull --ff-only origin feature/auth-recovery-test` sincronizó correctamente la copia local desde `47b97ee` hasta `4b095ff`.
+- `npx playwright test tests/requests-responsive.spec.cjs` no llegó a ejecutar el test: Node informó `Invalid regular expression flag` en la extracción del bloque `<style>`, línea 6. Esto es un defecto de la prueba, no un fallo de la interfaz.
+- `npx playwright test tests/i18n.spec.cjs` sí terminó con **8/8 PASS** en 2.3 s. No repetir sin regresión.
+
+### Corrección aplicada en GitHub
+- Archivo: `tests/requests-responsive.spec.cjs`.
+- Se corrigió la expresión regular a `/<style>([\\s\\S]*?)<\\/style>/i` (en el archivo JS: `/<style>([\s\S]*?)<\/style>/i`) para extraer CSS correctamente.
+- Commit: `40d79ee1d50f90b15d6323ad273cbd4f682c799d`. El commit solo cambia la prueba; no modifica el diseño ni lógica de aplicación.
+- Se volvió a leer el archivo desde GitHub y se confirmó que la línea corregida quedó guardada.
+
+### Estado
+- La prueba responsive está corregida en remoto, pero todavía pendiente de ejecución local. No afirmar que pasa.
+- No se actualizó el repositorio preview ni se tocó `main`, Supabase, Auth, datos o producción.
+
+### Siguiente paso exacto
+- En Terminal, dentro de `~/Autonomiq`, ejecutar `git pull --ff-only origin feature/auth-recovery-test` y luego `npx playwright test tests/requests-responsive.spec.cjs`.
+- Si pasa, realizar la inspección responsive real en iPhone y solo entonces actualizar el repositorio preview aislado con la versión validada. Si falla, corregir según el error concreto; no repetir i18n por ahora.
