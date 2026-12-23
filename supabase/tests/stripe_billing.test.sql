@@ -1,16 +1,20 @@
 begin;
 
-select extensions.plan(46);
+select extensions.plan(62);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
   ('51000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'stripe-owner-a@test.invalid', '', now(), now(), now()),
-  ('51000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'stripe-owner-b@test.invalid', '', now(), now(), now());
+  ('51000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'stripe-owner-b@test.invalid', '', now(), now(), now()),
+  ('51000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated', 'stripe-owner-c@test.invalid', '', now(), now(), now());
 
 insert into public.companies (id, name, owner_id)
 values
   ('52000000-0000-4000-8000-000000000001', 'Stripe isolated company A', '51000000-0000-4000-8000-000000000001'),
-  ('52000000-0000-4000-8000-000000000002', 'Stripe isolated company B', '51000000-0000-4000-8000-000000000001');
+  ('52000000-0000-4000-8000-000000000002', 'Stripe isolated company B', '51000000-0000-4000-8000-000000000001'),
+  ('52000000-0000-4000-8000-000000000003', 'Stripe isolated company C', '51000000-0000-4000-8000-000000000002'),
+  ('52000000-0000-4000-8000-000000000004', 'Stripe isolated company D', '51000000-0000-4000-8000-000000000002'),
+  ('52000000-0000-4000-8000-000000000005', 'Stripe isolated company E', '51000000-0000-4000-8000-000000000003');
 
 insert into public.company_billing (
   company_id, stripe_customer_id, stripe_subscription_id, stripe_price_id,
@@ -25,6 +29,87 @@ values (
   'trialing',
   now(),
   now() + interval '14 days'
+);
+
+insert into public.company_billing (company_id, stripe_customer_id)
+values
+  ('52000000-0000-4000-8000-000000000003', 'cus_trialownerb'),
+  ('52000000-0000-4000-8000-000000000005', 'cus_trialownerc');
+
+create temporary table trial_reservation_test_ids (
+  owner_b_reservation uuid,
+  owner_c_reservation uuid
+);
+
+set local role service_role;
+
+insert into trial_reservation_test_ids(owner_b_reservation)
+select reservation_id from public.reserve_company_trial(
+  '52000000-0000-4000-8000-000000000003',
+  '53000000-0000-4000-8000-000000000001'
+);
+select extensions.is(
+  (select count(*)::integer from trial_reservation_test_ids where owner_b_reservation is not null),
+  1, 'first reservation is created for the owner'
+);
+select extensions.is(
+  (select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000003','53000000-0000-4000-8000-000000000001')),
+  (select owner_b_reservation from trial_reservation_test_ids),
+  'retry with same idempotency key returns original reservation'
+);
+select extensions.is(
+  (select reservation_status from public.reserve_company_trial('52000000-0000-4000-8000-000000000004','53000000-0000-4000-8000-000000000002')),
+  'pending', 'another company of same owner cannot reserve concurrently'
+);
+select extensions.is(
+  (select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000004','53000000-0000-4000-8000-000000000002')),
+  null::uuid, 'blocked second company does not create a reservation'
+);
+select extensions.is(
+  public.attach_company_trial_checkout((select owner_b_reservation from trial_reservation_test_ids),'cus_trialownerb','cs_test_trialownerb'),
+  true, 'reservation attaches to its Stripe customer and Checkout session'
+);
+select extensions.is(
+  public.attach_company_trial_checkout((select owner_b_reservation from trial_reservation_test_ids),'cus_trialownerb','cs_test_trialownerb'),
+  true, 'same Checkout mapping can be attached idempotently'
+);
+select extensions.is(
+  public.consume_company_trial_reservation((select owner_b_reservation from trial_reservation_test_ids),'52000000-0000-4000-8000-000000000003','cus_trialownerb','sub_trialownerb',now(),now()+interval '14 days'),
+  true, 'canonical trial subscription consumes matching reservation'
+);
+select extensions.is(
+  public.consume_company_trial_reservation((select owner_b_reservation from trial_reservation_test_ids),'52000000-0000-4000-8000-000000000003','cus_trialownerb','sub_trialownerb',now(),now()+interval '14 days'),
+  true, 'same canonical subscription consumption is idempotent'
+);
+select extensions.is(
+  (select status from public.company_trial_reservations where reservation_id=(select owner_b_reservation from trial_reservation_test_ids)),
+  'consumed', 'consumed reservation is permanently marked'
+);
+select extensions.is(
+  (select reservation_status from public.reserve_company_trial('52000000-0000-4000-8000-000000000004','53000000-0000-4000-8000-000000000003')),
+  'consumed', 'consumed claim blocks another company of the same owner'
+);
+insert into trial_reservation_test_ids(owner_c_reservation)
+select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000005','53000000-0000-4000-8000-000000000004');
+select extensions.is(
+  (select count(*)::integer from trial_reservation_test_ids where owner_c_reservation is not null),
+  1, 'a different owner can reserve independently'
+);
+select extensions.is(
+  public.attach_company_trial_checkout((select owner_c_reservation from trial_reservation_test_ids),'cus_trialownerc','cs_test_trialownerc'),
+  true, 'second owner reservation attaches to its own Checkout session'
+);
+select extensions.is(
+  public.release_company_trial_reservation_after_verified_expiry((select owner_c_reservation from trial_reservation_test_ids),'cus_trialownerc','cs_test_trialownerc'),
+  true, 'verified expired Checkout releases pending reservation'
+);
+select extensions.is(
+  public.release_company_trial_reservation_after_verified_expiry((select owner_c_reservation from trial_reservation_test_ids),'cus_trialownerc','cs_test_trialownerc'),
+  false, 'released reservation cannot be released twice'
+);
+select extensions.is(
+  (select reservation_id is not null from public.reserve_company_trial('52000000-0000-4000-8000-000000000005','53000000-0000-4000-8000-000000000005')),
+  true, 'verified release permits a fresh reservation with a new idempotency key'
 );
 
 set local role service_role;
@@ -330,6 +415,15 @@ select extensions.is(
   has_function_privilege('service_role', 'public.set_stripe_customer_for_company(uuid,text)', 'EXECUTE'),
   true,
   'service role can call the Stripe customer mapping RPC'
+);
+
+select extensions.is(
+  has_function_privilege('authenticated', 'public.reserve_company_trial(uuid,uuid)', 'EXECUTE'),
+  false, 'authenticated users cannot call the service-role-only reservation RPC'
+);
+select extensions.is(
+  has_function_privilege('authenticated', 'public.release_company_trial_reservation_after_verified_expiry(uuid,text,text)', 'EXECUTE'),
+  false, 'authenticated users cannot release reservations directly'
 );
 
 select extensions.is(
