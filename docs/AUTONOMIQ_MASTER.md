@@ -10793,3 +10793,13 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Resultado acumulado local: 56/56 pruebas SQL PASS; 52/52 unitarias Deno PASS; 9/9 archivos Edge Function pasan deno check; HTML con 137 IDs revisados sin duplicados; node --check sin errores; contrato estático AI Manager PASS.
 - Siguiente paso: instalar la dependencia de test Playwright en modo local sin guardar cambios de manifiesto (el repositorio no tiene package.json raíz), instalar solo Chromium y ejecutar las cinco suites de navegador contra servidor HTTP local, según el workflow.
 - No se ha desplegado nada, no se ha contactado con proveedores ni se han realizado operaciones remotas.
+
+## 124. Preparación de Playwright local (2026-12-23)
+
+- El usuario sincronizó la sección 123 mediante git pull --ff-only origin feature/auth-recovery-test; fast-forward de 51ccdee a f2cc26f.
+- Dependencias confirmadas: Node 24.24.0, npm 11.21.3 y Playwright 1.66.1.
+- Instalación ejecutada: npm install --no-save --package-lock=false @playwright/test@1.66.1; respuesta up to date en 459 ms.
+- Instalación ejecutada: npx playwright install chromium; el comando volvió al prompt sin mostrar errores. La presencia efectiva del navegador queda pendiente de verificación explícita.
+- No ejecutar todavía las cinco suites hasta comprobar el navegador y el servidor local.
+- Siguiente paso: verificar npx playwright install --list; luego iniciar servidor localhost 4173 y ejecutar las cinco suites offline/mocked del workflow, sin jobs live.
+- Sin despliegues, correos, pagos, proveedores remotos ni cambios en Supabase remoto.
