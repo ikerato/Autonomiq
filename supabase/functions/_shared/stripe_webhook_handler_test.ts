@@ -153,3 +153,21 @@ Deno.test("handler retries stale generation instead of acknowledging it", async 
   assert(response.status === 503, "stale generation must be retried");
   assert(setup.calls.includes("finish_stripe_webhook_event"), "stale attempt should be recorded as failed");
 });
+
+Deno.test("Checkout session events remain ignored until trial reservation reconciliation is implemented", async () => {
+  for (const type of ["checkout.session.completed", "checkout.session.expired"]) {
+    const setup = makeDependencies();
+    const handler = createStripeWebhookHandler(setup.deps);
+    const payload = {
+      id: type.endsWith("completed") ? "evt_checkout_completed" : "evt_checkout_expired",
+      type,
+      created: Math.floor(Date.now() / 1000),
+      data: { object: { object: "checkout.session", id: "cs_test_123", customer: "cus_123" } },
+    };
+    const response = await handler(await signedRequest(setup.secretBytes, payload));
+    assert(response.status === 200, `${type} should be safely acknowledged as unsupported`);
+    const result = await response.json();
+    assert(result.ignored === true, `${type} should be marked ignored`);
+    assert(setup.calls.length === 0, `${type} must not mutate billing or trial state yet`);
+  }
+});
