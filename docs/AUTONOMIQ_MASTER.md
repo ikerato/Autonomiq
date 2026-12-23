@@ -11023,3 +11023,25 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Pedir al usuario que pulse `Solicitudes` en la navegación horizontal y envíe una captura completa de esa vista móvil, desplazándose lateralmente solo si hace falta para mostrar las acciones. No repetir login ni pedir credenciales.
 - Después priorizar una mejora responsive mobile-first de navegación y Requests: eliminar overflow horizontal global accidental, mantener acceso claro a módulos, convertir acciones de cada solicitud en un menú/agrupación compacta y presentar los datos esenciales con buena legibilidad. Mantener el tema claro y el indicador AUTONOMIQ-TEST.
 - No modificar todavía el CSS ni publicar cambios hasta completar la inspección de Requests móvil y aislar los elementos responsables del overflow. No tocar el repositorio principal `main`, producción ni configuración de Auth.
+
+## 140. Rediseño responsive de Requests para móvil (2026-12-23)
+
+### Diagnóstico basado en capturas de iPhone
+- La vista Requests mostraba la tabla de escritorio forzada a `min-width:1280px` dentro de un contenedor con scroll horizontal. En un viewport móvil, las columnas quedaban cortadas, el texto se partía en líneas muy estrechas y las acciones quedaban fuera de la zona visible.
+- La tabla de escritorio se conserva para pantallas amplias; no se cambia el modelo de datos ni las operaciones de Supabase.
+
+### Cambios guardados en la rama de desarrollo
+- Rama: `feature/auth-recovery-test`.
+- `index.html`: el contenedor de tabla tiene ahora el id `requestsTableContainer`; cada celda dinámica recibe una etiqueta accesible/localizada mediante `data-label`; bajo 760 px la tabla pasa a tarjetas verticales por solicitud, con etiquetas de campo y acciones organizadas en dos columnas flexibles.
+- `tests/requests-responsive.spec.cjs`: nueva prueba Playwright para verificar el diseño en viewport de 390 px, las tarjetas/celdas apiladas y ausencia de desbordamiento horizontal de página.
+- Commit del cambio de interfaz: `2a04fa1f273b32c9351b5f17408caf96f681ecfc`.
+- Commit de la prueba: `5132247ec3019d89a590bd641b2a04813ce6ab39`.
+
+### Estado de verificación y límites
+- Los cambios se han guardado en GitHub en la rama de desarrollo. Aún no se ha ejecutado Playwright contra esta versión, por lo que el arreglo está pendiente de validación automatizada y visual en iPhone.
+- No se ha actualizado `Autonomiq-preview/main`; no se ha publicado esta modificación en GitHub Pages.
+- No se ha modificado `Autonomiq/main`, Supabase, Auth, Edge Functions, secretos, servicios de pago ni datos. No hay despliegue a producción.
+
+### Siguiente paso
+- Ejecutar en el equipo local: `git pull --ff-only origin feature/auth-recovery-test`, después `npx playwright test tests/requests-responsive.spec.cjs` y la regresión existente de i18n/solicitudes.
+- Si pasan, sincronizar únicamente el `index.html` probado al repositorio aislado `Autonomiq-preview/main`, comprobarlo desde iPhone y entonces continuar con los demás módulos responsive.
