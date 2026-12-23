@@ -10893,7 +10893,7 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - En `static-checks` terminaron correctamente los contratos del compositor y del flujo de borradores Resend, la sintaxis JavaScript y la validación Playwright/navegador.
 - `resend-postgres-isolated`: success; `deployed-test-smoke`: success.
 - Los workflows de despliegue de `autonomiq-email` y `resend-webhook` asociados al commit quedaron `skipped`; no se desplegó ninguna función.
-- La comparación de GitHub sitúa la rama actual 1 commit por delante de `66419b6` y 0 por detrás; el único archivo adicional modificado en ese avance es este documento. No hay cambios de código posteriores pendientes de CI identificados en esa comparación.
+- La comparación de GitHub respecto al commit de código probado muestra únicamente cambios en `docs/AUTONOMIQ_MASTER.md`; no hay cambios de código posteriores pendientes de CI identificados.
 
 ### Alcance y límites
 - La corrección i18n y sus pruebas automatizadas quedan validadas por CI. El run #372 no sustituye la inspección visual manual de la tabla de Solicitudes en escritorio y móvil.
