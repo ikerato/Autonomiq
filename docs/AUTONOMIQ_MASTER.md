@@ -12642,3 +12642,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No ejecutar `supabase db push` todavía. La auditoría de SQL está terminada para el bloque, pero la aplicación de cambios a AUTONOMIQ-TEST requiere confirmación explícita tras mostrar el listado final y resumir los efectos.
 - Sin cambios en Supabase remoto, secretos, flags, funciones desplegadas ni `main`.
 - HEAD de GitHub al documentar: `4bd6838ab5b857ded3e577ddbaad09460ff967c5`.
+
+
+### 214.9. Confirmación final de las cinco migraciones pendientes en AUTONOMIQ-TEST
+
+- El usuario volvió a ejecutar `supabase migration list --remote=agizfwkfguahrkjxedrc` tras sincronizar la rama.
+- Las migraciones `202612200001` a `202612220010` aparecen aplicadas en Local y Remote.
+- Las cinco migraciones nuevas aparecen en Local y sin versión Remote:
+  - `202612230001_email_approval_audit.sql`
+  - `202612230002_stripe_trial_reservations.sql`
+  - `202612230003_stripe_trial_reservation_recovery.sql`
+  - `202612230004_trial_identity_guard.sql`
+  - `202612230005_trial_reservations_survive_auth_deletion.sql`
+- El historial confirma que el Mac y el proyecto AUTONOMIQ-TEST están alineados hasta `202612220010`; las cinco nuevas están pendientes y ordenadas cronológicamente.
+- No se ha ejecutado `supabase db push`. Aplicar estas migraciones cambiaría el esquema remoto (auditoría de email y persistencia/seguridad de trial); requiere autorización explícita del usuario antes de ejecutar.
+- No se han desplegado funciones, activado Stripe, cambiado secretos/flags ni realizado operaciones económicas.
+- HEAD de GitHub al documentar: `db6783aef5858d884ae79c5a39e02f9c692cd452`.
