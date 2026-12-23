@@ -1,0 +1,46 @@
+const { test, expect } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const source = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+const style = source.match(/<style>([\\s\\S]*?)<\\/style>/i)?.[1] || '';
+
+test('Requests renders as readable stacked cards on narrow mobile screens', async ({ page }) => {
+  expect(source).toContain('id="requestsTableContainer"');
+  for (const key of ['customer', 'service', 'status', 'priority', 'aiSummary', 'suggestedReply', 'action']) {
+    expect(source).toContain(`${key}.dataset.label = tr('`);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setContent(`
+    <style>${style}</style>
+    <main id="requestsView">
+      <div id="requestsTableContainer">
+        <table>
+          <thead><tr><th>Customer</th><th>Service</th><th>Status</th><th>Priority</th><th>AI Summary</th><th>Suggested Reply</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr>
+              <td data-label="Customer">Test customer</td>
+              <td data-label="Service">Plumbing repair</td>
+              <td data-label="Status"><select><option>Pending</option></select></td>
+              <td data-label="Priority">Medium</td>
+              <td data-label="AI Summary">A summary that should wrap naturally without widening the page.</td>
+              <td data-label="Suggested Reply">A suggested reply that remains readable in a compact card.</td>
+              <td data-label="Action"><button>View details</button><button>Analyze again</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  `);
+
+  await expect(page.locator('#requestsView tbody tr')).toHaveCSS('display', 'grid');
+  await expect(page.locator('#requestsView tbody td').first()).toHaveCSS('display', 'grid');
+  await expect(page.locator('#requestsView table')).toHaveCSS('min-width', '0px');
+  await expect(page.locator('#requestsView tbody td').first()).toHaveCSS('grid-template-columns', /96px/);
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    page: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+});
