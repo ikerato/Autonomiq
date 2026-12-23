@@ -12476,3 +12476,17 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - CI de la última revisión: run `51371493862` sobre `d24553b3533a1610da1bbab5454840a94eafce84`, en cola; pendiente confirmar estáticos y PostgreSQL.
 - No se ha aplicado la migración a AUTONOMIQ-TEST remoto ni se ha configurado `TRIAL_IDENTITY_HMAC_SECRET`.
 
+
+
+### 212.2. Validación final de identidad única superada
+
+- CI run `51371493862`, commit probado `d24553b3533a1610da1bbab5454840a94eafce84`, finalizó `success`.
+- Jobs verificados:
+  - `static-checks`: success; incluye pruebas Deno de Checkout, cierre seguro por email/secreto ausente y contratos estáticos.
+  - `resend-postgres-isolated`: success; aplicó todas las migraciones a Supabase local aislado y ejecutó el conjunto PostgreSQL, incluidas las 65 aserciones de Stripe.
+  - `deployed-test-smoke`: success.
+- La prueba SQL confirma que otra cuenta con el mismo HMAC de email verificado no puede reservar otro trial después de que la primera identidad haya consumido el suyo.
+- La migración y el código están validados en CI, pero aún no aplicados/desplegados en AUTONOMIQ-TEST remoto. El secreto `TRIAL_IDENTITY_HMAC_SECRET` sigue sin configurarse; Checkout permanece desactivado.
+- Documento verificado en la rama `feature/auth-recovery-test`; HEAD antes de esta actualización: `be1e11b017ca8383bc62d87bf367bd1103090572`.
+- Sin cobros reales, sin llamadas a Stripe, sin cambios de secretos/flags, sin despliegues ni `main`.
+
