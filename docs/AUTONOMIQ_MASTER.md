@@ -11808,3 +11808,26 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Queda pendiente la auditoría final de cobertura de textos/interfaz y revisar el estado de pruebas/CI antes de declarar cerrado todo el bloque i18n.
 - Tras cerrar esa auditoría, continuar con Resend exclusivamente en AUTONOMIQ-TEST, sin envíos reales ni activación de servicios de pago sin autorización.
 - No se ha modificado código de aplicación, datos, configuración de Supabase ni producción en este bloque.
+
+
+## 175. Cierre de validación CI para internacionalización (2026-12-23)
+
+### Evidencia GitHub Actions
+- Se comprobó la punta remota de `feature/auth-recovery-test`: commit `b0a2eb29270b441f707551e74d95915ebcd267ff` (`docs: record mobile i18n verification`).
+- Los commits inmediatamente anteriores relevantes confirman que el último cambio de código de esta secuencia es `69846105d29a2b91e0efaae3d2546b3b2586f11a` (`test: cover localized request filters on mobile`); los commits posteriores consultados son documentales.
+- Para ese commit de código, GitHub Actions ejecutó el workflow `AUTONOMIQ branch checks`, run `51336353108`, con conclusión `success`.
+- Los tres jobs terminaron correctamente: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`.
+- En `static-checks` terminó correctamente el paso `Run browser validation and AI Manager tests`, que ejecuta Playwright con `tests/ai-manager.spec.cjs`, `tests/request-validation.spec.cjs`, `tests/edge-function-contract.spec.cjs`, `tests/i18n.spec.cjs` y `tests/auth-recovery.spec.cjs`.
+- En `resend-postgres-isolated` se aplicaron migraciones a una instancia Supabase local desechable y las pruebas PostgreSQL/Auth/RLS terminaron correctamente. Esto no demuestra que la migración `202612210001_email_outbox.sql` esté aplicada en AUTONOMIQ-TEST.
+- En `deployed-test-smoke` pasó el smoke test de Edge Functions de AUTONOMIQ-TEST. Las pruebas autenticadas de persistencia de borradores Resend, persistencia live de preferencias y Gemini aparecen como omitidas (skipped); no se consideran validadas por esta ejecución.
+- La punta documental actual `b0a2eb2` no tiene una ejecución de `AUTONOMIQ branch checks`: los workflows asociados consultados fueron los despliegues de correo/webhook y ambos quedaron `skipped`. El estado CI de referencia para el código es, por tanto, el run exitoso del commit `6984610`.
+
+### Conclusión i18n
+- Sumada a la confirmación visual móvil del usuario en los cinco idiomas (sección 174), la ejecución satisfactoria de Playwright en el commit de código correspondiente permite dar por cerrada la validación i18n cubierta por la suite actual.
+- No se afirma que toda traducción posible de cada contenido dinámico futuro esté cubierta; cualquier texto nuevo deberá incorporarse a las pruebas de internacionalización.
+- No se ha modificado código de aplicación, datos ni configuración de Supabase en esta auditoría.
+
+### Siguiente paso: Resend
+- Comenzar la fase Resend en AUTONOMIQ-TEST con una inspección de solo lectura del estado remoto de migraciones, funciones, variables requeridas (sin revelar valores) y configuración de envío.
+- No aplicar migraciones ni desplegar funciones hasta confirmar el destino y el impacto exactos. Mantener `RESEND_SEND_ENABLED` desactivado; no enviar correos reales ni activar servicios de pago sin autorización explícita.
+- No se ha tocado `main` ni producción, no se ha hecho merge/rebase y no se ha enviado correo real.
