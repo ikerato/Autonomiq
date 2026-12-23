@@ -10764,3 +10764,12 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Cobertura ejercitada incluye validación JSON/request IDs, CORS, parseo Gemini, límites de acceso por trial/suscripción, compuerta de envío Resend desactivada por defecto, idempotencia/correlación, webhooks y firmas Svix/Stripe, duplicados y reintentos Stripe, checkout/portal con precio/clave TEST configurados en servidor y rechazo de claves live/accesos no autorizados.
 - Son pruebas unitarias locales con mocks; no demuestran llamadas reales a proveedores ni despliegue. No se usaron claves reales, no se enviaron correos, no hubo llamadas a Stripe/Gemini, pagos, despliegues ni cambios en Supabase remoto.
 - Siguiente paso: ejecutar deno check sobre los nueve módulos Edge Function compartidos y entrypoints indicados en autonomiq-checks.yml; luego revisar/ejecutar validaciones estáticas y Playwright locales sin activar pruebas live.
+
+## 121. Comprobación estática de Edge Functions (2026-12-23)
+
+- El usuario ejecutó deno check sobre los nueve archivos definidos en autonomiq-checks.yml: cuatro módulos compartidos (billing.ts, stripe_billing_api.ts, stripe_webhook.ts, stripe_webhook_handler.ts) y cinco entrypoints (autonomiq-ai, autonomiq-email, resend-webhook, stripe-webhook, stripe-billing).
+- La salida mostró Check para los nueve archivos y finalizó sin errores ni diagnósticos.
+- Esto confirma comprobación estática de tipos/importaciones con Deno 2.9.10; no demuestra ejecución real, despliegue ni conectividad con proveedores.
+- Resultado acumulado local: 56/56 tests SQL PASS; 52/52 tests unitarios Deno PASS; 9/9 archivos Edge Function pasan deno check.
+- No hubo llamadas a proveedores, envío de correo, operaciones Stripe, despliegues ni cambios en Supabase remoto.
+- Siguiente paso: revisar los comandos de validación estática HTML/JavaScript y la configuración Playwright del workflow; ejecutar pruebas de navegador aisladas y no live.
