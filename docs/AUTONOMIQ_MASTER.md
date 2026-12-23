@@ -10858,3 +10858,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Pendiente: sincronizar en el Mac, revisar la tabla en navegador desktop y móvil y ejecutar regresión Playwright. La mejora visual aún no se considera validada hasta completar esas comprobaciones.
 - Sin despliegue, merge, migraciones, cambios de Supabase remoto, envíos Resend ni operaciones Stripe.
 - Siguiente paso: pull fast-forward y validación visual/Playwright en AUTONOMIQ-TEST/local.
+
+## 130. Regresión Playwright tras ajuste de tabla de solicitudes (2026-12-23)
+
+- El usuario sincronizó el commit 612bf865 mediante git pull --ff-only origin feature/auth-recovery-test.
+- Se ejecutó la regresión local: npx playwright test tests/ai-manager.spec.cjs tests/request-validation.spec.cjs tests/edge-function-contract.spec.cjs tests/i18n.spec.cjs tests/auth-recovery.spec.cjs.
+- Resultado: 12 tests passed (8.2s), 0 fallidos.
+- Esto confirma que el CSS de legibilidad de la tabla no rompe las cinco suites existentes; no comprueba por sí solo las dimensiones visuales del select en navegador ni el comportamiento de scroll en móvil.
+- HEAD de la rama comprobado al registrar este resultado: 612bf8657c5433c5230e9ae042975e9a635dd7a5. El ajuste CSS de solicitudes está incluido en la rama.
+- Pendiente: inspección visual real de Solicitudes en desktop/móvil y comprobación del estado completo, columnas y scroll horizontal. No afirmar todavía que el defecto visual está resuelto hasta recibir/verificar esa captura.
+- Sin cambios funcionales, escrituras en Supabase, despliegues, envíos Resend ni operaciones Stripe.
+- Siguiente paso: actualizar la copia local si hay un nuevo commit documental; revisar la pantalla Solicitudes y aportar captura con el selector Estado desplegado/cerrado. Después revisar CI del HEAD que contiene el fix CSS.
