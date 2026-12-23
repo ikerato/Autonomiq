@@ -415,6 +415,41 @@ footer{color:#8b97a9}
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
 }
 
+
+/* Requests table: preserve readable status controls and prevent column clipping. */
+#requestsView > .card > div[style*="overflow-x:auto"]{
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  border-radius:11px;
+}
+#requestsView table{
+  width:100%;
+  min-width:1280px;
+  table-layout:fixed;
+}
+#requestsView th:nth-child(1),#requestsView td:nth-child(1){width:150px}
+#requestsView th:nth-child(2),#requestsView td:nth-child(2){width:160px}
+#requestsView th:nth-child(3),#requestsView td:nth-child(3){width:150px;min-width:150px}
+#requestsView th:nth-child(4),#requestsView td:nth-child(4){width:100px}
+#requestsView th:nth-child(5),#requestsView td:nth-child(5){width:260px}
+#requestsView th:nth-child(6),#requestsView td:nth-child(6){width:280px}
+#requestsView th:nth-child(7),#requestsView td:nth-child(7){width:180px}
+#requestsView td:nth-child(3) select{
+  display:block;
+  width:100%;
+  min-width:132px;
+  max-width:100%;
+  margin:0;
+  white-space:nowrap;
+}
+#requestsView td:nth-child(5),
+#requestsView td:nth-child(6){
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.55;
+}
+
 </style>
 </head>
 <body>
