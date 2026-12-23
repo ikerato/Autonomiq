@@ -11601,3 +11601,24 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No se ha tocado `Autonomiq/main` ni se ha desplegado nada a producción.
 - Próxima mejora candidata: reducir la redundancia del bloque Analytics sin alterar consultas, agregaciones ni datos; inspeccionar y ampliar `tests/analytics-responsive.spec.cjs` antes de cambiarlo.
 - Antes de modificar, comprobar si el usuario desea conservar también el resumen textual compacto o prefiere mostrar únicamente los gráficos con sus etiquetas y valores.
+
+
+## 166. Analytics móvil: eliminación de resúmenes duplicados (2026-12-23)
+
+### Cambios realizados
+- Rama: `feature/auth-recovery-test`.
+- `index.html`: eliminados los párrafos `analyticsPriority` y `analyticsServices`, que repetían en texto las mismas categorías y cantidades ya representadas por los gráficos.
+- Los gráficos conservan sus barras, etiquetas y cantidades. Sus contenedores ahora tienen `role="list"` y `aria-labelledby`; cada fila se identifica como `listitem`.
+- Los estados vacíos muestran `noData` dentro del gráfico. Los errores de consulta se muestran dentro de ambos contenedores en lugar de depender de los antiguos párrafos.
+- `tests/analytics-responsive.spec.cjs`: añadida cobertura estática para ausencia de resúmenes duplicados, referencias accesibles, filas de lista y estados vacío/error. Se mantienen las pruebas existentes de etiquetas largas y anchuras móviles.
+
+### Verificación y límites
+- Commit de interfaz: `56e1bf2824813ffc3dd36f1dc0c49a49b5b3ac5b`.
+- Commit de pruebas: `c1263a0c006f4acc8840012595f1d55be1c1c04b`.
+- Verificación posterior en GitHub: ambos archivos recuperados y sus blobs coinciden con los commits publicados; comprobado que ya no existen los IDs de los resúmenes antiguos y que están presentes las referencias accesibles y la nueva prueba.
+- GitHub Actions `AUTONOMIQ branch checks` figura como `queued` para el commit de pruebas en el momento de esta actualización. Por tanto, las pruebas aún no se declaran superadas; falta esperar el resultado.
+- No se han ejecutado cambios en datos ni consultas de Supabase; no se ha alterado la lógica de agregación ni los valores calculados.
+- No se ha modificado ni desplegado `Autonomiq/main`, ni se ha tocado producción o activado ningún servicio de pago.
+
+### Siguiente paso
+- Esperar el CI de `c1263a0`. Si pasa, sincronizar la vista previa aislada y pedir una comprobación visual breve de Analytics en iPhone; si falla, corregir según el log antes de publicar la preview.
