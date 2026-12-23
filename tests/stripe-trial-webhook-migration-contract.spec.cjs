@@ -63,3 +63,9 @@ assert.match(reservations, /grant execute on function public\.release_company_tr
 assert.doesNotMatch(reservations, /grant execute on function public\.(?:reserve_company_trial|attach_company_trial_checkout|consume_company_trial_reservation|release_company_trial_reservation_after_verified_expiry)[^;]* to authenticated/i);
 
 console.log("Stripe recoverable trial reservation migration contract passed");
+
+const identityGuard = fs.readFileSync(path.join(root, "supabase/migrations/202612230004_trial_identity_guard.sql"), "utf8");
+assert.match(identityGuard, /company_trial_reservations_pending_identity_uidx/i);
+assert.match(identityGuard, /where r\.identity_key_hash=p_identity_key_hash and r\.status='pending'/i);
+assert.match(identityGuard, /drop constraint if exists company_trial_claims_owner_id_fkey/i);
+console.log("Stripe trial identity persistence contract passed");
