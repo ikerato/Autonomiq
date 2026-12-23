@@ -11701,3 +11701,22 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No se han modificado los valores de filtros, consultas, solicitudes ni datos de Supabase.
 - No se ha sincronizado el preview; esperar a que pasen las pruebas y, después, pedir comprobación visual en Safari/iPhone.
 - No se ha tocado `Autonomiq/main`, producción, Auth ni servicios externos. Sin merge ni despliegue productivo.
+
+
+## 170. CI correcto y sincronización del preview con filtros responsive (2026-12-23)
+
+### Validación CI
+- Workflow `AUTONOMIQ branch checks`: las dos ejecuciones correspondientes a los commits `2340db1f1beadd5338dfb93094d918347a0247f0` y `69846105d29a2b91e0efaae3d2546b3b2586f11a` finalizaron con `success`.
+- Esto confirma que las comprobaciones automatizadas del workflow pasaron; la comprobación visual en Safari/iPhone sigue pendiente.
+
+### Preview
+- Repositorio: `ikerato/Autonomiq-preview`, rama `main`.
+- Se actualizó únicamente `index.html` del preview con el contenido validado de `feature/auth-recovery-test`.
+- Commit de preview: `d42f27d193ee35df750cc09f5caf2b8d6c51e481`.
+- Verificación posterior: blob del `index.html` del preview `c902e314f4f52fed74bf7fc50840fd842e5c4043`, idéntico al blob de origen en la rama de trabajo.
+- URL: https://ikerato.github.io/Autonomiq-preview/
+
+### Seguridad y siguiente paso
+- No se ha modificado `Autonomiq/main`, ni se ha desplegado a producción comercial.
+- No se han modificado datos, Auth, migraciones ni servicios de pago.
+- Pendiente: abrir/recargar el preview en Safari del iPhone y revisar los tres filtros de Solicitudes, incluidos los textos largos con el idioma alemán/francés. Si se detecta recorte, aportar captura.
