@@ -11966,3 +11966,29 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Seguridad y siguiente paso
 - No se modificó Supabase, no se desplegaron funciones, no se alteraron secretos, no se tocó `main` ni se hizo merge.
 - Siguiente paso: inspección de solo lectura del control server-side de aprobación, consentimiento y registro de auditoría en la rama `feature/auth-recovery-test`; implementar y probar correcciones solo en la rama de trabajo y sin habilitar envíos.
+
+
+
+## 182. Corrección de identidad de usuario en la aprobación Resend (2026-12-23)
+
+### Hallazgo confirmado
+- En `supabase/functions/autonomiq-email/index.ts`, la acción `approve_and_send` autenticaba correctamente la sesión con `supabase.auth.getUser()`, pero invocaba `approve_and_claim_email` usando el cliente `admin` creado con `SUPABASE_SERVICE_ROLE_KEY`.
+- La función SQL `approve_and_claim_email` (migración `202612210001_email_outbox.sql`) es `SECURITY DEFINER`, exige `auth.uid()` no nulo y limita la reclamación a empresas cuyo `owner_id = auth.uid()`. La llamada con el cliente service-role no conserva el JWT del usuario, por lo que el contexto de identidad requerido no estaba garantizado y podía provocar rechazo de la aprobación.
+- La migración no contiene una sustitución posterior de esta RPC; la última migración de reemplazo de borradores modifica solo `create_or_get_service_request_email_draft`.
+
+### Corrección en la rama
+- Se cambió la llamada `approve_and_claim_email` para usar el cliente `supabase` autenticado con el JWT de la sesión verificada.
+- El cliente `admin` con service role queda reservado para `finalize_email_send` y `reconcile_pending_resend_events`.
+- Se reforzó `tests/email-draft-flow-contract.spec.cjs` para comprobar que la reclamación se hace con el cliente de usuario, que no se usa `admin` para esa RPC y que la función SQL conserva las comprobaciones `auth.uid()` y propiedad de empresa.
+- Commits de la corrección y contrato: `567f453f2ad2ba3dca6e30fa64cb6e2ec1f961ed`, `9747fc47149b2ba5d0658c06cb498dcb2f890ce8` y corrección del contrato `432066aec9da90bfa1ce0148ff25b39eef4201af`.
+- En CI run `51350889766`, el paso `Verify Resend email draft flow contract` terminó correctamente; el run global seguía en curso en la última consulta. No atribuir éxito global hasta su conclusión.
+
+### Auditoría de consentimiento y trazabilidad
+- La fila `email_outbox` registra `approved_by` y `approved_at` al reclamar el borrador, y la RPC exige que el actor sea propietario de la empresa. Esto aporta metadatos de aprobación en la propia fila.
+- En los archivos de migración y el flujo de aprobación revisados no se encontró una comprobación explícita de consentimiento/preferencias de correo ni un registro de auditoría independiente e inmutable para cada aprobación/intento. No se debe interpretar la aprobación del borrador como sustituto de una preferencia o base jurídica aplicable.
+- Antes de habilitar envíos generales, definir y comprobar la política de comunicaciones transaccionales, exclusiones/bajas cuando correspondan y la trazabilidad requerida; diseñar cualquier tabla/RPC adicional con permisos mínimos y pruebas aisladas.
+
+### Seguridad y límites
+- No se ejecutó `approve_and_send`, no se envió correo, no se cambió `RESEND_SEND_ENABLED`, no se modificaron secretos ni Supabase.
+- No se desplegó ninguna función; los workflows de despliegue correspondientes quedaron `skipped`. No se tocó `main`, no hubo merge ni operaciones en producción.
+- Siguiente paso: confirmar el resultado final del CI run `51350889766`; después diseñar la comprobación de preferencias/consentimiento y una auditoría de aprobación robusta antes de habilitar envíos generales.
