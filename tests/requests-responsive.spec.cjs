@@ -136,3 +136,43 @@ test('Customers keeps multiword labels readable on 320px screens', async ({ page
   expect(emailColumns.trim().split(/\s+/)).toHaveLength(1);
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
 });
+
+
+test('Requests filters use full-width mobile rows and keep long localized labels readable', async ({ page }) => {
+  expect(source).toContain('class="request-filters"');
+  expect(style).toContain('.request-filters{');
+  await page.setContent(`
+    <style>${style}</style>
+    <main id="requestsView" style="width:100%;padding:0 15px">
+      <section class="card" style="margin:0;padding:17px">
+        <div class="request-filters">
+          <select id="requestStatusFilter"><option selected>Alle Status</option></select>
+          <select id="requestPriorityFilter"><option selected>Alle Prioritäten</option></select>
+          <select id="requestServiceFilter"><option selected>Alle Dienstleistungen</option></select>
+        </div>
+      </section>
+    </main>
+  `);
+
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const metrics = await page.evaluate(() => {
+      const container = document.querySelector('.request-filters');
+      const selects = [...container.querySelectorAll('select')];
+      const rects = selects.map(el => el.getBoundingClientRect());
+      return {
+        viewport: document.documentElement.clientWidth,
+        page: document.documentElement.scrollWidth,
+        containerWidth: container.getBoundingClientRect().width,
+        columns: getComputedStyle(container).gridTemplateColumns.split(' ').length,
+        widths: rects.map(rect => rect.width),
+        tops: rects.map(rect => Math.round(rect.top))
+      };
+    });
+    expect(metrics.page).toBeLessThanOrEqual(metrics.viewport);
+    expect(metrics.columns).toBe(1);
+    expect(metrics.widths.every(width => width >= metrics.containerWidth - 1)).toBe(true);
+    expect(metrics.tops[1]).toBeGreaterThan(metrics.tops[0]);
+    expect(metrics.tops[2]).toBeGreaterThan(metrics.tops[1]);
+  }
+});
