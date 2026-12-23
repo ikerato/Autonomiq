@@ -10836,3 +10836,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Resultado acumulado: SQL local 56/56; Deno unit tests 52/52; deno check 9/9; HTML 137 IDs sin duplicados y sintaxis JS PASS; AI Manager contract PASS; Playwright local 12/12; CI run #367 3/3 jobs success.
 - Seguridad: no se habilitó Resend Send ni Stripe Checkout/Portal, no hubo correos, pagos, suscripciones, pruebas autenticadas live de Resend/Gemini ni cambios de producción. Smoke remoto limitado a preflight y rechazo 401 sin sesión.
 - Siguiente paso: sincronizar el commit documental y realizar revisión final de estado de rama/CI. Mantener sin desplegar las Edge Functions de billing/Resend y sin activar proveedores hasta autorización específica y pruebas live planificadas.
+
+## 128. Primera mejora visual profesional de la interfaz (2026-12-23)
+
+- El usuario pidió elevar el aspecto visual de la aplicación sin perder funcionalidad.
+- Se revisó index.html en la rama feature/auth-recovery-test y se confirmó que la interfaz concentra sus estilos en un bloque CSS inline; no existe styles.css/style.css independiente.
+- Se añadió al final del bloque <style> una capa CSS identificada como AUTONOMIQ visual refinement — professional SaaS workspace. Cambio limitado a presentación: paleta clara profesional, tipografía de sistema, superficies y bordes, jerarquía tipográfica, navegación, formularios, botones, tablas, métricas, estados focus-visible, responsive y prefers-reduced-motion.
+- Se mantuvieron intactos HTML estructural, IDs, atributos data-i18n, JavaScript, autenticación, llamadas Supabase, Edge Functions y reglas de negocio. No se modificó ninguna integración ni configuración de proveedor.
+- Commit de código: a5f0bfa901327546f2b02ab12de0ee47c35a5a35. Blob de index.html verificado: c335e3c7615acbd343be9d476a1fae53758fce52; comprobación posterior confirmó la presencia del marcador CSS.
+- La mejora está guardada en la rama de trabajo, pero queda pendiente sincronizarla en el Mac, revisar visualmente en navegador desktop/móvil y ejecutar regresión Playwright/CI antes de considerarla validada.
+- Sin despliegue, merge, cambios Supabase, activación de Resend/Stripe ni operaciones externas.
+- Siguiente paso: pull fast-forward, ejecutar las cinco suites Playwright existentes y revisar visualmente el preview local. Ajustar únicamente CSS a partir de observaciones; no tocar producción.
