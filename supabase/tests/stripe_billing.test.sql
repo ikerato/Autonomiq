@@ -73,7 +73,7 @@ select extensions.is(
   'pending', 'another company of same owner cannot reserve concurrently'
 );
 select extensions.is(
-  (select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000004','53000000-0000-4000-8000-000000000002')),
+  (select reservation_id from public.reserve_company_trial('52000000-0000-4000-8000-000000000004','53000000-0000-4000-8000-000000000002',repeat('b',64))),
   null::uuid, 'blocked second company does not create a reservation'
 );
 select extensions.is(
@@ -97,7 +97,7 @@ select extensions.is(
   'consumed', 'consumed reservation is permanently marked'
 );
 select extensions.is(
-  (select reservation_status from public.reserve_company_trial('52000000-0000-4000-8000-000000000004','53000000-0000-4000-8000-000000000003')),
+  (select reservation_status from public.reserve_company_trial('52000000-0000-4000-8000-000000000004','53000000-0000-4000-8000-000000000003',repeat('b',64))),
   'consumed', 'consumed claim blocks another company of the same owner'
 );
 insert into trial_reservation_test_ids(owner_c_reservation)
@@ -438,7 +438,7 @@ select extensions.is(
 );
 
 select extensions.is(
-  has_function_privilege('authenticated', 'public.reserve_company_trial(uuid,uuid)', 'EXECUTE'),
+  has_function_privilege('authenticated', 'public.reserve_company_trial(uuid,uuid,text)', 'EXECUTE'),
   false, 'authenticated users cannot call the service-role-only reservation RPC'
 );
 select extensions.is(
