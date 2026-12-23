@@ -2231,7 +2231,7 @@ function translateAnalyticsPriority(value) {
 
 function translateAnalyticsService(value) {
   const original = String(value || '').trim();
-  const normalized = original.toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+  const normalized = original.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
   const knownServices = {
     'cleaning': 'serviceCleaning',
     'home renovation': 'serviceHomeRenovation',
