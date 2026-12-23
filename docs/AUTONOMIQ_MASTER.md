@@ -12275,3 +12275,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `1ed5c56763337917d58f487d4df9c2918bdc9d54`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 200. Decisiones de producto pendientes: trial y cambio de nombre (2026-12-23)
+
+- El usuario aprueba una duración prevista de **14 días** para la prueba gratuita por empresa.
+- Esta duración queda como decisión de producto para implementar y validar primero en AUTONOMIQ-TEST; no implica activar Checkout, trials, cobros ni flags de Stripe.
+- El usuario recuerda que el nombre actual del producto/proyecto debe cambiarse. El nuevo nombre todavía no está decidido; no renombrar repositorios, carpetas, funciones, dominio, marca ni identificadores técnicos hasta recibir el nombre elegido y evaluar el alcance de migración.
+- Próximo paso funcional: diseñar e integrar Checkout con reservas idempotentes, metadata y trial_period_days=14, manteniendo las guardas desactivadas y pruebas aisladas. La activación posterior requerirá autorización explícita.
+- Rama: feature/auth-recovery-test; HEAD antes de esta actualización documental: a5f95d4376f15dc0e3d82b20542a6602b3e7f215.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni main.
+
