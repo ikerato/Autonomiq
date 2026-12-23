@@ -63,7 +63,7 @@ jobs:
             202612230004
           )
           for version in "${required_migrations[@]}"; do
-            if ! printf '%s\n' "$migration_status" | grep -E "$version[[:space:]]*\\|[[:space:]]*$version"; then
+            if ! printf '%s\n' "$migration_status" | grep -E "$version[[:space:]]*\|[[:space:]]*$version"; then
               echo "::error::Required migration $version is not applied to AUTONOMIQ-TEST. No migration will be applied by this workflow."
               exit 1
             fi
