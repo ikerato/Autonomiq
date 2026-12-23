@@ -12669,3 +12669,15 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - La autorización no incluye desplegar Edge Functions, activar flags/Stripe, enviar correos, cambiar secretos ni tocar `main`.
 - Estado al documentar: autorización concedida; dry-run y aplicación todavía no ejecutados. No se ha modificado la base de datos remota.
 - HEAD de GitHub al documentar: `793fc404e544e9efb46320b488946f3edb620045`.
+
+
+### 214.11. Dry-run de Supabase aprobado
+
+- El usuario ejecutó `supabase db push --dry-run --remote=agizfwkfguahrkjxedrc`.
+- Supabase confirmó el destino `AUTONOMIQ-TEST` (`agizfwkfguahrkjxedrc`) y enumeró exclusivamente las cinco migraciones autorizadas: `202612230001` a `202612230005`.
+- La salida indica explícitamente `DRY RUN`; no se aplicó ninguna migración ni se modificó la base de datos.
+- La previsualización coincide con el inventario Local/Remote y con la autorización del usuario.
+- Próximo paso: el usuario puede ejecutar `supabase db push --remote=agizfwkfguahrkjxedrc` sin `--yes`, revisar la confirmación interactiva y aceptar solo si la CLI vuelve a mostrar AUTONOMIQ-TEST y esas cinco migraciones. Después debe compartir toda la salida para verificar el resultado y volver a listar migraciones.
+- La autorización se limita a estas cinco migraciones en AUTONOMIQ-TEST. No incluye despliegues de Edge Functions, cambios de secretos/flags, activación de Stripe, envíos de correo ni modificaciones de `main`.
+- Estado: dry-run validado; aplicación real aún pendiente. No se ha modificado Supabase remoto.
+- HEAD de GitHub al documentar: `43ef158afcbfdb04c0702037d31dc22cb9cf7a48`.
