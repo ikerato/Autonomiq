@@ -12076,3 +12076,31 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama revisada: `feature/auth-recovery-test`; HEAD al iniciar esta revisión: `c607bed6c796f16633fb2ec44f86c3a64e8ba01a`.
 - Solo lectura en esta revisión; no se modificó código, configuración, secretos, Supabase ni despliegues.
 - Próximo bloque seguro: diseñar y probar el mecanismo de reserva/recuperación del trial en la rama feature, sin habilitar Checkout ni desplegar. La migración de auditoría Resend queda pendiente de autorización para AUTONOMIQ-TEST.
+
+
+## 187. Diseño seguro de trial Stripe y cobertura pendiente (2026-12-23)
+
+### Revisión adicional de implementación y pruebas
+- Se releyeron `stripe_billing_api.ts`, `stripe_billing_api_test.ts`, `stripe_webhook_handler.ts`, `stripe_webhook.ts`, migración `202612220006_stripe_trial_and_webhook_ledger.sql`, migración de customer mapping y suite SQL.
+- La suite Deno del handler Checkout/Portal contiene 7 pruebas, pero no cubre todavía elegibilidad/trial, concurrencia ni fallos ambiguos de Checkout.
+- La suite SQL Stripe declara 46 aserciones y prueba `claim_company_trial` para primera reclamación y segunda empresa del mismo propietario; la función actual inserta un claim definitivo sin estado de reserva, lease ni liberación.
+- El webhook actual solo procesa `customer.subscription.created/updated/deleted`. No procesa `checkout.session.completed` ni `checkout.session.expired`, por lo que no existe un evento actual para confirmar/liberar una reserva de Checkout.
+- El Checkout actual no establece `subscription_data[trial_period_days]` ni otro parámetro de trial. El estado trialing se obtiene de la reconciliación de la suscripción desde Stripe; la mera existencia del claim SQL no concede un trial.
+
+### Diseño requerido antes de tocar código
+1. Introducir reserva de trial por propietario con identidad de empresa e idempotency key de Checkout, bloqueada transaccionalmente para impedir dos reservas simultáneas desde empresas distintas del mismo propietario.
+2. Mantener la reserva en estado pendiente mientras la sesión Checkout está abierta o su resultado es incierto. No liberar automáticamente solo por timeout de red: Stripe podría haber creado la sesión aunque el cliente no recibiera respuesta.
+3. Confirmar/consumir el trial solo al recibir un evento verificable de suscripción creada con estado trialing y customer/company metadata coincidentes, reconciliando además el objeto canónico con Stripe.
+4. Liberar una reserva solo cuando se haya confirmado de forma fiable que la sesión expiró/no generó suscripción (por ejemplo, evento firmado `checkout.session.expired` más comprobación canónica cuando proceda). Añadir reconciliación de reservas huérfanas y límites de reintento.
+5. Conservar `company_trial_claims` como registro histórico único por propietario, o migrarla de forma compatible; nunca permitir que borrar/recrear una empresa reinicie elegibilidad.
+6. Añadir pruebas Deno/SQL para concurrencia, mismo propietario con dos empresas, mismo idempotency key, timeout con sesión creada, expiración real, webhook duplicado/fuera de orden, fallo al crear sesión y reintento, suscripción sin trial y customer/metadata cruzados.
+
+### Límites y decisión
+- No se implementó el mecanismo todavía: falta decidir contrato exacto de reserva, estados y reconciliador, y extender parser/webhook sin abrir una vía de falsificación o liberación prematura.
+- Mantener `BILLING_UI_ENABLED = false`, flags de Checkout/Portal apagados, ninguna clave Stripe configurada por esta sesión y ninguna operación económica.
+- No se aplicaron migraciones, no se desplegaron funciones, no se llamó a Stripe, no se tocaron secretos, Supabase, `main` ni producción.
+- Rama: `feature/auth-recovery-test`; HEAD verificado antes de esta actualización: `b2d0476ded3f6a78b7f265293642eba615494ae9`.
+- CI de referencia Resend/Stripe: run `51352976437`, conclusión `success`, commit probado `5fbfad82a029274370208f1951a73ad1f5643842`. Esta auditoría adicional fue de solo lectura y no altera ese resultado.
+
+### Próximo paso técnico
+- Proponer e implementar en la rama feature una migración append-only de reservas de trial y los cambios de Edge Function/webhook, empezando por las RPC SQL y pruebas de concurrencia aisladas. No desplegar ni aplicar a AUTONOMIQ-TEST sin autorización explícita.
