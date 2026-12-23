@@ -10974,3 +10974,20 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Marca
 - Se mantiene la decisión de no comercializar AUTONOMIQ sin una búsqueda formal de marcas idénticas/similares en España y la UE. La coincidencia con AutonomIQ en software/automatización constituye riesgo comercial y jurídico que aconseja explorar otro nombre, pero no permite afirmar por sí sola que usarlo sea automáticamente ilegal.
+
+## 137. Captura móvil confirma que el enlace sirve la pantalla de acceso antigua (2026-12-23)
+
+### Evidencia aportada
+- La captura móvil muestra el encabezado AUTONOMIQ, el login antiguo con tema oscuro, formulario de acceso y mensaje `Invalid login credentials`. La barra del navegador muestra el host `ikerato.github.io`.
+- La captura no muestra la interfaz autenticada de Requests ni el nuevo tema claro; por tanto, no es válida para la inspección responsive de Requests.
+- La pantalla comunica que el intento de autenticación fue rechazado por las credenciales configuradas para ese entorno. No se puede concluir solo por la captura si la causa es contraseña incorrecta, usuario inexistente en ese proyecto Supabase, configuración de entorno obsoleta u otro fallo de Auth.
+- La captura contiene un identificador de correo personal. No reproducirlo en documentación ni pedir que se comparta la contraseña o tokens.
+
+### Diagnóstico
+- El repositorio `Autonomiq-preview` en `main` conserva el `index.html` antiguo con fondo `#0b1020`; el repositorio principal `Autonomiq` en `main` también conserva esa versión antigua. Esto concuerda con la captura y con el diagnóstico de sección 136.
+- La versión más reciente de desarrollo está en `Autonomiq` / `feature/auth-recovery-test`, pero aún no se ha publicado al preview. No se debe pedir al usuario que cambie credenciales ni hacer cambios en Auth para resolver una publicación desactualizada.
+
+### Siguiente paso seguro
+- Confirmar el origen/configuración de GitHub Pages del repositorio `Autonomiq-preview` y preparar una sincronización aislada desde la rama de desarrollo, conservando el repositorio principal y producción sin cambios. Antes de publicar, comprobar que el HTML no expone secretos y que el proyecto Supabase referenciado es AUTONOMIQ-TEST; si no se puede garantizar, detenerse.
+- Tras actualizar preview, el usuario probará el login solo con una cuenta de prueba ya creada en AUTONOMIQ-TEST. Nunca solicitar credenciales por chat ni usar cuentas/datos reales para la demostración.
+- La captura móvil de Requests queda pendiente hasta que preview sirva la versión actual y se pueda autenticar con una cuenta de prueba válida.
