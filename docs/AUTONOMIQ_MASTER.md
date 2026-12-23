@@ -12511,3 +12511,18 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Esta validación corresponde al commit de código `91e7c240...`; el HEAD actual incluye además la actualización documental de esta sección 212.3.
 - Estado operativo sin cambios: migraciones aún no aplicadas a Supabase remoto; `TRIAL_IDENTITY_HMAC_SECRET` no configurado; Checkout/Portal continúan desactivados; sin operaciones reales de Stripe ni despliegues.
 - HEAD antes de esta actualización documental: `b45891044f5ff1b3157ecfcec4a08dc4eccc6691`.
+
+
+## 213. Integración del trial de 14 días en Checkout y webhooks Stripe (2026-12-23)
+
+- Auditoría del código actual confirma que el flujo de Checkout y la reconciliación de webhooks ya están conectados en la rama:
+  - `supabase/functions/_shared/stripe_billing_api.ts`: Checkout autenticado y autorizado por propietario; exige flag explícito, clave `sk_test_`, Price ID de servidor, email verificado y `TRIAL_IDENTITY_HMAC_SECRET`; reserva elegibilidad antes de crear sesión.
+  - Checkout solicita 14 días de trial y copia `company_id` + `trial_reservation_id` a los metadatos de la sesión y de la suscripción. Usa idempotencia derivada de la reserva y adjunta la sesión a la reserva persistida.
+  - `stripe_webhook_handler.ts`: evento `checkout.session.expired` solo libera la reserva tras recuperar la sesión desde Stripe y verificar estado `expired`, ausencia de suscripción y coincidencia de customer/empresa/reserva.
+  - El trial solo se consume al recibir evento de suscripción y recuperar el estado canónico desde Stripe: exige estado `trialing`, metadatos coincidentes, mapeo de empresa/customer y duración exactamente de 14 días. El consumo es idempotente.
+  - `checkout.session.completed` no muta billing; la reconciliación canónica se deja al evento de suscripción.
+- Tests Deno inspeccionados: reserva e idempotencia Checkout, duración/metadatos 14 días, fallo de Stripe sin consumir trial, recuperación tras timeout con la misma idempotency key, bloqueo por falta de secreto/email verificado, expiración canónica y rechazo de estados/metadata inconsistentes.
+- CI de código: run `51372536177`, commit `91e7c2402218fde070bdffa04f1cdb392fed9346`, todos los jobs `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` finalizaron `success`.
+- Estado: integración validada en código/CI, pero no operativa en Supabase remoto. Las migraciones nuevas no están aplicadas allí; no se ha configurado `TRIAL_IDENTITY_HMAC_SECRET`, no se han habilitado flags Stripe ni desplegado las funciones. No se han creado sesiones, customers, suscripciones ni cargos reales.
+- Próximo paso técnico seguro: revisar workflow y dependencias de despliegue TEST, planificar aplicación ordenada de migraciones en AUTONOMIQ-TEST solo con autorización explícita y preparar pruebas de Stripe TEST sin cobros ni habilitación accidental de Checkout/Portal.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `3a761a4b608461c14243f76e295236d44d952b4b`.
