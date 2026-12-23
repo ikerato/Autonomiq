@@ -11775,3 +11775,23 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Siguiente paso
 - Mantener `feature/auth-recovery-test` como rama de trabajo y completar la revisión visual pendiente de i18n/Requests en el preview. Después, iniciar la validación real de Resend exclusivamente en AUTONOMIQ-TEST.
+
+
+## 173. Cierre visual de filtros responsive en Requests y requisito de autonomía comercial (2026-12-23)
+
+### Revisión visual en Safari/iPhone
+- El usuario aportó tres capturas del preview en AUTONOMIQ-TEST, abriendo por separado los selectores de Estado, Prioridad y Servicio.
+- Los tres controles están apilados verticalmente y ocupan el ancho del panel; no se aprecia recorte horizontal de los controles.
+- Las opciones visibles están traducidas al español: estados (Todos los estados, Pendiente, En curso, Completada, Cancelada), prioridades (Todas las prioridades, Alta, Media, Baja) y servicios (Todos los servicios y las categorías configuradas).
+- La opción larga «Aire acondicionado y calefacción» se distribuye en dos líneas dentro del menú nativo de iOS. La superposición del menú sobre el resto de la página es el comportamiento del selector del sistema, no evidencia de desbordamiento del layout.
+- Resultado: revisión visual de los tres filtros responsive completada para el idioma español y el dispositivo/capturas aportados. No equivale a una comprobación visual de EN/FR/IT/DE ni a una prueba funcional de filtrado.
+
+### Requisito estratégico reafirmado
+- El objetivo es que AUTONOMIQ automatice tanto el trabajo de sus empresas clientes como la captación y operación comercial del propio SaaS.
+- La hoja de ruta de autonomía comercial incluye preparar y gestionar marketing/publicidad, generar oportunidades, contacto inicial, atención, ofertas, seguimientos y análisis de resultados, con mínima intervención humana.
+- Cualquier publicación de campañas, gasto, contratación, inversión o comunicación externa deberá respetar presupuesto 0 €, consentimiento, privacidad, permisos y las autorizaciones explícitas necesarias. No activar servicios de pago ni enviar comunicaciones reales sin autorización y controles adecuados.
+
+### Límites y siguiente paso
+- Esta revisión no modificó código de aplicación, filtros, solicitudes, datos de Supabase ni configuración del preview.
+- No se ha tocado `Autonomiq/main`, producción ni servicios de pago; no se ha hecho merge.
+- Siguiente paso: completar la revisión visual restante de i18n y textos propios de interfaz. Solo después de cerrar ese bloque, continuar con la validación de Resend en AUTONOMIQ-TEST, manteniendo bloqueado cualquier envío real hasta autorización.
