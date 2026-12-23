@@ -7,3 +7,4 @@
 
 # Supabase CLI local state and temporary files
 /supabase/.temp/
+/supabase/.branches/
