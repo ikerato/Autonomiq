@@ -55,7 +55,7 @@ function setup(options: {
     },
     rpc: async (name: string, args: Record<string, unknown>) => {
       rpcCalls.push({ name, args });
-      if (name === "reserve_company_trial") return { data: [{ reservation_id: reservationId, reservation_status: "pending" }], error: null };
+      if (name === "reserve_company_trial") return { data: [{ reservation_id: reservationId, reservation_status: "pending", reserved_company_id: companyId }], error: null };
       if (name === "attach_company_trial_checkout") return { data: true, error: null };
       return { data: true, error: null };
     },
