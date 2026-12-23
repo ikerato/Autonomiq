@@ -10803,3 +10803,12 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No ejecutar todavía las cinco suites hasta comprobar el navegador y el servidor local.
 - Siguiente paso: verificar npx playwright install --list; luego iniciar servidor localhost 4173 y ejecutar las cinco suites offline/mocked del workflow, sin jobs live.
 - Sin despliegues, correos, pagos, proveedores remotos ni cambios en Supabase remoto.
+
+## 125. Chromium instalado y sincronización local de Playwright (2026-12-23)
+
+- El usuario ejecutó npx playwright install --list con Playwright 1.66.1.
+- Chromium y chromium_headless_shell están presentes en /Users/ikerborjabad/Library/Caches/ms-playwright (revisión mostrada por Playwright: chromium-1260); ffmpeg-1013 también está presente.
+- El usuario sincronizó el commit de preparación 4e0daeba42d776d051c1b75a5692127b6f1cd9ee mediante git pull --ff-only origin feature/auth-recovery-test; fast-forward de f2cc26f a 4e0daeb, solo docs/AUTONOMIQ_MASTER.md.
+- npm install --no-save --package-lock=false @playwright/test@1.66.1 terminó con up to date; no se ha reportado modificación del manifiesto raíz.
+- Siguiente paso: ejecutar comprobación del servidor local y las cinco suites Playwright mockeadas de autonomiq-checks.yml desde el puerto 4173. Excluir deployed-test-smoke, preferences live, Resend drafts live y Gemini integration.
+- Sin despliegues, correos, pagos, llamadas a proveedores ni cambios Supabase remoto.
