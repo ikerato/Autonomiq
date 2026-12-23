@@ -34,11 +34,14 @@ select extensions.is(
   'first create stores exactly one draft'
 );
 
+reset role;
 select extensions.is(
   (select count(*)::integer from public.email_outbox_audit_events
    where email_id = (select id from public.email_outbox where service_request_id = '40000000-0000-4000-8000-000000000001')
      and event_type = 'draft_created'), 1, 'draft creation writes one audit event'
 );
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 
 select extensions.is(
   (select created from public.create_or_get_service_request_email_draft(
@@ -102,7 +105,11 @@ where service_request_id = '40000000-0000-4000-8000-000000000001';
 select extensions.is((select count(*)::integer from public.email_outbox_audit_events where email_id = (select id from public.email_outbox where service_request_id = '40000000-0000-4000-8000-000000000001') and event_type = 'delivery_sent' and provider_message_id = 'resend-test-message'), 1, 'delivery transition records provider reference');
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
-select extensions.throws_ok($ insert into public.email_outbox_audit_events(email_id,company_id,event_type) values ('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','draft_created') $, '42501', null, 'authenticated clients cannot forge audit events');
+select extensions.throws_ok(
+  $ insert into public.email_outbox_audit_events(email_id,company_id,event_type)
+     values ('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','draft_created') $,
+  '42501', null, 'authenticated clients cannot forge audit events'
+);
 reset role;
 
 set local role authenticated;
