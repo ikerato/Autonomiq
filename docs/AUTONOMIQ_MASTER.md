@@ -11433,3 +11433,21 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente bloque
 - Continuar con auditoría responsive de Settings: revisar campos, botones y textos largos en anchos de 320–390 px; inspeccionar primero pruebas y CSS existentes para evitar duplicar trabajo.
 - Mantener cambios en `feature/auth-recovery-test` y preview aislado. No tocar `Autonomiq/main`, Supabase ni datos.
+
+
+## 158. Auditoría responsive de Settings: prueba añadida, pendiente de ejecución (2026-12-23)
+
+### Inspección
+- Revisado `index.html`: Settings contiene selector `#interfaceLanguage`, texto de ayuda localizado, formulario `#companySettingsForm`, campo `#settingsCompanyName`, botón Guardar y tarjeta de facturación oculta por `BILLING_UI_ENABLED=false`.
+- El CSS global ya cambia formularios a una columna hasta 650 px y limita controles a `width:100%`; no se observó en la inspección una anomalía estructural que justifique cambiar estilos sin una prueba.
+- Las capturas anteriores de iPhone muestran que Settings se adapta al ancho móvil en 390 px, pero no prueban 320 px ni los textos más largos en otros idiomas.
+
+### Prueba nueva
+- Creado `tests/settings-responsive.spec.cjs` para anchos 320, 360 y 390 px, usando cadenas largas en alemán; comprueba ausencia de overflow horizontal global, formulario en una columna y que selector/campo caben dentro del formulario y viewport.
+- Ajustado el matcher de columnas para dividir por espacios CSS.
+- Commit del test y ajuste: `a7aa1f7d58a12f842d08cd9f39eb25bd92a6f28f`.
+
+### Estado y siguiente paso
+- Test pendiente de ejecución por el usuario; no se ha cambiado `index.html` ni sincronizado preview.
+- Solicitar ejecución de `npx playwright test tests/settings-responsive.spec.cjs`. En este bloque no se han realizado cambios de interfaz.
+- No se ha tocado `Autonomiq-preview/main`, `Autonomiq/main`, Supabase, datos ni servicios de pago.
