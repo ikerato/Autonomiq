@@ -7,6 +7,7 @@ const endpoint = read('supabase/functions/autonomiq-email/index.ts');
 const createMigration = read('supabase/migrations/202612220001_atomic_email_drafts.sql');
 const outboxMigration = read('supabase/migrations/202612210001_email_outbox.sql');
 const replaceMigration = read('supabase/migrations/202612220002_replace_email_drafts.sql');
+const auditMigration = read('supabase/migrations/202612230001_email_approval_audit.sql');
 const insertHardening = read('supabase/migrations/202612220003_restrict_email_outbox_insert.sql');
 const html = read('index.html');
 
@@ -54,6 +55,15 @@ assert.ok(approval.includes('await admin.rpc(\n        "finalize_email_send"'));
 assert.ok(approval.includes('await admin.rpc("reconcile_pending_resend_events"'));
 assert.ok(outboxMigration.includes('if auth.uid() is null then'));
 assert.ok(outboxMigration.includes('c.owner_id = auth.uid()'));
+
+// Append-only audit ledger is written by a privileged trigger; clients cannot forge events.
+assert.match(auditMigration, /create table if not exists public\\.email_outbox_audit_events/);
+assert.match(auditMigration, /after insert or update of status, delivery_status, approved_by, approved_at/);
+assert.match(auditMigration, /approval_claimed/);
+assert.match(auditMigration, /delivery_sent/);
+assert.match(auditMigration, /revoke all on table public\\.email_outbox_audit_events from public, anon, authenticated/);
+assert.match(auditMigration, /grant select on table public\\.email_outbox_audit_events to service_role/);
+assert.doesNotMatch(auditMigration, /text_body|html_body|recipient_email/);
 
 // UI: lookup is company/request scoped, existing draft is loaded, lookup errors
 // fail closed, and save/replacement call only the draft action.
