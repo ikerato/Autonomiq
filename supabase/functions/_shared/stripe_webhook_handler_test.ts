@@ -37,8 +37,11 @@ function makeDependencies(overrides: {
   signatureSecret?: string;
   stripeSubscription?: Record<string, unknown>;
   stripeCheckoutSession?: Record<string, unknown>;
+  billingStatus?: string;
+  pastDueSince?: string | null;
 } = {}) {
   const calls: string[] = [];
+  const appliedSnapshots: Record<string, unknown>[] = [];
   const secretBytes = new Uint8Array(32).fill(7);
   const secret = `whsec_${base64(secretBytes)}`;
   const admin = {
@@ -49,7 +52,10 @@ function makeDependencies(overrides: {
       if (name === "claim_stripe_webhook_event") return { data: 1, error: null };
       if (name === "enqueue_stripe_subscription_reconciliation") return { data: 1, error: null };
       if (name === "claim_stripe_subscription_reconciliation") return { data: 1, error: null };
-      if (name === "apply_stripe_subscription_snapshot") return { data: overrides.applied === false ? false : true, error: null };
+      if (name === "apply_stripe_subscription_snapshot") {
+        appliedSnapshots.push(args);
+        return { data: overrides.applied === false ? false : true, error: null };
+      }
       if (name === "consume_company_trial_reservation") return { data: true, error: null };
       if (name === "release_company_trial_reservation_after_verified_expiry") return { data: true, error: null };
       if (name === "finish_stripe_webhook_event") return { data: null, error: null };
@@ -62,8 +68,8 @@ function makeDependencies(overrides: {
             data: {
               stripe_customer_id: "cus_123",
               stripe_price_id: "price_123",
-              subscription_status: "active",
-              past_due_since: null,
+              subscription_status: overrides.billingStatus || "active",
+              past_due_since: overrides.pastDueSince ?? null,
             },
             error: null,
           }),
@@ -110,7 +116,7 @@ function makeDependencies(overrides: {
       }) : "Stripe unavailable", { status });
     },
   };
-  return { deps, calls, secretBytes, secret };
+  return { deps, calls, appliedSnapshots, secretBytes, secret };
 }
 
 Deno.test("handler rejects invalid signatures before creating a privileged client", async () => {
@@ -150,6 +156,77 @@ Deno.test("handler reconciles a valid subscription using the canonical mocked St
   assert(setup.calls.includes("stripe_fetch"), "canonical Stripe object was not fetched");
   assert(setup.calls.includes("apply_stripe_subscription_snapshot"), "canonical snapshot was not applied");
   assert(setup.calls.includes("finish_stripe_webhook_event"), "event ledger was not finalized");
+});
+
+
+Deno.test("handler reconciles canonical cancellation and scheduled end-of-period cancellation", async () => {
+  const setup = makeDependencies({
+    stripeSubscription: {
+      id: "sub_123",
+      customer: "cus_123",
+      status: "canceled",
+      items: { data: [{ price: { id: "price_123", recurring: { interval: "month" } } }] },
+      trial_start: null,
+      trial_end: null,
+      current_period_start: 1_800_000_000,
+      current_period_end: 1_802_592_000,
+      cancel_at_period_end: true,
+    },
+  });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const response = await handler(await signedRequest(setup.secretBytes, event()));
+  assert(response.status === 200, "canonical canceled subscription should reconcile");
+  const snapshot = setup.appliedSnapshots[0];
+  assert(snapshot?.p_subscription_status === "canceled", "canceled status was not persisted");
+  assert(snapshot?.p_cancel_at_period_end === true, "cancellation-at-period-end flag was not persisted");
+});
+
+Deno.test("handler preserves the original past-due timestamp across repeated failed-payment updates", async () => {
+  const originalPastDue = "2026-12-20T10:00:00.000Z";
+  const setup = makeDependencies({
+    billingStatus: "past_due",
+    pastDueSince: originalPastDue,
+    stripeSubscription: {
+      id: "sub_123",
+      customer: "cus_123",
+      status: "past_due",
+      items: { data: [{ price: { id: "price_123", recurring: { interval: "month" } } }] },
+      trial_start: null,
+      trial_end: null,
+      current_period_start: 1_800_000_000,
+      current_period_end: 1_802_592_000,
+      cancel_at_period_end: false,
+    },
+  });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const response = await handler(await signedRequest(setup.secretBytes, event()));
+  assert(response.status === 200, "canonical past_due subscription should reconcile");
+  assert(setup.appliedSnapshots[0]?.p_past_due_since === originalPastDue,
+    "repeated past_due update must not reset the grace-period start");
+});
+
+Deno.test("handler starts a past-due grace period when status first changes to past_due", async () => {
+  const setup = makeDependencies({
+    billingStatus: "active",
+    pastDueSince: null,
+    stripeSubscription: {
+      id: "sub_123",
+      customer: "cus_123",
+      status: "past_due",
+      items: { data: [{ price: { id: "price_123", recurring: { interval: "month" } } }] },
+      trial_start: null,
+      trial_end: null,
+      current_period_start: 1_800_000_000,
+      current_period_end: 1_802_592_000,
+      cancel_at_period_end: false,
+    },
+  });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const response = await handler(await signedRequest(setup.secretBytes, event()));
+  assert(response.status === 200, "first past_due transition should reconcile");
+  const startedAt = setup.appliedSnapshots[0]?.p_past_due_since;
+  assert(typeof startedAt === "string" && !Number.isNaN(Date.parse(startedAt)),
+    "first past_due transition must persist a grace-period start");
 });
 
 Deno.test("handler leaves event retryable when Stripe API fails", async () => {
