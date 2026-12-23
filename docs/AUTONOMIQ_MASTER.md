@@ -12004,3 +12004,30 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Los dos workflows de despliegue de Resend/webhook quedaron `skipped`; no se desplegó código.
 - Conclusión: la corrección del contexto JWT pasa los contratos estáticos, pero el CI global no está verde por el smoke live. Repetir únicamente la prueba smoke fallida cuando proceda y comprobar si el fallo transitorio se reproduce; no repetir los jobs que ya pasaron.
 - No se ejecutó `approve_and_send`, no se envió correo, no se cambió `RESEND_SEND_ENABLED`, no se modificó Supabase ni secretos, no se tocó `main` ni producción.
+
+
+
+## 184. Auditoría append-only Resend y repetición del smoke (2026-12-23)
+
+### Repetición del smoke
+- Se reejecutó únicamente el job fallido `deployed-test-smoke` del run `51350889766`, sin repetir los jobs que ya habían pasado.
+- En la repetición, `deployed-test-smoke` terminó `success`; el fallo anterior `apiRequestContext.post: Request context disposed` no se reprodujo.
+- Esto permite clasificar el fallo anterior como transitorio de la ejecución de Playwright/Actions; no prueba el envío de correo.
+
+### Auditoría append-only añadida en la rama
+- Nueva migración `supabase/migrations/202612230001_email_approval_audit.sql`.
+- Crea `public.email_outbox_audit_events` para registrar creación del borrador, reclamación de aprobación, resultado de entrega y cambios de estado de entrega.
+- Un trigger SECURITY DEFINER captura las transiciones en el servidor. La tabla no tiene FK destructiva al outbox, para conservar el historial aunque se elimine un borrador/solicitud.
+- RLS habilitado; permisos revocados a `public`, `anon` y `authenticated`; solo `service_role` obtiene SELECT. Los clientes autenticados no pueden leer ni insertar eventos; las escrituras las realiza el trigger.
+- El ledger almacena IDs y metadatos de estado/proveedor, no destinatario, asunto ni cuerpo del mensaje. No se almacenan errores libres que puedan contener datos personales.
+- Se ampliaron `supabase/tests/resend_email_drafts.test.sql` y `tests/email-draft-flow-contract.spec.cjs` para probar creación de evento, actor de aprobación, transición de entrega y rechazo de inserciones forjadas.
+
+### CI y límites
+- Último commit de código/pruebas al registrar esta sección: `69a1f3130cc89d749089537e6332c3b48ac0a841`.
+- Run `51351780649` estaba en curso: smoke live `success`; los jobs `static-checks` y `resend-postgres-isolated` seguían ejecutándose. No declarar el CI completo verde hasta su conclusión.
+- La migración solo está en GitHub en `feature/auth-recovery-test`; no se ha aplicado a Supabase ni desplegado.
+- No se ejecutó `approve_and_send`, no se envió correo, no se cambió `RESEND_SEND_ENABLED`, no se tocaron secretos, no se modificó `main` ni producción.
+
+### Consentimiento / preferencias
+- El flujo actual está restringido a respuestas de servicio solicitadas (`purpose = 'service_request_reply'`), no a campañas ni marketing.
+- No se añadió un consentimiento genérico como requisito de envío: la base jurídica y las preferencias aplicables dependen del tipo de comunicación y del contexto. Antes de abrir envíos generales habrá que definir reglas explícitas de exclusión/preferencias para comunicaciones no solicitadas y mantener trazabilidad de la autorización/solicitud que origina cada respuesta.
