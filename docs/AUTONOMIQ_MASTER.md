@@ -10784,3 +10784,12 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - El workflow define a continuación una comprobación de puntos de integración AI Manager, npm install --no-save @playwright/test, instalación Chromium, servidor HTTP local en 127.0.0.1:4173 y cinco suites Playwright: ai-manager, request-validation, edge-function-contract, i18n y auth-recovery.
 - Siguiente paso: ejecutar localmente la comprobación AI Manager exactamente como en el workflow; después preparar Chromium y Playwright. No ejecutar los jobs de pruebas live/Resend/Gemini ni desplegar.
 - Sin llamadas a proveedores, correos, pagos, despliegues ni cambios en Supabase remoto en este bloque.
+
+## 123. Contrato estático de integración AI Manager (2026-12-23)
+
+- El usuario ejecutó la comprobación de integración AI Manager definida por el workflow sobre index.html.
+- Resultado literal: All required AI Manager integration points are present.
+- Se encontraron todos los selectores, contadores, listas, acciones y campos esperados para AI Manager; no hubo elementos requeridos ausentes.
+- Resultado acumulado local: 56/56 pruebas SQL PASS; 52/52 unitarias Deno PASS; 9/9 archivos Edge Function pasan deno check; HTML con 137 IDs revisados sin duplicados; node --check sin errores; contrato estático AI Manager PASS.
+- Siguiente paso: instalar la dependencia de test Playwright en modo local sin guardar cambios de manifiesto (el repositorio no tiene package.json raíz), instalar solo Chromium y ejecutar las cinco suites de navegador contra servidor HTTP local, según el workflow.
+- No se ha desplegado nada, no se ha contactado con proveedores ni se han realizado operaciones remotas.
