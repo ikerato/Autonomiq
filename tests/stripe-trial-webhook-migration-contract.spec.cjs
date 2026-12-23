@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 
 const root = path.join(__dirname, "..");
 const sql = fs.readFileSync(path.join(root, "supabase/migrations/202612220006_stripe_trial_and_webhook_ledger.sql"), "utf8");
+const reservations = fs.readFileSync(path.join(root, "supabase/migrations/202612230002_stripe_trial_reservations.sql"), "utf8");
 
 assert.match(sql, /create table if not exists public\.company_trial_claims/i);
 assert.match(sql, /owner_id uuid primary key references auth\.users\(id\) on delete cascade/i);
@@ -31,3 +32,19 @@ assert.match(sql, /grant execute on function public\.finish_stripe_webhook_event
 assert.match(sql, /revoke all on table public\.stripe_webhook_events from public, anon, authenticated/i);
 
 console.log("Stripe trial-claim and webhook-ledger migration contract passed");
+
+assert.match(reservations, /create table if not exists public\\.company_trial_reservations/i);
+assert.match(reservations, /unique index if not exists company_trial_reservations_pending_owner_uidx[\\s\\S]*?where status='pending'/i);
+assert.match(reservations, /pg_advisory_xact_lock\\(hashtextextended\\(v_owner::text,0\\)\\)/i);
+assert.match(reservations, /public\\.reserve_company_trial\\(p_company_id uuid,p_idempotency_key uuid\\)/i);
+assert.match(reservations, /on conflict\\(owner_id\\) do nothing returning owner_id/i);
+assert.match(reservations, /public\\.attach_company_trial_checkout/i);
+assert.match(reservations, /public\\.consume_company_trial_reservation/i);
+assert.match(reservations, /public\\.release_company_trial_reservation_after_verified_expiry/i);
+assert.match(reservations, /status='pending'[\\s\\S]*?stripe_session_id=p_session_id/i);
+assert.match(reservations, /revoke all on table public\\.company_trial_reservations from public,anon,authenticated/i);
+assert.match(reservations, /grant execute on function public\\.reserve_company_trial\\(uuid,uuid\\) to service_role/i);
+assert.match(reservations, /grant execute on function public\\.release_company_trial_reservation_after_verified_expiry\\(uuid,text,text\\) to service_role/i);
+assert.doesNotMatch(reservations, /grant execute on function public\\.(?:reserve_company_trial|attach_company_trial_checkout|consume_company_trial_reservation|release_company_trial_reservation_after_verified_expiry)[^;]* to authenticated/i);
+
+console.log("Stripe recoverable trial reservation migration contract passed");
