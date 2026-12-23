@@ -3,7 +3,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
-const style = source.match(/<style>([\\s\\S]*?)<\\/style>/i)?.[1] || '';
+const styleStart = source.indexOf('<style>');
+const styleEnd = source.indexOf('</style>', styleStart);
+const style = styleStart >= 0 && styleEnd > styleStart
+  ? source.slice(styleStart + '<style>'.length, styleEnd)
+  : '';
 
 test('Dashboard notifications render as compact readable cards on mobile without hiding items', async ({ page }) => {
   expect(source).toContain('notifications.forEach(notification => {');
