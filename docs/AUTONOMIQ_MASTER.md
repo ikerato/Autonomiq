@@ -12600,3 +12600,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Próximo paso: ejecutar de nuevo `supabase migration list --remote=agizfwkfguahrkjxedrc` para confirmar que las migraciones aparecen como Local y no aplicadas en Remote. No ejecutar `supabase db push` todavía; la aplicación remota requiere autorización explícita.
 - Rama: `feature/auth-recovery-test`; HEAD actual de GitHub al documentar: `0b6e7f5de7a999729124b161bc971095bc40bf65`.
 - Sin cambios en Supabase remoto ni despliegues.
+
+
+### 214.6. Inventario local/remoto de migraciones tras sincronización
+
+- El usuario ejecutó `supabase migration list --remote=agizfwkfguahrkjxedrc` contra el proyecto `AUTONOMIQ-TEST`.
+- Las migraciones `202612200001` a `202612220010` aparecen aplicadas tanto en Local como en Remote.
+- Las cuatro migraciones nuevas aparecen en Local y vacías en Remote:
+  - `202612230001_email_approval_audit.sql`
+  - `202612230002_stripe_trial_reservations.sql`
+  - `202612230003_stripe_trial_reservation_recovery.sql`
+  - `202612230004_trial_identity_guard.sql`
+- El resultado confirma que el repositorio local está sincronizado con los archivos de migración y que ninguna de estas cuatro migraciones nuevas figura aplicada en AUTONOMIQ-TEST.
+- No ejecutar `supabase db push` todavía. Antes revisar íntegramente SQL, dependencias, efectos sobre tablas/policies/RPC y condiciones de rollback/recuperación. Aplicar las migraciones a AUTONOMIQ-TEST requiere confirmación explícita del usuario.
+- La etiqueta CLI `production` no cambia la identificación del proyecto: el destino indicado es `AUTONOMIQ-TEST` (`agizfwkfguahrkjxedrc`), cuya rama principal se muestra con esa etiqueta en Supabase.
+- No se ha modificado la base de datos remota, desplegado funciones ni cambiado secretos.
+- HEAD de GitHub al documentar: `cad56b22a13a795186db01e875e6f7f8971dcbf6`.
