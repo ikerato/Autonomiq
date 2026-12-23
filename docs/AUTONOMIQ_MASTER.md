@@ -11489,3 +11489,23 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Límites
 - Cambios solo en `feature/auth-recovery-test`; no se toca `Autonomiq-preview/main`, `Autonomiq/main`, Supabase, datos ni servicios de pago.
+
+
+## 161. Analytics responsive: prueba superada y preview sincronizado (2026-12-23)
+
+### Validación aportada por el usuario
+- El usuario ejecutó `git pull --ff-only origin feature/auth-recovery-test` y `npx playwright test tests/analytics-responsive.spec.cjs`.
+- Resultado: **1 passed (968 ms)**.
+- Cobertura: etiquetas extensas de gráficos dentro de tarjetas a 320, 360 y 390 px, filas sin desbordamiento y ausencia de scroll horizontal global.
+
+### Sincronización
+- Fuente: `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, `index.html` blob `5c3a107aa187eaf78ae7ab6fffb03cff09ad3593`.
+- Destino: `ikerato/Autonomiq-preview`, rama `main`.
+- Commit de preview: `381155e4f469cdf8a8728af4489633fd316a5380`.
+- Verificación posterior: blob destino `5c3a107aa187eaf78ae7ab6fffb03cff09ad3593`; contenido idéntico al de la rama de trabajo.
+- Solo se sincronizó `Autonomiq-preview/main/index.html`.
+
+### Pendiente visual
+- El test utiliza DOM sintético; falta comprobación visual en Safari del iPhone con los datos de AUTONOMIQ-TEST.
+- Abrir `https://ikerato.github.io/Autonomiq-preview/`, recargar y entrar en Analytics. Revisar indicadores, etiquetas de prioridad y nombres de servicios, especialmente los largos.
+- No se ha tocado `Autonomiq/main`, Supabase, Auth, datos ni servicios de pago.
