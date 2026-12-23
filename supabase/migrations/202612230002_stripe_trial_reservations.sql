@@ -53,7 +53,7 @@ begin
     return query select null::uuid,'pending'::text; return;
   end if;
   insert into public.company_trial_reservations(owner_id,company_id,idempotency_key)
-    values(v_owner,p_company_id,p_idempotency_key) returning reservation_id into v_id;
+    values(v_owner,p_company_id,p_idempotency_key) returning company_trial_reservations.reservation_id into v_id;
   return query select v_id,'pending'::text;
 end $$;
 
