@@ -12245,3 +12245,20 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Esta validación no cubre todavía la orquestación de Checkout ni la liberación tras expiración.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 198. Liberación segura de reserva tras expiración canónica de Checkout (2026-12-23)
+
+- Se corrigió el orden del webhook de suscripciones: ahora una suscripción en estado `trialing` debe superar las comprobaciones de reserva, empresa, customer y periodo, y consumir la reserva antes de aplicar el snapshot de facturación. Así se evita persistir un estado trial si la reserva no puede consumirse.
+- Se integró `parseStripeCheckoutSessionEvent` en el handler:
+  - `checkout.session.completed` se reconoce y se confirma sin mutaciones; la reconciliación de la suscripción sigue siendo responsabilidad del evento de suscripción.
+  - `checkout.session.expired` se registra en el ledger idempotente, se reclama para procesamiento y provoca un GET autenticado a Stripe de la sesión canónica.
+  - Solo libera la reserva si Stripe confirma simultáneamente `status=expired`, `subscription=null`, y coinciden ID de sesión, customer, `trial_reservation_id` y `company_id` con el evento firmado.
+  - Errores de Stripe, discrepancias o rechazo RPC dejan el evento reintentable y no liberan la reserva.
+- Pruebas añadidas: Checkout completado no muta billing; expiración canónica libera reserva; estado canónico no expirado impide liberación.
+- Commits: `f0b517a28a8462d4afce388cc6b0d571cfeca08e` (consumo antes de snapshot), `86db7615119fc3d9212bba79ceb233d5dbb0d121` (handler expiración), `c32c845810704b4831249be1ce9164f01afb820d` (tests).
+- CI run `51362775426` para el último commit estaba en cola; los runs intermedios seguían ejecutándose. Validación pendiente.
+- Checkout aún no reserva ni adjunta reservas ni establece periodo de trial. No activar facturación hasta conectar y probar esa parte.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `c32c845810704b4831249be1ce9164f01afb820d`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
