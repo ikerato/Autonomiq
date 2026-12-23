@@ -12162,3 +12162,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `9cb92e7db8592185f170037c6ed1e834ea864ee3`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 191. Ajuste de regresión RLS en pruebas de reservas Stripe (2026-12-23)
+
+- CI run `51357710156` sobre commit `9cb92e7db8592185f170037c6ed1e834ea864ee3`: `static-checks` y `deployed-test-smoke` pasaron; PostgreSQL ejecutó las 63 aserciones y falló solo la última comprobación RLS.
+- Causa: al añadir datos de prueba para propietarios adicionales, la comprobación antigua contaba todas las filas visibles de `company_billing` y esperaba cero. El segundo propietario ahora tiene legítimamente su propia fila visible; eso no demuestra fuga entre propietarios.
+- Corrección en `supabase/tests/stripe_billing.test.sql`, commit `95e6d32e66131b5bc1bb826a2ca6b92de4c23f79`: la comprobación ahora cuenta específicamente la fila de la primera empresa/propietario y espera cero para el segundo propietario.
+- Pendiente: ejecutar y verificar CI completa con esta corrección; no declarar validada la migración hasta resultado verde.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `95e6d32e66131b5bc1bb826a2ca6b92de4c23f79`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
