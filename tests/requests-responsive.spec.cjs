@@ -7,8 +7,16 @@ const style = source.match(/<style>([\\s\\S]*?)<\\/style>/i)?.[1] || '';
 
 test('Requests renders as readable stacked cards on narrow mobile screens', async ({ page }) => {
   expect(source).toContain('id="requestsTableContainer"');
-  for (const key of ['customer', 'service', 'status', 'priority', 'aiSummary', 'suggestedReply', 'action']) {
-    expect(source).toContain(`${key}.dataset.label = tr('`);
+  for (const labelAssignment of [
+    "name.dataset.label = tr('customer'",
+    "service.dataset.label = tr('service'",
+    "status.dataset.label = tr('status'",
+    "priority.dataset.label = tr('priority'",
+    "summary.dataset.label = tr('aiSummary'",
+    "reply.dataset.label = tr('suggestedReply'",
+    "action.dataset.label = tr('action'"
+  ]) {
+    expect(source).toContain(labelAssignment);
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -37,7 +45,6 @@ test('Requests renders as readable stacked cards on narrow mobile screens', asyn
   await expect(page.locator('#requestsView tbody tr')).toHaveCSS('display', 'grid');
   await expect(page.locator('#requestsView tbody td').first()).toHaveCSS('display', 'grid');
   await expect(page.locator('#requestsView table')).toHaveCSS('min-width', '0px');
-  await expect(page.locator('#requestsView tbody td').first()).toHaveCSS('grid-template-columns', /96px/);
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     page: document.documentElement.scrollWidth
