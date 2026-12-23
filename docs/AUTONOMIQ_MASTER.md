@@ -11414,3 +11414,22 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Límites
 - No se tocó `Autonomiq/main`, Supabase, Auth, datos ni servicios de pago.
+
+
+## 157. Navegación móvil validada visualmente en iPhone (2026-12-23)
+
+### Evidencia aportada por el usuario
+- Dos capturas reales de Safari en iPhone muestran la barra desplazada hasta el extremo derecho.
+- Se ve el botón `Configuración` (Settings) al final de la barra y aparece seleccionado.
+- La sección Configuración se abre correctamente y muestra Preferencias, selector de idioma e Información de la empresa.
+- El contenido de Configuración se adapta al ancho móvil; los controles visibles ocupan el ancho disponible y no se aprecia scroll horizontal global.
+- En el extremo izquierdo queda parcialmente visible el módulo anterior, coherente con la posición de desplazamiento horizontal de la barra.
+
+### Resultado
+- Acceso a los ocho módulos y llegada a Settings: **validado por test automatizado (1/1 PASS) y comprobación visual en iPhone**.
+- Scroll horizontal encapsulado en la barra y ausencia de scroll horizontal global: validados por el test; sin anomalías visibles en las capturas.
+- Mejora de navegación móvil cerrada.
+
+### Siguiente bloque
+- Continuar con auditoría responsive de Settings: revisar campos, botones y textos largos en anchos de 320–390 px; inspeccionar primero pruebas y CSS existentes para evitar duplicar trabajo.
+- Mantener cambios en `feature/auth-recovery-test` y preview aislado. No tocar `Autonomiq/main`, Supabase ni datos.
