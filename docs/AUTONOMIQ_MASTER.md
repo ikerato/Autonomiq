@@ -12286,3 +12286,15 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: feature/auth-recovery-test; HEAD antes de esta actualización documental: a5f95d4376f15dc0e3d82b20542a6602b3e7f215.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni main.
 
+
+
+## 201. Revisión preliminar del nombre NEXVORA (2026-12-23)
+
+- Decisión: no adoptar NEXVORA como nueva marca.
+- Motivos verificados en búsqueda pública: existe una marca/negocio NEXVORA con servicios de software y automatización IA (`nex-vora.tech`), además de otro proveedor que comercializa automatización IA/CRM para empresas en España (`nexvorainvest.com`) y otras entidades societarias con esa denominación.
+- El dominio `nexvora.com` está registrado y anunciado para la venta; precio mostrado en la consulta: USD 4.990. No comprar ni negociar; presupuesto inicial 0 €.
+- No se ha podido confirmar mediante una consulta registral concluyente la situación exacta de marcas NEXVORA en EUIPO/OEPM. Por tanto, esta revisión no constituye dictamen jurídico ni búsqueda de disponibilidad exhaustiva.
+- Se descarta el nombre por riesgo de confusión comercial y falta de diferenciación en el mismo sector. AUTONOMIQ sigue siendo el nombre interno provisional hasta seleccionar y comprobar otro.
+- No se han modificado código, identidad visual, dominios, cuentas ni nombre del repositorio.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `16158e842788df1663db76c949dd9772194ffae0`.
+
