@@ -1,5 +1,6 @@
 import {
   parseStripeSubscriptionEvent,
+  parseStripeCheckoutSessionEvent,
   verifyStripeWebhookSignature,
 } from "./stripe_webhook.ts";
 
@@ -64,4 +65,46 @@ Deno.test("accepts only subscription lifecycle events as reconciliation triggers
     data: { object: { object: "subscription", id: "sub_123" } },
   });
   assert(!missingCustomer.ok, "subscription event without a valid customer mapping accepted");
+});
+
+Deno.test("parses Checkout reservation events but does not treat event payload as canonical state", () => {
+  const base = {
+    id: "evt_checkout123",
+    type: "checkout.session.completed",
+    created: 1_800_000_000,
+    data: { object: {
+      object: "checkout.session",
+      id: "cs_test_123",
+      customer: "cus_123",
+      status: "complete",
+      subscription: "sub_123",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "650e8400-e29b-41d4-a716-446655440000",
+      },
+    } },
+  };
+  const parsed = parseStripeCheckoutSessionEvent(base);
+  assert(parsed.ok && parsed.sessionId === "cs_test_123", "valid Checkout event rejected");
+  assert(parsed.ok && parsed.reservationId === "550e8400-e29b-41d4-a716-446655440000", "reservation metadata missing");
+  assert(parsed.ok && parsed.companyId === "650e8400-e29b-41d4-a716-446655440000", "company metadata missing");
+
+  const expired = parseStripeCheckoutSessionEvent({
+    ...base,
+    type: "checkout.session.expired",
+    data: { object: { ...base.data.object, status: "expired", subscription: null } },
+  });
+  assert(expired.ok && expired.type === "checkout.session.expired", "valid expiry event rejected");
+
+  const missingMetadata = parseStripeCheckoutSessionEvent({
+    ...base,
+    data: { object: { ...base.data.object, metadata: {} } },
+  });
+  assert(!missingMetadata.ok, "Checkout without reservation metadata accepted");
+
+  const wrongObject = parseStripeCheckoutSessionEvent({
+    ...base,
+    data: { object: { ...base.data.object, object: "subscription" } },
+  });
+  assert(!wrongObject.ok, "non-Checkout object accepted");
 });
