@@ -10942,3 +10942,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Siguiente paso
 - Obtener la captura móvil de Requests para detectar problemas reales de breakpoint antes de implementar el rediseño. Después, modificar únicamente la interfaz de Requests en `feature/auth-recovery-test`, añadir/ajustar pruebas de contrato responsive y ejecutar la regresión pertinente. No tocar `main`, producción, secretos ni servicios de pago.
+
+## 135. Riesgo preliminar de marca AUTONOMIQ y enlace de preview para revisión móvil (2026-12-23)
+
+### Enlace de revisión
+- URL de preview previamente utilizada: `https://ikerato.github.io/Autonomiq/`.
+- La comprobación de acceso desde la herramienta web no pudo confirmar que la URL responda en este momento. No se afirma que esté operativa ni que incluya el último commit. Antes de usarla como demo comercial, verificar publicación y contenido de la rama correcta. No desplegar automáticamente para resolverlo.
+
+### Hallazgo preliminar de naming
+- La búsqueda web encuentra un producto/empresa existente llamado **AutonomIQ** en `autonomiq.io`, descrito como plataforma de automatización low-code autónoma para software/SaaS. Es una coincidencia muy cercana al sector y propuesta de AUTONOMIQ.
+- También aparece una solicitud estadounidense reciente para **AUTONOMIQ AI** en servicios de software/AIaaS para analítica empresarial (dato secundario de agregadores de registros; requiere verificación en USPTO).
+- Esto representa un riesgo de confusión de marca, dominio y posicionamiento. No equivale por sí solo a una conclusión legal de infracción ni confirma el estado registral en España/UE.
+- La EUIPO recomienda revisar signos idénticos y similares, productos/servicios y territorios mediante TMview/eSearch; la ausencia de coincidencias no garantiza disponibilidad.
+
+### Decisión provisional
+- No comprar dominios, registrar marcas, contratar servicios ni invertir en identidad visual basada en AUTONOMIQ hasta completar búsqueda de marcas en OEPM/EUIPO/TMview y revisión de dominios.
+- Evaluar un nombre alternativo distintivo antes de lanzamiento. No renombrar todavía repositorio, Supabase, identificadores internos ni código: primero elegir y validar el nombre.
