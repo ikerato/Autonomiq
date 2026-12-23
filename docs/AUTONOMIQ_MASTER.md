@@ -12262,3 +12262,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `c32c845810704b4831249be1ce9164f01afb820d`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 199. CI verde de reconciliación de expiración Checkout (2026-12-23)
+
+- CI run `51362775426`, sobre el commit `c32c845810704b4831249be1ce9164f01afb820d`, terminó `success`.
+- Jobs confirmados: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`, todos correctos.
+- Queda validado en CI el manejo de `checkout.session.expired`: el handler recupera la sesión canónica desde Stripe y solo libera la reserva cuando el estado es `expired`, no existe suscripción y los identificadores coinciden. El caso de estado no expirado falla cerrado.
+- También queda validado el orden de consumo de reserva antes de aplicar el snapshot de suscripción en estado `trialing`.
+- La validación sigue siendo CI aislada; no se ha hecho una transacción real con Stripe.
+- Próximo bloque: Checkout debe reservar y adjuntar la sesión de forma idempotente, incluir metadata de reserva y configurar trial solo con duración aprobada y flags explícitos. No asumir duración ni activar trials por defecto.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `1ed5c56763337917d58f487d4df9c2918bdc9d54`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
