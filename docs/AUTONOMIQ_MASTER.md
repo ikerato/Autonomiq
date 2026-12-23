@@ -11305,3 +11305,24 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Antes de modificar código, inspeccionar el renderizado y la estructura de `notificationList` y confirmar cómo se generan los elementos; después diseñar una presentación compacta y accesible que mantenga los 11 avisos disponibles.
 - Revisar la navegación horizontal en móvil, especialmente el acceso a las últimas secciones, sin introducir scroll horizontal en toda la página.
 - Mantener `feature/auth-recovery-test` y el repositorio `Autonomiq-preview` aislado. No tocar `Autonomiq/main`, Supabase ni datos de prueba durante esta auditoría.
+
+
+## 152. Primera mejora de legibilidad de Notificaciones en Dashboard móvil (2026-12-23)
+
+### Inspección y decisión
+- Se inspeccionó la función real que carga las notificaciones: consulta seguimientos atrasados, solicitudes esperando respuesta y citas próximas; calcula los contadores y genera un elemento por aviso.
+- Se mantiene intacta la obtención de datos, el orden, los contadores y la cantidad de notificaciones. No se limita la lista ni se ocultan avisos.
+- Se elimina el carácter de viñeta insertado en el texto y se presenta cada párrafo como tarjeta compacta con borde, fondo blanco, separación y tipografía móvil de 13 px. El cambio CSS se limita a `max-width:600px`; escritorio no cambia.
+
+### Cambios guardados
+- `index.html`: commit `ae639dbc34c909ade23700993a68e7491c95ebc7`, blob `6c59b80646e1d770cb369972d0aca8b5ba271167`.
+- Nuevo `tests/dashboard-responsive.spec.cjs`: verifica estilo compacto móvil, 11 avisos presentes y ausencia de scroll horizontal; commit `961f79f079d14f76fb0b5711d3027b493fbc7fc2`.
+- Pendiente ejecutar pruebas localmente. No sincronizar preview hasta recibir resultado satisfactorio.
+
+### Límites
+- El cambio solo afecta la presentación móvil de `notificationList`; no modifica consultas, reglas de negocio, datos, RLS, automatizaciones ni envío de comunicaciones.
+- No se ha tocado `Autonomiq-preview/main`, `Autonomiq/main`, Supabase ni servicios externos.
+
+### Siguiente paso
+- El usuario ejecutará pull de `feature/auth-recovery-test` y `npx playwright test tests/dashboard-responsive.spec.cjs`.
+- Si pasa, sincronizar solo el `index.html` validado a `Autonomiq-preview/main`, comprobar identidad de contenido y pedir captura móvil nueva.
