@@ -10755,3 +10755,12 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Las pruebas se ejecutaron exclusivamente contra el stack local; no se envió correo, no se creó ningún objeto ni pago en Stripe y no se modificó AUTONOMIQ-TEST remoto durante esta ejecución.
 - No se desplegaron Edge Functions, no se activaron Resend Send, Stripe Checkout ni Customer Portal, no se modificó producción y no se hizo merge.
 - Siguiente paso: verificar el estado del stack local y revisar los tests/contratos de Edge Functions y navegador disponibles. Ejecutar únicamente pruebas locales o mocks seguros; cualquier prueba autenticada contra servicios remotos, uso de Gemini o acción con efectos externos requiere revisión específica antes de lanzarse.
+
+## 120. Regresión unitaria local de Edge Functions (2026-12-23)
+
+- El usuario confirmó Deno 2.9.10 (aarch64-apple-darwin) instalado en macOS.
+- Se ejecutó el comando del workflow autonomiq-checks.yml con los nueve archivos: security_test.ts, gemini_test.ts, billing_test.ts, resend_test.ts, resend_webhook_test.ts, resend_webhook_signature_test.ts, stripe_webhook_test.ts, stripe_webhook_handler_test.ts y stripe_billing_api_test.ts.
+- Resultado literal de Deno: ok | 52 passed | 0 failed (274ms). Todos los nueve archivos pasaron sus comprobaciones de tipos y sus pruebas.
+- Cobertura ejercitada incluye validación JSON/request IDs, CORS, parseo Gemini, límites de acceso por trial/suscripción, compuerta de envío Resend desactivada por defecto, idempotencia/correlación, webhooks y firmas Svix/Stripe, duplicados y reintentos Stripe, checkout/portal con precio/clave TEST configurados en servidor y rechazo de claves live/accesos no autorizados.
+- Son pruebas unitarias locales con mocks; no demuestran llamadas reales a proveedores ni despliegue. No se usaron claves reales, no se enviaron correos, no hubo llamadas a Stripe/Gemini, pagos, despliegues ni cambios en Supabase remoto.
+- Siguiente paso: ejecutar deno check sobre los nueve módulos Edge Function compartidos y entrypoints indicados en autonomiq-checks.yml; luego revisar/ejecutar validaciones estáticas y Playwright locales sin activar pruebas live.
