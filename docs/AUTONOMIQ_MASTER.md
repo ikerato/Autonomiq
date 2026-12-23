@@ -10902,3 +10902,28 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso exacto
 - Completar la inspección visual manual de Solicitudes en escritorio y móvil: comprobar que la columna Estado y su selector no se cortan, que el scroll horizontal funciona y que las cuatro opciones del estado y el botón de recordatorio aparecen traducidos en ES/EN/FR/IT/DE.
 - Si la inspección visual confirma el resultado, cerrar el bloque de interfaz/i18n y continuar con la revisión de Stripe en modo test, sin configurar claves, activar billing, crear cargos ni desplegar. No repetir las suites automatizadas que ya pasan salvo que aparezca una regresión.
+
+## 133. Sincronización local, i18n 8/8 y revisión de transición a Stripe (2026-12-23)
+
+### Evidencia aportada por el usuario y GitHub
+- El usuario ejecutó `git pull --ff-only origin feature/auth-recovery-test`; Git confirmó fast-forward local desde `612bf86` hasta `47b97ee`, con cambios en `docs/AUTONOMIQ_MASTER.md`, `index.html` y `tests/i18n.spec.cjs`.
+- El usuario ejecutó `npx playwright test tests/i18n.spec.cjs`: **8 passed (2.0s)**, 0 fallidos. Pasaron cobertura de las cinco traducciones, etiquetas de estados de Requests, mensajes dinámicos, revisión de literales, consistencia del slug y persistencia de idioma mediante mock.
+- GitHub confirma HEAD remoto de la rama en `47b97ee518c5adf20482daaf35015996e083165f`; el commit `47b97ee` modifica solo este documento maestro. El blob de `index.html` actual es `e5d7c230a80667a2f36cba4f472087f4cc641bc9`; `tests/i18n.spec.cjs` actual es `f98aae64c8b657d0ba208a97024d436dfd1dca7b`.
+- GitHub Actions run #372 (`51307328335`) finalizó success en `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`. Dentro del smoke quedaron skipped las pruebas autenticadas live de borradores Resend, preferencias y Gemini. Los workflows de despliegue de email/webhook también quedaron skipped.
+- CI #319 (`51148744383`) del commit con marcador explícito de borradores terminó success e incluyó la prueba autenticada live de borradores Resend; pgTAP aislado y static checks también success. Esto sí valida el ciclo de borradores en ese run, sin envío externo.
+
+### Alcance y límites
+- La prueba i18n 8/8 que ejecutó el usuario es evidencia local directa del commit sincronizado. No se repiten esa prueba ni las suites Playwright ya superadas sin nueva regresión.
+- La inspección visual real de Requests en escritorio/móvil sigue pendiente; no se puede cerrar visualmente el problema del selector únicamente por pruebas estáticas.
+- Se confirmó que las migraciones Stripe 005–010 figuran aplicadas en AUTONOMIQ-TEST según la salida de `supabase migration list --remote` documentada en la sección 118. No se ha desplegado ninguna Edge Function Stripe y no hay evidencia de conexión con una cuenta Stripe.
+- Los tests Deno existentes cubren 7 escenarios de Checkout/Portal con mocks, 3 de validación de firma/eventos Stripe, 5 del handler de webhook y 5 reglas de acceso de billing. Los contratos estáticos de Checkout/UI/deploy también están incorporados en CI. Esto valida código aislado/contratos, no un flujo real contra Stripe.
+- `BILLING_UI_ENABLED = false` mantiene oculto el panel de facturación. En el handler, Checkout/Portal requieren flags individuales exactamente `true`, una clave `sk_test_`, price IDs de servidor y origen de retorno HTTPS permitido. El workflow manual fuerza ambos flags a `false` y despliega solo al project ref TEST si se ejecuta con confirmación.
+
+### Decisiones de seguridad
+- No se ejecutó workflow manual de despliegue Stripe, no se configuraron secretos ni Price IDs, no se activó Checkout/Portal, no se creó ningún customer/sesión real, no se procesaron pagos ni se tocó producción.
+- No se hizo merge ni se modificó `main`.
+
+### Siguiente paso exacto
+- Completar la inspección visual de Requests en desktop/móvil y comprobar traducciones del selector/botón en los idiomas relevantes. Una vez confirmada por el usuario, cerrar la comprobación pendiente de interfaz.
+- A continuación continuar el bloque Stripe con revisión local adicional de seguridad y preparar una lista operativa de prerrequisitos de TEST (credencial `sk_test_`, Price IDs de prueba, webhook signing secret, URL/origen permitido y secreto `SUPABASE_ACCESS_TOKEN` de Actions). No solicitar que se comparta ningún secreto en el chat.
+- No ejecutar el workflow manual ni desplegar funciones hasta autorización específica; mantener `STRIPE_CHECKOUT_ENABLED=false`, `STRIPE_PORTAL_ENABLED=false` y `BILLING_UI_ENABLED=false`. Sin cargos ni activación de facturación.
