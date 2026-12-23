@@ -12235,3 +12235,13 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización documental: `8cbeb2dc707137b4190258d1a454d8df3ea23646`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 197. CI verde del consumo de reservas desde suscripción canónica (2026-12-23)
+
+- CI run `51361410380`, commit `8cbeb2dc707137b4190258d1a454d8df3ea23646`, terminó `success`.
+- Jobs `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`: todos correctos.
+- Queda validada en CI la lógica del webhook que consume una reserva solo después de recuperar y comprobar el snapshot canónico de la suscripción en estado `trialing`, con metadata de reserva/empresa y fechas de trial coherentes.
+- Esta validación no cubre todavía la orquestación de Checkout ni la liberación tras expiración.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
