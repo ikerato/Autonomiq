@@ -12616,3 +12616,17 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - La etiqueta CLI `production` no cambia la identificación del proyecto: el destino indicado es `AUTONOMIQ-TEST` (`agizfwkfguahrkjxedrc`), cuya rama principal se muestra con esa etiqueta en Supabase.
 - No se ha modificado la base de datos remota, desplegado funciones ni cambiado secretos.
 - HEAD de GitHub al documentar: `cad56b22a13a795186db01e875e6f7f8971dcbf6`.
+
+
+### 214.7. Corrección adicional: conservar reservas Checkout tras borrar cuenta Auth
+
+- Auditoría de las cuatro migraciones detectó que `company_trial_reservations.owner_id` tenía FK `ON DELETE CASCADE` a `auth.users`. Una sesión Checkout de Stripe podría seguir viva tras borrar la cuenta, mientras la reserva local desaparecería; un webhook posterior ya no podría reconciliar esa sesión de forma segura.
+- Se añadió `supabase/migrations/202612230005_trial_reservations_survive_auth_deletion.sql`, que elimina esa FK y conserva `owner_id` como identificador histórico. No elimina ni modifica reservas existentes.
+- Se amplió `supabase/tests/stripe_billing.test.sql` de 67 a 68 aserciones, verificando que la tabla de reservas no tiene FK a `auth.users`.
+- Se amplió `tests/stripe-trial-webhook-migration-contract.spec.cjs` para comprobar la migración.
+- Commits: migración `47e22b88fa30c17cb981d74720e3c4f2ba9645f9`; test SQL `b00a61caf29f6b5b7abcbf177ebee765a2d94da8`; contrato `1ca868c9733417a3fcc0edfe5dacf8dcc2324e10`.
+- CI run `51376774587` sobre el HEAD `1ca868c9733417a3fcc0edfe5dacf8dcc2324e10`: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` finalizaron `success`. La nueva migración se aplicó únicamente en la base local aislada de CI; las 68 aserciones PostgreSQL pasaron.
+- Los workflows de despliegue de Resend aparecieron `skipped`; no se ejecutó despliegue Stripe.
+- Estado remoto: las migraciones `202612230001` a `202612230005` siguen pendientes en AUTONOMIQ-TEST. No se ha ejecutado `supabase db push`, no se han modificado secretos ni flags, no se ha activado Checkout/Portal ni realizado ninguna operación Stripe.
+- Requisito pendiente antes de aplicar: sincronizar el nuevo commit en el Mac, volver a listar migraciones y obtener autorización expresa para aplicar las cinco migraciones a AUTONOMIQ-TEST.
+- HEAD de GitHub al documentar: `1ca868c9733417a3fcc0edfe5dacf8dcc2324e10`.
