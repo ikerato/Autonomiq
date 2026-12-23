@@ -11945,3 +11945,24 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Mantener deshabilitado el envío general. La instantánea del navegador reduce el riesgo de discrepancia por cambios locales, pero no sustituye una futura comprobación autoritativa del contenido y destinatario en servidor justo antes de registrar la aprobación.
 - Esperar y revisar el resultado final del run #406. Si pasa, continuar con auditoría del control servidor de aprobación y del consentimiento/registro de auditoría antes de considerar habilitar envíos.
 - No se modificó Supabase, no se desplegó ninguna función, no se alteraron secretos, no se tocó `main` ni se hizo merge.
+
+
+
+## 181. Resultado final CI de protección de aprobación Resend (2026-12-23)
+
+### Evidencia GitHub Actions
+- Se verificó la rama remota `feature/auth-recovery-test`; antes de esta actualización documental su punta era `620d2da40a880c213470795913ba8242447974ed`.
+- El commit de código/pruebas `1b6032360437f05ff7c8f1d6743f065c330b40f2` fue validado por GitHub Actions #406, run `51349826709`, workflow `AUTONOMIQ branch checks`.
+- El run terminó con conclusión global `success`.
+- Jobs completados correctamente: `static-checks` (incluido `Run browser validation and AI Manager tests`), `resend-postgres-isolated` (incluido `Run Resend PostgreSQL/Auth/RLS integration tests`) y `deployed-test-smoke`.
+- Los workflows de despliegue de Resend/webhook no formaron parte de los jobs ejecutados; no se realizó despliegue.
+- El smoke remoto no debe confundirse con una prueba autenticada de borradores o un envío real. En la ejecución revisada, los pasos autenticados de Resend drafts, preferencias y Gemini constaban como omitidos.
+
+### Conclusión
+- La protección de la UI contra cambios locales no guardados y sus regresiones automatizadas han superado el CI completo de esta rama.
+- Sigue pendiente la comprobación autoritativa en servidor del contenido/destinatario justo antes de registrar una aprobación, junto con la auditoría de consentimiento y trazabilidad.
+- Mantener `RESEND_SEND_ENABLED` desactivado. No ejecutar `approve_and_send`, no enviar correo real, no configurar secretos ni activar facturación.
+
+### Seguridad y siguiente paso
+- No se modificó Supabase, no se desplegaron funciones, no se alteraron secretos, no se tocó `main` ni se hizo merge.
+- Siguiente paso: inspección de solo lectura del control server-side de aprobación, consentimiento y registro de auditoría en la rama `feature/auth-recovery-test`; implementar y probar correcciones solo en la rama de trabajo y sin habilitar envíos.
