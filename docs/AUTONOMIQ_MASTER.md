@@ -11728,7 +11728,7 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Estado del repositorio y evidencia CI
 - Repositorio: `ikerato/Autonomiq`; rama consultada: `feature/auth-recovery-test`.
 - Último commit de código registrado para el bloque responsive: `69846105d29a2b91e0efaae3d2546b3b2586f11a`.
-- Último commit documental visible antes de esta actualización: `4ed4946706dc2f8ffca012ef6691f41443e7a848` (solo modifica `docs/AUTONOMIQ_MASTER.md`).
+- El commit `4ed4946706dc2f8ffca012ef6691f41443e7a848` corresponde a la punta consultada de `main`, no se atribuye a la rama de trabajo.
 - GitHub Actions run #403, asociado al commit de código anterior: `success`.
 - Jobs verificados: `static-checks=success`, `deployed-test-smoke=success` y `resend-postgres-isolated=success`.
 - El job aislado de Resend aplicó migraciones únicamente a una instancia local efímera de Supabase y superó pruebas PostgreSQL/Auth/RLS. No equivale a aplicar migraciones en AUTONOMIQ-TEST.
@@ -11752,3 +11752,26 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 1. Cerrar la revisión visual de EN/FR/IT/DE (según el idioma ya revisado), comprobar los filtros de Requests en el preview y resolver cualquier texto propio de interfaz que siga sin traducción.
 2. Una vez cerrado i18n, continuar con Resend en AUTONOMIQ-TEST: revisar el estado remoto de las migraciones, aplicar solo las pendientes tras confirmar el proyecto `agizfwkfguahrkjxedrc`, verificar secretos y orígenes permitidos sin exponerlos, y ejecutar la prueba autenticada de borradores. Mantener el envío real desactivado hasta una aprobación explícita.
 3. No ejecutar despliegues ni operaciones contra producción.
+
+
+
+## 172. Comprobación de divergencia entre ramas y contenido remoto (2026-12-23)
+
+### Comparación GitHub
+- Comparación remota `main` → `feature/auth-recovery-test`: estado `diverged`, `ahead_by=675`, `behind_by=1`; merge base `65d212d05bebcb9f4687dda49bd347e3f7202631`.
+- El commit `4ed4946706dc2f8ffca012ef6691f41443e7a848` aparece como punta de `main` en esa comparación. No asumir que pertenece a `feature/auth-recovery-test`.
+- Comparación desde el checkpoint documentado `7ba17efc3d3403571775338c7488884bdead36b8` hasta `feature/auth-recovery-test`: `ahead=13`, `behind=0`.
+- No hacer merge ni rebase para resolver esta divergencia sin revisar primero el commit exclusivo de `main` y la intención del usuario. No se ha modificado `main`.
+
+### Contenido de la rama de trabajo comprobado
+- `index.html` blob remoto: `c902e314f4f52fed74bf7fc50840fd842e5c4043`; contiene `translateAnalyticsPriority()`, `translateAnalyticsService()`, las llamadas de localización de Analytics y el contenedor `.request-filters`.
+- `tests/analytics-responsive.spec.cjs` blob: `cc1df9822cdcd20a8a9714cbe7d5afef9cafb4d3`; contiene tres pruebas de Analytics para etiquetas móviles, traducción de prioridades/servicios y accesibilidad/estados de gráfico.
+- La lectura de GitHub confirma que esos cambios están en la rama remota consultada; no confirma el estado de archivos sin commit en el Mac del usuario.
+
+### Actualización documental
+- Se corrigió en la sección 171 la atribución del commit `4ed4946`: corresponde a `main` en la comparación, no se presenta como commit de la rama de trabajo.
+- Commit documental de esta actualización: `49ce90ad8f27b3d1e6e9807cb22731ffd38d5198`.
+- No se ejecutó merge, rebase, despliegue, migración ni envío de correo.
+
+### Siguiente paso
+- Mantener `feature/auth-recovery-test` como rama de trabajo y completar la revisión visual pendiente de i18n/Requests en el preview. Después, iniciar la validación real de Resend exclusivamente en AUTONOMIQ-TEST.
