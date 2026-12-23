@@ -12414,3 +12414,17 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `60c74b6e1f97553c80ec0be5248e0ac968acbfff`.
 - Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
 
+
+
+## 210. CI superada para recuperación idempotente de Checkout (2026-12-23)
+
+- CI run `51368357340`, commit probado `60c74b6e1f97553c80ec0be5248e0ac968acbfff`, terminó `success`.
+- Jobs verificados:
+  - `static-checks`: success.
+  - `resend-postgres-isolated`: success.
+  - `deployed-test-smoke`: success.
+- La prueba de regresión de timeout incierto y recuperación de Checkout pasó dentro de las comprobaciones estáticas/Deno.
+- Se confirma únicamente mediante mocks y CI aislada; no se ha hecho ninguna petición real a Stripe ni se ha desplegado código.
+- Rama: `feature/auth-recovery-test`; HEAD antes de esta actualización: `8752ee295219138745ac5521aca4b7e5e52ea312`.
+- Sin cambios en Supabase remoto, Stripe, secretos, flags, despliegues ni `main`.
+
