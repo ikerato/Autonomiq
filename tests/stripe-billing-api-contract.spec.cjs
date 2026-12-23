@@ -7,6 +7,7 @@ const endpoint = fs.readFileSync(path.join(root, "supabase/functions/stripe-bill
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/202612220010_stripe_customer_mapping.sql"), "utf8");
 const config = fs.readFileSync(path.join(root, "supabase/config.toml"), "utf8");
 const trialReservationMigration = fs.readFileSync(path.join(root, "supabase/migrations/202612230003_stripe_trial_reservation_recovery.sql"), "utf8");
+const trialIdentityMigration = fs.readFileSync(path.join(root, "supabase/migrations/202612230004_trial_identity_guard.sql"), "utf8");
 
 for (const [pattern, label] of [
   [/STRIPE_CHECKOUT_ENABLED/, "explicit Checkout feature gate"],
@@ -20,6 +21,9 @@ for (const [pattern, label] of [
   [/autonomiq-checkout-\$\{reservationId\}/, "reservation-bound Checkout idempotency key"],
   [/checkout_request_id/, "stable client retry request identifier"],
   [/reserve_company_trial/, "durable one-time trial reservation"],
+  [/TRIAL_IDENTITY_HMAC_SECRET/, "keyed trial identity protection"],
+  [/email_confirmed_at/, "verified email requirement"],
+  [/p_identity_key_hash: identityKeyHash/, "trial identity digest passed to reservation"],
   [/subscription_data\[trial_period_days\]": "14"/, "approved 14-day trial duration"],
   [/attach_company_trial_checkout/, "durable Checkout session association"],
   [/metadata\[trial_reservation_id\]/, "reservation metadata on Checkout session"],
@@ -44,3 +48,9 @@ assert.match(migration, /grant execute on function public\.set_stripe_customer_f
 assert.match(migration, /stripe_customer_id is null[\s\S]*?stripe_customer_id = excluded\.stripe_customer_id/i);
 assert.doesNotMatch(handler, /body\.price_id|body\.success_url|body\.cancel_url|body\.return_url/, "client must not control prices or redirect URLs");
 console.log("Stripe Checkout and Customer Portal contract passed");
+
+assert.match(trialIdentityMigration, /drop constraint if exists company_trial_claims_owner_id_fkey/i);
+assert.match(trialIdentityMigration, /create table if not exists public\.company_trial_identity_claims/i);
+assert.match(trialIdentityMigration, /identity_key_hash text primary key/i);
+assert.match(trialIdentityMigration, /reserve_company_trial\(\s*p_company_id uuid,\s*p_idempotency_key uuid,\s*p_identity_key_hash text/i);
+assert.match(trialIdentityMigration, /grant execute on function public\.reserve_company_trial\(uuid,uuid,text\) to service_role/i);
