@@ -11261,3 +11261,26 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 ### Siguiente paso
 - Abrir `https://ikerato.github.io/Autonomiq-preview/` en Safari, recargar la página y comprobar que el valor del correo aparece debajo de su etiqueta y ocupa el ancho de la tarjeta, sin scroll horizontal de página.
 - Si la captura confirma el resultado, cerrar la adaptación móvil de Clientes y continuar con el siguiente módulo responsive.
+
+
+## 150. Validación visual final de Clientes en Safari móvil (2026-12-23)
+
+### Evidencia aportada por el usuario
+- Nueva captura real de Safari en iPhone tras abrir el preview actualizado.
+- Confirmado visualmente: la etiqueta «CORREO ELECTRÓNICO» se muestra completa en una línea; la dirección completa aparece debajo y ocupa el ancho disponible, sin cortes artificiales.
+- Las tarjetas mantienen los campos Cliente, Correo electrónico, Teléfono y Acción.
+- Los botones «Ver perfil» y «Eliminar» caben correctamente en la tarjeta.
+- No se aprecia desbordamiento horizontal dentro de las tarjetas en la captura.
+
+### Estado del bloque
+- Adaptación móvil de Clientes: **validada visualmente**.
+- Pruebas automatizadas responsive: **3/3 PASS**, según ejecución aportada por el usuario y registrada en la sección 149.
+- Preview: `https://ikerato.github.io/Autonomiq-preview/`, con `index.html` idéntico al de `feature/auth-recovery-test` (verificación de blob en sección 149).
+
+### Límites
+- Esta validación cubre la vista móvil mostrada en la captura; no equivale a una auditoría exhaustiva de todos los dispositivos, navegadores, estados o acciones de Clientes.
+- No se ha pulsado «Eliminar» ni se han modificado datos.
+- No se ha tocado `Autonomiq/main`, Supabase, Auth, datos, Edge Functions, claves ni servicios económicos.
+
+### Siguiente paso
+- Continuar la auditoría responsive del siguiente módulo pendiente, empezando por inspeccionar el estado actual de sus estilos, estructura y pruebas antes de realizar cambios. Mantener el preview aislado y no repetir las pruebas de Clientes salvo regresión.
