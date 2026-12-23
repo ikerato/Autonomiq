@@ -10773,3 +10773,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Resultado acumulado local: 56/56 tests SQL PASS; 52/52 tests unitarios Deno PASS; 9/9 archivos Edge Function pasan deno check.
 - No hubo llamadas a proveedores, envío de correo, operaciones Stripe, despliegues ni cambios en Supabase remoto.
 - Siguiente paso: revisar los comandos de validación estática HTML/JavaScript y la configuración Playwright del workflow; ejecutar pruebas de navegador aisladas y no live.
+
+## 122. Validación HTML y sintaxis JavaScript local (2026-12-23)
+
+- El usuario ejecutó el parser HTML de la misma lógica del workflow autonomiq-checks.yml sobre index.html.
+- Resultado: HTML parsed; 137 IDs checked; 1 inline script extracted. No se detectaron IDs duplicados ni desajustes de etiquetas script.
+- El usuario ejecutó node --check /tmp/autonomiq-inline.js; el proceso terminó sin salida de error (código de éxito implícito por retorno al prompt).
+- Entorno local confirmado previamente: Node 24.24.0, npm 11.21.3, Playwright 1.66.1, Deno 2.9.10.
+- Resultado acumulado: 56/56 pruebas SQL locales PASS; 52/52 pruebas unitarias Deno PASS; 9/9 archivos Edge Function pasan deno check; HTML 137 IDs revisados; JavaScript inline supera node --check.
+- El workflow define a continuación una comprobación de puntos de integración AI Manager, npm install --no-save @playwright/test, instalación Chromium, servidor HTTP local en 127.0.0.1:4173 y cinco suites Playwright: ai-manager, request-validation, edge-function-contract, i18n y auth-recovery.
+- Siguiente paso: ejecutar localmente la comprobación AI Manager exactamente como en el workflow; después preparar Chromium y Playwright. No ejecutar los jobs de pruebas live/Resend/Gemini ni desplegar.
+- Sin llamadas a proveedores, correos, pagos, despliegues ni cambios en Supabase remoto en este bloque.
