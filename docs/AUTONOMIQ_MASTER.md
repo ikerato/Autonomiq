@@ -11468,3 +11468,24 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 
 ### Siguiente paso
 - Cerrar la auditoría responsive básica de Settings y continuar con Analytics, inspeccionando estructura, gráficas, tablas y pruebas existentes antes de tocar código.
+
+
+## 160. Analytics responsive: protección de etiquetas largas en móvil (2026-12-23)
+
+### Inspección
+- Revisados `index.html` y las pruebas responsive existentes en la rama `feature/auth-recovery-test`.
+- Analytics muestra tres indicadores y dos gráficos generados por `loadAnalytics()`: prioridad y servicio. Las etiquetas proceden de valores de solicitudes y pueden incluir nombres largos o traducidos.
+- El CSS anterior fijaba columnas de 100 px + 1fr + 25 px en móvil, pero no impedía que una palabra larga ampliara la cuadrícula ni garantizaba que la pista del gráfico pudiera encogerse.
+
+### Cambios
+- `index.html`: columnas de gráfico con mínimos explícitos de cero; etiquetas, pistas y valores permiten encogerse. En móvil, las etiquetas admiten ajuste de palabras largas sin crear scroll horizontal.
+- Nuevo `tests/analytics-responsive.spec.cjs`: comprueba que Analytics conserva sus dos gráficos y que etiquetas largas caben a 320, 360 y 390 px, sin desbordamiento de página o filas.
+- No se alteran consultas, cálculos, prioridades, categorías ni datos.
+
+### Validación pendiente
+- Ejecutar `npx playwright test tests/analytics-responsive.spec.cjs` en el entorno local.
+- Revisar visualmente Analytics en Safari/iPhone después de que la prueba pase.
+- No sincronizar preview hasta verificar la prueba y recibir confirmación visual.
+
+### Límites
+- Cambios solo en `feature/auth-recovery-test`; no se toca `Autonomiq-preview/main`, `Autonomiq/main`, Supabase, datos ni servicios de pago.
