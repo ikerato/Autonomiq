@@ -12548,3 +12548,15 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Los workflows automáticos de despliegue Resend aparecieron `skipped`; no se ejecutó el workflow manual de Stripe.
 - La puerta de despliegue ahora requiere siete versiones de migración, pero no se ha consultado ni modificado el historial remoto de AUTONOMIQ-TEST. La evidencia disponible anterior indicaba que las migraciones locales nuevas aún no estaban aplicadas en remoto.
 - HEAD antes de esta actualización documental: `c04c216825803113e66fa4248278a755c66dd5f2`.
+
+
+### 214.2. Estado remoto de migraciones comprobado por el usuario
+
+- El usuario ejecutó `supabase migration list --remote --project-ref agizfwkfguahrkjxedrc` desde su Mac, apuntando al proyecto `AUTONOMIQ-TEST` (`agizfwkfguahrkjxedrc`).
+- La salida muestra coincidencia Local/Remote para todas las migraciones enumeradas, desde `202612200001` hasta `202612220010`.
+- No aparecen en esa salida las migraciones posteriores de esta rama: `202612230001_email_approval_audit.sql`, `202612230002_stripe_trial_reservations.sql`, `202612230003_stripe_trial_reservation_recovery.sql` y `202612230004_trial_identity_guard.sql`.
+- Por tanto, no hay evidencia de que las cuatro migraciones nuevas estén aplicadas en remoto; además, el listado local mostrado tampoco las detecta. No ejecutar `supabase db push` todavía: primero hay que comprobar rama y sincronización local con GitHub, y confirmar que esos archivos existen en el directorio de trabajo.
+- La etiqueta `production` que muestra Supabase CLI corresponde al branch principal del proyecto Supabase; el proyecto de destino sigue siendo el identificado como `AUTONOMIQ-TEST`, según la aclaración del usuario.
+- La CLI avisa de que `--project-ref` está obsoleto; en adelante usar `supabase migration list --remote=agizfwkfguahrkjxedrc`.
+- No se ha aplicado ninguna migración ni ejecutado ningún cambio remoto.
+- HEAD de la rama GitHub antes de esta actualización: `b5a55a6142acfc7ab5e8707685e7b08ec9832f86`.
