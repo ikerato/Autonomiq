@@ -46,13 +46,13 @@ assert.match(insertHardening, /revoke insert on table public\.email_outbox from 
 // reserved for finalization and webhook reconciliation only.
 const approvalStart = endpoint.indexOf('if (action === "approve_and_send")');
 const approval = endpoint.slice(approvalStart);
-assert.match(approval, /await supabase\\.rpc\\(\\s*"approve_and_claim_email"/);
-assert.doesNotMatch(approval, /admin\\.rpc\\(\\s*"approve_and_claim_email"/);
-assert.match(approval, /const admin = createClient\\(supabaseUrl, serviceRoleKey\\)/);
-assert.match(approval, /await admin\\.rpc\\(\\s*"finalize_email_send"/);
-assert.match(approval, /await admin\\.rpc\\(\\s*"reconcile_pending_resend_events"/);
-assert.match(createMigration, /if auth\\.uid\\(\\) is null then/);
-assert.match(createMigration, /c\\.owner_id = auth\\.uid\\(\\)/);
+assert.ok(approval.includes('await supabase.rpc(\n        "approve_and_claim_email"'));
+assert.ok(!approval.includes('await admin.rpc(\n        "approve_and_claim_email"'));
+assert.ok(approval.includes('const admin = createClient(supabaseUrl, serviceRoleKey)'));
+assert.ok(approval.includes('await admin.rpc(\n        "finalize_email_send"'));
+assert.ok(approval.includes('await admin.rpc("reconcile_pending_resend_events"'));
+assert.ok(createMigration.includes('if auth.uid() is null then'));
+assert.ok(createMigration.includes('c.owner_id = auth.uid()'));
 
 // UI: lookup is company/request scoped, existing draft is loaded, lookup errors
 // fail closed, and save/replacement call only the draft action.
