@@ -12875,3 +12875,15 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Alcance deliberadamente limitado: esto es la base de control/cola SQL, NO el worker Edge Function. Todavía no se consulta `GET /v1/events/{id}`, no se reejecuta automáticamente la reconciliación canónica y no hay cron/scheduler. Los eventos `exhausted` requerirán revisión/operación explícita. No activar pagos hasta implementar y probar ese worker.
 - No se aplicó esta nueva migración a Supabase AUTONOMIQ-TEST; CI la aplicó únicamente a Supabase local desechable. No se desplegó ninguna función, no se configuraron flags/secrets y no hubo llamadas reales a Stripe ni pagos.
 - HEAD de GitHub al documentar: `d06723a87a9cec93f7df64798c489363c14e8976`.
+
+
+### 214.26. Revisión de arquitectura antes del worker de recuperación
+
+- Revisión del handler compartido `stripe_webhook_handler.ts`, Edge Function `stripe-webhook`, RPCs de ledger y migración `202612240001`.
+- Hallazgo bloqueante: `claim_stripe_webhook_recovery_batch` cambia los eventos a `processing` e incrementa `attempt_count`, pero el handler público ejecuta después `claim_stripe_webhook_event` y exige reclamar el evento otra vez. Un worker que use directamente el lote y reenvíe el evento al handler existente provocaría una segunda reclamación fallida y no procesaría el evento.
+- Decisión técnica: no conectar todavía la RPC batch a un worker. Primero refactorizar el handler para separar (a) validación/recepción pública y reclamación del evento, de (b) procesamiento canónico de un evento ya validado y reclamado. Ambos caminos deben invocar el mismo procesador; el worker debe pasar el intento reclamado y no volver a incrementar el contador.
+- Alternativa de menor riesgo si la refactorización no queda limpia: exponer una RPC de listado de candidatos sin reclamar y dejar que el handler existente haga la única reclamación atómica; esto puede repetir consultas a Stripe, pero no duplica el procesamiento. Elegir tras comparar coste y garantías.
+- El worker deberá validar una autorización interna independiente, tener flag de apagado por defecto, tamaño de lote acotado, timeout por evento y resultados aislados; obtener cada evento por ID desde Stripe y validar ID/tipo/objeto antes de procesarlo. No aceptar payload arbitrario del solicitante ni almacenar el contenido del evento en la ledger.
+- La RPC batch añadida en `202612240001` no debe ser llamada por ningún scheduler/worker hasta resolver esta incompatibilidad y añadir pruebas de reclamación única, recuperación y concurrencia.
+- No se ha modificado código ni configuración en este bloque; no se ha aplicado migración remota, creado scheduler, desplegado funciones ni llamado a Stripe.
+- HEAD de GitHub al documentar: `355a94784a4536898d657278a8d5ae7a0fd1d71c`.
