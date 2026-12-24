@@ -12812,3 +12812,19 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - La configuración de una cuenta de pagos y la custodia de sus credenciales queda a cargo del titular legalmente habilitado y autorizado. No pedir claves por chat.
 - Estado actual: `TRIAL_IDENTITY_HMAC_SECRET` aparece en Supabase AUTONOMIQ-TEST; no aparecen secretos Stripe ni precios. Checkout y Portal siguen desactivados; no se ha desplegado ninguna función ni creado objetos Stripe.
 - HEAD de GitHub al documentar: `44f40b2033e97e034509a521ae10184a3ad861c1`.
+
+
+### 214.22. Regresiones adicionales de identidad de trial y CI
+
+- Se ampliaron `supabase/functions/_shared/stripe_billing_api_test.ts` con dos pruebas:
+  1. Una identidad cuya reserva ya está `consumed` recibe rechazo 409 y no contacta con Stripe ni intenta adjuntar Checkout.
+  2. El HMAC de identidad normaliza espacios exteriores y mayúsculas/minúsculas del email; las dos representaciones generan el mismo digest.
+- Se amplió el setup de pruebas para simular una respuesta de reserva consumida sin tocar servicios reales.
+- CI `AUTONOMIQ branch checks`, run `51607087103`, commit de código `3165dd572cf118af4ed381c02d97cfe12e455211`: success.
+  - `static-checks`: success.
+  - `resend-postgres-isolated`: success (migraciones y pruebas en Supabase local aislado).
+  - `deployed-test-smoke`: success.
+- Los workflows de despliegue Resend aparecieron skipped; no se desplegó ninguna función.
+- No se ejecutó Checkout real ni se crearon sesiones/customer en Stripe. No se activaron flags ni se hicieron pagos. La clave HMAC está presente por nombre en Supabase AUTONOMIQ-TEST; su valor no se registra.
+- Pendiente para una prueba end-to-end: credenciales Stripe TEST y secretos webhook/precios; configuración explícita y autorización antes de cualquier despliegue o activación de flags.
+- HEAD de GitHub al documentar: `3165dd572cf118af4ed381c02d97cfe12e455211`.
