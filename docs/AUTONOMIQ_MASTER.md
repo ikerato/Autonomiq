@@ -12861,3 +12861,17 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Decisión: antes de activar pagos, implementar un recuperador interno autenticado y limitado (claim por lote, lease, backoff, máximo de intentos, alertas/registro y pausa de emergencia), que reutilice la misma lógica canónica y no acepte payloads arbitrarios ni libere reservas por antigüedad. Añadir pruebas de agotamiento de reintentos, recuperación posterior, concurrencia y límites.
 - No se ha modificado lógica de Stripe en este bloque. No se ha desplegado nada, no se ha creado tráfico real de Stripe, no se han activado flags ni realizado pagos.
 - HEAD de GitHub al documentar: `74857b3bc98715b0e7ef753421b396ca22818ac7`.
+
+
+### 214.25. Base SQL para recuperación acotada de webhooks Stripe
+
+- Añadida migración `supabase/migrations/202612240001_stripe_webhook_recovery_controls.sql` en `feature/auth-recovery-test`.
+- La ledger incorpora `next_attempt_at`, `exhausted_at` y `recovery_claimed_at`; los estados admiten `exhausted`.
+- Los reintentos aplican backoff exponencial desde 30 segundos, con tope de una hora y máximo de 8 intentos. Tras el octavo fallo el evento queda en `exhausted`, no se vuelve a reclamar automáticamente.
+- Nueva RPC `claim_stripe_webhook_recovery_batch(integer)`: reclama atómicamente lotes de 1–50 eventos con `FOR UPDATE SKIP LOCKED`; incluye eventos recibidos/fallidos cuyo siguiente intento vence y leases `processing` caducados. Solo `service_role` puede ejecutarla.
+- `claim_stripe_webhook_event` ahora respeta la espera y el máximo de intentos; `finish_stripe_webhook_event` programa la espera o marca el evento agotado. Los webhooks nuevos y reintentos de Stripe siguen usando las mismas RPC.
+- Pruebas PostgreSQL ampliadas: backoff, reclamación después del vencimiento, bloqueo de reclamaciones activas, límite de lote y permisos. Contrato estático añadido.
+- Primer CI run `51612528751` falló por delimitador dollar-quote incorrecto en una aserción pgTAP; se corrigió sin cambiar lógica. CI final run `51613026435`, commit de código `d06723a87a9cec93f7df64798c489363c14e8976`: success; `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` success. Los workflows de despliegue Resend quedaron skipped.
+- Alcance deliberadamente limitado: esto es la base de control/cola SQL, NO el worker Edge Function. Todavía no se consulta `GET /v1/events/{id}`, no se reejecuta automáticamente la reconciliación canónica y no hay cron/scheduler. Los eventos `exhausted` requerirán revisión/operación explícita. No activar pagos hasta implementar y probar ese worker.
+- No se aplicó esta nueva migración a Supabase AUTONOMIQ-TEST; CI la aplicó únicamente a Supabase local desechable. No se desplegó ninguna función, no se configuraron flags/secrets y no hubo llamadas reales a Stripe ni pagos.
+- HEAD de GitHub al documentar: `d06723a87a9cec93f7df64798c489363c14e8976`.
