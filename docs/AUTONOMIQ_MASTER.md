@@ -12791,3 +12791,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Próximo paso propuesto: añadir únicamente `TRIAL_IDENTITY_HMAC_SECRET` desde el Llavero al proyecto AUTONOMIQ-TEST mediante archivo temporal con permisos restrictivos y eliminación al terminar. Esta acción modifica configuración remota, por lo que queda pendiente de autorización expresa.
 - No se configurarán todavía credenciales Stripe ni precios, no se desplegarán funciones y no se activarán flags. Stripe sigue desactivado.
 - HEAD de GitHub al documentar: `3140df32721649b28dc3423ae42796dc25429af7`.
+
+
+### 214.20. Clave HMAC configurada en Supabase AUTONOMIQ-TEST
+
+- El usuario compartió el resultado de `supabase secrets list --project-ref agizfwkfguahrkjxedrc`.
+- Se confirma que el nombre `TRIAL_IDENTITY_HMAC_SECRET` aparece en el inventario de secretos del proyecto AUTONOMIQ-TEST.
+- No se recibió ni se registró el valor de la clave. El inventario confirma presencia del nombre, no valida criptográficamente el valor ni acredita que la Edge Function desplegada ya lo esté leyendo.
+- No aparecen todavía `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY` ni `STRIPE_PRICE_ANNUAL`.
+- Checkout y Portal continúan desactivados. No se ha desplegado ninguna función ni creado objetos en Stripe.
+- Siguiente paso: preparar credenciales y productos/precios en modo TEST, verificando antes el estado de la cuenta y que no se active facturación. Configurar secretos Stripe solo después de disponer de credenciales de prueba y autorización expresa. Después se podrá desplegar a AUTONOMIQ-TEST con flags explícitamente desactivados y realizar pruebas controladas.
+- HEAD de GitHub al documentar: `8aff92b5dde8765e581953f60a8ae11ea23d0a44`.
