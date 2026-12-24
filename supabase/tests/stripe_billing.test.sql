@@ -327,7 +327,7 @@ select extensions.is(
 );
 
 select extensions.throws_ok(
-  $ select * from public.claim_stripe_webhook_recovery_batch(51) $,
+  $q$ select * from public.claim_stripe_webhook_recovery_batch(51) $q$,
   '22023',
   'Invalid recovery batch size',
   'recovery batch size is strictly bounded'
