@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(68);
+select extensions.plan(73);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -294,8 +294,43 @@ select public.finish_stripe_webhook_event('evt_test123', 1, false, 'temporary_fa
 
 select extensions.is(
   public.claim_stripe_webhook_event('evt_test123'),
+  null::integer,
+  'a failed event observes exponential backoff before retry'
+);
+
+update public.stripe_webhook_events
+set next_attempt_at = now()
+where stripe_event_id = 'evt_test123';
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_test123'),
   2,
-  'a failed event can be reclaimed as attempt two'
+  'a failed event can be reclaimed after its retry time'
+);
+
+select extensions.is(
+  (select count(*)::integer from public.claim_stripe_webhook_recovery_batch(20)),
+  0,
+  'recovery batch does not reclaim an actively processing event'
+);
+
+select extensions.is(
+  has_function_privilege('authenticated', 'public.claim_stripe_webhook_recovery_batch(integer)', 'EXECUTE'),
+  false,
+  'authenticated users cannot claim internal Stripe recovery batches'
+);
+
+select extensions.is(
+  has_function_privilege('service_role', 'public.claim_stripe_webhook_recovery_batch(integer)', 'EXECUTE'),
+  true,
+  'only service role can claim internal Stripe recovery batches'
+);
+
+select extensions.throws_ok(
+  $ select * from public.claim_stripe_webhook_recovery_batch(51) $,
+  '22023',
+  'Invalid recovery batch size',
+  'recovery batch size is strictly bounded'
 );
 
 select public.finish_stripe_webhook_event('evt_test123', 2, true, null);
