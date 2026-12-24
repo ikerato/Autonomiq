@@ -299,7 +299,7 @@ Deno.test("duplicate expired Checkout event is acknowledged without a second Str
   const setup = makeDependencies({ recordedStatus: "processed" });
   const handler = createStripeWebhookHandler(setup.deps);
   const payload = {
-    id: "evt_checkoutexpired_duplicate",
+    id: "evt_checkoutexpiredduplicate",
     type: "checkout.session.expired",
     created: Math.floor(Date.now() / 1000),
     data: { object: {
