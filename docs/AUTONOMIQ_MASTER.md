@@ -12828,3 +12828,25 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - No se ejecutó Checkout real ni se crearon sesiones/customer en Stripe. No se activaron flags ni se hicieron pagos. La clave HMAC está presente por nombre en Supabase AUTONOMIQ-TEST; su valor no se registra.
 - Pendiente para una prueba end-to-end: credenciales Stripe TEST y secretos webhook/precios; configuración explícita y autorización antes de cualquier despliegue o activación de flags.
 - HEAD de GitHub al documentar: `3165dd572cf118af4ed381c02d97cfe12e455211`.
+
+
+### 214.23. Auditoría de recuperación y duplicados de Checkout/webhooks
+
+- Revisión de `202612230002` a `202612230005`, `stripe_webhook_handler.ts`, `stripe_webhook.ts`, `stripe_billing_api.ts` y pruebas asociadas.
+- Confirmado en código:
+  - El reintento de Checkout recupera la reserva persistida y usa una clave Stripe idempotente derivada del ID de reserva.
+  - Una reserva de otro negocio del mismo propietario bloquea una segunda reserva; la identidad HMAC también tiene índice único mientras está pendiente.
+  - La finalización de Checkout no consume el trial por sí sola; la suscripción es la fuente de reconciliación.
+  - Un evento `checkout.session.expired` solo libera la reserva tras firma válida, GET autenticado a Stripe y coincidencia de estado `expired`, `subscription=null`, customer, sesión, reserva y empresa.
+  - Los webhooks procesados se reconocen como duplicados; la ledger tiene lease de 5 minutos para recuperar eventos atascados.
+  - Las actualizaciones de suscripción usan generación/lease; si llega otro evento mientras se consulta Stripe, el snapshot antiguo se rechaza y se reintenta.
+  - Eventos de suscripción fuera de orden provocan una nueva lectura del estado canónico actual de Stripe; el payload antiguo no se aplica directamente.
+- Se añadió regresión para que un evento de expiración ya procesado no vuelva a consultar Stripe ni libere dos veces la reserva.
+- Primera ejecución CI run `51607992515` falló únicamente por un ID de evento de test con guion bajo, que no cumple el formato de IDs Stripe que valida el parser. Se corrigió el ID de prueba; no se modificó lógica productiva.
+- CI final run `51608208148`, commit de código `207838da1e6b9033888f7fe818aa26dd29f47f1e`: success.
+  - `static-checks`: success (incluye 70 pruebas Deno en el conjunto de Edge Functions, 15 del webhook handler y 14 del Checkout API).
+  - `resend-postgres-isolated`: success.
+  - `deployed-test-smoke`: success.
+- Los workflows de despliegue Resend quedaron skipped. No se desplegó ninguna función ni se ejecutó Checkout real; no se activaron flags ni se realizaron pagos.
+- Riesgo/pendiente: la recuperación automática de un evento webhook depende de que Stripe reintente o de un proceso de reconciliación que vuelva a reclamar eventos fallidos tras vencer el lease. Verificar el mecanismo operativo de reintentos antes de activar pagos. No liberar reservas pendientes solo por antigüedad; exigir comprobación canónica de Stripe.
+- HEAD de GitHub al documentar: `207838da1e6b9033888f7fe818aa26dd29f47f1e`.
