@@ -23,6 +23,7 @@ function setup(options: {
   user?: any;
   company?: any;
   billing?: any;
+  reservation?: any;
   stripe?: (url: string, init?: RequestInit) => Promise<Response>;
 } = {}) {
   const env = { ...baseEnv, ...options.env };
@@ -56,7 +57,7 @@ function setup(options: {
     },
     rpc: async (name: string, args: Record<string, unknown>) => {
       rpcCalls.push({ name, args });
-      if (name === "reserve_company_trial") return { data: [{ reservation_id: reservationId, reservation_status: "pending", reserved_company_id: companyId }], error: null };
+      if (name === "reserve_company_trial") return { data: [options.reservation ?? { reservation_id: reservationId, reservation_status: "pending", reserved_company_id: companyId }], error: null };
       if (name === "attach_company_trial_checkout") return { data: true, error: null };
       return { data: true, error: null };
     },
@@ -244,6 +245,47 @@ Deno.test("Checkout retry after an uncertain network result reuses the durable r
   }
 });
 
+
+Deno.test("Checkout rejects an identity that has already consumed its trial before contacting Stripe", async () => {
+  const test = setup({
+    reservation: {
+      reservation_id: reservationId,
+      reservation_status: "consumed",
+      reserved_company_id: companyId,
+    },
+  });
+  const response = await test.handler(test.request({
+    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId,
+  }));
+  const result = await response.json();
+  if (response.status !== 409 || result.error !== "This account has already used its trial") {
+    throw new Error("A previously consumed trial identity must be rejected");
+  }
+  if (test.calls.length !== 0 || test.rpcCalls.some((call) => call.name === "attach_company_trial_checkout")) {
+    throw new Error("A consumed trial identity must be rejected before Stripe side effects");
+  }
+});
+
+Deno.test("trial identity HMAC normalizes email casing and surrounding whitespace", async () => {
+  const first = setup({
+    user: { id: ownerId, email: "  Owner@Example.Test ", email_confirmed_at: "2026-01-01T00:00:00.000Z" },
+  });
+  const second = setup({
+    user: { id: ownerId, email: "owner@example.test", email_confirmed_at: "2026-01-01T00:00:00.000Z" },
+  });
+  const request = (test: ReturnType<typeof setup>) => test.handler(test.request({
+    action: "checkout", company_id: companyId, interval: "monthly", checkout_request_id: checkoutRequestId,
+  }));
+  const [firstResponse, secondResponse] = await Promise.all([request(first), request(second)]);
+  if (firstResponse.status !== 200 || secondResponse.status !== 200) {
+    throw new Error("Both verified email variants should pass normalization");
+  }
+  const firstHash = first.rpcCalls.find((call) => call.name === "reserve_company_trial")?.args.p_identity_key_hash;
+  const secondHash = second.rpcCalls.find((call) => call.name === "reserve_company_trial")?.args.p_identity_key_hash;
+  if (typeof firstHash !== "string" || firstHash.length !== 64 || firstHash !== secondHash) {
+    throw new Error("Email casing/whitespace must produce the same keyed identity digest");
+  }
+});
 
 Deno.test("Checkout fails closed when the verified-email identity secret is missing", async () => {
   const test = setup({ env: { TRIAL_IDENTITY_HMAC_SECRET: undefined } });
