@@ -12850,3 +12850,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Los workflows de despliegue Resend quedaron skipped. No se desplegó ninguna función ni se ejecutó Checkout real; no se activaron flags ni se realizaron pagos.
 - Riesgo/pendiente: la recuperación automática de un evento webhook depende de que Stripe reintente o de un proceso de reconciliación que vuelva a reclamar eventos fallidos tras vencer el lease. Verificar el mecanismo operativo de reintentos antes de activar pagos. No liberar reservas pendientes solo por antigüedad; exigir comprobación canónica de Stripe.
 - HEAD de GitHub al documentar: `207838da1e6b9033888f7fe818aa26dd29f47f1e`.
+
+
+### 214.24. Resultado de auditoría: reintentos de webhook y límite de recuperación
+
+- Se revisaron el handler completo, las funciones SQL de ledger y reconciliación, y las pruebas de PostgreSQL.
+- Confirmado: el handler devuelve HTTP 503 ante fallos transitorios de Stripe o de reconciliación y marca el evento como `failed`; Stripe puede volver a entregarlo. La RPC `claim_stripe_webhook_event` permite reclamar un evento `failed` y también uno `processing` cuyo lease haya superado 5 minutos.
+- Confirmado en `supabase/tests/stripe_billing.test.sql`: la prueba reclama un evento, bloquea una segunda reclamación concurrente, marca el primer intento como fallido y permite reclamarlo como intento 2. La prueba también verifica que eventos procesados no vuelven a reclamarse.
+- Límite operativo importante: la recuperación actual depende de que Stripe reintente la entrega. No se encontró un worker/cron interno que vuelva a buscar y procesar eventos fallidos después de que Stripe agote sus reintentos, ni un proceso autónomo de reconciliación periódica para esos eventos. Por tanto no se debe describir aún como recuperación garantizada de extremo a extremo.
+- Decisión: antes de activar pagos, implementar un recuperador interno autenticado y limitado (claim por lote, lease, backoff, máximo de intentos, alertas/registro y pausa de emergencia), que reutilice la misma lógica canónica y no acepte payloads arbitrarios ni libere reservas por antigüedad. Añadir pruebas de agotamiento de reintentos, recuperación posterior, concurrencia y límites.
+- No se ha modificado lógica de Stripe en este bloque. No se ha desplegado nada, no se ha creado tráfico real de Stripe, no se han activado flags ni realizado pagos.
+- HEAD de GitHub al documentar: `74857b3bc98715b0e7ef753421b396ca22818ac7`.
