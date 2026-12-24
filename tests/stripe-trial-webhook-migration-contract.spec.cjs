@@ -31,6 +31,18 @@ assert.match(sql, /grant execute on function public\.claim_stripe_webhook_event\
 assert.match(sql, /grant execute on function public\.finish_stripe_webhook_event\(text, integer, boolean, text\) to service_role/i);
 assert.match(sql, /revoke all on table public\.stripe_webhook_events from public, anon, authenticated/i);
 
+
+const recoveryControls = fs.readFileSync(path.join(root, "supabase/migrations/202612240001_stripe_webhook_recovery_controls.sql"), "utf8");
+assert.match(recoveryControls, /add column if not exists next_attempt_at timestamptz/i);
+assert.match(recoveryControls, /processing_status in \('received', 'processing', 'processed', 'failed', 'exhausted'\)/i);
+assert.match(recoveryControls, /v_attempt_count >= 8/i);
+assert.match(recoveryControls, /least\(3600, \(30 \* power\(2/i);
+assert.match(recoveryControls, /for update skip locked/i);
+assert.match(recoveryControls, /p_limit > 50/i);
+assert.match(recoveryControls, /grant execute on function public\.claim_stripe_webhook_recovery_batch\(integer\) to service_role/i);
+assert.match(recoveryControls, /revoke all on function public\.claim_stripe_webhook_recovery_batch\(integer\) from public, anon, authenticated/i);
+console.log("Stripe bounded webhook recovery controls contract passed");
+
 console.log("Stripe trial-claim and webhook-ledger migration contract passed");
 
 assert.match(reservations, /create table if not exists public\.company_trial_reservations/i);
