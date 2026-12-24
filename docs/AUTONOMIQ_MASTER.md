@@ -12802,3 +12802,13 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Checkout y Portal continúan desactivados. No se ha desplegado ninguna función ni creado objetos en Stripe.
 - Siguiente paso: preparar credenciales y productos/precios en modo TEST, verificando antes el estado de la cuenta y que no se active facturación. Configurar secretos Stripe solo después de disponer de credenciales de prueba y autorización expresa. Después se podrá desplegar a AUTONOMIQ-TEST con flags explícitamente desactivados y realizar pruebas controladas.
 - HEAD de GitHub al documentar: `8aff92b5dde8765e581953f60a8ae11ea23d0a44`.
+
+
+### 214.21. Enfoque seguro para validar Stripe sin activar pagos
+
+- Se revisó la documentación oficial de Stripe sobre entornos de prueba: los sandboxes aíslan claves, datos, productos y webhooks del entorno Live; los datos de un sandbox no se comparten con Live ni con otros sandboxes. Referencia: https://support.stripe.com/questions/how-do-i-test-my-integration-when-test-mode-isnt-available
+- Decisión técnica: preferir un entorno aislado de pruebas de Stripe cuando el titular legalmente habilitado gestione la cuenta y sus credenciales. No introducir claves Live ni activar cobros.
+- Para continuar sin depender de una cuenta externa, priorizar pruebas locales/CI con mocks: Checkout request/metadata/idempotencia, firma de webhook simulada, eventos duplicados y fuera de orden, reserva/consumo/liberación del trial, fallos y reintentos. Estas pruebas no equivalen a una validación end-to-end con Stripe.
+- La configuración de una cuenta de pagos y la custodia de sus credenciales queda a cargo del titular legalmente habilitado y autorizado. No pedir claves por chat.
+- Estado actual: `TRIAL_IDENTITY_HMAC_SECRET` aparece en Supabase AUTONOMIQ-TEST; no aparecen secretos Stripe ni precios. Checkout y Portal siguen desactivados; no se ha desplegado ninguna función ni creado objetos Stripe.
+- HEAD de GitHub al documentar: `44f40b2033e97e034509a521ae10184a3ad861c1`.
