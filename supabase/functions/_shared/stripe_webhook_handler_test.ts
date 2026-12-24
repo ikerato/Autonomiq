@@ -295,6 +295,31 @@ Deno.test("expired Checkout releases reservation only after canonical Stripe ver
   assert(setup.calls.includes("stripe_fetch"), "canonical Checkout session was not fetched");
 });
 
+Deno.test("duplicate expired Checkout event is acknowledged without a second Stripe lookup or release", async () => {
+  const setup = makeDependencies({ recordedStatus: "processed" });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const payload = {
+    id: "evt_checkoutexpired_duplicate",
+    type: "checkout.session.expired",
+    created: Math.floor(Date.now() / 1000),
+    data: { object: {
+      object: "checkout.session",
+      id: "cs_test_123",
+      customer: "cus_123",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "650e8400-e29b-41d4-a716-446655440000",
+      },
+    } },
+  };
+  const response = await handler(await signedRequest(setup.secretBytes, payload));
+  assert(response.status === 200, "processed expiry duplicate should be acknowledged");
+  const result = await response.json();
+  assert(result.duplicate === true, "processed expiry duplicate should be marked duplicate");
+  assert(!setup.calls.includes("stripe_fetch"), "duplicate expiry must not fetch Stripe again");
+  assert(!setup.calls.includes("release_company_trial_reservation_after_verified_expiry"), "duplicate expiry must not release twice");
+});
+
 Deno.test("expired Checkout with non-canonical state cannot release reservation", async () => {
   const setup = makeDependencies({
     stripeCheckoutSession: {
