@@ -12777,3 +12777,17 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - El sistema falla cerrado mientras falte la clave HMAC y los flags de Stripe permanezcan desactivados.
 - Próximo paso: preparar un procedimiento local seguro para generar y custodiar una clave HMAC estable (32 bytes aleatorios o más, sin mostrarla ni incluirla en historial de shell), y decidir un método de backup seguro. Después, solo con autorización específica, añadirla a Supabase TEST y configurar credenciales Stripe TEST obtenidas desde la cuenta Stripe del usuario. No usar claves live ni habilitar pagos reales.
 - HEAD de GitHub al documentar: `747a9099235b4d5bff19b02d604a290f245c87f3`.
+
+
+### 214.19. Confirmación exacta de variables Stripe y estado de clave HMAC
+
+- Revisión directa del código en `feature/auth-recovery-test` confirma estos nombres exactos:
+  - Checkout: `TRIAL_IDENTITY_HMAC_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_ANNUAL`, `STRIPE_CHECKOUT_ENABLED`, `APP_BASE_URL`, `APP_ALLOWED_ORIGINS`.
+  - Webhook: `STRIPE_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+  - Portal: `STRIPE_PORTAL_ENABLED`; comprobar configuración adicional antes de habilitarlo.
+- Corrección: el código no usa un único `STRIPE_PRICE_ID`; espera dos secretos de precio separados, mensual y anual.
+- La lista del usuario no contiene ninguno de los secretos Stripe ni `TRIAL_IDENTITY_HMAC_SECRET`.
+- El usuario indicó que terminó el paso de guardar la clave en el Llavero macOS. No se ha recibido salida de verificación del comando; considerar guardado pendiente de confirmación si fuera necesario.
+- Próximo paso propuesto: añadir únicamente `TRIAL_IDENTITY_HMAC_SECRET` desde el Llavero al proyecto AUTONOMIQ-TEST mediante archivo temporal con permisos restrictivos y eliminación al terminar. Esta acción modifica configuración remota, por lo que queda pendiente de autorización expresa.
+- No se configurarán todavía credenciales Stripe ni precios, no se desplegarán funciones y no se activarán flags. Stripe sigue desactivado.
+- HEAD de GitHub al documentar: `3140df32721649b28dc3423ae42796dc25429af7`.
