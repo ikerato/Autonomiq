@@ -121,6 +121,43 @@ export function parseStripeCheckoutSessionEvent(value: unknown):
   };
 }
 
+/** Validates a Stripe API-retrieved event against the immutable ledger identity.
+ * This is not signature verification: callers must obtain the event over an
+ * authenticated Stripe API connection and compare its ID/type/object to the ledger.
+ */
+export function validateStripeRecoveredEventEnvelope(
+  value: unknown,
+  expected: { eventId: string; eventType: string; objectId: string },
+):
+  | { ok: true; event: StripeWebhookEnvelope; objectId: string; kind: "checkout" | "subscription" }
+  | { ok: false; reason: string } {
+  const checkout = parseStripeCheckoutSessionEvent(value);
+  if (checkout.ok) {
+    if (checkout.event.id !== expected.eventId || checkout.event.type !== expected.eventType ||
+        checkout.sessionId !== expected.objectId) {
+      return { ok: false, reason: "recovered_event_identity_mismatch" };
+    }
+    return { ok: true, event: checkout.event, objectId: checkout.sessionId, kind: "checkout" };
+  }
+
+  const subscription = parseStripeSubscriptionEvent(value);
+  if (subscription.ok) {
+    if (subscription.event.id !== expected.eventId || subscription.event.type !== expected.eventType ||
+        subscription.subscriptionId !== expected.objectId) {
+      return { ok: false, reason: "recovered_event_identity_mismatch" };
+    }
+    return {
+      ok: true,
+      event: subscription.event,
+      objectId: subscription.subscriptionId,
+      kind: "subscription",
+    };
+  }
+
+  return { ok: false, reason: checkout.reason === "unsupported_event_type"
+      ? "unsupported_recovered_event_type" : checkout.reason };
+}
+
 /** Only subscription lifecycle events are reconciliation triggers in this version. */
 export function parseStripeSubscriptionEvent(value: unknown):
   | { ok: true; event: StripeWebhookEnvelope; subscriptionId: string; customerId: string }
