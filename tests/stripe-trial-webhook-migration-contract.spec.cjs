@@ -41,6 +41,16 @@ assert.match(recoveryControls, /for update skip locked/i);
 assert.match(recoveryControls, /p_limit > 50/i);
 assert.match(recoveryControls, /grant execute on function public\.claim_stripe_webhook_recovery_batch\(integer\) to service_role/i);
 assert.match(recoveryControls, /revoke all on function public\.claim_stripe_webhook_recovery_batch\(integer\) from public, anon, authenticated/i);
+
+const recoveryCandidates = fs.readFileSync(path.join(root, "supabase/migrations/202612250001_stripe_webhook_candidate_listing.sql"), "utf8");
+assert.match(recoveryCandidates, /create or replace function public\.list_stripe_webhook_recovery_candidates\(p_limit integer default 20\)/i);
+assert.match(recoveryCandidates, /processing_status in \('received', 'failed'\)[\s\S]*?next_attempt_at <= now\(\)/i);
+assert.match(recoveryCandidates, /processing_status = 'processing'[\s\S]*?processing_started_at <= now\(\) - interval '5 minutes'/i);
+assert.match(recoveryCandidates, /attempt_count < 8/i);
+assert.doesNotMatch(recoveryCandidates, /update public\.stripe_webhook_events/i);
+assert.match(recoveryCandidates, /revoke all on function public\.list_stripe_webhook_recovery_candidates\(integer\) from public, anon, authenticated/i);
+assert.match(recoveryCandidates, /grant execute on function public\.list_stripe_webhook_recovery_candidates\(integer\) to service_role/i);
+
 console.log("Stripe bounded webhook recovery controls contract passed");
 
 console.log("Stripe trial-claim and webhook-ledger migration contract passed");
