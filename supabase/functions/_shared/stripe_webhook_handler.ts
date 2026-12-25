@@ -79,19 +79,63 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
     return new Response("Invalid or oversized request body", { status: 400 });
   }
 
-  if (!await verifyStripeWebhookSignature(
-    rawBody,
-    req.headers.get("stripe-signature"),
-    deps.env("STRIPE_WEBHOOK_SECRET"),
-  )) {
-    return new Response("Invalid webhook signature", { status: 401 });
-  }
+  const recoverySecret = deps.env("STRIPE_WEBHOOK_RECOVERY_SECRET");
+  const suppliedRecoverySecret = req.headers.get("x-autonomiq-stripe-recovery");
+  const isRecoveryRequest = !!recoverySecret && !!suppliedRecoverySecret &&
+    recoverySecret.length === suppliedRecoverySecret.length &&
+    Array.from(recoverySecret).reduce((diff, char, index) =>
+      diff | (char.charCodeAt(0) ^ suppliedRecoverySecret.charCodeAt(index)), 0) === 0;
 
   let payload: unknown;
-  try {
-    payload = JSON.parse(rawBody);
-  } catch {
-    return new Response("Invalid JSON", { status: 400 });
+  let recoveryEventId: string | null = null;
+  if (isRecoveryRequest) {
+    let recoveryBody: unknown;
+    try {
+      recoveryBody = JSON.parse(rawBody);
+    } catch {
+      return new Response("Invalid recovery request", { status: 400 });
+    }
+    if (!recoveryBody || typeof recoveryBody !== "object" || Array.isArray(recoveryBody) ||
+        Object.keys(recoveryBody as Record<string, unknown>).length !== 1 ||
+        typeof (recoveryBody as Record<string, unknown>).event_id !== "string" ||
+        !/^evt_[A-Za-z0-9]+$/.test((recoveryBody as Record<string, unknown>).event_id as string)) {
+      return new Response("Invalid recovery request", { status: 400 });
+    }
+    recoveryEventId = (recoveryBody as Record<string, unknown>).event_id as string;
+    const stripeSecretKey = deps.env("STRIPE_SECRET_KEY");
+    if (!stripeSecretKey) return new Response("Recovery temporarily unavailable", { status: 503 });
+    let eventResponse: Response;
+    try {
+      eventResponse = await deps.fetchStripe(
+        `https://api.stripe.com/v1/events/${encodeURIComponent(recoveryEventId)}`,
+        {
+          headers: { Authorization: `Bearer ${stripeSecretKey}` },
+          signal: AbortSignal.timeout(10_000),
+          redirect: "error",
+        },
+      );
+    } catch {
+      return new Response("Stripe event recovery will be retried", { status: 503 });
+    }
+    if (!eventResponse.ok) return new Response("Stripe event recovery will be retried", { status: 503 });
+    try {
+      payload = await eventResponse.json();
+    } catch {
+      return new Response("Invalid Stripe recovered event", { status: 502 });
+    }
+  } else {
+    if (!await verifyStripeWebhookSignature(
+      rawBody,
+      req.headers.get("stripe-signature"),
+      deps.env("STRIPE_WEBHOOK_SECRET"),
+    )) {
+      return new Response("Invalid webhook signature", { status: 401 });
+    }
+    try {
+      payload = JSON.parse(rawBody);
+    } catch {
+      return new Response("Invalid JSON", { status: 400 });
+    }
   }
 
   const checkoutEvent = parseStripeCheckoutSessionEvent(payload);
@@ -113,20 +157,35 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
     });
     const checkout = checkoutEvent;
     const event = checkout.event;
-    const { data: recorded, error: recordError } = await admin.rpc("record_stripe_webhook_event", {
-      p_stripe_event_id: event.id,
-      p_event_type: event.type,
-      p_stripe_object_id: checkout.sessionId,
-      p_payload_sha256: await sha256Hex(rawBody),
-      p_event_created_at: new Date(event.created * 1000).toISOString(),
-    });
-    if (recordError) {
-      if (recordError.code === "23505") return new Response("Conflicting webhook event", { status: 409 });
-      return new Response("Webhook temporarily unavailable", { status: 503 });
-    }
-    const currentRecord = Array.isArray(recorded) ? recorded[0] : recorded;
-    if (currentRecord?.recorded_status === "processed") {
-      return Response.json({ received: true, duplicate: true });
+    if (isRecoveryRequest) {
+      if (event.id !== recoveryEventId) return new Response("Recovered event ID mismatch", { status: 409 });
+      const { data: ledger, error: ledgerError } = await admin.from("stripe_webhook_events")
+        .select("event_type,stripe_object_id,processing_status")
+        .eq("stripe_event_id", event.id)
+        .maybeSingle();
+      if (ledgerError || !ledger || ledger.event_type !== event.type ||
+          ledger.stripe_object_id !== checkout.sessionId) {
+        return new Response("Recovered event does not match the ledger", { status: 409 });
+      }
+      if (ledger.processing_status === "processed") {
+        return Response.json({ received: true, duplicate: true });
+      }
+    } else {
+      const { data: recorded, error: recordError } = await admin.rpc("record_stripe_webhook_event", {
+        p_stripe_event_id: event.id,
+        p_event_type: event.type,
+        p_stripe_object_id: checkout.sessionId,
+        p_payload_sha256: await sha256Hex(rawBody),
+        p_event_created_at: new Date(event.created * 1000).toISOString(),
+      });
+      if (recordError) {
+        if (recordError.code === "23505") return new Response("Conflicting webhook event", { status: 409 });
+        return new Response("Webhook temporarily unavailable", { status: 503 });
+      }
+      const currentRecord = Array.isArray(recorded) ? recorded[0] : recorded;
+      if (currentRecord?.recorded_status === "processed") {
+        return Response.json({ received: true, duplicate: true });
+      }
     }
     const { data: attempt, error: claimError } = await admin.rpc("claim_stripe_webhook_event", {
       p_stripe_event_id: event.id,
@@ -219,23 +278,38 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const event = parsed.event;
-  const { data: recorded, error: recordError } = await admin.rpc("record_stripe_webhook_event", {
-    p_stripe_event_id: event.id,
-    p_event_type: event.type,
-    p_stripe_object_id: parsed.subscriptionId,
-    p_payload_sha256: await sha256Hex(rawBody),
-    p_event_created_at: new Date(event.created * 1000).toISOString(),
-  });
+  if (isRecoveryRequest) {
+    if (event.id !== recoveryEventId) return new Response("Recovered event ID mismatch", { status: 409 });
+    const { data: ledger, error: ledgerError } = await admin.from("stripe_webhook_events")
+      .select("event_type,stripe_object_id,processing_status")
+      .eq("stripe_event_id", event.id)
+      .maybeSingle();
+    if (ledgerError || !ledger || ledger.event_type !== event.type ||
+        ledger.stripe_object_id !== parsed.subscriptionId) {
+      return new Response("Recovered event does not match the ledger", { status: 409 });
+    }
+    if (ledger.processing_status === "processed") {
+      return Response.json({ received: true, duplicate: true });
+    }
+  } else {
+    const { data: recorded, error: recordError } = await admin.rpc("record_stripe_webhook_event", {
+      p_stripe_event_id: event.id,
+      p_event_type: event.type,
+      p_stripe_object_id: parsed.subscriptionId,
+      p_payload_sha256: await sha256Hex(rawBody),
+      p_event_created_at: new Date(event.created * 1000).toISOString(),
+    });
 
-  if (recordError) {
-    if (recordError.code === "23505") return new Response("Conflicting webhook event", { status: 409 });
-    console.error("Could not persist Stripe webhook event:", recordError.code || "unknown");
-    return new Response("Webhook temporarily unavailable", { status: 503 });
-  }
+    if (recordError) {
+      if (recordError.code === "23505") return new Response("Conflicting webhook event", { status: 409 });
+      console.error("Could not persist Stripe webhook event:", recordError.code || "unknown");
+      return new Response("Webhook temporarily unavailable", { status: 503 });
+    }
 
-  const currentRecord = Array.isArray(recorded) ? recorded[0] : recorded;
-  if (currentRecord?.recorded_status === "processed") {
-    return Response.json({ received: true, duplicate: true });
+    const currentRecord = Array.isArray(recorded) ? recorded[0] : recorded;
+    if (currentRecord?.recorded_status === "processed") {
+      return Response.json({ received: true, duplicate: true });
+    }
   }
 
   const { data: attempt, error: claimError } = await admin.rpc("claim_stripe_webhook_event", {
