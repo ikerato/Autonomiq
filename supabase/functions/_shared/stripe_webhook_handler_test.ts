@@ -39,6 +39,7 @@ function makeDependencies(overrides: {
   stripeCheckoutSession?: Record<string, unknown>;
   billingStatus?: string;
   pastDueSince?: string | null;
+  recoveryEvent?: Record<string, unknown>;
 } = {}) {
   const calls: string[] = [];
   const appliedSnapshots: Record<string, unknown>[] = [];
@@ -61,11 +62,15 @@ function makeDependencies(overrides: {
       if (name === "finish_stripe_webhook_event") return { data: null, error: null };
       throw new Error(`Unexpected RPC: ${name}`);
     },
-    from: (_table: string) => ({
+    from: (table: string) => ({
       select: (_columns: string) => ({
         eq: (_column: string, _value: string) => ({
           maybeSingle: async () => ({
-            data: {
+            data: table === "stripe_webhook_events" ? {
+              event_type: "customer.subscription.updated",
+              stripe_object_id: "sub_123",
+              processing_status: "failed",
+            } : {
               stripe_customer_id: "cus_123",
               stripe_price_id: "price_123",
               subscription_status: overrides.billingStatus || "active",
@@ -83,12 +88,16 @@ function makeDependencies(overrides: {
       SUPABASE_URL: "https://supabase.test",
       SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
       STRIPE_SECRET_KEY: "sk_test_mock_only",
+      STRIPE_WEBHOOK_RECOVERY_SECRET: "recovery-secret-for-tests",
     } as Record<string, string>)[name],
     createAdmin: (_url: string, _key: string, _options: any) => admin,
     fetchStripe: async (input: RequestInfo | URL, init?: RequestInit) => {
       calls.push("stripe_fetch");
       assert(init?.redirect === "error", "redirect policy missing");
       const status = overrides.stripeStatus ?? 200;
+      if (String(input).includes("/v1/events/")) {
+        return new Response(status === 200 ? JSON.stringify(overrides.recoveryEvent || event()) : "Stripe unavailable", { status });
+      }
       if (String(input).includes("/v1/checkout/sessions/")) {
         return new Response(status === 200 ? JSON.stringify(overrides.stripeCheckoutSession || {
           id: "cs_test_123",
@@ -130,6 +139,58 @@ Deno.test("handler rejects invalid signatures before creating a privileged clien
   const response = await handler(request);
   assert(response.status === 401, "invalid signature should be rejected");
   assert(setup.calls.length === 0, "database or Stripe must not be called");
+});
+
+Deno.test("authenticated recovery fetches Stripe event, preserves ledger hash and claims exactly once", async () => {
+  const setup = makeDependencies();
+  const handler = createStripeWebhookHandler(setup.deps);
+  const response = await handler(new Request("https://local.test/stripe-webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-autonomiq-stripe-recovery": "recovery-secret-for-tests",
+    },
+    body: JSON.stringify({ event_id: "evt_123" }),
+  }));
+  assert(response.status === 200, "authenticated recovered event should reconcile");
+  assert(setup.calls.includes("stripe_fetch"), "recovery must retrieve event and canonical subscription from Stripe");
+  assert(!setup.calls.includes("record_stripe_webhook_event"),
+    "recovery must not replace the original raw-body hash with Stripe API JSON serialization");
+  assert(setup.calls.filter((name) => name === "claim_stripe_webhook_event").length === 1,
+    "recovery must claim the event exactly once");
+  assert(setup.calls.includes("apply_stripe_subscription_snapshot"), "recovered event must use canonical reconciliation");
+});
+
+Deno.test("recovery request with an invalid internal secret is rejected before Stripe or database access", async () => {
+  const setup = makeDependencies();
+  const handler = createStripeWebhookHandler(setup.deps);
+  const response = await handler(new Request("https://local.test/stripe-webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-autonomiq-stripe-recovery": "wrong-secret",
+    },
+    body: JSON.stringify({ event_id: "evt_123" }),
+  }));
+  assert(response.status === 401, "invalid recovery secret must be rejected");
+  assert(setup.calls.length === 0, "invalid recovery secret must not access Stripe or database");
+});
+
+Deno.test("recovery rejects a Stripe event whose ID differs from the requested ledger event", async () => {
+  const setup = makeDependencies({
+    recoveryEvent: { ...event(), id: "evt_other" },
+  });
+  const handler = createStripeWebhookHandler(setup.deps);
+  const response = await handler(new Request("https://local.test/stripe-webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-autonomiq-stripe-recovery": "recovery-secret-for-tests",
+    },
+    body: JSON.stringify({ event_id: "evt_123" }),
+  }));
+  assert(response.status === 409, "mismatched recovered event ID must be rejected");
+  assert(!setup.calls.includes("claim_stripe_webhook_event"), "mismatched event must not be claimed");
 });
 
 Deno.test("handler acknowledges already-processed duplicate without Stripe API access", async () => {
