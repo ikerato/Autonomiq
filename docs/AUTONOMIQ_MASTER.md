@@ -12899,3 +12899,14 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Alternativa más simple a evaluar: sustituir el batch-claim por una RPC de listado de candidatos no reclamante y dejar que un procesador interno haga el único claim. Se elegirá una sola estrategia, manteniendo atomicidad y evitando eventos atascados.
 - En este bloque solo se inspeccionó código y se afinó el diseño. No se modificaron funciones ni migraciones, no se creó worker/scheduler, no se desplegó ni se llamó a Stripe.
 - HEAD de GitHub al documentar: `9a20514ae2a382c5bf1f8e72ed913aca1c26331a`.
+
+
+### 214.28. Validación de identidad de eventos Stripe recuperados
+
+- En `supabase/functions/_shared/stripe_webhook.ts` se añadió `validateStripeRecoveredEventEnvelope`: valida el ID del evento, tipo y ID del objeto (Checkout Session o Subscription) contra la identidad inmutable esperada del ledger; solo acepta tipos/estructuras reconocidos por los parsers existentes.
+- En `supabase/functions/_shared/stripe_webhook_test.ts` se añadieron pruebas de aceptación para subscription.updated y checkout.session.expired, y rechazos por event ID, event type, object ID y tipo no soportado.
+- Commits de código: `abcd325` (helper), `98cbe2a` (pruebas).
+- CI: run `51838467953`, workflow AUTONOMIQ branch checks, commit `98cbe2af088149c658946cbd435714c4cdcd1c2d`; `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` finalizaron en success.
+- Alcance: la función valida identidad de un objeto recuperado; por sí sola no verifica autenticación de la llamada a Stripe, no verifica firma del webhook, no reclama ni procesa el evento y no constituye todavía el worker. No conectarla a una ruta accesible externamente ni usarla como sustituto de la verificación de firma.
+- No se ha aplicado ninguna migración remota, no se ha creado scheduler/worker, no se ha llamado a Stripe ni se ha desplegado ninguna función. Stripe permanece desactivado.
+- HEAD de GitHub antes de esta actualización documental: `98cbe2af088149c658946cbd435714c4cdcd1c2d`.
