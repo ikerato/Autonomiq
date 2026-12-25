@@ -2,6 +2,7 @@ import {
   parseStripeSubscriptionEvent,
   parseStripeCheckoutSessionEvent,
   verifyStripeWebhookSignature,
+  validateStripeRecoveredEventEnvelope,
 } from "./stripe_webhook.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -107,4 +108,59 @@ Deno.test("parses Checkout reservation events but does not treat event payload a
     data: { object: { ...base.data.object, object: "subscription" } },
   });
   assert(!wrongObject.ok, "non-Checkout object accepted");
+});
+
+
+Deno.test("validates a Stripe-retrieved event against the exact ledger identity", () => {
+  const subscription = {
+    id: "evt_123",
+    type: "customer.subscription.updated",
+    created: 1_800_000_000,
+    data: { object: { object: "subscription", id: "sub_123", customer: "cus_123" } },
+  };
+  const accepted = validateStripeRecoveredEventEnvelope(subscription, {
+    eventId: "evt_123",
+    eventType: "customer.subscription.updated",
+    objectId: "sub_123",
+  });
+  assert(accepted.ok && accepted.kind === "subscription", "matching recovered subscription event rejected");
+
+  const checkout = {
+    id: "evt_checkout123",
+    type: "checkout.session.expired",
+    created: 1_800_000_000,
+    data: { object: {
+      object: "checkout.session",
+      id: "cs_test_123",
+      customer: "cus_123",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "650e8400-e29b-41d4-a716-446655440000",
+      },
+    } },
+  };
+  const acceptedCheckout = validateStripeRecoveredEventEnvelope(checkout, {
+    eventId: "evt_checkout123",
+    eventType: "checkout.session.expired",
+    objectId: "cs_test_123",
+  });
+  assert(acceptedCheckout.ok && acceptedCheckout.kind === "checkout", "matching recovered Checkout event rejected");
+});
+
+Deno.test("rejects recovered Stripe event ID, type, object ID and unsupported event mismatches", () => {
+  const payload = {
+    id: "evt_123",
+    type: "customer.subscription.updated",
+    created: 1_800_000_000,
+    data: { object: { object: "subscription", id: "sub_123", customer: "cus_123" } },
+  };
+  const base = { eventId: "evt_123", eventType: "customer.subscription.updated", objectId: "sub_123" };
+  assert(!validateStripeRecoveredEventEnvelope(payload, { ...base, eventId: "evt_other" }).ok,
+    "different event ID accepted");
+  assert(!validateStripeRecoveredEventEnvelope(payload, { ...base, eventType: "customer.subscription.created" }).ok,
+    "different event type accepted");
+  assert(!validateStripeRecoveredEventEnvelope(payload, { ...base, objectId: "sub_other" }).ok,
+    "different object ID accepted");
+  assert(!validateStripeRecoveredEventEnvelope({ ...payload, type: "invoice.paid" }, base).ok,
+    "unsupported event type accepted");
 });
