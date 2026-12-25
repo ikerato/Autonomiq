@@ -49,6 +49,8 @@ jobs:
         run: node tests/stripe-subscription-reconciliation-contract.spec.cjs
       - name: Verify Stripe webhook endpoint contract
         run: node tests/stripe-webhook-endpoint-contract.spec.cjs
+      - name: Verify Stripe webhook recovery worker contract
+        run: node tests/stripe-webhook-recovery-worker-contract.spec.cjs
       - name: Verify Stripe Checkout and Portal contract
         run: node tests/stripe-billing-api-contract.spec.cjs
       - name: Verify gated Stripe billing UI contract
