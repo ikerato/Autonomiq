@@ -9,10 +9,13 @@ function setup(overrides: {
   candidates?: unknown;
   rpcError?: boolean;
   fetchStatuses?: number[];
+  fetchDelayMs?: number;
 } = {}) {
   const calls: string[] = [];
   const requests: { url: string; init?: RequestInit }[] = [];
   let fetchIndex = 0;
+  let activeFetches = 0;
+  let maxActiveFetches = 0;
   const serviceKey = "service-role-test-secret";
   const recoverySecret = "recovery-secret-test";
   const deps = {
@@ -45,11 +48,15 @@ function setup(overrides: {
     fetchWebhook: async (input: RequestInfo | URL, init?: RequestInit) => {
       calls.push("fetch_webhook");
       requests.push({ url: String(input), init });
+      activeFetches++;
+      maxActiveFetches = Math.max(maxActiveFetches, activeFetches);
       const status = overrides.fetchStatuses?.[fetchIndex++] ?? 200;
+      if (overrides.fetchDelayMs) await new Promise((resolve) => setTimeout(resolve, overrides.fetchDelayMs));
+      activeFetches--;
       return new Response("{}", { status });
     },
   };
-  return { deps, calls, requests, serviceKey, recoverySecret };
+  return { deps, calls, requests, serviceKey, recoverySecret, get maxActiveFetches() { return maxActiveFetches; } };
 }
 
 Deno.test("recovery worker is disabled by default and does not create an admin client", async () => {
@@ -134,4 +141,25 @@ Deno.test("recovery worker rejects database errors and unsupported HTTP methods"
   }));
   assert(postResponse.status === 503, "database error must fail closed");
   assert(!s.calls.includes("fetch_webhook"), "database failure must not invoke event processor");
+});
+
+Deno.test("recovery worker processes batches concurrently with a hard cap of four", async () => {
+  const candidates = Array.from({ length: 20 }, (_, index) => ({
+    stripe_event_id: `evt_batch${index}`,
+    event_type: "customer.subscription.updated",
+    stripe_object_id: `sub_batch${index}`,
+    attempt_count: 1,
+  }));
+  const s = setup({ enabled: "true", candidates, fetchDelayMs: 10 });
+  const handler = createStripeWebhookRecoveryHandler(s.deps);
+  const response = await handler(new Request("https://local.test/recovery", {
+    method: "POST",
+    headers: { authorization: `Bearer ${s.serviceKey}` },
+  }));
+  const result = await response.json();
+  assert(response.status === 200, "concurrent batch should complete");
+  assert(result.checked === 20 && result.processed === 20 && result.retryable === 0,
+    "all independent candidates should be processed");
+  assert(s.maxActiveFetches > 1, "worker should process independent events concurrently");
+  assert(s.maxActiveFetches <= 4, "worker must never exceed four concurrent webhook requests");
 });
