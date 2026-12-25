@@ -12987,3 +12987,16 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 
 **Estado:** decisión de producto y hoja de ruta documentadas; no se ha implementado el motor ni se ha cambiado el comportamiento de la aplicación. Presupuesto permanece en 0 €. No se han activado integraciones, campañas ni envíos externos.
 - HEAD de GitHub antes de esta actualización documental: `08cd3e987cd96345f790ce3ae02dbfe18fceee0c`.
+
+
+### 214.32. Auditoría del camino de recuperación Stripe y endurecimiento de autorización
+
+- Auditoría realizada sobre `stripe_webhook_handler.ts`, `stripe_webhook_recovery_handler.ts`, `stripe-webhook-recovery/index.ts`, sus pruebas, y las migraciones `202612220006_stripe_trial_and_webhook_ledger.sql`, `202612240001_stripe_webhook_recovery_controls.sql` y `202612250001_stripe_webhook_candidate_listing.sql`.
+- Hallazgo de seguridad: `stripe-webhook` tiene `verify_jwt=false` para aceptar las firmas de Stripe; el camino interno de recuperación se autenticaba con el secreto dedicado, pero no comprobaba de forma independiente el bearer de service role. Se añadió comprobación adicional del bearer exacto de `SUPABASE_SERVICE_ROLE_KEY` en ese camino, además del secreto `STRIPE_WEBHOOK_RECOVERY_SECRET`. La ruta pública sigue validando la firma Stripe sobre el cuerpo original.
+- Pruebas añadidas/ajustadas: el secreto interno sin bearer debe ser rechazado; los caminos internos válidos llevan bearer de service role; el ID de evento recuperado sigue comparándose con el ID solicitado y la ledger.
+- Durante la revisión se comprobó que la rama ya contenía las migraciones `202612240001_stripe_webhook_recovery_controls.sql` y `202612250001_stripe_webhook_candidate_listing.sql`, que proporcionan backoff exponencial, máximo de 8 intentos, expiración de lease de 5 minutos, estados agotados y RPC de candidatos `list_stripe_webhook_recovery_candidates`. Se retiró una migración duplicada creada durante la auditoría y se mantuvo el RPC existente.
+- CI final: run `51843617314`, commit `57e7e21b6de7fa9f7058bb314ba0e205ce3ee494`, workflow AUTONOMIQ branch checks: success. Jobs `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` todos success.
+- La primera iteración de pruebas falló por un fixture que incluía accidentalmente el bearer en el caso que pretendía probar su ausencia; se corrigió el fixture y la ejecución final pasó.
+- Estado operativo: no se configuraron secretos, no se habilitó `STRIPE_WEBHOOK_RECOVERY_ENABLED`, no se creó scheduler, no se desplegó ninguna función, no se aplicó ninguna migración remota y no se realizaron llamadas reales a Stripe. Los cambios permanecen en `feature/auth-recovery-test`.
+- Siguiente paso: auditar la ejecución batch frente a concurrencia y fallos parciales. La lista de candidatos no reclama; la RPC single-event claim evita procesar simultáneamente el mismo evento. Después preparar un scheduler desactivado por defecto.
+- HEAD de GitHub antes de esta actualización documental: `57e7e21b6de7fa9f7058bb314ba0e205ce3ee494`.
