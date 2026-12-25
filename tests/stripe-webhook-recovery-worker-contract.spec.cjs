@@ -33,3 +33,14 @@ assert.match(candidateMigration, /e[.]attempt_count < 8/, "automatic recovery mu
 assert.match(recoveryControls, /for update skip locked/, "atomic batch recovery must lock candidate rows without blocking concurrent workers");
 assert.match(recoveryControls, /next_attempt_at = case[\s\S]*?make_interval/, "failed events must use exponential retry backoff");
 assert.match(recoveryControls, /processing_started_at <= now\(\) - interval '5 minutes'/, "stale processing lease must be reclaimable");
+
+const recoveryWorkflow = fs.readFileSync(path.join(root, ".github/workflows/stripe-webhook-recovery.yml"), "utf8");
+assert.match(recoveryWorkflow, /cron: ["']?\\*\\/15 \\* \\* \\* \\*["']?/, "recovery schedule must be conservative (15 minutes)");
+assert.match(recoveryWorkflow, /vars[.]STRIPE_WEBHOOK_RECOVERY_ENABLED == 'true'/, "scheduler must require explicit opt-in");
+assert.match(recoveryWorkflow, /cancel-in-progress: false/, "scheduler must not cancel an in-flight recovery batch");
+assert.match(recoveryWorkflow, /timeout-minutes: 3/, "scheduler job must have a bounded timeout");
+assert.match(recoveryWorkflow, /agizfwkfguahrkjxedrc[.]supabase[.]co/, "scheduler must be pinned to AUTONOMIQ-TEST");
+assert.match(recoveryWorkflow, /AUTONOMIQ_TEST_SERVICE_ROLE_KEY/, "scheduler must use a dedicated test service-role secret");
+assert.match(recoveryWorkflow, /AUTONOMIQ_TEST_STRIPE_RECOVERY_SECRET/, "scheduler must use a dedicated test recovery secret");
+assert.match(recoveryWorkflow, /--max-time 120/, "scheduler HTTP request must be bounded");
+assert.doesNotMatch(recoveryWorkflow, /STRIPE_SECRET_KEY|RESEND_API_KEY/, "scheduler must not receive unrelated provider secrets");
