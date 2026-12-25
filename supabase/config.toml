@@ -11,3 +11,6 @@ verify_jwt = false
 # Authenticated Checkout and Customer Portal creation is handled server-side.
 [functions.stripe-billing]
 verify_jwt = false
+
+[functions.stripe-webhook-recovery]
+verify_jwt = true
