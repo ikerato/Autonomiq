@@ -31,8 +31,9 @@ const required = [
 for (const [pattern, label] of required) assert.match(handler, pattern, label);
 
 const verifyAt = handler.indexOf("verifyStripeWebhookSignature(");
-const parseAt = handler.indexOf("JSON.parse(rawBody)");
-assert.ok(verifyAt >= 0 && parseAt > verifyAt, "signature verification must precede JSON parsing");
+const normalParseAt = handler.indexOf("payload = JSON.parse(rawBody)");
+assert.ok(verifyAt >= 0 && normalParseAt > verifyAt,
+  "public webhook signature verification must precede parsing the signed raw body");
 assert.match(endpoint, /serve\(createStripeWebhookHandler\(/, "Edge Function must serve the injectable handler");
 assert.match(handler, /createStripeWebhookHandler\(deps: StripeWebhookDependencies\)/);
 assert.match(shared, /Math\.abs\(nowSeconds - timestamp\) > SIGNATURE_TOLERANCE_SECONDS/, "timestamp replay tolerance");
