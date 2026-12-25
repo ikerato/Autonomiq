@@ -12910,3 +12910,16 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Alcance: la función valida identidad de un objeto recuperado; por sí sola no verifica autenticación de la llamada a Stripe, no verifica firma del webhook, no reclama ni procesa el evento y no constituye todavía el worker. No conectarla a una ruta accesible externamente ni usarla como sustituto de la verificación de firma.
 - No se ha aplicado ninguna migración remota, no se ha creado scheduler/worker, no se ha llamado a Stripe ni se ha desplegado ninguna función. Stripe permanece desactivado.
 - HEAD de GitHub antes de esta actualización documental: `98cbe2af088149c658946cbd435714c4cdcd1c2d`.
+
+
+### 214.29. Listado no reclamante de candidatos para recuperación Stripe
+
+- Nueva migración en la rama: `supabase/migrations/202612250001_stripe_webhook_candidate_listing.sql`.
+- Añade RPC `list_stripe_webhook_recovery_candidates(p_limit)`, limitada a lotes de 1–50, para listar eventos recibidos/fallidos cuya fecha de reintento venció y leases `processing` atascados durante más de cinco minutos; excluye eventos con 8 o más intentos.
+- La RPC es SECURITY DEFINER con `search_path = ''`, sin UPDATE ni reclamación, revoca ejecución a `public`, `anon` y `authenticated`, y concede EXECUTE únicamente a `service_role`.
+- Se ampliaron `supabase/tests/stripe_billing.test.sql` y `tests/stripe-trial-webhook-migration-contract.spec.cjs` para comprobar que la consulta no modifica estado ni contador y que la RPC single-event claim existente realiza la reclamación única, rechazando una segunda reclamación mientras el lease está activo.
+- Commits de este bloque: `b377057d95817bdebbf9e02a8818efa1bf619f3b` (migración), `a0508410653029a6f4b69e13a474ba5db1d9cea3` (pruebas SQL), `77292bb9248584a191ab849dbea5ac7048a71382` (contrato inicial), `0667461bb8369471ebbc94441732d85cc7357416` (ajuste final de plan/contrato).
+- CI: run `51839349518`, commit `0667461bb8369471ebbc94441732d85cc7357416`, workflow AUTONOMIQ branch checks: success. Jobs `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` success. Los workflows de despliegue Resend quedaron skipped.
+- Esta migración ofrece únicamente descubrimiento de candidatos; no recupera eventos desde Stripe ni ejecuta reconciliación. El worker todavía no está conectado. La función batch-claim previa no se ha conectado y no debe usarse en combinación con la reclamación single-event del handler.
+- No se ha aplicado esta migración a AUTONOMIQ-TEST; la validación PostgreSQL se realizó en el entorno aislado de CI. No se ha desplegado ninguna función, no se ha llamado a Stripe ni se han activado flags/secrets o pagos.
+- HEAD de GitHub antes de esta actualización documental: `0667461bb8369471ebbc94441732d85cc7357416`.
