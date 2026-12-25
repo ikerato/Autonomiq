@@ -1,0 +1,137 @@
+import { createStripeWebhookRecoveryHandler } from "./stripe_webhook_recovery_handler.ts";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+function setup(overrides: {
+  enabled?: string;
+  candidates?: unknown;
+  rpcError?: boolean;
+  fetchStatuses?: number[];
+} = {}) {
+  const calls: string[] = [];
+  const requests: { url: string; init?: RequestInit }[] = [];
+  let fetchIndex = 0;
+  const serviceKey = "service-role-test-secret";
+  const recoverySecret = "recovery-secret-test";
+  const deps = {
+    env: (name: string) => ({
+      SUPABASE_URL: "https://project.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: serviceKey,
+      STRIPE_WEBHOOK_RECOVERY_SECRET: recoverySecret,
+      STRIPE_WEBHOOK_RECOVERY_ENABLED: overrides.enabled ?? "false",
+    } as Record<string, string>)[name],
+    createAdmin: (_url: string, _key: string, options: unknown) => {
+      calls.push("create_admin");
+      assert((options as { auth?: { persistSession?: boolean } }).auth?.persistSession === false,
+        "service client must not persist sessions");
+      return {
+        rpc: async (name: string, args: Record<string, unknown>) => {
+          calls.push(name);
+          assert(args.p_limit === 20, "recovery batch size must remain capped at 20");
+          return {
+            data: overrides.candidates ?? [{
+              stripe_event_id: "evt_123",
+              event_type: "customer.subscription.updated",
+              stripe_object_id: "sub_123",
+              attempt_count: 2,
+            }],
+            error: overrides.rpcError ? { code: "db_error" } : null,
+          };
+        },
+      };
+    },
+    fetchWebhook: async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push("fetch_webhook");
+      requests.push({ url: String(input), init });
+      const status = overrides.fetchStatuses?.[fetchIndex++] ?? 200;
+      return new Response("{}", { status });
+    },
+  };
+  return { deps, calls, requests, serviceKey, recoverySecret };
+}
+
+Deno.test("recovery worker is disabled by default and does not create an admin client", async () => {
+  const s = setup();
+  const handler = createStripeWebhookRecoveryHandler(s.deps);
+  const response = await handler(new Request("https://local.test/recovery", {
+    method: "POST",
+    headers: { authorization: `Bearer ${s.serviceKey}` },
+  }));
+  assert(response.status === 503, "disabled recovery worker must fail closed");
+  assert(s.calls.length === 0, "disabled worker must not access the database");
+});
+
+Deno.test("recovery worker requires the exact service-role bearer credential", async () => {
+  const s = setup({ enabled: "true" });
+  const handler = createStripeWebhookRecoveryHandler(s.deps);
+  const response = await handler(new Request("https://local.test/recovery", {
+    method: "POST",
+    headers: { authorization: "Bearer user-jwt" },
+  }));
+  assert(response.status === 401, "non-service caller must be rejected");
+  assert(s.calls.length === 0, "unauthorized caller must not access the database");
+});
+
+Deno.test("recovery worker lists a bounded batch and invokes the authenticated internal webhook path", async () => {
+  const s = setup({ enabled: "true" });
+  const handler = createStripeWebhookRecoveryHandler(s.deps);
+  const response = await handler(new Request("https://local.test/recovery", {
+    method: "POST",
+    headers: { authorization: `Bearer ${s.serviceKey}` },
+  }));
+  assert(response.status === 200, "authorized recovery worker should complete");
+  assert(s.calls.includes("list_stripe_webhook_recovery_candidates"), "candidate listing RPC was not called");
+  assert(s.requests.length === 1, "candidate was not sent to webhook processor");
+  const request = s.requests[0];
+  assert(request.url === "https://project.supabase.co/functions/v1/stripe-webhook",
+    "worker must call the fixed Stripe webhook function URL");
+  const headers = new Headers(request.init?.headers);
+  assert(headers.get("authorization") === `Bearer ${s.serviceKey}`, "service-role authorization missing");
+  assert(headers.get("x-autonomiq-stripe-recovery") === s.recoverySecret, "internal recovery secret missing");
+  assert(request.init?.redirect === "error", "worker must reject redirects");
+  const body = JSON.parse(String(request.init?.body));
+  assert(body.event_id === "evt_123" && Object.keys(body).length === 1,
+    "worker must send only the ledger event ID");
+  const result = await response.json();
+  assert(result.processed === 1 && result.retryable === 0, "worker result counters are incorrect");
+});
+
+Deno.test("recovery worker isolates failed events and rejects malformed candidate identifiers", async () => {
+  const s = setup({
+    enabled: "true",
+    candidates: [
+      { stripe_event_id: "evt_123" },
+      { stripe_event_id: "not-an-event-id" },
+      { stripe_event_id: "evt_456" },
+    ],
+    fetchStatuses: [503, 200],
+  });
+  const handler = createStripeWebhookRecoveryHandler(s.deps);
+  const response = await handler(new Request("https://local.test/recovery", {
+    method: "POST",
+    headers: { authorization: `Bearer ${s.serviceKey}` },
+  }));
+  assert(response.status === 200, "worker should isolate per-event failures");
+  assert(s.requests.length === 2, "invalid candidate must not be sent to webhook processor");
+  const result = await response.json();
+  assert(result.checked === 3 && result.processed === 1 && result.retryable === 1 && result.invalid === 1,
+    "worker must report isolated per-event outcomes");
+});
+
+Deno.test("recovery worker rejects database errors and unsupported HTTP methods", async () => {
+  const s = setup({ enabled: "true", rpcError: true });
+  const handler = createStripeWebhookRecoveryHandler(s.deps);
+  const getResponse = await handler(new Request("https://local.test/recovery", {
+    method: "GET",
+    headers: { authorization: `Bearer ${s.serviceKey}` },
+  }));
+  assert(getResponse.status === 405, "non-POST method must be rejected");
+  const postResponse = await handler(new Request("https://local.test/recovery", {
+    method: "POST",
+    headers: { authorization: `Bearer ${s.serviceKey}` },
+  }));
+  assert(postResponse.status === 503, "database error must fail closed");
+  assert(!s.calls.includes("fetch_webhook"), "database failure must not invoke event processor");
+});
