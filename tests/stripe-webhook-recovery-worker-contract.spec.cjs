@@ -35,7 +35,7 @@ assert.match(recoveryControls, /next_attempt_at = case[\s\S]*?make_interval/, "f
 assert.match(recoveryControls, /processing_started_at <= now\(\) - interval '5 minutes'/, "stale processing lease must be reclaimable");
 
 const recoveryWorkflow = fs.readFileSync(path.join(root, ".github/workflows/stripe-webhook-recovery.yml"), "utf8");
-assert.match(recoveryWorkflow, /cron: ["']?\\*\\/15 \\* \\* \\* \\*["']?/, "recovery schedule must be conservative (15 minutes)");
+assert.ok(recoveryWorkflow.includes('cron: "*/15 * * * *"'), "recovery schedule must be conservative (15 minutes)");
 assert.match(recoveryWorkflow, /vars[.]STRIPE_WEBHOOK_RECOVERY_ENABLED == 'true'/, "scheduler must require explicit opt-in");
 assert.match(recoveryWorkflow, /cancel-in-progress: false/, "scheduler must not cancel an in-flight recovery batch");
 assert.match(recoveryWorkflow, /timeout-minutes: 3/, "scheduler job must have a bounded timeout");
