@@ -148,6 +148,7 @@ Deno.test("authenticated recovery fetches Stripe event, preserves ledger hash an
     method: "POST",
     headers: {
       "content-type": "application/json",
+      "authorization": "Bearer test-service-role",
       "x-autonomiq-stripe-recovery": "recovery-secret-for-tests",
     },
     body: JSON.stringify({ event_id: "evt_123" }),
@@ -159,6 +160,21 @@ Deno.test("authenticated recovery fetches Stripe event, preserves ledger hash an
   assert(setup.calls.filter((name) => name === "claim_stripe_webhook_event").length === 1,
     "recovery must claim the event exactly once");
   assert(setup.calls.includes("apply_stripe_subscription_snapshot"), "recovered event must use canonical reconciliation");
+});
+
+Deno.test("recovery request with the internal secret but no service-role bearer is rejected", async () => {
+  const setup = makeDependencies();
+  const handler = createStripeWebhookHandler(setup.deps);
+  const response = await handler(new Request("https://local.test/stripe-webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-autonomiq-stripe-recovery": "recovery-secret-for-tests",
+    },
+    body: JSON.stringify({ event_id: "evt_123" }),
+  }));
+  assert(response.status === 401, "recovery secret alone must not authorize internal processing");
+  assert(setup.calls.length === 0, "unauthorized recovery request must not access Stripe or database");
 });
 
 Deno.test("recovery request with an invalid internal secret is rejected before Stripe or database access", async () => {
