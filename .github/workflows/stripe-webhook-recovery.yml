@@ -1,0 +1,56 @@
+name: Stripe webhook recovery worker
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stripe-webhook-recovery
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    # Explicit opt-in repository variable. Missing/unset means no execution.
+    if: ${{ vars.STRIPE_WEBHOOK_RECOVERY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate AUTONOMIQ-TEST credentials and target
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.AUTONOMIQ_TEST_SERVICE_ROLE_KEY }}
+          STRIPE_WEBHOOK_RECOVERY_SECRET: ${{ secrets.AUTONOMIQ_TEST_STRIPE_RECOVERY_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          test -n "$STRIPE_WEBHOOK_RECOVERY_SECRET"
+          node - <<'NODE'
+          const url = new URL(process.env.SUPABASE_URL);
+          if (url.protocol !== "https:" ||
+              url.hostname !== "agizfwkfguahrkjxedrc.supabase.co" ||
+              url.username || url.password || url.search || url.hash) {
+            throw new Error("Recovery workflow is restricted to AUTONOMIQ-TEST");
+          }
+          NODE
+      - name: Run one bounded recovery batch
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.AUTONOMIQ_TEST_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.AUTONOMIQ_TEST_SERVICE_ROLE_KEY }}
+          STRIPE_WEBHOOK_RECOVERY_SECRET: ${{ secrets.AUTONOMIQ_TEST_STRIPE_RECOVERY_SECRET }}
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail-with-body \
+            --max-time 120 \
+            --request POST \
+            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "x-autonomiq-stripe-recovery: $STRIPE_WEBHOOK_RECOVERY_SECRET" \
+            --header "Content-Type: application/json" \
+            "$SUPABASE_URL/functions/v1/stripe-webhook-recovery"
