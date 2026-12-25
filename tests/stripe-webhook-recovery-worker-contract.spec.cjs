@@ -8,7 +8,7 @@ const webhookHandler = fs.readFileSync(path.join(root, "supabase/functions/_shar
 const config = fs.readFileSync(path.join(root, "supabase/config.toml"), "utf8");
 
 assert.match(worker, /serve\(createStripeWebhookRecoveryHandler\(/, "recovery Edge Function must serve the injectable worker");
-assert.match(workerHandler, /STRIPE_WEBHOOK_RECOVERY_ENABLED") !== "true"/, "worker must fail closed unless explicitly enabled");
+assert.ok(workerHandler.includes('deps.env("STRIPE_WEBHOOK_RECOVERY_ENABLED") !== "true"'), "worker must fail closed unless explicitly enabled");
 assert.match(workerHandler, /SUPABASE_SERVICE_ROLE_KEY/, "worker must require service role credential");
 assert.match(workerHandler, /constantTimeEqual\(bearer, serviceRoleKey\)/, "worker must compare caller credential safely");
 assert.match(workerHandler, /list_stripe_webhook_recovery_candidates/, "worker must use non-claiming candidate listing");
