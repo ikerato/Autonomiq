@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(80);
+select extensions.plan(89);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -493,6 +493,62 @@ select extensions.throws_ok(
   '23503',
   'Stripe customer/subscription mapping mismatch',
   'snapshot with a mismatched Stripe customer cannot alter billing state'
+);
+
+
+insert into public.stripe_webhook_events (
+  stripe_event_id,event_type,stripe_object_id,payload_sha256,event_created_at,
+  processing_status,attempt_count,processing_started_at,updated_at
+) values
+  ('evt_recovery_received','customer.subscription.updated','sub_recovery_received',repeat('a',64),now(),'received',0,null,now()-interval '1 minute'),
+  ('evt_recovery_failed_old','checkout.session.expired','cs_test_recovery_old',repeat('b',64),now(),'failed',2,null,now()-interval '2 hours'),
+  ('evt_recovery_failed_recent','customer.subscription.updated','sub_recovery_recent',repeat('c',64),now(),'failed',1,null,now()),
+  ('evt_recovery_processing_stale','customer.subscription.deleted','sub_recovery_stale',repeat('d',64),now(),'processing',3,now()-interval '10 minutes',now()-interval '10 minutes'),
+  ('evt_recovery_processing_fresh','customer.subscription.created','sub_recovery_fresh',repeat('e',64),now(),'processing',1,now(),now()),
+  ('evt_recovery_unsupported','customer.updated','cus_recovery_unsupported',repeat('f',64),now(),'failed',10,null,now()-interval '2 hours'),
+  ('evt_recovery_exhausted','customer.subscription.updated','sub_recovery_exhausted',repeat('1',64),now(),'failed',12,null,now()-interval '2 hours');
+
+select extensions.is(
+  (select count(*)::integer from public.list_stripe_webhook_recovery_candidates(20)
+   where stripe_event_id='evt_recovery_received'),
+  1, 'recovery candidate RPC returns eligible received events'
+);
+select extensions.is(
+  (select count(*)::integer from public.list_stripe_webhook_recovery_candidates(20)
+   where stripe_event_id='evt_recovery_failed_old'),
+  1, 'recovery candidate RPC returns failed events after exponential backoff'
+);
+select extensions.is(
+  (select count(*)::integer from public.list_stripe_webhook_recovery_candidates(20)
+   where stripe_event_id='evt_recovery_processing_stale'),
+  1, 'recovery candidate RPC returns processing events after lease expiry'
+);
+select extensions.is(
+  (select count(*)::integer from public.list_stripe_webhook_recovery_candidates(20)
+   where stripe_event_id in ('evt_recovery_failed_recent','evt_recovery_processing_fresh')),
+  0, 'recovery candidate RPC excludes events whose retry delay or lease has not expired'
+);
+select extensions.is(
+  (select count(*)::integer from public.list_stripe_webhook_recovery_candidates(20)
+   where stripe_event_id in ('evt_recovery_unsupported','evt_recovery_exhausted')),
+  0, 'recovery candidate RPC excludes unsupported event types and exhausted retries'
+);
+select extensions.throws_ok(
+  $ select * from public.list_stripe_webhook_recovery_candidates(21) $,
+  '22023', 'Recovery batch limit must be between 1 and 20',
+  'recovery candidate RPC rejects batches above the hard maximum'
+);
+select extensions.is(
+  has_function_privilege('authenticated', 'public.list_stripe_webhook_recovery_candidates(integer)', 'EXECUTE'),
+  false, 'authenticated users cannot enumerate Stripe recovery candidates'
+);
+select extensions.is(
+  has_function_privilege('service_role', 'public.list_stripe_webhook_recovery_candidates(integer)', 'EXECUTE'),
+  true, 'only service role can enumerate Stripe recovery candidates'
+);
+select extensions.is(
+  (select count(*)::integer from public.list_stripe_webhook_recovery_candidates(1)),
+  1, 'recovery candidate RPC respects the requested batch size'
 );
 
 reset role;
