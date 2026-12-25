@@ -498,15 +498,15 @@ select extensions.throws_ok(
 
 insert into public.stripe_webhook_events (
   stripe_event_id,event_type,stripe_object_id,payload_sha256,event_created_at,
-  processing_status,attempt_count,processing_started_at,updated_at
+  processing_status,attempt_count,processing_started_at,updated_at,received_at
 ) values
-  ('evt_recovery_received','customer.subscription.updated','sub_recovery_received',repeat('a',64),now(),'received',0,null,now()-interval '1 minute'),
-  ('evt_recovery_failed_old','checkout.session.expired','cs_test_recovery_old',repeat('b',64),now(),'failed',2,null,now()-interval '2 hours'),
-  ('evt_recovery_failed_recent','customer.subscription.updated','sub_recovery_recent',repeat('c',64),now(),'failed',1,null,now()),
-  ('evt_recovery_processing_stale','customer.subscription.deleted','sub_recovery_stale',repeat('d',64),now(),'processing',3,now()-interval '10 minutes',now()-interval '10 minutes'),
-  ('evt_recovery_processing_fresh','customer.subscription.created','sub_recovery_fresh',repeat('e',64),now(),'processing',1,now(),now()),
-  ('evt_recovery_unsupported','customer.updated','cus_recovery_unsupported',repeat('f',64),now(),'failed',10,null,now()-interval '2 hours'),
-  ('evt_recovery_exhausted','customer.subscription.updated','sub_recovery_exhausted',repeat('1',64),now(),'failed',12,null,now()-interval '2 hours');
+  ('evt_recovery_received','customer.subscription.updated','sub_recovery_received',repeat('a',64),now(),'received',0,null,now()-interval '1 minute',now()-interval '4 hours'),
+  ('evt_recovery_failed_old','checkout.session.expired','cs_test_recovery_old',repeat('b',64),now(),'failed',2,null,now()-interval '2 hours',now()-interval '3 hours'),
+  ('evt_recovery_failed_recent','customer.subscription.updated','sub_recovery_recent',repeat('c',64),now(),'failed',1,null,now(),now()-interval '30 minutes'),
+  ('evt_recovery_processing_stale','customer.subscription.deleted','sub_recovery_stale',repeat('d',64),now(),'processing',3,now()-interval '10 minutes',now()-interval '10 minutes',now()-interval '2 hours'),
+  ('evt_recovery_processing_fresh','customer.subscription.created','sub_recovery_fresh',repeat('e',64),now(),'processing',1,now(),now(),now()-interval '1 hour'),
+  ('evt_recovery_unsupported','customer.updated','cus_recovery_unsupported',repeat('f',64),now(),'failed',10,null,now()-interval '2 hours',now()-interval '2 hours'),
+  ('evt_recovery_exhausted','customer.subscription.updated','sub_recovery_exhausted',repeat('1',64),now(),'failed',12,null,now()-interval '2 hours',now()-interval '2 hours');
 
 select extensions.is(
   (select count(*)::integer from public.list_stripe_webhook_recovery_candidates(20)
