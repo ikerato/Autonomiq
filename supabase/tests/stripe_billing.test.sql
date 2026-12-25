@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(73);
+select extensions.plan(78);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -313,6 +313,61 @@ select extensions.is(
   0,
   'recovery batch does not reclaim an actively processing event'
 );
+
+select extensions.is(
+  (select count(*)::integer from public.record_stripe_webhook_event(
+    'evt_recoverycandidate', 'customer.subscription.updated', 'sub_testownera',
+    repeat('c', 64), now()
+  )),
+  1,
+  'a retry candidate is first persisted in the event ledger'
+);
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_recoverycandidate'),
+  1,
+  'first delivery claims the recovery candidate once'
+);
+
+select public.finish_stripe_webhook_event('evt_recoverycandidate', 1, false, 'temporary_failure');
+
+update public.stripe_webhook_events
+set next_attempt_at = now()
+where stripe_event_id = 'evt_recoverycandidate';
+
+select extensions.is(
+  (select count(*)::integer from public.list_stripe_webhook_recovery_candidates(20)
+   where stripe_event_id = 'evt_recoverycandidate'),
+  1,
+  'candidate listing exposes a due failed event'
+);
+
+select extensions.is(
+  (select processing_status from public.stripe_webhook_events where stripe_event_id = 'evt_recoverycandidate'),
+  'failed',
+  'candidate listing does not claim or mutate the event'
+);
+
+select extensions.is(
+  (select attempt_count from public.stripe_webhook_events where stripe_event_id = 'evt_recoverycandidate'),
+  1,
+  'candidate listing does not increment the attempt counter'
+);
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_recoverycandidate'),
+  2,
+  'the shared single-event claim performs the only recovery claim'
+);
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_recoverycandidate'),
+  null::integer,
+  'a second recovery process cannot claim the active event lease'
+);
+
+select public.finish_stripe_webhook_event('evt_recoverycandidate', 2, true, null);
+
 
 select extensions.is(
   has_function_privilege('authenticated', 'public.claim_stripe_webhook_recovery_batch(integer)', 'EXECUTE'),
