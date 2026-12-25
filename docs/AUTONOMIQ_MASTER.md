@@ -13000,3 +13000,17 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Estado operativo: no se configuraron secretos, no se habilitó `STRIPE_WEBHOOK_RECOVERY_ENABLED`, no se creó scheduler, no se desplegó ninguna función, no se aplicó ninguna migración remota y no se realizaron llamadas reales a Stripe. Los cambios permanecen en `feature/auth-recovery-test`.
 - Siguiente paso: auditar la ejecución batch frente a concurrencia y fallos parciales. La lista de candidatos no reclama; la RPC single-event claim evita procesar simultáneamente el mismo evento. Después preparar un scheduler desactivado por defecto.
 - HEAD de GitHub antes de esta actualización documental: `57e7e21b6de7fa9f7058bb314ba0e205ce3ee494`.
+
+
+### 214.33. Procesamiento concurrente y acotado de recuperación Stripe
+
+- Revisión conjunta del worker `stripe_webhook_recovery_handler.ts`, handler canónico de webhook, RPC de ledger/candidatos, configuración de Edge Functions y pruebas.
+- Hallazgo de rendimiento: el worker procesaba secuencialmente hasta 20 eventos, cada uno con timeout de 15 segundos; un lote con varios eventos lentos podía acercarse o superar el presupuesto de ejecución de una Edge Function.
+- Cambio en `supabase/functions/_shared/stripe_webhook_recovery_handler.ts`: procesamiento concurrente con máximo fijo de 4 solicitudes. Cada evento sigue pasando por el webhook canónico, que recupera el evento desde Stripe y realiza su claim individual atómico en la ledger; no se omite la idempotencia ni se confía en el payload del worker.
+- Prueba Deno añadida: lote de 20 eventos, comprueba que todos se procesan, que existe concurrencia real y que nunca supera 4 solicitudes simultáneas. Se mantienen pruebas de aislamiento de fallos, IDs inválidos, autorización, método HTTP, desactivación por defecto y errores de base de datos.
+- Auditoría de los controles existentes: backoff exponencial, máximo de 8 intentos, lease de 5 minutos, estado exhausted, candidatos limitados y RPC privadas para service_role. El listado de candidatos no reclama eventos; la reclamación individual en el procesador canónico evita que dos workers reconcilien simultáneamente el mismo evento. No se añadió otra migración.
+- CI: run `51844621350`, commit `5e77a88358da0880a6e05bbb43ca63735f518325`, workflow AUTONOMIQ branch checks: success. Jobs `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` todos success.
+- Los workflows de despliegue de Resend aparecieron como skipped para estos commits; no se desplegó ninguna función.
+- Estado operativo: no se activó `STRIPE_WEBHOOK_RECOVERY_ENABLED`, no se configuraron secretos, no se creó ni activó un scheduler, no se aplicaron migraciones, no se hicieron llamadas reales a Stripe ni se cambió `main`. Los cambios están en `feature/auth-recovery-test`.
+- Siguiente bloque paralelo: comprobar los límites reales de tiempo/reintentos de Edge Functions y diseñar el disparador programado con cadencia conservadora, protección contra ejecuciones solapadas, métricas y apagado inmediato. Debe permanecer inactivo hasta autorización.
+- HEAD de GitHub antes de esta actualización documental: `5e77a88358da0880a6e05bbb43ca63735f518325`.
