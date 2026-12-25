@@ -12887,3 +12887,15 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - La RPC batch añadida en `202612240001` no debe ser llamada por ningún scheduler/worker hasta resolver esta incompatibilidad y añadir pruebas de reclamación única, recuperación y concurrencia.
 - No se ha modificado código ni configuración en este bloque; no se ha aplicado migración remota, creado scheduler, desplegado funciones ni llamado a Stripe.
 - HEAD de GitHub al documentar: `355a94784a4536898d657278a8d5ae7a0fd1d71c`.
+
+
+### 214.27. Decisión de diseño refinada para recuperación Stripe
+
+- Inspección detallada del handler actual (`stripe_webhook_handler.ts`, 425 líneas), parser de eventos y pruebas Deno.
+- El handler público combina lectura limitada del cuerpo, verificación de firma sobre bytes exactos, parseo, registro de hash, reclamación, consulta canónica Stripe, reconciliación y finalización. No existe todavía una función de procesamiento interno reutilizable.
+- La recuperación no puede llamar a `claim_stripe_webhook_recovery_batch` y luego reutilizar el handler sin modificar el flujo: la RPC batch ya pone el evento en `processing` e incrementa `attempt_count`, por lo que la reclamación del handler fallaría. Tampoco se debe sustituir la huella del cuerpo original por la del objeto recuperado desde Stripe sin una ruta explícita y autenticada que preserve la detección de colisiones.
+- Diseño previo al worker: separar recepción/verificación/registro/reclamación del procesamiento de negocio; extraer el procesador de evento ya reclamado para que webhook y recuperación compartan reconciliación canónica y finalización, sin doble claim.
+- La recuperación deberá validar la respuesta autenticada de Stripe (ID, tipo y objeto), vincularla con la fila ledger y tratar explícitamente la huella original frente al objeto recuperado. No se aceptará un bypass público de firma ni una vía interna que procese eventos arbitrarios; el camino interno deberá estar autenticado, limitado a eventos registrados y protegido contra replay.
+- Alternativa más simple a evaluar: sustituir el batch-claim por una RPC de listado de candidatos no reclamante y dejar que un procesador interno haga el único claim. Se elegirá una sola estrategia, manteniendo atomicidad y evitando eventos atascados.
+- En este bloque solo se inspeccionó código y se afinó el diseño. No se modificaron funciones ni migraciones, no se creó worker/scheduler, no se desplegó ni se llamó a Stripe.
+- HEAD de GitHub al documentar: `9a20514ae2a382c5bf1f8e72ed913aca1c26331a`.
