@@ -1,6 +1,6 @@
 export type StripeWebhookRecoveryDependencies = {
   env: (name: string) => string | undefined;
-  createAdmin: (url: string, key: string, options: unknown) => {
+  createAdmin: (url: string, key: string, options: any) => {
     rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
   };
   fetchWebhook: typeof fetch;
