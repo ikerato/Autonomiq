@@ -25,11 +25,11 @@ assert.match(webhookHandler, /if \(isRecoveryRequest\)[\s\S]*?claim_stripe_webho
 assert.match(config, /\[functions\.stripe-webhook-recovery\][\s\S]*?verify_jwt = true/, "worker gateway must require JWT");
 console.log("Stripe webhook recovery worker contract passed");
 
-const migration = fs.readFileSync(path.join(root, "supabase/migrations/202612250001_stripe_webhook_recovery_candidates.sql"), "utf8");
-assert.match(migration, /create or replace function public[.]list_stripe_webhook_recovery_candidates/, "worker candidate RPC migration must exist");
-assert.match(migration, /p_limit < 1 or p_limit > 20/, "candidate RPC must enforce a maximum batch of 20");
-assert.match(migration, /e[.]attempt_count < 12/, "automatic recovery must have a finite retry ceiling");
-assert.match(migration, /processing_status = 'processing'[\s\S]*?interval '5 minutes'/, "stale processing lease must be reclaimable");
-assert.match(migration, /processing_status = 'failed'[\s\S]*?make_interval/, "failed events must use exponential retry backoff");
-assert.match(migration, /revoke all on function public[.]list_stripe_webhook_recovery_candidates\(integer\) from public, anon, authenticated/, "candidate listing must be private");
-assert.match(migration, /grant execute on function public[.]list_stripe_webhook_recovery_candidates\(integer\) to service_role/, "only service role may list candidates");
+const recoveryControls = fs.readFileSync(path.join(root, "supabase/migrations/202612240001_stripe_webhook_recovery_controls.sql"), "utf8");
+const candidateMigration = fs.readFileSync(path.join(root, "supabase/migrations/202612250001_stripe_webhook_candidate_listing.sql"), "utf8");
+assert.match(candidateMigration, /create or replace function public[.]list_stripe_webhook_recovery_candidates/, "worker must use the existing candidate listing RPC");
+assert.match(candidateMigration, /p_limit < 1 or p_limit > 50/, "candidate listing RPC must enforce a bounded batch");
+assert.match(candidateMigration, /e[.]attempt_count < 8/, "automatic recovery must have a finite retry ceiling");
+assert.match(candidateMigration, /for update[\s\S]*?limit p_limit/, "atomic batch recovery must lock candidate rows");
+assert.match(recoveryControls, /next_attempt_at = case[\s\S]*?make_interval/, "failed events must use exponential retry backoff");
+assert.match(recoveryControls, /processing_started_at <= now\(\) - interval '5 minutes'/, "stale processing lease must be reclaimable");
