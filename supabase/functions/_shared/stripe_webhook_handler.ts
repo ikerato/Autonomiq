@@ -89,6 +89,17 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
   let payload: unknown;
   let recoveryEventId: string | null = null;
   if (isRecoveryRequest) {
+    // The Stripe webhook gateway intentionally has verify_jwt=false so Stripe
+    // can call it. Therefore the private recovery path must independently
+    // require the exact service-role bearer as well as its dedicated secret.
+    const serviceRoleKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
+    const authorization = req.headers.get("authorization") || "";
+    const bearer = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    const bearerMatches = !!serviceRoleKey && bearer.length === serviceRoleKey.length &&
+      Array.from(serviceRoleKey).reduce((diff, char, index) =>
+        diff | (char.charCodeAt(0) ^ bearer.charCodeAt(index)), 0) === 0;
+    if (!bearerMatches) return new Response("Unauthorized recovery request", { status: 401 });
+
     let recoveryBody: unknown;
     try {
       recoveryBody = JSON.parse(rawBody);
