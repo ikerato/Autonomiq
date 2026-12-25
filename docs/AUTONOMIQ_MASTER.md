@@ -12938,3 +12938,52 @@ Comprobar si SUPABASE_ACCESS_TOKEN está configurado y preparar la migración 01
 - Estado operativo: el código está únicamente en `feature/auth-recovery-test`. No se ha configurado `STRIPE_WEBHOOK_RECOVERY_SECRET` ni `STRIPE_WEBHOOK_RECOVERY_ENABLED`; el worker no puede operar hasta configurar el secreto y activar explícitamente el flag. No hay cron/scheduler creado. No se ha desplegado ninguna función, no se ha aplicado migración remota, no se ha llamado a Stripe ni se ha activado Checkout/Portal o pagos.
 - Próximo bloque: revisión de seguridad integral del flujo interno, añadir pruebas de ledger/lease concurrente y preparar el mecanismo de invocación periódica apagado por defecto. La programación/activación y cualquier configuración remota requieren autorización.
 - HEAD de GitHub antes de esta actualización documental: `1712420a21a805dbbb9a2f36e0c4c84fb70d308e`.
+
+
+### 214.31. Posicionamiento diferencial: motor de recuperación de ingresos
+
+**Decisión estratégica provisional (25-12-2026):** AUTONOMIQ no se posicionará como «otro CRM con chatbot» ni afirmará ser la primera plataforma del mercado en automatizar atención. Se posicionará como un **motor operativo de recuperación y crecimiento de ingresos para pequeñas empresas de servicios**, conectado al ciclo completo desde la primera solicitud hasta la repetición de compra.
+
+#### Lectura competitiva inicial
+- Housecall Pro ya comunica CSR AI para responder llamadas/chats, gestionar reservas, integrarse con datos operativos y medir trabajos/reservas e ingresos atribuidos. Su equipo de IA también cubre análisis, marketing y coaching.
+- HighLevel ya ofrece una familia de herramientas de IA, agentes, automatizaciones, conversaciones, voz, contenido y flujos.
+- Por tanto, contestar solicitudes, redactar mensajes, reservar citas o generar informes no es por sí solo una diferenciación defendible.
+- Fuentes públicas revisadas el 25-12-2026:
+  - Housecall Pro CSR AI: https://www.housecallpro.com/features/ai-team/csr-ai/
+  - Housecall Pro AI Team: https://help.housecallpro.com/en/articles/9311875-ai-team-overview
+  - HighLevel AI Tools: https://help.gohighlevel.com/support/solutions/articles/155000002166
+  - G2 small-business CRM category (referencia de categoría, no prueba de superioridad): https://www.g2.com/categories/crm/small-business
+
+#### Propuesta de producto diferenciadora: AUTONOMIQ Revenue Recovery Engine
+Construir, por encima de los módulos existentes, un motor que identifique oportunidades de ingreso que se están perdiendo y coordine su recuperación con reglas verificables:
+1. **Revenue Leak Radar:** detecta solicitudes sin respuesta, tiempos de respuesta lentos, presupuestos sin decisión, seguimientos vencidos, citas no confirmadas/no asistidas y clientes inactivos que podrían necesitar de nuevo un servicio.
+2. **Next Best Action explicable:** recomienda la siguiente acción con motivo, urgencia, datos usados, confianza y resultado esperado; no presenta predicciones como ingresos garantizados.
+3. **Recovery Playbooks:** propone secuencias por tipo de oportunidad (respuesta, aclaración, presupuesto, recordatorio, reprogramación, recuperación de cliente), con límites, horarios, consentimiento, frecuencia máxima y parada automática ante respuesta/objeción.
+4. **Quote Intelligence:** compara cada presupuesto con el catálogo, reglas de margen, historial y contexto de la solicitud; detecta información incompleta, riesgos de infraprecio y oportunidades de alternativas. Nunca inventa costes, disponibilidad o descuentos.
+5. **Capacity-to-Demand Matching:** relaciona demanda, servicios, zona, horarios y capacidad disponible para sugerir qué solicitudes atender primero y qué huecos podrían aprovecharse. Requiere calendario/capacidad fiables.
+6. **Revenue Attribution Ledger:** registra qué recomendación/automatización produjo respuesta, cita, presupuesto aceptado, venta o repetición; separa ingresos observados, estimados e incrementales y evita atribuirse ventas que habrían ocurrido igualmente.
+7. **Owner Control Plane:** permisos granulares, revisión previa según riesgo, vista previa, límites de gasto, quiet hours, auditoría, idempotencia, reintentos controlados, kill switch y modo simulación antes de activar acciones.
+
+#### Ventaja que debemos demostrar
+- Un panel que no se limite a contar leads: muestra dinero potencial en riesgo, causas, acciones recomendadas, recuperaciones verificadas y tiempo ahorrado.
+- Un solo flujo transversal para negocios de servicios no limitados a oficios de campo: adaptar plantillas y datos a limpieza, mantenimiento, reformas, formación, asesoría y otros servicios, sin fingir que todos comparten la misma operativa.
+- Configuración inicial guiada que convierta la información real de la empresa (servicios, horarios, cobertura, precios/reglas y políticas) en una base de conocimiento versionada y verificable.
+- Automatización gradual: observar → recomendar → preparar → ejecutar con aprobación → ejecutar dentro de permisos. Toda acción debe poder explicarse y revertirse cuando sea posible.
+
+#### Métricas que decidirán si el producto funciona
+- Tiempo mediano hasta primera respuesta.
+- Porcentaje de solicitudes contactadas y solicitudes que llegan a presupuesto.
+- Tasa de aceptación de presupuestos por servicio y canal.
+- Oportunidades recuperadas y valor efectivamente cobrado (separado de valor potencial).
+- Tasa de citas confirmadas, ausencias y reprogramaciones.
+- Repetición/retención y coste operativo por venta.
+- Tasa de automatizaciones detenidas, errores, duplicados, quejas y escalados a persona.
+
+#### Secuencia de ejecución
+- No introducir una nueva capa compleja antes de cerrar las pruebas de seguridad/concurrencia y recuperación del webhook Stripe ya iniciadas.
+- Después construir primero Revenue Leak Radar en modo solo lectura sobre datos existentes y un panel de explicación/medición; añadir acciones automáticas únicamente cuando los permisos, consentimiento, auditoría, idempotencia, límites y parada estén probados.
+- No integrar canales de pago ni comprar datos/leads. La captación se hará con fuentes públicas y legítimas, respetando privacidad, términos de uso, consentimiento y normativa aplicable; no se automatizará spam ni se enviarán campañas sin base legal.
+- No prometer que AUTONOMIQ es «único» o «el mejor» hasta comparar funciones reales, probar con empresas piloto y medir resultados frente a una línea base.
+
+**Estado:** decisión de producto y hoja de ruta documentadas; no se ha implementado el motor ni se ha cambiado el comportamiento de la aplicación. Presupuesto permanece en 0 €. No se han activado integraciones, campañas ni envíos externos.
+- HEAD de GitHub antes de esta actualización documental: `08cd3e987cd96345f790ce3ae02dbfe18fceee0c`.
