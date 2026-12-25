@@ -169,6 +169,7 @@ Deno.test("recovery request with the internal secret but no service-role bearer 
     method: "POST",
     headers: {
       "content-type": "application/json",
+      "authorization": "Bearer test-service-role",
       "x-autonomiq-stripe-recovery": "recovery-secret-for-tests",
     },
     body: JSON.stringify({ event_id: "evt_123" }),
@@ -201,6 +202,7 @@ Deno.test("recovery rejects a Stripe event whose ID differs from the requested l
     method: "POST",
     headers: {
       "content-type": "application/json",
+      "authorization": "Bearer test-service-role",
       "x-autonomiq-stripe-recovery": "recovery-secret-for-tests",
     },
     body: JSON.stringify({ event_id: "evt_123" }),
