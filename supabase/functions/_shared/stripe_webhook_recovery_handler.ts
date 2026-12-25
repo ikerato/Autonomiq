@@ -62,13 +62,14 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
     let processed = 0;
     let retryable = 0;
     let invalid = 0;
+    let nextIndex = 0;
 
-    for (const candidate of data) {
+    const processCandidate = async (candidate: unknown) => {
       if (!candidate || typeof candidate !== "object" ||
           typeof (candidate as Record<string, unknown>).stripe_event_id !== "string" ||
           !MAX_EVENT_ID.test((candidate as Record<string, unknown>).stripe_event_id as string)) {
         invalid++;
-        continue;
+        return;
       }
 
       const eventId = (candidate as Record<string, unknown>).stripe_event_id as string;
@@ -93,7 +94,19 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
       } catch {
         retryable++;
       }
-    }
+    };
+
+    // Four concurrent requests keep a 20-event batch comfortably below the
+    // Edge Function wall-clock budget while each event is independently claimed
+    // by the webhook ledger before reconciliation.
+    const workerCount = Math.min(4, data.length);
+    await Promise.all(Array.from({ length: workerCount }, async () => {
+      while (true) {
+        const index = nextIndex++;
+        if (index >= data.length) return;
+        await processCandidate(data[index]);
+      }
+    }));
 
     return Response.json({
       checked: data.length,
