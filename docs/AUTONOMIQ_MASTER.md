@@ -13040,3 +13040,15 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Los despliegues Resend asociados siguen omitidos. No se ha desplegado ninguna función, aplicado migración remota, configurado secreto, activado scheduler/flag, llamado a Stripe ni modificado `main`.
 - Siguiente paso: verificar el resultado completo del run `51940500503`. Si pasa, cerrar este fallo; si falla, inspeccionar el nuevo log antes de cualquier nuevo cambio. Después continuar observabilidad y retención/auditoría, como indica la sección 214.34.
 - HEAD de GitHub al documentar: `0ffedf2ecaf200c894c8b60e10970c3e51cc1273`.
+
+
+### 214.36. Segunda diagnosis CI y observación del nuevo candidato corrector (26-12-2026)
+
+- Run `51940500503` sobre el commit `0ffedf2ecaf200c894c8b60e10970c3e51cc1273`: `deployed-test-smoke=success`; `static-checks=failure`; el job PostgreSQL aislado seguía en curso al consultar. Las dos pruebas Checkout continuaron fallando, por lo que la hipótesis inicial de fixture incompleto no quedó confirmada como causa raíz.
+- Se verificó en el código que `makeDependencies` ya devolvía `SUPABASE_SERVICE_ROLE_KEY` por defecto y que los dos fixtures ya pasaban `serviceRoleKey`. La modificación de 214.35 fue redundante y no solucionó el fallo.
+- Se añadió temporalmente una aserción diagnóstica en el primer test Checkout para incluir en el mensaje el estado/cuerpo HTTP de respuesta. Commit: `6805d9545257f4e5cf2c3690686ec6232507eaa4`. La nueva ejecución `51940630556` quedó en cola al registrar esta nota; no se declara validada.
+- Run `51940600332` del commit inmediatamente anterior `3b684379f4a44280459860ef8fd6d00fc81eb262`: los contratos estáticos, pruebas de seguridad Deno, type-check, HTML, JS e integración AI Manager ya constaban correctos; el paso de seguridad Deno pasó, pero seguía pendiente el resto del job. El smoke TEST pasó.
+- Precaución de workflow: el commit de código `6805d954...` hizo que el workflow de despliegue de email apareciera en progreso. No atribuirlo a un despliegue efectivo sin revisar sus jobs; no se autoriza ninguna activación ni envío. Los jobs de deploy Resend webhook asociados aparecen skipped.
+- Próximo paso: inspeccionar el diagnóstico HTTP del run `51940630556` y comprobar el estado de todos los jobs. No modificar el handler ni relajar autenticación para hacer pasar el test. Si la respuesta es 409/ledger mismatch, revisar evento/fixture; si 503/claim/finalización, revisar mock de RPC/estado; si 401, comparar bearer/config del test; después corregir la causa concreta y validar CI completa.
+- La sección 214.35 sobre la clave mock debe leerse como hipótesis inicial posteriormente cuestionada; no como corrección probada.
+- HEAD documental antes de esta entrada: `6805d9545257f4e5cf2c3690686ec6232507eaa4`.
