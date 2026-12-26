@@ -10,7 +10,7 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
-function fixtureEvent(ciphertextBase64: string) {
+function fixtureEvent(encryptedPayload: { nonceBase64: string; ciphertextBase64: string }) {
   return {
     event_id: "00000000-0000-4000-8000-000000000001",
     waba_id: "123456789012345",
@@ -20,8 +20,8 @@ function fixtureEvent(ciphertextBase64: string) {
     event_timestamp: receivedAt,
     payload_sha256: "a".repeat(64),
     key_version: keyVersion,
-    nonce_base64: "AAAAAAAAAAAAAAAA",
-    ciphertext_base64: ciphertextBase64,
+    nonce_base64: encryptedPayload.nonceBase64,
+    ciphertext_base64: encryptedPayload.ciphertextBase64,
     lease_token: "00000000-0000-4000-8000-000000000002",
     processing_attempts: 1,
   };
@@ -112,7 +112,7 @@ Deno.test("worker rejects non-POST methods", async () => {
 
 Deno.test("worker decrypts, processes and completes a valid inbound event", async () => {
   const encrypted = await encryptedFixture();
-  const deps = dependencies({ claimData: [fixtureEvent(encrypted.ciphertextBase64)] });
+  const deps = dependencies({ claimData: [fixtureEvent(encrypted)] });
   const response = await deps.handler(new Request("https://worker.test", {
     method: "POST", headers: { authorization: `Bearer ${serviceKey}` },
   }));
@@ -148,7 +148,7 @@ Deno.test("worker sends unsupported media to manual review and completes the eve
 });
 
 Deno.test("worker marks invalid ciphertext as permanent failure without retrying its content", async () => {
-  const deps = dependencies({ claimData: [fixtureEvent("invalid-ciphertext")] });
+  const deps = dependencies({ claimData: [fixtureEvent({ nonceBase64: "AAAAAAAAAAAAAAAA", ciphertextBase64: "invalid-ciphertext" })] });
   const response = await deps.handler(new Request("https://worker.test", {
     method: "POST", headers: { authorization: `Bearer ${serviceKey}` },
   }));
