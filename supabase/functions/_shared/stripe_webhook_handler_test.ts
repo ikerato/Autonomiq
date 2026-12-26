@@ -542,7 +542,7 @@ Deno.test("internal recovery rejects an event that was not previously recorded i
 
 Deno.test("recovery finalizes an ignored Checkout completion event instead of leaving it pending", async () => {
   const checkoutEvent = {
-    id: "evt_checkout_completed",
+    id: "evt_checkoutcompleted",
     type: "checkout.session.completed",
     created: 1_800_000_000,
     data: { object: {
@@ -578,7 +578,7 @@ Deno.test("recovery finalizes an ignored Checkout completion event instead of le
 
 Deno.test("recovery Checkout completion returns retryable failure if ledger finalization fails", async () => {
   const checkoutEvent = {
-    id: "evt_checkout_completed",
+    id: "evt_checkoutcompleted",
     type: "checkout.session.completed",
     created: 1_800_000_000,
     data: { object: {
