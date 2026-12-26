@@ -147,6 +147,8 @@ La futura tabla debe guardar el contenido completo cifrado y, por separado, meta
 
 La Edge Function versionada `supabase/functions/whatsapp-webhook/index.ts` utiliza `service_role` solo en servidor y llama a `record_whatsapp_webhook_event`. El handler compartido:
 - Lee raw body una sola vez, limita a 256 KB y valida HMAC antes de `JSON.parse`.
+- Limita a 500 eventos normalizados por entrega completa (no por cada bloque `changes`) y rechaza el lote entero antes de persistir si excede el máximo.
+- Acepta únicamente `Content-Type: application/json` (con parámetros opcionales como charset), no coincidencias parciales.
 - Normaliza cada mensaje entrante y cada estado `sent/delivered/read/failed` como evento independiente.
 - Calcula SHA-256 sobre identidad estable para idempotencia y digest sobre JSON canónico para detectar una misma identidad con contenido diferente.
 - Cifra el payload individual con AES-256-GCM antes de llamar a la RPC.
