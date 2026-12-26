@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(24);
+select extensions.plan(35);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values ('61000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated',
@@ -245,6 +245,136 @@ select extensions.throws_ok(
   '22023',
   'Invalid WhatsApp event batch',
   'database RPC independently enforces the 1000-event limit'
+);
+
+
+select extensions.ok(
+  (select relrowsecurity from pg_class where oid = 'public.whatsapp_outbound_message_status'::regclass),
+  'outbound WhatsApp status projection has RLS enabled'
+);
+select extensions.ok(
+  not has_table_privilege('authenticated', 'public.whatsapp_outbound_message_status', 'select'),
+  'authenticated users cannot read the status projection directly'
+);
+select extensions.ok(
+  has_table_privilege('service_role', 'public.whatsapp_outbound_message_status', 'select'),
+  'service role can read the status projection'
+);
+
+select extensions.is(
+  public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('c',64),'event_type','message.status.read',
+      'provider_message_id','wamid.status-order','event_timestamp','2026-12-26T10:03:00Z',
+      'payload_sha256',repeat('c',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+    ),
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('d',64),'event_type','message.status.sent',
+      'provider_message_id','wamid.status-order','event_timestamp','2026-12-26T10:00:00Z',
+      'payload_sha256',repeat('d',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+    ),
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('e',64),'event_type','message.status.delivered',
+      'provider_message_id','wamid.status-order','event_timestamp','2026-12-26T10:02:00Z',
+      'payload_sha256',repeat('e',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+    ),
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('9',64),'event_type','message.status.failed',
+      'provider_message_id','wamid.status-order','event_timestamp','2026-12-26T10:01:00Z',
+      'payload_sha256',repeat('9',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+    )
+  ))->>'stored',
+  '4',
+  'status events are projected atomically even when they arrive out of order'
+);
+select extensions.is(
+  (select status from public.whatsapp_outbound_message_status where provider_message_id = 'wamid.status-order'),
+  'read',
+  'a delayed sent, delivered or failed status cannot move a read message backwards'
+);
+select extensions.is(
+  (select status_timestamp from public.whatsapp_outbound_message_status where provider_message_id = 'wamid.status-order'),
+  '2026-12-26T10:03:00Z'::timestamptz,
+  'the projection retains the timestamp of the most advanced status'
+);
+
+select public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+  jsonb_build_object(
+    'waba_id','123456789012345','phone_number_id','987654321098765',
+    'event_key',repeat('0',64),'event_type','message.status.failed',
+    'provider_message_id','wamid.failed-order','event_timestamp','2026-12-26T10:10:00Z',
+    'payload_sha256',repeat('0',64),'key_version','key-v1',
+    'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+  ),
+  jsonb_build_object(
+    'waba_id','123456789012345','phone_number_id','987654321098765',
+    'event_key',repeat('1',64),'event_type','message.status.sent',
+    'provider_message_id','wamid.failed-order','event_timestamp','2026-12-26T10:09:00Z',
+    'payload_sha256',repeat('1',64),'key_version','key-v1',
+    'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+  )
+));
+select extensions.is(
+  (select status from public.whatsapp_outbound_message_status where provider_message_id = 'wamid.failed-order'),
+  'failed',
+  'a delayed sent notification cannot overwrite a failed status'
+);
+select public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+  jsonb_build_object(
+    'waba_id','123456789012345','phone_number_id','987654321098765',
+    'event_key',repeat('3',64),'event_type','message.status.delivered',
+    'provider_message_id','wamid.failed-order','event_timestamp','2026-12-26T10:11:00Z',
+    'payload_sha256',repeat('3',64),'key_version','key-v1',
+    'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+  )
+));
+select extensions.is(
+  (select status from public.whatsapp_outbound_message_status where provider_message_id = 'wamid.failed-order'),
+  'delivered',
+  'a later delivered status supersedes an earlier failed status'
+);
+
+select public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+  jsonb_build_object(
+    'waba_id','123456789012345','phone_number_id','987654321098765',
+    'event_key',repeat('4',64),'event_type','message.status.read',
+    'provider_message_id','wamid.read-only','event_timestamp','2026-12-26T10:15:00Z',
+    'payload_sha256',repeat('4',64),'key_version','key-v1',
+    'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+  )
+));
+select extensions.is(
+  (select status from public.whatsapp_outbound_message_status where provider_message_id = 'wamid.read-only'),
+  'read',
+  'read is accepted without requiring a preceding delivered notification'
+);
+
+select public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+  jsonb_build_object(
+    'waba_id','123456789012345','phone_number_id','987654321098765',
+    'event_key',repeat('5',64),'event_type','message.status.delivered',
+    'provider_message_id','wamid.failed-order','event_timestamp','2026-12-26T10:12:00Z',
+    'payload_sha256',repeat('5',64),'key_version','key-v1',
+    'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+  )
+));
+select extensions.is(
+  (select status_timestamp from public.whatsapp_outbound_message_status where provider_message_id = 'wamid.failed-order'),
+  '2026-12-26T10:12:00Z'::timestamptz,
+  'a newer event at the same status rank updates its provider timestamp'
+);
+select extensions.is(
+  (select count(*)::integer from public.whatsapp_outbound_message_status),
+  3,
+  'only outbound status events create status projections; inbound messages stay in the encrypted ledger'
 );
 
 select * from extensions.finish();
