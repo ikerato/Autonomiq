@@ -332,3 +332,16 @@ Ocho pruebas con `fetch` simulado; incluidas en CI junto con type-check. Run `52
 
 Sin Meta App, credenciales reales, llamadas externas, secretos nuevos, migraciones remotas, deploy, conexión real ni mensajes. Siguiente paso: diseño de almacenamiento cifrado del token con clave independiente, acceso propietario y revocación/desconexión. La autorización entrante por número seguirá apagada por defecto.
 
+
+## 22. Bóveda cifrada para credenciales de Meta
+
+Se añade un cifrador AES-256-GCM específico para credenciales Meta, con clave/versión independientes de la bóveda de eventos. El AAD ata el ciphertext a la versión de clave, WABA ID y phone number ID. Cinco pruebas cubren cifrado/descifrado, nonce aleatorio, identidad de activos, clave incorrecta y manipulación.
+
+La migración `202612270001_whatsapp_meta_credential_vault.sql` crea `whatsapp_meta_credentials`, tabla privada con ciphertext, nonce y metadatos de cifrado únicamente. RLS habilitado, acceso revocado a public/anon/authenticated y gestión solo desde service_role. Una FK compuesta mantiene alineados empresa, WABA, número y credencial.
+
+La RPC `connect_whatsapp_business_number_with_credential` crea/actualiza el vínculo y almacena el sobre cifrado en una sola transacción, sin aceptar tokens en claro. Impide que el mismo número se vincule a otra empresa y deja `inbound_processing_enabled=false` al conectar. La RPC `disconnect_whatsapp_business_number` solo permite al propietario pausar el número, apagar procesamiento y borrar el secreto local. No revoca credenciales en Meta; esa operación aún no está implementada.
+
+PgTAP: 18 comprobaciones de acceso, aislamiento, vinculación, aprobación por defecto y desconexión. CI final `52025385332`, commit `d85f1db66ae575d38399e1b688a053f2355692d4`: 165 pruebas Deno, type-check y los tres jobs success; pgTAP PASS y concurrencia WhatsApp/Stripe PASS.
+
+**No activado:** no existe clave de cifrado real ni token; el endpoint de alta todavía no invoca la bóveda; no hay Meta App, conexión real, deploy ni migración remota. Próximo paso: callback de Embedded Signup autenticado, con estado temporal de un solo uso, verificación de propiedad y pruebas de CSRF/replay/expiración/aislamiento multiempresa.
+
