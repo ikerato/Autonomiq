@@ -67,6 +67,7 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
     let retryable = 0;
     let invalid = 0;
     let attemptsNearCeiling = 0;
+    let oldestCandidateAgeSeconds = 0;
     let nextIndex = 0;
 
     const processCandidate = async (candidate: unknown) => {
@@ -79,6 +80,15 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
 
       const candidateRecord = candidate as Record<string, unknown>;
       const eventId = candidateRecord.stripe_event_id as string;
+      if (typeof candidateRecord.received_at === "string") {
+        const receivedAtMs = Date.parse(candidateRecord.received_at);
+        if (Number.isFinite(receivedAtMs)) {
+          oldestCandidateAgeSeconds = Math.max(
+            oldestCandidateAgeSeconds,
+            Math.max(0, Math.floor((Date.now() - receivedAtMs) / 1000)),
+          );
+        }
+      }
       // Attempt eight is the terminal ceiling. A candidate already at seven
       // attempts is about to consume its final permitted attempt.
       if (typeof candidateRecord.attempt_count === "number" &&
@@ -127,6 +137,7 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
       retryable,
       invalid,
       attempts_near_ceiling: attemptsNearCeiling,
+      oldest_candidate_age_seconds: candidates.length > 0 ? oldestCandidateAgeSeconds : null,
       duration_ms: Math.max(0, Math.round(performance.now() - startedAt)),
       enabled: true,
     });
