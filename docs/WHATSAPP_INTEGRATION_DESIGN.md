@@ -118,3 +118,23 @@ Se añadió `supabase/functions/_shared/whatsapp_webhook_events.ts` con normaliz
 Pruebas: `whatsapp_webhook_events_test.ts` cubre repetición, reempaquetado, WABA distinto, cambio de estado/timestamp/destinatario, contenido no devuelto, estructuras inválidas y límites. Añadido a `deno test` y `deno check` en workflow.
 
 **Bloqueo de privacidad antes del ledger persistente:** los mensajes entrantes contienen texto y datos personales que AUTONOMIQ necesitará para atender la solicitud. No se debe confirmar el webhook guardando solo el hash, porque eso perdería el contenido útil. La siguiente migración debe guardar cada elemento por separado con cifrado autenticado (AES-GCM), nonce único, versión de clave y permisos solo `service_role`; la clave nunca estará en PostgreSQL. Antes de persistir mensajes reales hay que fijar un plazo de conservación y borrado verificable. Hasta entonces el handler mantiene HTTP 503 para eventos válidos y no se almacena contenido. No se ha creado ni aplicado migración y no hay conexión Meta real.
+
+
+## 11. Cifrado de payload y requisitos pendientes de retención (26-12-2026)
+
+Implementado helper aislado `_shared/whatsapp_event_encryption.ts`:
+- AES-256-GCM; clave aleatoria de 256 bits en Base64 suministrada por entorno de Edge Function.
+- Nonce aleatorio de 96 bits por cifrado y tag de autenticación de 128 bits.
+- AAD incluye el identificador de versión de clave, para impedir intercambiar versiones sin detectar el error.
+- Salida: algoritmo, versión, nonce y ciphertext. El texto y el teléfono del fixture no aparecen legibles.
+- La función de descifrado requiere la misma versión y clave. La rotación futura debe conservar temporalmente las claves antiguas solo hasta expirar/borrar los registros cifrados con ellas.
+- 7 pruebas específicas incluidas en CI; run `51946762739`: 125 pruebas Deno correctas, type-check correcto y los tres jobs CI success.
+
+**Aún no es almacenamiento operativo:** no hay tabla, migración, RPC, clave en secrets, integración con el webhook ni proceso de borrado. El POST auténtico sigue devolviendo 503; no se guarda ningún evento.
+
+Antes de crear el ledger hacen falta dos decisiones/estructuras:
+1. Política de conservación: fijar un plazo para el contenido cifrado y borrado verificable. No se establece un plazo por defecto sin decisión de producto/privacidad.
+2. Asociación multiempresa: registrar de forma segura qué WABA y `phone_number_id` pertenecen a cada `company_id`. La auditoría del esquema actual no encontró una tabla de integración WhatsApp existente; un evento sin asociación fiable no debe asignarse ni guardarse como si perteneciera a una empresa.
+
+La futura tabla debe guardar el contenido completo cifrado y, por separado, metadatos mínimos (clave idempotente, digest, tipo, timestamps, estado, intentos, lease y fecha de expiración). RLS habilitado, acceso de tabla y RPC exclusivamente `service_role`; ninguna clave en PostgreSQL. La RPC debe hacer inserción idempotente y detectar mismo event key con digest distinto como conflicto. La limpieza debe borrar ciphertext/nonce y metadatos vencidos sin depender de un cron de pago; se probará en Supabase local. No crear ni aplicar migración remota ni configurar secrets/callback sin autorización.
+
