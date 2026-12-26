@@ -104,11 +104,11 @@ Registro append-only de borrador, aprobación, claim, envío aceptado, fallo, in
 
 ## 9. Estado
 
-El adapter de envío, el handler de recepción, el cifrado AES-256-GCM y la migración del ledger están implementados en la rama y validados en CI local. El endpoint `whatsapp-webhook` verifica el challenge GET, comprueba HMAC del cuerpo raw antes de parsear, valida y limita el lote a 500 eventos, cifra cada evento y llama a la RPC idempotente. Solo responde 200 después de insertar de forma durable o reconocer un duplicado idéntico.
+El adapter de envío, el handler de recepción, el cifrado AES-256-GCM y las migraciones del ledger están implementados en la rama y validados en CI local. El endpoint `whatsapp-webhook` verifica el challenge GET, comprueba HMAC del cuerpo raw antes de parsear, valida y limita el lote a 500 eventos, cifra todos los eventos y llama una sola vez a la RPC transaccional `record_whatsapp_webhook_event_batch`. Solo responde 200 si la entrega completa se ha insertado o todos sus eventos eran duplicados idénticos; cualquier fallo revierte la transacción completa.
 
-CI run `51949292228`, commit de código `7a3e2421eb5eb408e97d91bd1006c0410f49e838`: los tres jobs finalizaron `success`; 132 pruebas Deno correctas, type-check correcto, Playwright y pruebas PostgreSQL/migraciones en Supabase efímero correctas.
+CI run `51953469388`, commit `a060d3921c279401a9c8f7591aa4163ea0fbf241`: los tres jobs finalizaron `success`; 134 pruebas Deno correctas, type-check correcto y pgTAP del ledger correcto (24 aserciones), junto con pruebas PostgreSQL/migraciones en Supabase efímero.
 
-**No está conectado a Meta real:** no hay Meta App, credenciales ni secretos configurados, callback registrado, Edge Function desplegada ni migración aplicada a AUTONOMIQ-TEST remoto. No se han recibido ni enviado mensajes reales. El siguiente paso es una revisión adicional del contrato y de la operación/monitorización antes de pedir autorización para configurar Meta.
+**No está conectado a Meta real:** no hay Meta App, credenciales ni secretos configurados, callback registrado, Edge Function desplegada ni migraciones aplicadas a AUTONOMIQ-TEST remoto. No se han recibido ni enviado mensajes reales. Cualquier configuración real requiere autorización explícita.
 
 ## 10. Contrato de identidad de eventos (26-12-2026)
 
@@ -148,14 +148,14 @@ La tabla `whatsapp_webhook_events` ya guarda el contenido cifrado y metadatos m�
 
 ## 12. Handler conectado al ledger cifrado (26-12-2026)
 
-La Edge Function versionada `supabase/functions/whatsapp-webhook/index.ts` utiliza `service_role` solo en servidor y llama a `record_whatsapp_webhook_event`. El handler compartido:
+La Edge Function versionada `supabase/functions/whatsapp-webhook/index.ts` utiliza `service_role` solo en servidor y llama una sola vez a `record_whatsapp_webhook_event_batch` por entrega. El handler compartido:
 - Lee raw body una sola vez, limita a 256 KB y valida HMAC antes de `JSON.parse`.
 - Limita a 500 eventos normalizados por entrega completa (no por cada bloque `changes`) y rechaza el lote entero antes de persistir si excede el máximo.
 - Acepta únicamente `Content-Type: application/json` (con parámetros opcionales como charset), no coincidencias parciales.
 - Normaliza cada mensaje entrante y cada estado `sent/delivered/read/failed` como evento independiente.
 - Calcula SHA-256 sobre identidad estable para idempotencia y digest sobre JSON canónico para detectar una misma identidad con contenido diferente.
-- Cifra el payload individual con AES-256-GCM antes de llamar a la RPC.
-- Devuelve 200 solo cuando todos los eventos soportados están insertados o ya existían idénticos. Cuenta no vinculada/error de almacenamiento devuelve 503; identidad reutilizada con digest distinto devuelve 409.
+- Cifra todos los payloads individuales con AES-256-GCM y los envía juntos a la RPC transaccional.
+- Devuelve 200 solo cuando todos los eventos soportados están insertados o ya existían idénticos; cualquier fallo de un elemento revierte la entrega completa. Cuenta no vinculada/error de almacenamiento devuelve 503; identidad reutilizada con digest distinto devuelve 409.
 - No imprime PII, payload, tokens ni firmas. Los eventos sin contenido accionable de los campos no soportados se ignoran tras verificar firma y envelope.
 
 CI `51948538683` en commit `43d84a3151bbcbf0a6897db3a74e98568112427b`: 3 jobs success, 130 pruebas Deno correctas (14 del webhook), type-check correcto y pgTAP del ledger correcto en Supabase efímero.
