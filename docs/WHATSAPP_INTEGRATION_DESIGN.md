@@ -118,7 +118,7 @@ Se añadió `supabase/functions/_shared/whatsapp_webhook_events.ts` con normaliz
 - Cambio de estado: clave estable SHA-256 derivada de `entry.id` + `statuses[].id` + estado + timestamp del proveedor + destinatario.
 - Cada descriptor incluye tipo normalizado, ID del mensaje del proveedor, timestamp y SHA-256 del elemento individual para detectar reutilización/conflictos.
 - Las claves son independientes del empaquetado HTTP: el mismo elemento conserva su clave si Meta lo reintenta o lo agrupa de otra forma.
-- Se limitan los lotes a 500 elementos; se rechazan identificadores, timestamps, estados o campos no soportados.
+- Se limitan los lotes a 1.000 elementos; se rechazan identificadores, timestamps, estados o campos no soportados. El límite se amplió tras revisar la documentación Meta en §14.
 - Esto es una **identidad derivada para deduplicación**, no un ID de entrega oficial emitido por Meta. Los cambios de estado deberán aplicarse de forma monotónica para impedir regresiones (por ejemplo, `read` no puede volver a `sent`).
 
 Pruebas: `whatsapp_webhook_events_test.ts` cubre repetición, reempaquetado, WABA distinto, cambio de estado/timestamp/destinatario, contenido no devuelto, estructuras inválidas y límites. Añadido a `deno test` y `deno check` en workflow.
@@ -149,10 +149,10 @@ La tabla `whatsapp_webhook_events` ya guarda el contenido cifrado y metadatos m�
 ## 12. Handler conectado al ledger cifrado (26-12-2026)
 
 La Edge Function versionada `supabase/functions/whatsapp-webhook/index.ts` utiliza `service_role` solo en servidor y llama una sola vez a `record_whatsapp_webhook_event_batch` por entrega. El handler compartido:
-- Lee raw body una sola vez, limita a 256 KB y valida HMAC antes de `JSON.parse`.
-- Limita a 500 eventos normalizados por entrega completa (no por cada bloque `changes`) y rechaza el lote entero antes de persistir si excede el máximo.
+- Lee raw body una sola vez, limita a 3 MB y valida HMAC antes de `JSON.parse`.
+- Limita a 1.000 eventos normalizados por entrega completa (no por cada bloque `changes`) y rechaza el lote entero antes de persistir si excede el máximo.
 - Acepta únicamente `Content-Type: application/json` (con parámetros opcionales como charset), no coincidencias parciales.
-- Normaliza cada mensaje entrante y cada estado `sent/delivered/read/failed` como evento independiente.
+- Normaliza cada mensaje entrante y cada estado `sent/delivered/read/failed` como evento independiente; acepta BSUID cuando Meta omite el teléfono.
 - Calcula SHA-256 sobre identidad estable para idempotencia y digest sobre JSON canónico para detectar una misma identidad con contenido diferente.
 - Cifra todos los payloads individuales con AES-256-GCM y los envía juntos a la RPC transaccional.
 - Devuelve 200 solo cuando todos los eventos soportados están insertados o ya existían idénticos; cualquier fallo de un elemento revierte la entrega completa. Cuenta no vinculada/error de almacenamiento devuelve 503; identidad reutilizada con digest distinto devuelve 409.
