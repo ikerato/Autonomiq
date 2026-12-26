@@ -231,3 +231,26 @@ CI final 51965878814, commit de test 7de8cb19d35d364c612edebf034fb59b0089206e (H
 **Siguiente decisión técnica:** diseñar el vínculo idempotente por empresa entre identidad del remitente (teléfono/BSUID), customer y request. Evitar fusionar clientes por nombres; el teléfono normalizado solo podrá vincular registros cuando la coincidencia sea inequívoca. BSUID sin teléfono necesita identidad independiente y posterior vinculación manual si el negocio reconoce al cliente. Definir consentimiento/base jurídica, revisión de mensajes multimedia y autorización de automatizaciones antes de persistir PII en Customers/Requests.
 
 Sin migraciones remotas, secrets, Meta App, callback, deploy ni mensajes reales.
+
+
+## 17. Vinculación idempotente con Customers y Requests (26-12-2026)
+
+La migración `202612260006_whatsapp_inbound_processing.sql` añade un mapa de identidades de WhatsApp por empresa/número y un ledger de procesamiento por mensaje. Las dos tablas tienen RLS, no son accesibles directamente para usuarios autenticados y quedan reservadas a `service_role`.
+
+La RPC `process_whatsapp_inbound_message`:
+1. Verifica que el número empresarial esté activo y que el mensaje ya exista en el ledger cifrado con el mismo ID, timestamp y hash.
+2. Usa la identidad del proveedor (teléfono o BSUID) para buscar el vínculo previo.
+3. Si no existe vínculo, compara el teléfono normalizado solo dentro de la empresa correspondiente. Una coincidencia única reutiliza el cliente; cero coincidencias crea uno; varias coincidencias requieren revisión manual.
+4. Si el mensaje contiene texto o una respuesta interactiva válida, crea una única solicitud de servicio. Multimedia y contenido no interpretable quedan en revisión, sin crear cliente ni solicitud.
+5. Registra el resultado para que reintentos secuenciales o concurrentes no creen solicitudes duplicadas.
+
+No se fusionan registros por nombre ni se actualizan automáticamente datos de clientes existentes. Para BSUID sin teléfono se crea un vínculo basado en esa identidad y no se inventa el número.
+
+La idempotencia concurrente se verifica con dos sesiones PostgreSQL independientes y una pausa deliberada dentro de la primera transacción. La segunda sesión espera el bloqueo, detecta el registro ya creado y devuelve `duplicate=true`. Solo queda un vínculo y una solicitud.
+
+CI `51968654273`, commit `de007643d7964c8c95bf0712bafa001a6bd615b3`: tres jobs success; 144 tests Deno; type-check; pgTAP y prueba de concurrencia local superados.
+
+**No conectado aún:** no existe worker que invoque esta RPC al recibir el webhook, ni integración con Gemini/UI. La migración no se ha aplicado a Supabase remoto; no hay clientes/solicitudes reales creados, secretos, deploy ni mensajes enviados.
+
+**Siguiente paso:** worker server-side con lectura de eventos cifrados pendientes, descifrado en memoria, llamada a RPC, reintentos seguros y cola de revisión. Después integrar análisis IA y UI sin exponer payloads originales ni claves.
+
