@@ -71,7 +71,7 @@ async function graphGet(
   url: URL,
   accessToken: string | undefined,
   fetcher: FetchLike,
-): Promise<{ ok: true; body: unknown } | { ok: false; kind: "network" | "rejected" | "invalid" }> {
+): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; kind: "network" | "rejected" | "invalid" }> {
   let response: Response;
   try {
     response = await fetcher(url, {
