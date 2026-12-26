@@ -213,9 +213,9 @@ Deno.test("recovery worker reports oldest queue age as an aggregate without even
   const s = setup({
     enabled: "true",
     candidates: [
-      { stripe_event_id: "evt_old_queue", attempt_count: 1, received_at: receivedAt },
-      { stripe_event_id: "evt_new_queue", attempt_count: 1, received_at: new Date(Date.now() - 15_000).toISOString() },
-      { stripe_event_id: "evt_bad_timestamp", attempt_count: 1, received_at: "not-a-date" },
+      { stripe_event_id: "evt_oldqueue", attempt_count: 1, received_at: receivedAt },
+      { stripe_event_id: "evt_newqueue", attempt_count: 1, received_at: new Date(Date.now() - 15_000).toISOString() },
+      { stripe_event_id: "evt_badtimestamp", attempt_count: 1, received_at: "not-a-date" },
     ],
   });
   const handler = createStripeWebhookRecoveryHandler(s.deps);
@@ -229,7 +229,7 @@ Deno.test("recovery worker reports oldest queue age as an aggregate without even
     result.oldest_candidate_age_seconds >= 80 &&
     result.oldest_candidate_age_seconds <= 100,
     "worker must report the oldest valid received_at age in seconds");
-  assert(!JSON.stringify(result).includes("evt_old_queue") &&
-    !JSON.stringify(result).includes("evt_new_queue"),
+  assert(!JSON.stringify(result).includes("evt_oldqueue") &&
+    !JSON.stringify(result).includes("evt_newqueue"),
     "queue-age metrics must not expose event identifiers");
 });
