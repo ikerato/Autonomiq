@@ -109,6 +109,19 @@ function timestampIso(value: unknown): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+function contactProfileName(contacts: unknown, message: Record<string, unknown>): string | undefined {
+  if (!Array.isArray(contacts)) return undefined;
+  const contact = contacts.find((candidate) => {
+    if (!isRecord(candidate)) return false;
+    const matchesPhone = typeof message.from === "string" && candidate.wa_id === message.from;
+    const matchesBusinessScopedId = typeof message.from_user_id === "string" &&
+      (candidate.user_id === message.from_user_id || candidate.wa_id === message.from_user_id);
+    return matchesPhone || matchesBusinessScopedId;
+  });
+  if (!isRecord(contact) || !isRecord(contact.profile) || typeof contact.profile.name !== "string") return undefined;
+  const name = contact.profile.name.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  return name.length > 0 && name.length <= 256 ? name : undefined;
+}
 function normalizeEvents(payload: unknown): NormalizedEvent[] | null {
   if (!isRecord(payload) || payload.object !== "whatsapp_business_account" ||
       !Array.isArray(payload.entry) || payload.entry.length < 1 || payload.entry.length > 1000) return null;
@@ -127,6 +140,8 @@ function normalizeEvents(payload: unknown): NormalizedEvent[] | null {
       if (!isRecord(metadata) || typeof metadata.phone_number_id !== "string" ||
           !/^\d{5,32}$/.test(metadata.phone_number_id)) return null;
       const phoneNumberId = metadata.phone_number_id;
+      const contacts = value.contacts;
+      if (contacts !== undefined && !Array.isArray(contacts)) return null;
 
       if (value.messages !== undefined) {
         if (!Array.isArray(value.messages) || value.messages.length > 1000) return null;
@@ -147,7 +162,7 @@ function normalizeEvents(payload: unknown): NormalizedEvent[] | null {
             providerMessageId: message.id,
             eventTimestamp: timestamp,
             identity: `message.received|${entry.id}|${phoneNumberId}|${message.id}`,
-            payload: { waba_id: entry.id, phone_number_id: phoneNumberId, field: change.field, event: message },
+            payload: { waba_id: entry.id, phone_number_id: phoneNumberId, field: change.field, event: message, ...(contactProfileName(contacts, message) ? { contact_name: contactProfileName(contacts, message) } : {}) },
           });
           if (normalized.length > MAX_EVENTS_PER_DELIVERY) return null;
         }
