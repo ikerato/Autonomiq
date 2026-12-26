@@ -24,6 +24,17 @@ insert into public.whatsapp_business_numbers (company_id, waba_id, phone_number_
 values
   ('62000000-0000-4000-8000-000000000011', '123456789012345', '987654321098765'),
   ('62000000-0000-4000-8000-000000000012', '123456789012346', '987654321098766');
+update public.whatsapp_business_numbers
+set inbound_processing_enabled = true,
+    inbound_processing_enabled_at = now(),
+    inbound_processing_enabled_by = case
+      when company_id = '62000000-0000-4000-8000-000000000011' then '61000000-0000-4000-8000-000000000011'::uuid
+      else '61000000-0000-4000-8000-000000000012'::uuid
+    end
+where company_id in (
+  '62000000-0000-4000-8000-000000000011',
+  '62000000-0000-4000-8000-000000000012'
+);
 
 insert into public.whatsapp_webhook_events (
   company_id, business_number_id, event_key, event_type, provider_message_id,
