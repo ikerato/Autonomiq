@@ -9,7 +9,7 @@ type WebhookConfig = {
   verifyToken?: string;
   encryptionKey?: string;
   encryptionKeyVersion?: string;
-  storeEvent?: (event: StoredWhatsAppEvent) => Promise<"inserted" | "duplicate" | "unlinked">;
+  storeEvents?: (events: StoredWhatsAppEvent[]) => Promise<{ stored: number; duplicates: number }>;
 };
 
 export type StoredWhatsAppEvent = {
@@ -231,14 +231,12 @@ export function createWhatsAppWebhookHandler(config: WebhookConfig) {
     if (!events) return jsonResponse(400, { error: "invalid_event_envelope" });
     if (events.length === 0) return jsonResponse(200, { received: true, stored: 0, ignored: true });
 
-    if (!config.storeEvent || !config.encryptionKey || !config.encryptionKeyVersion) {
+    if (!config.storeEvents || !config.encryptionKey || !config.encryptionKeyVersion) {
       return jsonResponse(503, { error: "webhook_persistence_not_ready" });
     }
 
-    let stored = 0;
-    let duplicates = 0;
-    for (const event of events) {
-      try {
+    try {
+      const preparedEvents: StoredWhatsAppEvent[] = await Promise.all(events.map(async (event) => {
         const canonicalPayload = canonicalJson(event.payload);
         const [eventKey, payloadSha256] = await Promise.all([
           sha256Hex(event.identity),
@@ -247,7 +245,7 @@ export function createWhatsAppWebhookHandler(config: WebhookConfig) {
         const encryptedPayload = await encryptWhatsAppEventPayload(
           event.payload, config.encryptionKey, config.encryptionKeyVersion,
         );
-        const outcome = await config.storeEvent({
+        return {
           wabaId: event.wabaId,
           phoneNumberId: event.phoneNumberId,
           eventKey,
@@ -256,18 +254,24 @@ export function createWhatsAppWebhookHandler(config: WebhookConfig) {
           eventTimestamp: event.eventTimestamp,
           payloadSha256,
           encryptedPayload,
-        });
-        if (outcome === "unlinked") return jsonResponse(503, { error: "webhook_account_not_linked" });
-        if (outcome === "inserted") stored++;
-        else duplicates++;
-      } catch (error) {
-        if (error instanceof Error && error.message === "whatsapp_event_identity_conflict") {
-          return jsonResponse(409, { error: "conflicting_event_identity" });
-        }
+        };
+      }));
+      const result = await config.storeEvents(preparedEvents);
+      if (!Number.isInteger(result.stored) || !Number.isInteger(result.duplicates) ||
+          result.stored < 0 || result.duplicates < 0 ||
+          result.stored + result.duplicates !== events.length) {
         return jsonResponse(503, { error: "webhook_persistence_unavailable" });
       }
+      return jsonResponse(200, { received: true, stored: result.stored, duplicates: result.duplicates });
+    } catch (error) {
+      if (error instanceof Error && error.message === "whatsapp_event_identity_conflict") {
+        return jsonResponse(409, { error: "conflicting_event_identity" });
+      }
+      if (error instanceof Error && error.message === "whatsapp_event_account_unlinked") {
+        return jsonResponse(503, { error: "webhook_account_not_linked" });
+      }
+      return jsonResponse(503, { error: "webhook_persistence_unavailable" });
     }
-
     return jsonResponse(200, { received: true, stored, duplicates });
   };
 }
