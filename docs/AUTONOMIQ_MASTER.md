@@ -13129,3 +13129,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - La nueva CI está encolada: run `51942165734`, commit `17e53995261834ab2e5d2aa21be3d9bb61cd453c`. No declarar las pruebas de concurrencia validadas hasta que el paso nuevo y los tres jobs terminen correctamente.
 - No se ha tocado AUTONOMIQ-TEST remoto, no se han aplicado migraciones remotas, no se ha desplegado, no se ha activado scheduler, no se han modificado secretos, no se ha llamado a Stripe y no se ha tocado `main`.
 - Próximo paso: cerrar la CI `51942165734`; si falla, inspeccionar logs y corregir solo la causa demostrada. Si pasa, medir tiempos de ejecución del handler con límites explícitos y diseñar métricas agregadas seguras del recuperador.
+
+
+### 214.42. Cierre verificado de concurrencia Stripe (26-12-2026)
+
+- CI run `51942165734` sobre commit de código `17e53995261834ab2e5d2aa21be3d9bb61cd453c`: los tres jobs terminaron en `success`: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`.
+- Verificación de los pasos del job PostgreSQL aislado: `Run real Stripe webhook concurrency checks` = success; `Run Stripe webhook recovery database tests` = success; `Run Resend PostgreSQL/Auth/RLS integration tests` = success.
+- Verificación directa de logs del job `160594933990`: aparecen las dos aserciones de salida `PASS: concurrent single-event claim grants exactly one active lease.` y `PASS: concurrent batch claim skips the locked row and claims a distinct event.` Por tanto, las dos pruebas de concurrencia se ejecutaron efectivamente y no se infiere su éxito únicamente del estado general del job.
+- `deployed-test-smoke` pasó. Los tests opcionales autenticados de Resend drafts/preferences/Gemini constan como `skipped`; no se consideran validados por esta ejecución.
+- El test de concurrencia usa Supabase local efímero y fixtures temporales con limpieza. No se han aplicado migraciones ni realizado cambios en Supabase remoto, no se ha desplegado, no se han modificado secretos ni scheduler, no se ha activado ni llamado Stripe real y no se ha tocado `main`.
+- Siguiente bloque técnico: auditar la observabilidad del recuperador Stripe y definir métricas agregadas seguras (eventos candidatos, claims, éxitos, fallos, reintentos, eventos agotados, duración y antigüedad), evitando exponer payloads, PII o secretos. Mantener el límite de lotes y el attempt ceiling ya probados; no añadir renovación de lease sin evidencia.
