@@ -9,6 +9,11 @@ values ('65000000-0000-4000-8000-000000000011','WhatsApp worker test','64000000-
 set local role service_role;
 insert into public.whatsapp_business_numbers (id,company_id,waba_id,phone_number_id)
 values ('66000000-0000-4000-8000-000000000011','65000000-0000-4000-8000-000000000011','123456789012347','987654321098767');
+update public.whatsapp_business_numbers
+set inbound_processing_enabled = true,
+    inbound_processing_enabled_at = now(),
+    inbound_processing_enabled_by = '64000000-0000-4000-8000-000000000011'
+where id = '66000000-0000-4000-8000-000000000011';
 
 insert into public.whatsapp_webhook_events (
   company_id,business_number_id,event_key,event_type,provider_message_id,event_timestamp,
