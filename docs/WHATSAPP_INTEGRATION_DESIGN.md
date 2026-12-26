@@ -123,7 +123,7 @@ Se añadió `supabase/functions/_shared/whatsapp_webhook_events.ts` con normaliz
 
 Pruebas: `whatsapp_webhook_events_test.ts` cubre repetición, reempaquetado, WABA distinto, cambio de estado/timestamp/destinatario, contenido no devuelto, estructuras inválidas y límites. Añadido a `deno test` y `deno check` en workflow.
 
-**Ledger creado, integración pendiente:** la migración `202612260003_whatsapp_encrypted_event_ledger.sql` crea la asociación WABA/número→empresa y el ledger que guarda únicamente ciphertext AES-256-GCM. La RPC es idempotente y no almacena eventos de cuentas no vinculadas. La migración se aplicó solo en Supabase efímero de CI; no se ha aplicado remotamente. El handler ya invoca la RPC tras verificar HMAC, validar y cifrar; solo devuelve ACK después de inserción durable o duplicado idéntico. La integración está validada con mocks y Supabase local efímero. No hay conexión Meta real.
+**Ledger y handler integrados en código (estado actualizado en §§12–13):** la migración `202612260003_whatsapp_encrypted_event_ledger.sql` crea la asociación WABA/número→empresa y el ledger de ciphertext AES-256-GCM. La RPC individual es reutilizada por la RPC batch transaccional añadida en `202612260004_whatsapp_atomic_event_batches.sql`. Ambas migraciones se aplicaron solo en Supabase efímero de CI; no se han aplicado remotamente. La entrega completa se guarda en una sola transacción. No hay conexión Meta real.
 
 
 ## 11. Cifrado de payload y requisitos pendientes de retención (26-12-2026)
@@ -136,13 +136,13 @@ Implementado helper aislado `_shared/whatsapp_event_encryption.ts`:
 - La función de descifrado requiere la misma versión y clave. La rotación futura debe conservar temporalmente las claves antiguas solo hasta expirar/borrar los registros cifrados con ellas.
 - 7 pruebas específicas incluidas en CI; run `51946762739`: 125 pruebas Deno correctas, type-check correcto y los tres jobs CI success.
 
-**Aún no es almacenamiento operativo:** no hay tabla, migración, RPC, clave en secrets, integración con el webhook ni proceso de borrado. El POST auténtico sigue devolviendo 503; no se guarda ningún evento.
+**Estado histórico de esta fase:** en el momento de crear el helper de cifrado aún no existían tabla, migración, RPC ni integración del webhook. Las secciones 12–13 documentan la evolución posterior: ledger creado, cifrado conectado y persistencia atómica probada en CI local. No se han configurado claves reales en secrets ni conexión Meta.
 
 Antes de crear el ledger hacen falta dos decisiones/estructuras:
 1. **Conservación acordada:** 90 días hasta revisión, no borrado automático. `list_whatsapp_event_retention_reviews` solo lista eventos cuyo plazo ha vencido y cuya decisión sigue pendiente. La futura UI/proceso debe distinguir conversaciones activas, listas de espera y solicitudes cerradas antes de proponer borrar. El borrado requerirá decisión autorizada y política legal documentada.
 2. **Asociación multiempresa implementada en esquema:** `whatsapp_business_numbers` registra WABA + `phone_number_id` + `company_id`; la RPC rechaza cuentas no vinculadas o pausadas. Los registros de vinculación reales aún no existen.
 
-La futura tabla debe guardar el contenido completo cifrado y, por separado, metadatos mínimos (clave idempotente, digest, tipo, timestamps, estado, intentos, lease y fecha de expiración). RLS habilitado, acceso de tabla y RPC exclusivamente `service_role`; ninguna clave en PostgreSQL. La migración local/CI ya implementa inserción idempotente y conflicto por digest distinto. El plazo de 90 días abre una revisión, no una limpieza automática: no se borrará ciphertext hasta que una política y acción autorizada lo permitan. No crear ni aplicar migración remota ni configurar secrets/callback sin autorización.
+La tabla `whatsapp_webhook_events` ya guarda el contenido cifrado y metadatos mínimos (clave idempotente, digest, tipo, timestamps y fecha de revisión). RLS está habilitado y la tabla/RPC quedan restringidas a `service_role`; ninguna clave se guarda en PostgreSQL. La RPC individual implementa inserción idempotente y conflicto por digest distinto; la RPC batch añade atomicidad de entrega completa. El plazo de 90 días abre una revisión, no una limpieza automática: no se borra ciphertext sin política y acción autorizada. Las migraciones siguen limitadas a CI/local.
 
 
 
@@ -161,3 +161,18 @@ La Edge Function versionada `supabase/functions/whatsapp-webhook/index.ts` utili
 CI `51948538683` en commit `43d84a3151bbcbf0a6897db3a74e98568112427b`: 3 jobs success, 130 pruebas Deno correctas (14 del webhook), type-check correcto y pgTAP del ledger correcto en Supabase efímero.
 
 **No desplegado:** `verify_jwt = false` está únicamente en el archivo de configuración versionado, porque Meta autentica la llamada con HMAC y no con JWT de Supabase. No se han añadido secrets, creado Meta App/callback, desplegado la función ni aplicado migración remota. No se han recibido ni enviado mensajes reales.
+
+
+## 13. Persistencia atómica de la entrega completa (26-12-2026)
+
+Se añadió la migración `202612260004_whatsapp_atomic_event_batches.sql` con RPC `record_whatsapp_webhook_event_batch(jsonb)`:
+- Recibe entre 1 y 500 eventos cifrados.
+- Reutiliza la RPC individual existente para validar cuenta vinculada, claves, metadatos e idempotencia.
+- Ejecuta todos los eventos dentro de una sola transacción PostgreSQL. Si un elemento posterior falla, hay conflicto o pertenece a una cuenta no vinculada/pausada, se revierte también cualquier inserción anterior de esa misma entrega.
+- Devuelve los totales `stored` y `duplicates` solo al completar el lote.
+- Solo `service_role` puede ejecutar la RPC batch; `authenticated`, `anon` y `public` no tienen permiso.
+- La Edge Function cifra todos los eventos antes de llamar a la RPC una sola vez. No envía ACK 200 si los contadores no representan la totalidad del lote.
+
+Validación CI `51953469388`, commit `a060d3921c279401a9c8f7591aa4163ea0fbf241`: 3 jobs success; 134 pruebas Deno correctas, type-check correcto y pgTAP de ledger correcto (24 aserciones), incluidas atomicidad/rollback, duplicados, conflictos, cuenta no vinculada, permisos y máximo 500. Las migraciones se aplicaron solo en Supabase efímero de CI.
+
+**No desplegado:** sin secrets reales, Meta App, callback, deploy de Edge Function ni migraciones remotas. Sin mensajes reales.
