@@ -342,6 +342,13 @@ select extensions.is(
   'candidate listing exposes a due failed event'
 );
 
+select extensions.ok(
+  (select received_at is not null
+   from public.list_stripe_webhook_recovery_candidates(20)
+   where stripe_event_id = 'evt_recoverycandidate'),
+  'candidate listing exposes receipt timestamp for aggregate queue-age measurement'
+);
+
 select extensions.is(
   (select processing_status from public.stripe_webhook_events where stripe_event_id = 'evt_recoverycandidate'),
   'failed',
