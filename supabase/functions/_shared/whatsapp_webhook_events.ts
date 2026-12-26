@@ -23,6 +23,11 @@ function validId(value: unknown): value is string {
     /^[A-Za-z0-9._:-]+$/.test(value);
 }
 
+function validUserIdentity(value: unknown): value is string {
+  return typeof value === "string" && value.length >= 1 && value.length <= 128 &&
+    /^[A-Za-z0-9._:-]+$/.test(value);
+}
+
 function validTimestamp(value: unknown): value is string {
   return typeof value === "string" && /^\d{1,12}$/.test(value) &&
     Number.isSafeInteger(Number(value));
@@ -40,14 +45,14 @@ export async function normalizeWhatsAppWebhookEvents(
   envelope: unknown,
 ): Promise<WhatsAppNormalizedEvent[] | null> {
   if (!isRecord(envelope) || envelope.object !== "whatsapp_business_account" ||
-      !Array.isArray(envelope.entry) || envelope.entry.length < 1 || envelope.entry.length > 100) {
+      !Array.isArray(envelope.entry) || envelope.entry.length < 1 || envelope.entry.length > 1000) {
     return null;
   }
 
   const events: WhatsAppNormalizedEvent[] = [];
   for (const entry of envelope.entry) {
     if (!isRecord(entry) || !validId(entry.id) || !Array.isArray(entry.changes) ||
-        entry.changes.length < 1 || entry.changes.length > 100) return null;
+        entry.changes.length < 1 || entry.changes.length > 1000) return null;
 
     for (const change of entry.changes) {
       if (!isRecord(change) || change.field !== "messages" || !isRecord(change.value)) return null;
@@ -70,10 +75,12 @@ export async function normalizeWhatsAppWebhookEvents(
 
       for (const status of statuses) {
         if (!isRecord(status) || !validId(status.id) || !validTimestamp(status.timestamp) ||
-            !validId(status.recipient_id) ||
             !["sent", "delivered", "read", "failed"].includes(String(status.status))) return null;
+        const recipientIdentity = status.recipient_id ?? status.recipient_participant_user_id ??
+          status.recipient_participant_id;
+        if (!validUserIdentity(recipientIdentity)) return null;
         const state = status.status as "sent" | "delivered" | "read" | "failed";
-        const identity = `status|${entry.id}|${status.id}|${state}|${status.timestamp}|${status.recipient_id}`;
+        const identity = `status|${entry.id}|${status.id}|${state}|${status.timestamp}|${recipientIdentity}`;
         events.push({
           eventKey: await sha256Hex(identity),
           eventType: `message.status.${state}`,
@@ -85,6 +92,6 @@ export async function normalizeWhatsAppWebhookEvents(
     }
   }
 
-  if (events.length === 0 || events.length > 500) return null;
+  if (events.length === 0 || events.length > 1000) return null;
   return events;
 }
