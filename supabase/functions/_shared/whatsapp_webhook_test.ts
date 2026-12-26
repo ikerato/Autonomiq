@@ -5,21 +5,16 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 async function signBody(rawBody: string, secret: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const signature = new Uint8Array(
-    await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody)),
-  );
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody)));
   return "sha256=" + Array.from(signature, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 const appSecret = "test-app-secret";
 const verifyToken = "test-verify-token";
+const encryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+const encryptionKeyVersion = "test-v1";
 const validPayload = {
   object: "whatsapp_business_account",
   entry: [{
@@ -28,29 +23,37 @@ const validPayload = {
       field: "messages",
       value: {
         messaging_product: "whatsapp",
-        metadata: { display_phone_number: "15550001111", phone_number_id: "123456789012345" },
-        messages: [{ id: "wamid.test", from: "15550002222", type: "text", text: { body: "hello" } }],
+        metadata: { display_phone_number: "15550001111", phone_number_id: "987654321098765" },
+        messages: [{ id: "wamid.test", from: "15550002222", timestamp: "1798300800", type: "text", text: { body: "hello" } }],
       },
     }],
   }],
 };
 
-function makeHandler() {
-  return createWhatsAppWebhookHandler({ appSecret, verifyToken });
+type Stored = Parameters<NonNullable<Parameters<typeof createWhatsAppWebhookHandler>[0]["storeEvent"]>>[0];
+
+function makeHandler(storeEvent?: (event: Stored) => Promise<"inserted" | "duplicate" | "unlinked">) {
+  return createWhatsAppWebhookHandler({
+    appSecret, verifyToken, encryptionKey, encryptionKeyVersion, storeEvent,
+  });
+}
+
+async function signedRequest(payload: unknown) {
+  const rawBody = JSON.stringify(payload);
+  const signature = await signBody(rawBody, appSecret);
+  return new Request("https://local.test/", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-hub-signature-256": signature },
+    body: rawBody,
+  });
 }
 
 Deno.test("answers Meta GET verification challenge only for matching subscribe token", async () => {
   const handler = makeHandler();
-  const ok = await handler(new Request(
-    "https://local.test/?hub.mode=subscribe&hub.verify_token=test-verify-token&hub.challenge=challenge-123",
-  ));
+  const ok = await handler(new Request("https://local.test/?hub.mode=subscribe&hub.verify_token=test-verify-token&hub.challenge=challenge-123"));
   assert(ok.status === 200 && await ok.text() === "challenge-123", "valid challenge should be echoed exactly");
-
-  const bad = await handler(new Request(
-    "https://local.test/?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=secret-value",
-  ));
-  assert(bad.status === 403, "wrong verify token must be forbidden");
-  assert(await bad.text() !== "secret-value", "challenge must not leak on failed verification");
+  const bad = await handler(new Request("https://local.test/?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=secret-value"));
+  assert(bad.status === 403 && await bad.text() !== "secret-value", "wrong token must not reveal challenge");
 });
 
 Deno.test("rejects wrong mode, missing parameters, and oversized challenge", async () => {
@@ -59,86 +62,102 @@ Deno.test("rejects wrong mode, missing parameters, and oversized challenge", asy
     "https://local.test/?hub.mode=unsubscribe&hub.verify_token=test-verify-token&hub.challenge=x",
     "https://local.test/?hub.mode=subscribe&hub.verify_token=test-verify-token",
     "https://local.test/?hub.mode=subscribe&hub.verify_token=test-verify-token&hub.challenge=" + "x".repeat(2049),
-  ]) {
-    assert((await handler(new Request(url))).status === 403, "invalid challenge request must be rejected");
-  }
+  ]) assert((await handler(new Request(url))).status === 403, "invalid challenge request must fail");
 });
 
 Deno.test("rejects unsupported methods and non-JSON POST requests", async () => {
   const handler = makeHandler();
   assert((await handler(new Request("https://local.test/", { method: "PUT" }))).status === 405, "PUT must fail");
-  assert((await handler(new Request("https://local.test/", {
-    method: "POST", headers: { "content-type": "text/plain" }, body: "{}",
-  }))).status === 415, "non-JSON POST must fail");
+  assert((await handler(new Request("https://local.test/", { method: "POST", headers: { "content-type": "text/plain" }, body: "{}" }))).status === 415, "non-JSON must fail");
 });
 
 Deno.test("rejects missing and invalid signatures before parsing payload", async () => {
   const handler = makeHandler();
-  const rawBody = JSON.stringify(validPayload);
-  const missing = await handler(new Request("https://local.test/", {
-    method: "POST", headers: { "content-type": "application/json" }, body: rawBody,
-  }));
-  assert(missing.status === 401, "missing signature must fail");
-
-  const invalid = await handler(new Request("https://local.test/", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-hub-signature-256": "sha256=" + "0".repeat(64) },
-    body: rawBody,
-  }));
-  assert(invalid.status === 401, "invalid signature must fail");
+  const raw = JSON.stringify(validPayload);
+  assert((await handler(new Request("https://local.test/", { method: "POST", headers: { "content-type": "application/json" }, body: raw }))).status === 401, "missing signature must fail");
+  assert((await handler(new Request("https://local.test/", { method: "POST", headers: { "content-type": "application/json", "x-hub-signature-256": "sha256=" + "0".repeat(64) }, body: raw }))).status === 401, "invalid signature must fail");
 });
 
-Deno.test("rejects malformed JSON even when its raw-body signature is valid", async () => {
-  const rawBody = "{not-json";
-  const signature = await signBody(rawBody, appSecret);
+Deno.test("rejects malformed JSON even when raw-body signature is valid", async () => {
+  const raw = "{not-json";
   const response = await makeHandler()(new Request("https://local.test/", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-hub-signature-256": signature },
-    body: rawBody,
+    method: "POST", headers: { "content-type": "application/json", "x-hub-signature-256": await signBody(raw, appSecret) }, body: raw,
   }));
-  assert(response.status === 400, "signed malformed JSON must fail parsing");
+  assert(response.status === 400, "malformed JSON must fail");
 });
 
-Deno.test("valid signed Meta envelope is checked but not acknowledged before durable storage exists", async () => {
-  const rawBody = JSON.stringify(validPayload);
-  const signature = await signBody(rawBody, appSecret);
-  const response = await makeHandler()(new Request("https://local.test/", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-hub-signature-256": signature },
-    body: rawBody,
-  }));
-  assert(response.status === 503, "valid event must not be ACKed before durable persistence exists");
-  assert((await response.json()).error === "webhook_persistence_not_ready", "response should be generic");
+Deno.test("valid signed event is encrypted and persisted before returning HTTP 200", async () => {
+  const received: Stored[] = [];
+  const handler = makeHandler(async (event) => { received.push(event); return "inserted"; });
+  const response = await handler(await signedRequest(validPayload));
+  const body = await response.json();
+  assert(response.status === 200 && body.stored === 1, "persisted event should be acknowledged");
+  assert(received.length === 1, "one message should be persisted");
+  assert(received[0].eventType === "message.received", "event type should be normalized");
+  assert(received[0].providerMessageId === "wamid.test", "provider message ID should be retained");
+  assert(received[0].encryptedPayload.algorithm === "A256GCM", "payload must be encrypted");
+  assert(!received[0].encryptedPayload.ciphertextBase64.includes("hello"), "ciphertext must not expose message text");
+  assert(received[0].payloadSha256.length === 64 && received[0].eventKey.length === 64, "digest and idempotency key should be SHA-256");
+});
+
+Deno.test("duplicate deliveries are acknowledged only after the store identifies them", async () => {
+  let calls = 0;
+  const handler = makeHandler(async () => { calls++; return calls === 1 ? "inserted" : "duplicate"; });
+  const first = await handler(await signedRequest(validPayload));
+  const second = await handler(await signedRequest(validPayload));
+  assert(first.status === 200 && second.status === 200, "both durable first delivery and duplicate should be ACKed");
+  assert((await second.json()).duplicates === 1, "duplicate should be counted");
+  assert(calls === 2, "store must arbitrate duplicate delivery");
+});
+
+Deno.test("does not acknowledge an unlinked provider account", async () => {
+  const handler = makeHandler(async () => "unlinked");
+  const response = await handler(await signedRequest(validPayload));
+  assert(response.status === 503, "unlinked provider account must not be silently ACKed");
+});
+
+Deno.test("does not acknowledge when encryption or durable storage is unavailable", async () => {
+  const noKey = createWhatsAppWebhookHandler({ appSecret, verifyToken, storeEvent: async () => "inserted" });
+  assert((await noKey(await signedRequest(validPayload))).status === 503, "missing encryption key must fail closed");
+  const failedStore = makeHandler(async () => { throw new Error("database unavailable"); });
+  assert((await failedStore(await signedRequest(validPayload))).status === 503, "storage failure must trigger provider retry");
+});
+
+Deno.test("rejects conflicting event identity without acknowledging it", async () => {
+  const handler = makeHandler(async () => { throw new Error("whatsapp_event_identity_conflict"); });
+  const response = await handler(await signedRequest(validPayload));
+  assert(response.status === 409, "identity conflict should not be acknowledged as success");
+});
+
+Deno.test("normalizes status events independently from incoming messages", async () => {
+  const payload = structuredClone(validPayload);
+  const value = payload.entry[0].changes[0].value as Record<string, unknown>;
+  delete value.messages;
+  value.statuses = [{ id: "wamid.status", status: "delivered", timestamp: "1798300801", recipient_id: "15550002222" }];
+  const received: Stored[] = [];
+  const response = await makeHandler(async (event) => { received.push(event); return "inserted"; })(await signedRequest(payload));
+  assert(response.status === 200 && received[0].eventType === "message.status.delivered", "delivery status should be stored separately");
 });
 
 Deno.test("rejects invalid Meta envelope shapes", () => {
   assert(!isWhatsAppWebhookEnvelope(null), "null envelope must fail");
   assert(!isWhatsAppWebhookEnvelope({ object: "wrong", entry: [] }), "wrong object must fail");
   assert(!isWhatsAppWebhookEnvelope({ object: "whatsapp_business_account", entry: [] }), "empty entry must fail");
-  assert(!isWhatsAppWebhookEnvelope({
-    object: "whatsapp_business_account",
-    entry: [{ id: "12345", changes: [{ field: "messages", value: [] }] }],
-  }), "invalid change value must fail");
+  assert(!isWhatsAppWebhookEnvelope({ object: "whatsapp_business_account", entry: [{ id: "12345", changes: [{ field: "messages", value: [] }] }] }), "invalid change must fail");
 });
 
 Deno.test("rejects oversized bodies before signature validation", async () => {
   const response = await makeHandler()(new Request("https://local.test/", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: "x".repeat(256_001),
+    method: "POST", headers: { "content-type": "application/json" }, body: "x".repeat(256_001),
   }));
   assert(response.status === 400, "oversized body must fail");
 });
 
 Deno.test("does not echo event payload, phone numbers, tokens, or signatures in error responses", async () => {
-  const rawBody = JSON.stringify(validPayload);
   const response = await makeHandler()(new Request("https://local.test/", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-hub-signature-256": "sha256=" + "0".repeat(64) },
-    body: rawBody,
+    method: "POST", headers: { "content-type": "application/json", "x-hub-signature-256": "sha256=" + "0".repeat(64) },
+    body: JSON.stringify(validPayload),
   }));
-  const responseText = await response.text();
-  assert(!responseText.includes("15550002222"), "response must not expose sender number");
-  assert(!responseText.includes(appSecret) && !responseText.includes(verifyToken), "response must not expose secrets");
-  assert(!responseText.includes("sha256="), "response must not expose signature");
+  const text = await response.text();
+  assert(!text.includes("15550002222") && !text.includes(appSecret) && !text.includes(verifyToken) && !text.includes("sha256="), "response must not expose PII or secrets");
 });
