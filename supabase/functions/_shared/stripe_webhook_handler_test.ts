@@ -521,7 +521,7 @@ Deno.test("internal recovery rejects an event that was not previously recorded i
           maybeSingle: async () => ({ data: null, error: null }),
         }),
       }),
-    })) as typeof client.from;
+    })) as unknown as typeof client.from;
     return client;
   };
   const response = await handler(new Request("https://local.test/stripe-webhook", {
