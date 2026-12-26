@@ -13341,3 +13341,16 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Referencia de contrato de estados: colección oficial Meta en Postman, que indica que el orden de notificaciones puede no coincidir con el orden real y que se debe usar el timestamp: https://www.postman.com/meta/whatsapp-business-platform/request/rgtfq23/message-status-update-notifications
 - No desplegado: migración solo en CI/local; sin cambios en AUTONOMIQ-TEST remoto, secrets reales, Meta App, callback, deploy ni mensajes reales.
 - Siguiente paso: diseñar conciliación/reprocesamiento de eventos cifrados y vínculo seguro con Customers/Requests, definiendo qué datos personales se descifran, consentimiento, acceso por empresa y retención antes de crear vistas de conversación.
+
+
+## 214.56. Decodificación segura de mensajes entrantes WhatsApp (26-12-2026)
+
+- Se añade whatsapp_inbound_message.ts para descifrar un evento inbound del ledger y extraer únicamente campos mínimos: WABA, número empresarial, ID de mensaje, identidad del remitente (teléfono o BSUID), teléfono cuando existe, nombre de perfil opcional, timestamp, tipo de mensaje y texto limitado.
+- La función comprueba que el tipo sea message.received, que el ID y timestamp descifrados coincidan con los metadatos del ledger, que exista identidad válida y que la versión/clave AES-GCM sea correcta. Devuelve null ante datos inconsistentes o descifrado fallido.
+- El receptor asocia el nombre de perfil de Meta solo si el contacto coincide con el teléfono o BSUID del mensaje. Ese nombre se incluye únicamente dentro del payload cifrado; nunca se escribe en logs ni queda en claro en la base de datos del ledger.
+- Texto de hasta 10.000 caracteres e interacciones de botón/lista se pueden extraer como contenido candidato. Texto vacío/excesivo y mensajes multimedia/ubicación/contactos se marcan para revisión humana; no se convierten en solicitudes automáticamente.
+- No se crea todavía ningún Customer ni service_request, no se descifra contenido en el frontend y no se envían respuestas. Esta fase es solo la capa de interpretación segura previa al futuro procesador multiempresa.
+- Tests: 6 pruebas nuevas del decodificador (texto, BSUID sin teléfono, respuestas interactivas, multimedia a revisión, contenido vacío/excesivo, identidad/timestamp/ciphertext inválidos). Se comprueba también que el nombre de perfil queda dentro del ciphertext.
+- CI run 51965397959, commit de código/test/workflow 4e583dd401706b02c76fa11cfe9b00c1db559761: los tres jobs finalizaron success; Deno 143 passed, 0 failed; type-check correcto; pgTAP/DB local All tests successful / Result: PASS. deployed-test-smoke success, pero no realizó pruebas autenticadas opcionales omitidas.
+- No se aplicaron migraciones, no se usó Supabase remoto, no se configuraron secrets ni Meta App, no se desplegó, no hubo mensajes reales. Coste 0 €.
+- Siguiente paso: diseñar y probar el procesador idempotente que vincule remitentes con Customers y cree Requests dentro de la empresa correcta. Antes de insertar datos personales, definir deduplicación por teléfono/BSUID, consentimiento/base jurídica, acceso por empresa, tratamiento de multimedia, y revisión del propietario. No automatizar respuestas salientes.
