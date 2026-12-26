@@ -415,7 +415,7 @@ select extensions.is(
 );
 
 select extensions.throws_ok(
-  $ select public.finish_stripe_webhook_event('evt_stalelease', 1, true, null) $,
+  $q$ select public.finish_stripe_webhook_event('evt_stalelease', 1, true, null) $q$,
   'P0002',
   'Stripe event is not currently claimed',
   'the expired worker is fenced out by the newer attempt counter'
