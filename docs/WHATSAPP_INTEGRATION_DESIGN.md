@@ -226,7 +226,7 @@ El receptor WhatsApp incorpora el nombre de perfil coincidente dentro del payloa
 
 Esta fase NO crea Customers ni service_requests, no procesa el texto con Gemini, no expone mensajes en la interfaz y no envía respuestas. Es una capa previa de extracción segura para que el procesador futuro pueda deduplicar contactos y solicitudes con reglas explícitas.
 
-CI 51965397959, commit 4e583dd401706b02c76fa11cfe9b00c1db559761: tres jobs success; 143 pruebas Deno correctas, type-check correcto y pgTAP del ledger correcto en Supabase local efímero. El smoke TEST terminó success; pruebas autenticadas opcionales se omitieron.
+CI final 51965878814, commit de test 7de8cb19d35d364c612edebf034fb59b0089206e (HEAD de código/workflow 4e583dd401706b02c76fa11cfe9b00c1db559761): tres jobs success; 144 pruebas Deno correctas, type-check correcto y pgTAP del ledger correcto en Supabase local efímero. Se descifra el fixture para comprobar nombre de perfil coincidente dentro del ciphertext y rechazo de nombres no coincidentes. El smoke TEST terminó success; pruebas autenticadas opcionales se omitieron.
 
 **Siguiente decisión técnica:** diseñar el vínculo idempotente por empresa entre identidad del remitente (teléfono/BSUID), customer y request. Evitar fusionar clientes por nombres; el teléfono normalizado solo podrá vincular registros cuando la coincidencia sea inequívoca. BSUID sin teléfono necesita identidad independiente y posterior vinculación manual si el negocio reconoce al cliente. Definir consentimiento/base jurídica, revisión de mensajes multimedia y autorización de automatizaciones antes de persistir PII en Customers/Requests.
 
