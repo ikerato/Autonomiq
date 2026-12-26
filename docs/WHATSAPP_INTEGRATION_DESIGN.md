@@ -212,3 +212,22 @@ CI 51960261816, commit e2b4144f24b03121cff160ee607f6fa52ef6b20a: tres jobs succe
 Fuente del contrato de estados: https://www.postman.com/meta/whatsapp-business-platform/request/rgtfq23/message-status-update-notifications
 
 Pendiente: diseñar la conciliación/reprocesamiento de eventos cifrados y la relación con Customers/Requests. No descifrar ni mostrar contenido hasta definir consentimiento, acceso por empresa, minimización de datos y retención. Sin despliegue ni configuración real de Meta.
+
+
+## 16. Decodificación segura de mensajes entrantes (26-12-2026)
+
+El módulo whatsapp_inbound_message.ts descifra un evento entrante AES-256-GCM y valida su correspondencia con los metadatos del ledger. Devuelve un descriptor mínimo, no el objeto original de Meta:
+- WABA, phone_number_id, provider_message_id, provider_user_id (teléfono o BSUID), teléfono opcional, nombre de perfil opcional, timestamp y tipo de mensaje.
+- Texto normalizado de hasta 10.000 caracteres o título de respuesta interactiva. El contenido vacío/excesivo y los tipos multimedia/ubicación/contactos quedan marcados para revisión humana.
+- El nombre de perfil solo se asocia cuando wa_id o user_id coincide con la identidad del mensaje. Se cifra junto con el evento original y no se registra en logs.
+- La función rechaza tipo de evento incorrecto, ID/timestamp que no coinciden, identidad inválida, metadata empresarial inválida o ciphertext/clave no válidos.
+
+El receptor WhatsApp incorpora el nombre de perfil coincidente dentro del payload cifrado. Los campos personales y el texto permanecen cifrados en el ledger.
+
+Esta fase NO crea Customers ni service_requests, no procesa el texto con Gemini, no expone mensajes en la interfaz y no envía respuestas. Es una capa previa de extracción segura para que el procesador futuro pueda deduplicar contactos y solicitudes con reglas explícitas.
+
+CI 51965397959, commit 4e583dd401706b02c76fa11cfe9b00c1db559761: tres jobs success; 143 pruebas Deno correctas, type-check correcto y pgTAP del ledger correcto en Supabase local efímero. El smoke TEST terminó success; pruebas autenticadas opcionales se omitieron.
+
+**Siguiente decisión técnica:** diseñar el vínculo idempotente por empresa entre identidad del remitente (teléfono/BSUID), customer y request. Evitar fusionar clientes por nombres; el teléfono normalizado solo podrá vincular registros cuando la coincidencia sea inequívoca. BSUID sin teléfono necesita identidad independiente y posterior vinculación manual si el negocio reconoce al cliente. Definir consentimiento/base jurídica, revisión de mensajes multimedia y autorización de automatizaciones antes de persistir PII en Customers/Requests.
+
+Sin migraciones remotas, secrets, Meta App, callback, deploy ni mensajes reales.
