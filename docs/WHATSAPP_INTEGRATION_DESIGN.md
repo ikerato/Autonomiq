@@ -254,3 +254,24 @@ CI `51968654273`, commit `de007643d7964c8c95bf0712bafa001a6bd615b3`: tres jobs s
 
 **Siguiente paso:** worker server-side con lectura de eventos cifrados pendientes, descifrado en memoria, llamada a RPC, reintentos seguros y cola de revisión. Después integrar análisis IA y UI sin exponer payloads originales ni claves.
 
+
+
+## 18. Worker entrante, cola de reintentos y aprobación por empresa (26-12-2026)
+
+La migración `202612260007_whatsapp_inbound_worker_queue.sql` añade estados de procesamiento al ledger cifrado. Un evento entrante puede estar pendiente, en proceso, procesado o en cuarentena. Cada claim crea un token de lease, dura cinco minutos y tiene un máximo de ocho intentos. Los fallos temporales usan backoff exponencial; payload inválido se pone en cuarentena.
+
+El worker `whatsapp-inbound-worker`:
+1. Solo acepta POST autenticado con el service-role bearer y exige `WHATSAPP_INBOUND_PROCESSING_ENABLED === "true"`.
+2. Reclama un máximo de diez eventos con `FOR UPDATE SKIP LOCKED`.
+3. Descifra en memoria con la clave/version configuradas y valida WABA, número, ID y timestamp.
+4. Llama a `process_whatsapp_inbound_message`, que vuelve a validar el ledger, el número empresarial y la idempotencia.
+5. Completa el lease solo tras el resultado durable. Si falla la confirmación, el siguiente intento no duplica el cliente ni la solicitud.
+
+**Aprobación por empresa:** el número WhatsApp incorpora `inbound_processing_enabled`, desactivado por defecto. La cola y la RPC de procesamiento excluyen números no aprobados. La RPC `set_whatsapp_inbound_processing_enabled` solo permite al propietario autenticado de la empresa cambiar el estado; no se concede a `service_role`. Falta construir el control visual para que el propietario pueda revisar y gestionar esta autorización.
+
+CI final `51984235710`, commit `d579de1e9bc9c97c13be175d58561e12ab829314`: 152 pruebas Deno sin fallos, type-check correcto, pgTAP de cola y permisos correcto, y pruebas reales con dos sesiones PostgreSQL para idempotencia de mensajes y claims exclusivos `SKIP LOCKED`.
+
+**No activado:** interruptor global desactivado/no configurado; no hay scheduler, migración remota, secretos nuevos, deploy, número vinculado ni mensajes reales. El worker existe solo en la rama y se ha probado en CI local efímera.
+
+**Siguiente paso:** pantalla de consentimiento y control por número, revisión manual de eventos y pausa de emergencia; luego añadir scheduler solo después de probar límites, supervisión y recuperación. Sin respuestas salientes automáticas en esta fase.
+
