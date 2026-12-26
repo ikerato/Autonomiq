@@ -164,7 +164,7 @@ select extensions.is(
 );
 
 select extensions.throws_ok(
-  $ select public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+  $batch$ select public.record_whatsapp_webhook_event_batch(jsonb_build_array(
     jsonb_build_object(
       'waba_id','123456789012345','phone_number_id','987654321098765',
       'event_key',repeat('4',64),'event_type','message.received',
@@ -179,7 +179,7 @@ select extensions.throws_ok(
       'payload_sha256',repeat('c',64),'key_version','key-v1',
       'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
     )
-  )) $,
+  )) $batch$,
   '23505',
   'Conflicting WhatsApp event identity',
   'conflict in later batch item rolls back earlier inserts'
@@ -192,7 +192,7 @@ select extensions.is(
 );
 
 select extensions.throws_ok(
-  $ select public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+  $batch$ select public.record_whatsapp_webhook_event_batch(jsonb_build_array(
     jsonb_build_object(
       'waba_id','123456789012345','phone_number_id','987654321098765',
       'event_key',repeat('6',64),'event_type','message.received',
@@ -207,7 +207,7 @@ select extensions.throws_ok(
       'payload_sha256',repeat('9',64),'key_version','key-v1',
       'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
     )
-  )) $,
+  )) $batch$,
   'P0001',
   'whatsapp_event_account_unlinked',
   'unlinked account in later batch item rolls back the entire delivery'
