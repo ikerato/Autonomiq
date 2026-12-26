@@ -40,6 +40,10 @@ function makeDependencies(overrides: {
   billingStatus?: string;
   pastDueSince?: string | null;
   recoveryEvent?: Record<string, unknown>;
+  ledgerEventType?: string;
+  ledgerObjectId?: string;
+  ledgerStatus?: string;
+  finishError?: boolean;
 } = {}) {
   const calls: string[] = [];
   const appliedSnapshots: Record<string, unknown>[] = [];
@@ -59,7 +63,7 @@ function makeDependencies(overrides: {
       }
       if (name === "consume_company_trial_reservation") return { data: true, error: null };
       if (name === "release_company_trial_reservation_after_verified_expiry") return { data: true, error: null };
-      if (name === "finish_stripe_webhook_event") return { data: null, error: null };
+      if (name === "finish_stripe_webhook_event") return { data: null, error: overrides.finishError ? { code: "finish_failed" } : null };
       throw new Error(`Unexpected RPC: ${name}`);
     },
     from: (table: string) => ({
@@ -67,9 +71,9 @@ function makeDependencies(overrides: {
         eq: (_column: string, _value: string) => ({
           maybeSingle: async () => ({
             data: table === "stripe_webhook_events" ? {
-              event_type: "customer.subscription.updated",
-              stripe_object_id: "sub_123",
-              processing_status: "failed",
+              event_type: overrides.ledgerEventType || "customer.subscription.updated",
+              stripe_object_id: overrides.ledgerObjectId || "sub_123",
+              processing_status: overrides.ledgerStatus || "failed",
             } : {
               stripe_customer_id: "cus_123",
               stripe_price_id: "price_123",
@@ -531,4 +535,74 @@ Deno.test("internal recovery rejects an event that was not previously recorded i
   }));
   assert(response.status === 409, "unrecorded Stripe event must not be accepted for recovery");
   assert(!calls.includes("claim_stripe_webhook_event"), "unrecorded event must not be claimed");
+});
+
+
+Deno.test("recovery finalizes an ignored Checkout completion event instead of leaving it pending", async () => {
+  const checkoutEvent = {
+    id: "evt_checkout_completed",
+    type: "checkout.session.completed",
+    created: 1_800_000_000,
+    data: { object: {
+      object: "checkout.session",
+      id: "cs_test_123",
+      customer: "cus_123",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "650e8400-e29b-41d4-a716-446655440000",
+      },
+    } },
+  };
+  const s = makeDependencies({
+    recoveryEvent: checkoutEvent,
+    ledgerEventType: "checkout.session.completed",
+    ledgerObjectId: "cs_test_123",
+  });
+  const handler = createStripeWebhookHandler(s.deps);
+  const response = await handler(new Request("https://local.test/stripe-webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "authorization": "Bearer test-service-role",
+      "x-autonomiq-stripe-recovery": "recovery-secret-for-tests",
+    },
+    body: JSON.stringify({ event_id: checkoutEvent.id }),
+  }));
+  assert(response.status === 200, "recovered Checkout completion should be terminally acknowledged");
+  assert(s.calls.includes("claim_stripe_webhook_event"), "ignored Checkout event must be claimed");
+  assert(s.calls.includes("finish_stripe_webhook_event"), "ignored Checkout event must be finalized");
+});
+
+Deno.test("recovery Checkout completion returns retryable failure if ledger finalization fails", async () => {
+  const checkoutEvent = {
+    id: "evt_checkout_completed",
+    type: "checkout.session.completed",
+    created: 1_800_000_000,
+    data: { object: {
+      object: "checkout.session",
+      id: "cs_test_123",
+      customer: "cus_123",
+      metadata: {
+        trial_reservation_id: "550e8400-e29b-41d4-a716-446655440000",
+        company_id: "650e8400-e29b-41d4-a716-446655440000",
+      },
+    } },
+  };
+  const s = makeDependencies({
+    recoveryEvent: checkoutEvent,
+    ledgerEventType: "checkout.session.completed",
+    ledgerObjectId: "cs_test_123",
+    finishError: true,
+  });
+  const handler = createStripeWebhookHandler(s.deps);
+  const response = await handler(new Request("https://local.test/stripe-webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "authorization": "Bearer test-service-role",
+      "x-autonomiq-stripe-recovery": "recovery-secret-for-tests",
+    },
+    body: JSON.stringify({ event_id: checkoutEvent.id }),
+  }));
+  assert(response.status === 503, "failed ledger finalization must remain retryable");
 });
