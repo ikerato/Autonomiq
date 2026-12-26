@@ -47,6 +47,28 @@ insert into public.whatsapp_webhook_events (
   'key-v1','dGVzdC1ub25jZTEy','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
 );
 
+reset role;
+select set_config('request.jwt.claim.sub','64000000-0000-4000-8000-000000000011',true);
+set local role authenticated;
+select extensions.is(
+  public.set_whatsapp_inbound_processing_enabled(
+    '66000000-0000-4000-8000-000000000012',true
+  ),true,'authenticated company owner can explicitly enable inbound processing'
+);
+select extensions.is(
+  public.set_whatsapp_inbound_processing_enabled(
+    '66000000-0000-4000-8000-000000000012',false
+  ),true,'authenticated company owner can disable inbound processing'
+);
+reset role;
+set local role service_role;
+select extensions.is(
+  (select inbound_processing_enabled from public.whatsapp_business_numbers
+   where id = '66000000-0000-4000-8000-000000000012'),
+  false,'owner disable action returns the number to the safe default'
+);
+
+
 select extensions.ok(
   not has_function_privilege('authenticated',
     'public.claim_whatsapp_inbound_events(integer,integer)','execute'),
