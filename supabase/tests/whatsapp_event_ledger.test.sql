@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(15);
+select extensions.plan(20);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values ('61000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated',
@@ -118,6 +118,105 @@ select extensions.is(
   (select count(*)::integer from public.list_whatsapp_event_retention_reviews(10)),
   0,
   'not-yet-due events do not appear in the retention review queue'
+);
+
+
+select extensions.is(
+  public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('f',64),'event_type','message.received',
+      'provider_message_id','wamid.batch-001','event_timestamp',now(),
+      'payload_sha256',repeat('1',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+    ),
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('2',64),'event_type','message.received',
+      'provider_message_id','wamid.batch-002','event_timestamp',now(),
+      'payload_sha256',repeat('3',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+    )
+  ))->>'stored',
+  '2',
+  'batch RPC stores all events in one transaction'
+);
+
+select extensions.is(
+  public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('f',64),'event_type','message.received',
+      'provider_message_id','wamid.batch-001','event_timestamp',now(),
+      'payload_sha256',repeat('1',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','ZGlmZmVyZW50LWVuY3J5cHRlZC1jaXBoZXJ0ZXh0'
+    ),
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('2',64),'event_type','message.received',
+      'provider_message_id','wamid.batch-002','event_timestamp',now(),
+      'payload_sha256',repeat('3',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','ZGlmZmVyZW50LWVuY3J5cHRlZC1jaXBoZXJ0ZXh0'
+    )
+  ))->>'duplicates',
+  '2',
+  'replayed batch is idempotent even when ciphertext is freshly encrypted'
+);
+
+select extensions.throws_ok(
+  $ select public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('4',64),'event_type','message.received',
+      'provider_message_id','wamid.batch-rollback','event_timestamp',now(),
+      'payload_sha256',repeat('5',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+    ),
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('a',64),'event_type','message.received',
+      'provider_message_id','wamid.test-001','event_timestamp',now(),
+      'payload_sha256',repeat('c',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+    )
+  )) $,
+  '23505',
+  'Conflicting WhatsApp event identity',
+  'conflict in later batch item rolls back earlier inserts'
+);
+
+select extensions.is(
+  (select count(*)::integer from public.whatsapp_webhook_events),
+  3,
+  'batch conflict rolls back the earlier event instead of leaving a partial batch'
+);
+
+select extensions.throws_ok(
+  $ select public.record_whatsapp_webhook_event_batch(jsonb_build_array(
+    jsonb_build_object(
+      'waba_id','123456789012345','phone_number_id','987654321098765',
+      'event_key',repeat('6',64),'event_type','message.received',
+      'provider_message_id','wamid.batch-unlinked-rollback','event_timestamp',now(),
+      'payload_sha256',repeat('7',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+    ),
+    jsonb_build_object(
+      'waba_id','111111111111111','phone_number_id','222222222222222',
+      'event_key',repeat('8',64),'event_type','message.received',
+      'provider_message_id','wamid.unlinked','event_timestamp',now(),
+      'payload_sha256',repeat('9',64),'key_version','key-v1',
+      'nonce_base64','dGVzdC1ub25jZTEy','ciphertext_base64','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+    )
+  )) $,
+  'P0001',
+  'whatsapp_event_account_unlinked',
+  'unlinked account in later batch item rolls back the entire delivery'
+);
+
+select extensions.is(
+  (select count(*)::integer from public.whatsapp_webhook_events),
+  3,
+  'unlinked account does not leave a partial batch in the ledger'
 );
 
 select * from extensions.finish();
