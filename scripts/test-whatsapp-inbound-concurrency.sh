@@ -111,4 +111,41 @@ if [[ "$REQUEST_COUNT" != "1" || "$CUSTOMER_COUNT" != "1" ]]; then
   exit 1
 fi
 
+# Verify the worker's SKIP LOCKED claim behavior with two independent sessions.
+CLAIM_DIR="$(mktemp -d)"
+psql_named autonomiq-wa-claim-a >"$CLAIM_DIR/a.out" 2>"$CLAIM_DIR/a.err" <<SQL &
+begin;
+set local role service_role;
+select count(*) from public.claim_whatsapp_inbound_events(1,300);
+select pg_sleep(2);
+commit;
+SQL
+CLAIM_A_PID=$!
+
+CLAIM_READY=0
+for _ in $(seq 1 100); do
+  ACTIVE="$(psql_local -c "select count(*) from pg_stat_activity where application_name='autonomiq-wa-claim-a' and wait_event='PgSleep';")"
+  if [[ "$ACTIVE" == "1" ]]; then CLAIM_READY=1; break; fi
+  sleep 0.05
+done
+if [[ "$CLAIM_READY" != "1" ]]; then
+  cat "$CLAIM_DIR/a.err" >&2
+  echo "Worker claim session A did not hold its transaction open." >&2
+  kill "$CLAIM_A_PID" >/dev/null 2>&1 || true
+  wait "$CLAIM_A_PID" >/dev/null 2>&1 || true
+  rm -rf "$CLAIM_DIR"
+  exit 1
+fi
+
+CLAIM_B_RESULT="$(psql_named autonomiq-wa-claim-b -c "set role service_role; select count(*) from public.claim_whatsapp_inbound_events(1,300); reset role;")"
+wait "$CLAIM_A_PID" || { cat "$CLAIM_DIR/a.err" >&2; exit 1; }
+CLAIM_A_RESULT="$(grep -x '1' "$CLAIM_DIR/a.out" | head -n 1 || true)"
+rm -rf "$CLAIM_DIR"
+
+if [[ "$CLAIM_A_RESULT" != "1" || "$CLAIM_B_RESULT" != "0" ]]; then
+  echo "Concurrent worker claims were not exclusive: first='$CLAIM_A_RESULT', second='$CLAIM_B_RESULT'." >&2
+  exit 1
+fi
+
 echo "PASS: concurrent WhatsApp deliveries serialize and produce one customer link and one request."
+echo "PASS: concurrent WhatsApp worker claims use SKIP LOCKED and never lease the same event twice."
