@@ -52,6 +52,7 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
     const admin = deps.createAdmin(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const startedAt = performance.now();
     const { data, error } = await admin.rpc("list_stripe_webhook_recovery_candidates", {
       p_limit: BATCH_SIZE,
     });
@@ -65,6 +66,7 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
     let processed = 0;
     let retryable = 0;
     let invalid = 0;
+    let attemptsNearCeiling = 0;
     let nextIndex = 0;
 
     const processCandidate = async (candidate: unknown) => {
@@ -75,7 +77,15 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
         return;
       }
 
-      const eventId = (candidate as Record<string, unknown>).stripe_event_id as string;
+      const candidateRecord = candidate as Record<string, unknown>;
+      const eventId = candidateRecord.stripe_event_id as string;
+      // Attempt eight is the terminal ceiling. A candidate already at seven
+      // attempts is about to consume its final permitted attempt.
+      if (typeof candidateRecord.attempt_count === "number" &&
+          Number.isInteger(candidateRecord.attempt_count) &&
+          candidateRecord.attempt_count >= 7) {
+        attemptsNearCeiling++;
+      }
       try {
         const response = await deps.fetchWebhook(
           new URL("/functions/v1/stripe-webhook", endpoint).toString(),
@@ -116,6 +126,8 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
       processed,
       retryable,
       invalid,
+      attempts_near_ceiling: attemptsNearCeiling,
+      duration_ms: Math.max(0, Math.round(performance.now() - startedAt)),
       enabled: true,
     });
   };
