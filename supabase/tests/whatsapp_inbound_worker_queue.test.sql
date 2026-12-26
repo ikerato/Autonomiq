@@ -80,7 +80,7 @@ select extensions.is(
   ),'lease_lost','old lease token cannot mutate an event after lease release');
 
 select extensions.throws_ok(
-  $ select * from public.claim_whatsapp_inbound_events(21,300) $,
+  $query$ select * from public.claim_whatsapp_inbound_events(21,300) $query$,
   '22023',
   'Invalid WhatsApp claim limits',
   'claim rejects a batch size above the hard limit'
