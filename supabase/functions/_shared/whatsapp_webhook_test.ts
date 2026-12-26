@@ -30,11 +30,11 @@ const validPayload = {
   }],
 };
 
-type Stored = Parameters<NonNullable<Parameters<typeof createWhatsAppWebhookHandler>[0]["storeEvent"]>>[0];
+type Stored = Parameters<NonNullable<Parameters<typeof createWhatsAppWebhookHandler>[0]["storeEvents"]>>[0][number];
 
-function makeHandler(storeEvent?: (event: Stored) => Promise<"inserted" | "duplicate" | "unlinked">) {
+function makeHandler(storeEvents?: (events: Stored[]) => Promise<{ stored: number; duplicates: number }>) {
   return createWhatsAppWebhookHandler({
-    appSecret, verifyToken, encryptionKey, encryptionKeyVersion, storeEvent,
+    appSecret, verifyToken, encryptionKey, encryptionKeyVersion, storeEvents,
   });
 }
 
@@ -88,7 +88,7 @@ Deno.test("rejects malformed JSON even when raw-body signature is valid", async 
 
 Deno.test("valid signed event is encrypted and persisted before returning HTTP 200", async () => {
   const received: Stored[] = [];
-  const handler = makeHandler(async (event) => { received.push(event); return "inserted"; });
+  const handler = makeHandler(async (events) => { received.push(...events); return { stored: events.length, duplicates: 0 }; });
   const response = await handler(await signedRequest(validPayload));
   const body = await response.json();
   assert(response.status === 200 && body.stored === 1, "persisted event should be acknowledged");
@@ -102,7 +102,7 @@ Deno.test("valid signed event is encrypted and persisted before returning HTTP 2
 
 Deno.test("duplicate deliveries are acknowledged only after the store identifies them", async () => {
   let calls = 0;
-  const handler = makeHandler(async () => { calls++; return calls === 1 ? "inserted" : "duplicate"; });
+  const handler = makeHandler(async (events) => { calls++; return calls === 1 ? { stored: events.length, duplicates: 0 } : { stored: 0, duplicates: events.length }; });
   const first = await handler(await signedRequest(validPayload));
   const second = await handler(await signedRequest(validPayload));
   assert(first.status === 200 && second.status === 200, "both durable first delivery and duplicate should be ACKed");
@@ -110,14 +110,46 @@ Deno.test("duplicate deliveries are acknowledged only after the store identifies
   assert(calls === 2, "store must arbitrate duplicate delivery");
 });
 
+Deno.test("persists a multi-event delivery through one atomic batch call", async () => {
+  const payload = structuredClone(validPayload);
+  const value = payload.entry[0].changes[0].value as Record<string, unknown>;
+  value.messages = [
+    { id: "wamid.batch-1", from: "15550002222", timestamp: "1798300800", type: "text", text: { body: "one" } },
+    { id: "wamid.batch-2", from: "15550002222", timestamp: "1798300801", type: "text", text: { body: "two" } },
+  ];
+  let calls = 0;
+  let received: Stored[] = [];
+  const handler = makeHandler(async (events) => {
+    calls++;
+    received = events;
+    return { stored: events.length, duplicates: 0 };
+  });
+  const response = await handler(await signedRequest(payload));
+  const body = await response.json();
+  assert(response.status === 200 && body.stored === 2, "both events should be acknowledged together");
+  assert(calls === 1 && received.length === 2, "the persistence layer must receive one complete batch");
+});
+
+Deno.test("does not acknowledge a partially counted batch result", async () => {
+  const payload = structuredClone(validPayload);
+  const value = payload.entry[0].changes[0].value as Record<string, unknown>;
+  value.messages = [
+    { id: "wamid.count-1", from: "15550002222", timestamp: "1798300800", type: "text", text: { body: "one" } },
+    { id: "wamid.count-2", from: "15550002222", timestamp: "1798300801", type: "text", text: { body: "two" } },
+  ];
+  const handler = makeHandler(async () => ({ stored: 1, duplicates: 0 }));
+  const response = await handler(await signedRequest(payload));
+  assert(response.status === 503, "incomplete persistence result must not be acknowledged");
+});
+
 Deno.test("does not acknowledge an unlinked provider account", async () => {
-  const handler = makeHandler(async () => "unlinked");
+  const handler = makeHandler(async () => { throw new Error("whatsapp_event_account_unlinked"); });
   const response = await handler(await signedRequest(validPayload));
   assert(response.status === 503, "unlinked provider account must not be silently ACKed");
 });
 
 Deno.test("does not acknowledge when encryption or durable storage is unavailable", async () => {
-  const noKey = createWhatsAppWebhookHandler({ appSecret, verifyToken, storeEvent: async () => "inserted" });
+  const noKey = createWhatsAppWebhookHandler({ appSecret, verifyToken, storeEvents: async (events) => ({ stored: events.length, duplicates: 0 }) });
   assert((await noKey(await signedRequest(validPayload))).status === 503, "missing encryption key must fail closed");
   const failedStore = makeHandler(async () => { throw new Error("database unavailable"); });
   assert((await failedStore(await signedRequest(validPayload))).status === 503, "storage failure must trigger provider retry");
@@ -135,7 +167,7 @@ Deno.test("normalizes status events independently from incoming messages", async
   delete value.messages;
   value.statuses = [{ id: "wamid.status", status: "delivered", timestamp: "1798300801", recipient_id: "15550002222" }];
   const received: Stored[] = [];
-  const response = await makeHandler(async (event) => { received.push(event); return "inserted"; })(await signedRequest(payload));
+  const response = await makeHandler(async (events) => { received.push(...events); return { stored: events.length, duplicates: 0 }; })(await signedRequest(payload));
   assert(response.status === 200 && received[0].eventType === "message.status.delivered", "delivery status should be stored separately");
 });
 
