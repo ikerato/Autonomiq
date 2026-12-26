@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(80);
+select extensions.plan(90);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -386,6 +386,89 @@ select extensions.throws_ok(
   '22023',
   'Invalid recovery batch size',
   'recovery batch size is strictly bounded'
+);
+
+
+select extensions.is(
+  (select recorded_status from public.record_stripe_webhook_event(
+    'evt_stalelease', 'customer.subscription.updated', 'sub_testownera',
+    repeat('d', 64), now()
+  )),
+  'received',
+  'stale-lease fencing fixture is recorded'
+);
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_stalelease'),
+  1,
+  'first worker obtains attempt one before its lease expires'
+);
+
+update public.stripe_webhook_events
+set processing_started_at = now() - interval '6 minutes'
+where stripe_event_id = 'evt_stalelease';
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_stalelease'),
+  2,
+  'a second worker can reclaim an event after the five-minute lease expires'
+);
+
+select extensions.throws_ok(
+  $ select public.finish_stripe_webhook_event('evt_stalelease', 1, true, null) $,
+  'P0002',
+  'Stripe event is not currently claimed',
+  'the expired worker is fenced out by the newer attempt counter'
+);
+
+select public.finish_stripe_webhook_event('evt_stalelease', 2, true, null);
+
+select extensions.is(
+  (select processing_status from public.stripe_webhook_events where stripe_event_id = 'evt_stalelease'),
+  'processed',
+  'only the current lease owner can finalize the recovered event'
+);
+
+select extensions.is(
+  (select recorded_status from public.record_stripe_webhook_event(
+    'evt_lastattempt', 'customer.subscription.updated', 'sub_testownera',
+    repeat('e', 64), now()
+  )),
+  'received',
+  'last-attempt fixture is recorded'
+);
+
+update public.stripe_webhook_events
+set processing_status = 'failed',
+    attempt_count = 7,
+    next_attempt_at = now()
+where stripe_event_id = 'evt_lastattempt';
+
+select extensions.is(
+  (select count(*)::integer from public.list_stripe_webhook_recovery_candidates(20)
+   where stripe_event_id = 'evt_lastattempt'),
+  1,
+  'candidate listing includes an event eligible for its eighth and final attempt'
+);
+
+select extensions.is(
+  public.claim_stripe_webhook_event('evt_lastattempt'),
+  8,
+  'the final permitted recovery claim increments the attempt counter to eight'
+);
+
+select extensions.is(
+  (select attempt_count from public.stripe_webhook_events where stripe_event_id = 'evt_lastattempt'),
+  8,
+  'the final recovery attempt is recorded exactly once'
+);
+
+select public.finish_stripe_webhook_event('evt_lastattempt', 8, false, 'final_attempt_failed');
+
+select extensions.is(
+  (select processing_status from public.stripe_webhook_events where stripe_event_id = 'evt_lastattempt'),
+  'exhausted',
+  'a failed eighth attempt is terminally marked exhausted'
 );
 
 select public.finish_stripe_webhook_event('evt_test123', 2, true, null);
