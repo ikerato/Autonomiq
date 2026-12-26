@@ -104,8 +104,11 @@ Registro append-only de borrador, aprobación, claim, envío aceptado, fallo, in
 
 ## 9. Estado
 
-Se ha creado el adapter Cloud API y se han validado sus pruebas mock; también existe un handler compartido aislado para challenge GET, HMAC POST y validación del envelope. El helper AES-256-GCM y la migración `202612260003_whatsapp_encrypted_event_ledger.sql` están probados en CI local: ledger cifrado, asociación WABA/número→empresa, RPC idempotente y revisión de conservación a 90 días sin borrado automático. El handler ya invoca cifrado y RPC en código; los eventos solo reciben ACK tras persistencia o duplicado. La prueba es local/CI, no una conexión real a Meta. La migración no se ha aplicado al proyecto Supabase remoto. No hay secreto, Meta App, callback ni Edge Function pública desplegada; no se ha enviado ningún mensaje ni conectado a Meta. Siguiente paso: integrar handler→normalizador→cifrado→RPC y validar ACK solo tras persistencia durable.
+El adapter de envío, el handler de recepción, el cifrado AES-256-GCM y la migración del ledger están implementados en la rama y validados en CI local. El endpoint `whatsapp-webhook` verifica el challenge GET, comprueba HMAC del cuerpo raw antes de parsear, valida y limita el lote a 500 eventos, cifra cada evento y llama a la RPC idempotente. Solo responde 200 después de insertar de forma durable o reconocer un duplicado idéntico.
 
+CI run `51949292228`, commit de código `7a3e2421eb5eb408e97d91bd1006c0410f49e838`: los tres jobs finalizaron `success`; 132 pruebas Deno correctas, type-check correcto, Playwright y pruebas PostgreSQL/migraciones en Supabase efímero correctas.
+
+**No está conectado a Meta real:** no hay Meta App, credenciales ni secretos configurados, callback registrado, Edge Function desplegada ni migración aplicada a AUTONOMIQ-TEST remoto. No se han recibido ni enviado mensajes reales. El siguiente paso es una revisión adicional del contrato y de la operación/monitorización antes de pedir autorización para configurar Meta.
 
 ## 10. Contrato de identidad de eventos (26-12-2026)
 
