@@ -559,6 +559,7 @@ Deno.test("recovery finalizes an ignored Checkout completion event instead of le
     recoveryEvent: checkoutEvent,
     ledgerEventType: "checkout.session.completed",
     ledgerObjectId: "cs_test_123",
+    serviceRoleKey: "test-service-role",
   });
   const handler = createStripeWebhookHandler(s.deps);
   const response = await handler(new Request("https://local.test/stripe-webhook", {
@@ -594,6 +595,7 @@ Deno.test("recovery Checkout completion returns retryable failure if ledger fina
     recoveryEvent: checkoutEvent,
     ledgerEventType: "checkout.session.completed",
     ledgerObjectId: "cs_test_123",
+    serviceRoleKey: "test-service-role",
     finishError: true,
   });
   const handler = createStripeWebhookHandler(s.deps);
