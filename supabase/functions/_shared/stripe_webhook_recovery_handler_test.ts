@@ -10,6 +10,7 @@ function setup(overrides: {
   rpcError?: boolean;
   fetchStatuses?: number[];
   fetchDelayMs?: number;
+  candidateAttempts?: number[];
 } = {}) {
   const calls: string[] = [];
   const requests: { url: string; init?: RequestInit }[] = [];
@@ -38,7 +39,7 @@ function setup(overrides: {
               stripe_event_id: "evt_123",
               event_type: "customer.subscription.updated",
               stripe_object_id: "sub_123",
-              attempt_count: 2,
+              attempt_count: overrides.candidateAttempts?.[0] ?? 2,
             }],
             error: overrides.rpcError ? { code: "db_error" } : null,
           };
@@ -103,6 +104,9 @@ Deno.test("recovery worker lists a bounded batch and invokes the authenticated i
     "worker must send only the ledger event ID");
   const result = await response.json();
   assert(result.processed === 1 && result.retryable === 0, "worker result counters are incorrect");
+  assert(result.attempts_near_ceiling === 0, "ordinary candidate must not be flagged near the attempt ceiling");
+  assert(typeof result.duration_ms === "number" && result.duration_ms >= 0,
+    "worker must report a non-negative aggregate duration");
 });
 
 Deno.test("recovery worker isolates failed events and rejects malformed candidate identifiers", async () => {
@@ -178,4 +182,27 @@ Deno.test("recovery worker enforces its hard batch cap even if the candidate RPC
   const result = await response.json();
   assert(result.checked === 20, "worker must report no more than its hard batch cap");
   assert(s.requests.length === 20, "worker must never fan out more than 20 candidate rows");
+});
+
+
+Deno.test("recovery worker reports aggregate near-ceiling attempts without exposing event identifiers", async () => {
+  const s = setup({
+    enabled: "true",
+    candidates: [
+      { stripe_event_id: "evt_near7", attempt_count: 7 },
+      { stripe_event_id: "evt_normal", attempt_count: 2 },
+    ],
+  });
+  const handler = createStripeWebhookRecoveryHandler(s.deps);
+  const response = await handler(new Request("https://local.test/recovery", {
+    method: "POST",
+    headers: { authorization: `Bearer ${s.serviceKey}` },
+  }));
+  const result = await response.json();
+  assert(response.status === 200, "worker should complete aggregate metrics request");
+  assert(result.attempts_near_ceiling === 1, "worker must count candidates about to consume their final attempt");
+  assert(typeof result.duration_ms === "number" && result.duration_ms >= 0,
+    "worker must expose aggregate execution duration");
+  assert(!JSON.stringify(result).includes("evt_near7") && !JSON.stringify(result).includes("evt_normal"),
+    "aggregate response must not expose Stripe event identifiers");
 });
