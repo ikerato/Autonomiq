@@ -272,6 +272,5 @@ export function createWhatsAppWebhookHandler(config: WebhookConfig) {
       }
       return jsonResponse(503, { error: "webhook_persistence_unavailable" });
     }
-    return jsonResponse(200, { received: true, stored, duplicates });
   };
 }
