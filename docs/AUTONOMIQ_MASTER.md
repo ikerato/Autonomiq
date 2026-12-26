@@ -13196,3 +13196,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Creado y releído `docs/WHATSAPP_INTEGRATION_DESIGN.md` en commit `3d587cbdb0757776c7337080d93a3f37b1714739`.
 - Define arquitectura Cloud API, consentimiento separado por finalidad, outbox, ledger de webhooks, auditoría, RLS, HMAC, idempotencia, leases/fencing, pausa de emergencia, límites y pruebas mock. Es una especificación preliminar, no una migración ni código ejecutable.
 - Próxima tarea: revisar el diseño contra las políticas y requisitos legales aplicables y convertirlo en implementación por fases, empezando por adapter mock + pruebas unitarias y contrato de consentimiento. Enviar mensajes reales sigue deshabilitado y requiere autorización explícita.
+
+
+#### Anexo 214.46-C. Primer adapter WhatsApp Cloud API (26-12-2026)
+
+- Añadido `supabase/functions/_shared/whatsapp_cloud_api.ts` (commit `f49061be983e1eba2b01b2d89d57dba32146b398`) y pruebas `whatsapp_cloud_api_test.ts` (commit `b2a467127b52fce9a2744968e4070f7a3e43507b`).
+- El adapter valida configuración/version Graph API, destino E.164 normalizado en dígitos, nombre/idioma de plantilla, componentes e idempotency key interna; usa token Bearer, timeout de 15 s, devuelve solo ID de mensaje y códigos genéricos, y clasifica resultados definitivos vs inciertos sin exponer cuerpos de Meta.
+- Puerta de envío fail-closed: solo `WHATSAPP_SEND_ENABLED === "true"`; no hay valor por defecto habilitador. Los tests inyectan fetch mock; el adapter todavía no está conectado a Edge Function ni a outbox y no puede enviar desde el producto actual.
+- CI de rama `51944096588` para el commit del adapter: deployed-test-smoke success; static-checks y resend-postgres-isolated siguen en progreso en esta anotación. No marcar el adapter como validado hasta que terminen los tres jobs en success.
+- Sin secretos, Meta App, webhook, migraciones, llamadas externas ni mensajes reales. No se ha tocado AUTONOMIQ-TEST remoto ni `main`.
