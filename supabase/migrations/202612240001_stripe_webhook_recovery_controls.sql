@@ -76,6 +76,7 @@ begin
   where e.stripe_event_id = p_stripe_event_id
     and e.processing_status = 'processing'
     and e.attempt_count = p_attempt_count
+    and e.processing_started_at > now() - interval '5 minutes'
   for update;
 
   if not found then
