@@ -13258,3 +13258,16 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Sin cambios en Supabase remoto, sin secrets, sin Meta App/callback, sin despliegue, sin mensajes reales y sin main.
 - Siguiente paso: diseñar/implementar el ledger cifrado y su política de retención con pruebas locales, manteniendo el webhook cerrado hasta disponer de almacenamiento durable.
 
+
+## 214.49. Cifrado AES-256-GCM de payloads WhatsApp (26-12-2026)
+
+- Rama: `feature/auth-recovery-test`; commit helper `e1e2ed53`, tests `cf236ba7`, workflow `529c3966`, corrección de compatibilidad Web Crypto/Deno `8fb4ecf5`.
+- Nuevo `supabase/functions/_shared/whatsapp_event_encryption.ts`: cifra/descifra payload JSON con AES-256-GCM, clave de 32 bytes codificada en Base64, nonce aleatorio de 12 bytes, tag de autenticación de 128 bits y AAD ligado a versión de clave.
+- Devuelve solo algoritmo, versión de clave, nonce y ciphertext; no persiste ni imprime el contenido. Rechaza configuración ausente/malformada, clave de tamaño incorrecto, versión no coincidente, ciphertext manipulado y fallo de autenticación.
+- La clave está diseñada para residir únicamente como secreto de Edge Function; no se ha creado ni configurado ningún secreto. La versión permite futura rotación con claves antiguas disponibles solo durante el periodo de retención autorizado.
+- Siete pruebas nuevas: round-trip, nonce distinto por cifrado, ausencia de texto/teléfono legible, clave incorrecta, ciphertext/version alterados, configuración inválida y payload no serializable.
+- CI run `51946762739`, commit `8fb4ecf5ae6851925a65fa49745295d510b2cc17`: conclusión global `success`; `static-checks`, `deployed-test-smoke`, `resend-postgres-isolated` todos success; Deno `125 passed, 0 failed`; `deno check` y Playwright correctos; Supabase local efímero y pruebas PostgreSQL/concurrencia correctas.
+- Primera ejecución detectó incompatibilidad de tipos `BufferSource` de Web Crypto con los tipos Deno; se corrigió copiando bytes a `ArrayBuffer` antes de llamar a Web Crypto. La ejecución final pasó.
+- **Límites:** todavía no hay tabla/ledger WhatsApp, migración, RPC, integración del cifrado con el handler, limpieza automática ni política de retención decidida. No se han guardado mensajes reales. No se ha configurado clave, Meta App, callback ni despliegue. Sin Supabase remoto ni producción.
+- Dependencias pendientes antes de la migración durable: decidir plazo de conservación del contenido; diseñar registro de vínculo WABA/phone_number_id con empresa (no existe actualmente tabla de integración WhatsApp); definir tratamiento de eventos no correlacionados y política de borrado/rotación. Hasta entonces el handler sigue devolviendo 503 para POST válido.
+
