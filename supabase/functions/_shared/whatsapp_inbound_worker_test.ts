@@ -136,7 +136,7 @@ Deno.test("worker sends unsupported media to manual review and completes the eve
     event: { id: "wamid.worker-test", from: "15550002222", timestamp, type: "image", image: { id: "media" } },
   }, key, keyVersion);
   const deps = dependencies({
-    claimData: [fixtureEvent(encrypted.ciphertextBase64)],
+    claimData: [fixtureEvent(encrypted)],
     processData: { status: "needs_review", review_reason: "unsupported_message_type" },
   });
   const response = await deps.handler(new Request("https://worker.test", {
@@ -162,7 +162,7 @@ Deno.test("worker marks invalid ciphertext as permanent failure without retrying
 Deno.test("worker releases transient processing failures for safe retry", async () => {
   const encrypted = await encryptedFixture();
   const deps = dependencies({
-    claimData: [fixtureEvent(encrypted.ciphertextBase64)],
+    claimData: [fixtureEvent(encrypted)],
     processError: new Error("database unavailable"),
     failData: "pending",
   });
