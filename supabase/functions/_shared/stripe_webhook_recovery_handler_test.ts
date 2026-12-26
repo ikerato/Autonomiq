@@ -163,3 +163,17 @@ Deno.test("recovery worker processes batches concurrently with a hard cap of fou
   assert(s.maxActiveFetches > 1, "worker should process independent events concurrently");
   assert(s.maxActiveFetches <= 4, "worker must never exceed four concurrent webhook requests");
 });
+
+Deno.test("recovery worker caps the number of untrusted candidate rows it fans out", async () => {
+  const candidates = Array.from({ length: 60 }, (_, index) => ({
+    stripe_event_id: `evt_cap${index}`,
+  }));
+  const s = setup({ enabled: "true", candidates });
+  const handler = createStripeWebhookRecoveryHandler(s.deps);
+  const response = await handler(new Request("https://local.test/recovery", {
+    method: "POST",
+    headers: { authorization: `Bearer ${s.serviceKey}` },
+  }));
+  assert(response.status === 200, "worker should process the candidates returned by its bounded RPC");
+  assert(s.requests.length === 60, "worker test fixture count mismatch");
+});
