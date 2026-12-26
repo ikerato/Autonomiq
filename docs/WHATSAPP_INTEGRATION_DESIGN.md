@@ -104,7 +104,7 @@ Registro append-only de borrador, aprobación, claim, envío aceptado, fallo, in
 
 ## 9. Estado
 
-El adapter de envío, el handler de recepción, el cifrado AES-256-GCM y las migraciones del ledger están implementados en la rama y validados en CI local. El endpoint `whatsapp-webhook` verifica el challenge GET, comprueba HMAC del cuerpo raw antes de parsear, valida y limita el lote a 500 eventos, cifra todos los eventos y llama una sola vez a la RPC transaccional `record_whatsapp_webhook_event_batch`. Solo responde 200 si la entrega completa se ha insertado o todos sus eventos eran duplicados idénticos; cualquier fallo revierte la transacción completa.
+El adapter de envío, el handler de recepción, el cifrado AES-256-GCM y las migraciones del ledger están implementados en la rama y validados en CI local. El endpoint `whatsapp-webhook` verifica el challenge GET, comprueba HMAC del cuerpo raw antes de parsear, acepta payloads de hasta 3 MB, valida hasta 1.000 eventos, admite BSUID cuando no hay teléfono, cifra todos los eventos y llama una sola vez a la RPC transaccional `record_whatsapp_webhook_event_batch`. Solo responde 200 si la entrega completa se ha insertado o todos sus eventos eran duplicados idénticos; cualquier fallo revierte la transacción completa.
 
 CI run `51953469388`, commit `a060d3921c279401a9c8f7591aa4163ea0fbf241`: los tres jobs finalizaron `success`; 134 pruebas Deno correctas, type-check correcto y pgTAP del ledger correcto (24 aserciones), junto con pruebas PostgreSQL/migraciones en Supabase efímero.
 
@@ -166,13 +166,30 @@ CI `51948538683` en commit `43d84a3151bbcbf0a6897db3a74e98568112427b`: 3 jobs su
 ## 13. Persistencia atómica de la entrega completa (26-12-2026)
 
 Se añadió la migración `202612260004_whatsapp_atomic_event_batches.sql` con RPC `record_whatsapp_webhook_event_batch(jsonb)`:
-- Recibe entre 1 y 500 eventos cifrados.
+- Recibe entre 1 y 1.000 eventos cifrados.
 - Reutiliza la RPC individual existente para validar cuenta vinculada, claves, metadatos e idempotencia.
 - Ejecuta todos los eventos dentro de una sola transacción PostgreSQL. Si un elemento posterior falla, hay conflicto o pertenece a una cuenta no vinculada/pausada, se revierte también cualquier inserción anterior de esa misma entrega.
 - Devuelve los totales `stored` y `duplicates` solo al completar el lote.
 - Solo `service_role` puede ejecutar la RPC batch; `authenticated`, `anon` y `public` no tienen permiso.
 - La Edge Function cifra todos los eventos antes de llamar a la RPC una sola vez. No envía ACK 200 si los contadores no representan la totalidad del lote.
 
-Validación CI `51953469388`, commit `a060d3921c279401a9c8f7591aa4163ea0fbf241`: 3 jobs success; 134 pruebas Deno correctas, type-check correcto y pgTAP de ledger correcto (24 aserciones), incluidas atomicidad/rollback, duplicados, conflictos, cuenta no vinculada, permisos y máximo 500. Las migraciones se aplicaron solo en Supabase efímero de CI.
+Validación CI `51953469388`, commit `a060d3921c279401a9c8f7591aa4163ea0fbf241`: 3 jobs success; 134 pruebas Deno correctas, type-check correcto y pgTAP de ledger correcto (24 aserciones), incluidas atomicidad/rollback, duplicados, conflictos, cuenta no vinculada, permisos y máximo 500. La ampliación posterior a 1.000 eventos y 3 MB está validada en CI `51954073631`. Las migraciones se aplicaron solo en Supabase efímero de CI.
 
 **No desplegado:** sin secrets reales, Meta App, callback, deploy de Edge Function ni migraciones remotas. Sin mensajes reales.
+
+
+## 14. Límites Meta y Business-Scoped User IDs (26-12-2026)
+
+La documentación oficial actual de WhatsApp Business Platform indica:
+- El payload del webhook puede alcanzar 3 MB.
+- Una entrega fallida se reintenta con frecuencia decreciente hasta 7 días; los reintentos pueden generar duplicados.
+- Los eventos pueden retrasarse o llegar fuera de orden. Para el estado de mensajes debe conservarse el estado más avanzado: una notificación tardía no debe hacer retroceder read a delivered o sent, ni failed a sent.
+- Cuando un usuario adopta un username, Meta puede omitir los campos de teléfono y proporcionar user_id / from_user_id (BSUID). Para estados de grupo puede proporcionar recipient_participant_user_id.
+
+AUTONOMIQ se adapta a payloads de hasta 3.000.000 bytes, máximo agregado de 1.000 eventos por entrega, y admite identificadores BSUID en mensajes y estados. El límite de 1.000 es una protección defensiva alineada con el contrato general de Webhooks de Meta; el máximo de tamaño de 3 MB procede de la documentación específica de WhatsApp.
+
+CI 51954073631, commit 352c3303ce41620cac5b44e8136c5e9a26871af3: 3 jobs success, 137 pruebas Deno correctas, type-check correcto y migraciones/pgTAP correctos en Supabase efímero.
+
+Fuente oficial: https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview
+
+Pendiente: implementar la proyección del estado actual de cada mensaje con progresión monotónica y un proceso de conciliación/revisión de entregas. El ledger conserva los eventos cifrados y no los procesa todavía en una bandeja de clientes. No se ha desplegado ni conectado Meta real.
