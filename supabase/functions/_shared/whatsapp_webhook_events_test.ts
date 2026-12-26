@@ -4,7 +4,19 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
-const baseEnvelope = {
+const baseEnvelope: {
+  object: string;
+  entry: Array<{
+    id: string;
+    changes: Array<{
+      field: string;
+      value: {
+        messages: Array<Record<string, unknown>>;
+        statuses: Array<Record<string, unknown>>;
+      };
+    }>;
+  }>;
+} = {
   object: "whatsapp_business_account",
   entry: [{
     id: "123456789012345",
