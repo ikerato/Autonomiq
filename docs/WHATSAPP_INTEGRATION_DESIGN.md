@@ -275,3 +275,16 @@ CI final `51984235710`, commit `d579de1e9bc9c97c13be175d58561e12ab829314`: 152 p
 
 **Siguiente paso:** pantalla de consentimiento y control por número, revisión manual de eventos y pausa de emergencia; luego añadir scheduler solo después de probar límites, supervisión y recuperación. Sin respuestas salientes automáticas en esta fase.
 
+
+## 19. Panel de control WhatsApp para propietarios (26-12-2026)
+
+Ajustes incluye una sección de WhatsApp Business. El cliente web no consulta las tablas privadas directamente: llama a `list_whatsapp_business_numbers_for_owner(p_company_id)`, que devuelve identificador de número Meta, estado del proveedor, permiso por número y contadores agregados de cola/revisión/procesados. La RPC filtra por `companies.owner_id = auth.uid()` y no devuelve contenido, números de clientes ni ciphertext.
+
+El propietario puede activar o pausar el permiso de procesamiento entrante por número mediante `set_whatsapp_inbound_processing_enabled`, con confirmación explícita antes de autorizar. La pantalla explica que se podrán crear registros Customer/Request pero no enviar respuestas. Números pausados en Meta no pueden habilitarse desde este control. El interruptor por empresa no activa por sí solo el servicio global del worker.
+
+Traducciones incluidas para EN/ES/FR/IT/DE. Si la migración no está instalada, la pantalla comunica que el control no está disponible; no muestra datos ficticios.
+
+La primera CI detectó que la RPC de listado estaba definida antes de crear `processing_status`; se movió su definición al final de la migración 007. CI final `52013272089`, commit `0bd229c439c10f294ccfb6ebd4d675aa8dd41647`: tres jobs success, 152 tests Deno, Playwright, pgTAP y concurrencia correctos.
+
+No hay migración remota, deploy, conexión Meta, token, número real, worker global ni scheduler activados. El siguiente paso es diseñar el flujo de conexión/verificación Meta y luego la bandeja de revisión manual, sin despliegues ni activaciones externas sin autorización.
+
