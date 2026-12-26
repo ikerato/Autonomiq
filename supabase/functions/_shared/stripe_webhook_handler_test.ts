@@ -501,3 +501,34 @@ Deno.test("handler refuses to consume trial reservation when canonical subscript
   assert(response.status === 409, "trial without reservation metadata must fail closed");
   assert(!setup.calls.includes("consume_company_trial_reservation"), "invalid trial metadata must not consume reservation");
 });
+
+
+Deno.test("internal recovery rejects an event that was not previously recorded in the ledger", async () => {
+  const setup = makeDependencies();
+  const handler = createStripeWebhookHandler(setup.deps);
+  const originalFrom = setup.deps.createAdmin;
+  const calls = setup.calls;
+  setup.deps.createAdmin = (...args) => {
+    const client = originalFrom(...args);
+    const originalTable = client.from;
+    client.from = (table: string) => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: null, error: null }),
+        }),
+      }),
+    });
+    return client;
+  };
+  const response = await handler(new Request("https://local.test/stripe-webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "authorization": "Bearer test-service-role",
+      "x-autonomiq-stripe-recovery": "recovery-secret-for-tests",
+    },
+    body: JSON.stringify({ event_id: "evt_123" }),
+  }));
+  assert(response.status === 409, "unrecorded Stripe event must not be accepted for recovery");
+  assert(!calls.includes("claim_stripe_webhook_event"), "unrecorded event must not be claimed");
+});
