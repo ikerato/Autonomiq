@@ -13160,3 +13160,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Primera CI `51943171757` detectó un fallo exclusivamente en el fixture unitario: los IDs ficticios con guion bajo adicional no cumplían la expresión de validación del worker. Corregidos a IDs de formato válido en commit `e38a9c992773fccdc8e05127374936d52c31bed3`; no se relajó la validación del worker.
 - CI de la corrección final `51943507125`, commit `de202711dbe0842813691b06487ca324fe9a0336`: los tres jobs (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`) finalizaron en `success`. El job PostgreSQL aplicó todas las migraciones a Supabase local efímero, ejecutó correctamente las comprobaciones reales de concurrencia (`single-event` y `SKIP LOCKED`), `stripe_billing.test.sql` y las pruebas de integración PostgreSQL/Auth/RLS de Resend; ambas ejecuciones pgTAP devolvieron `All tests successful` y `Result: PASS`. El contador pgTAP de Stripe se ajustó de 90 a 91 por la nueva aserción. La métrica de antigüedad de cola queda validada en CI.
 - No se ha aplicado esta migración a AUTONOMIQ-TEST remoto. Solo está en la rama y pendiente de validación CI local efímera. Sin deploy, scheduler, secretos, llamadas a Stripe ni cambios en `main`.
+
+
+### 214.45. Auditoría de exposición de errores Stripe (26-12-2026)
+
+- Revisados el handler canónico `stripe_webhook_handler.ts`, el worker de recuperación, las migraciones de ledger/controles y las pruebas SQL.
+- `stripe_webhook_events` tiene RLS habilitado; los privilegios de tabla se revocan a `public`, `anon` y `authenticated`, y se conceden a `service_role`. El ledger no guarda el payload completo, solo el digest SHA-256, metadatos de enrutamiento, estado, intentos, timestamps y `last_error_code`.
+- La finalización SQL limita `last_error_code` a 120 caracteres. El handler pasa códigos de error controlados (categorías internas, estados HTTP de Stripe o códigos SQL); `safeErrorCode` utiliza únicamente `error.code` y nunca `error.message`. No se detectó envío de mensajes de error crudos, payloads, IDs de evento o PII en la respuesta agregada del worker.
+- El listado de candidatos permanece limitado a `service_role`; solo entrega metadatos mínimos, incluido `received_at` para calcular edad agregada. El endpoint de recuperación no expone `last_error_code` al cliente.
+- Conclusión: no se justifica una nueva migración para la exposición de errores en este bloque. Mantener el código de error interno acotado y el acceso privado; cualquier panel futuro deberá exponer solo agregados/etiquetas permitidas y nunca el ledger ni mensajes del proveedor.
+- Auditoría de solo lectura. Sin cambios en Supabase remoto, sin deploy, sin activación de Stripe y sin cambios en `main`.
