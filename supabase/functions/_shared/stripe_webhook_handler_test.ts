@@ -515,13 +515,13 @@ Deno.test("internal recovery rejects an event that was not previously recorded i
   setup.deps.createAdmin = (...args) => {
     const client = originalFrom(...args);
     const originalTable = client.from;
-    client.from = (table: string) => ({
+    client.from = ((table: string) => ({
       select: () => ({
         eq: () => ({
           maybeSingle: async () => ({ data: null, error: null }),
         }),
       }),
-    });
+    })) as typeof client.from;
     return client;
   };
   const response = await handler(new Request("https://local.test/stripe-webhook", {
