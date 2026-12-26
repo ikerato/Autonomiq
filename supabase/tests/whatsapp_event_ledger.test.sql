@@ -240,11 +240,11 @@ select extensions.ok(
 
 select extensions.throws_ok(
   $batch$ select public.record_whatsapp_webhook_event_batch(
-    (select jsonb_agg(jsonb_build_object('unused', true)) from generate_series(1,501))
+    (select jsonb_agg(jsonb_build_object('unused', true)) from generate_series(1,1001))
   ) $batch$,
   '22023',
   'Invalid WhatsApp event batch',
-  'database RPC independently enforces the 500-event limit'
+  'database RPC independently enforces the 1000-event limit'
 );
 
 select * from extensions.finish();
