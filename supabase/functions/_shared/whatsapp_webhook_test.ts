@@ -190,7 +190,7 @@ Deno.test("accepts only the exact application/json media type", async () => {
 
 Deno.test("rejects more than 500 events across the whole delivery before any write", async () => {
   let writes = 0;
-  const handler = makeHandler(async () => { writes++; return "inserted"; });
+  const handler = makeHandler(async (events) => { writes += events.length; return { stored: events.length, duplicates: 0 }; });
   const changes = Array.from({ length: 6 }, (_, changeIndex) => ({
     field: "messages",
     value: {
