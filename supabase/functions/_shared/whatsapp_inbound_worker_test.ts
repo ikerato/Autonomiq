@@ -148,7 +148,7 @@ Deno.test("worker sends unsupported media to manual review and completes the eve
 });
 
 Deno.test("worker marks invalid ciphertext as permanent failure without retrying its content", async () => {
-  const deps = dependencies({ claimData: [fixtureEvent({ nonceBase64: "AAAAAAAAAAAAAAAA", ciphertextBase64: "invalid-ciphertext" })] });
+  const deps = dependencies({ claimData: [fixtureEvent({ nonceBase64: "AAAAAAAAAAAAAAAA", ciphertextBase64: "invalid-ciphertext" })], failData: "dead_letter" });
   const response = await deps.handler(new Request("https://worker.test", {
     method: "POST", headers: { authorization: `Bearer ${serviceKey}` },
   }));
