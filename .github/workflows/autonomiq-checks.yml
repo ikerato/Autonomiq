@@ -71,6 +71,9 @@ jobs:
       - name: Verify Resend webhook endpoint contract
         run: node tests/resend-webhook-endpoint-contract.spec.cjs
 
+      - name: Run Stripe webhook recovery database tests
+        run: supabase test db --local
+
       - name: Run Edge Function security unit tests
         run: deno test supabase/functions/_shared/security_test.ts supabase/functions/_shared/gemini_test.ts supabase/functions/_shared/billing_test.ts supabase/functions/_shared/resend_test.ts supabase/functions/_shared/resend_webhook_test.ts supabase/functions/_shared/resend_webhook_signature_test.ts supabase/functions/_shared/stripe_webhook_test.ts supabase/functions/_shared/stripe_webhook_handler_test.ts supabase/functions/_shared/stripe_webhook_recovery_handler_test.ts supabase/functions/_shared/stripe_billing_api_test.ts
 
