@@ -556,7 +556,6 @@ Deno.test("recovery finalizes an ignored Checkout completion event instead of le
     } },
   };
   const s = makeDependencies({
-    serviceRoleKey: "test-service-role",
     recoveryEvent: checkoutEvent,
     ledgerEventType: "checkout.session.completed",
     ledgerObjectId: "cs_test_123",
