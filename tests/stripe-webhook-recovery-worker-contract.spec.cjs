@@ -46,4 +46,4 @@ assert.match(recoveryWorkflow, /--max-time 120/, "scheduler HTTP request must be
 assert.doesNotMatch(recoveryWorkflow, /STRIPE_SECRET_KEY|RESEND_API_KEY/, "scheduler must not receive unrelated provider secrets");
 
 assert.match(fs.readFileSync(path.join(root, "supabase/migrations/202612250001_stripe_webhook_candidate_listing.sql"), "utf8"), /e[.]attempt_count < 7/);
-assert.match(fs.readFileSync(path.join(root, "supabase/functions/_shared/stripe_webhook_handler.ts"), "utf8"), /Checkout completion event[\s\S]*?finish_stripe_webhook_event/);
+assert.match(fs.readFileSync(path.join(root, "supabase/functions/_shared/stripe_webhook_handler.ts"), "utf8"), /checkout\.session\.completed[\s\S]*?finish_stripe_webhook_event/);
