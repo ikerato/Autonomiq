@@ -146,6 +146,38 @@ Deno.test("rejects invalid Meta envelope shapes", () => {
   assert(!isWhatsAppWebhookEnvelope({ object: "whatsapp_business_account", entry: [{ id: "12345", changes: [{ field: "messages", value: [] }] }] }), "invalid change must fail");
 });
 
+Deno.test("accepts only the exact application/json media type", async () => {
+  const handler = makeHandler();
+  for (const contentType of ["application/jsonp", "text/application/json", "text/plain"]) {
+    const response = await handler(new Request("https://local.test/", {
+      method: "POST", headers: { "content-type": contentType }, body: "{}",
+    }));
+    assert(response.status === 415, `media type ${contentType} must be rejected`);
+  }
+});
+
+Deno.test("rejects more than 500 events across the whole delivery before any write", async () => {
+  let writes = 0;
+  const handler = makeHandler(async () => { writes++; return "inserted"; });
+  const changes = Array.from({ length: 6 }, (_, changeIndex) => ({
+    field: "messages",
+    value: {
+      metadata: { phone_number_id: "987654321098765" },
+      messages: Array.from({ length: 84 }, (_, messageIndex) => ({
+        id: `wamid.${changeIndex}.${messageIndex}`,
+        from: "15550002222",
+        timestamp: "1798300800",
+        type: "text",
+        text: { body: "test" },
+      })),
+    },
+  }));
+  const payload = { object: "whatsapp_business_account", entry: [{ id: "123456789012345", changes }] };
+  const response = await handler(await signedRequest(payload));
+  assert(response.status === 400, "delivery above 500 events must be rejected");
+  assert(writes === 0, "oversized event batch must not partially persist");
+});
+
 Deno.test("rejects oversized bodies before signature validation", async () => {
   const response = await makeHandler()(new Request("https://local.test/", {
     method: "POST", headers: { "content-type": "application/json" }, body: "x".repeat(256_001),
