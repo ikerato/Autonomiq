@@ -13224,3 +13224,21 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - CI `51944841728` finalizó con conclusión global `success`; los tres jobs (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`) success. Log Deno: 102 passed, 0 failed; las siete pruebas HMAC aparecen ejecutadas y en `ok`. PostgreSQL local: `All tests successful`, `Result: PASS`, incluidas las comprobaciones concurrentes previas.
 - Estado: verificador aislado y probado; todavía no está conectado a una Edge Function ni a un endpoint público. No se ha creado Meta App, webhook remoto, secreto, migración ni se ha realizado ninguna llamada a Meta. Sin cambios en Supabase remoto ni `main`.
 - Próximo bloque: diseñar el endpoint receptor de webhooks (challenge GET, lectura del cuerpo raw, validación HMAC antes de JSON, límites, deduplicación e idempotencia) con tests locales. No desplegar ni configurar URL de callback hasta autorización expresa.
+
+
+## 214.47. Receptor Meta WhatsApp aislado y validado en CI (26-12-2026)
+
+- Rama: `feature/auth-recovery-test`.
+- Commit de código/workflow: `f215a3567f2a5d418d36d30d9dd887a0863fe3b0`.
+- Archivos nuevos:
+  - `supabase/functions/_shared/whatsapp_webhook.ts`: handler aislado para verificación GET de Meta y recepción POST.
+  - `supabase/functions/_shared/whatsapp_webhook_test.ts`: 9 pruebas de challenge, método/contenido, firma, JSON, envelope, tamaño y privacidad.
+- Workflow `.github/workflows/autonomiq-checks.yml`: incorpora el nuevo test a `deno test` y el handler a `deno check`.
+- GET: acepta solo `hub.mode=subscribe`, verify token coincidente y challenge acotado; devuelve el challenge exacto sin cache.
+- POST: limita el cuerpo a 256 KB incluso si falta Content-Length, decodifica UTF-8 estrictamente, valida HMAC-SHA256 sobre el cuerpo raw antes de JSON.parse y comprueba la estructura externa del envelope de WhatsApp Business.
+- Respuestas genéricas; no registra ni devuelve payload, número, token, secreto o firma.
+- **Protección deliberada:** un POST auténtico y estructuralmente válido devuelve HTTP 503 `webhook_persistence_not_ready` porque todavía no existe ledger persistente/deduplicación. No confirmar a Meta una entrega que AUTONOMIQ aún no puede guardar de forma durable.
+- CI run `51945439976`, commit exacto `f215a3567f2a5d418d36d30d9dd887a0863fe3b0`: `static-checks=success`, `deployed-test-smoke=success`, `resend-postgres-isolated=success`. Deno: 111 passed, 0 failed; las 9 pruebas del handler y las 7 del verificador HMAC se ejecutaron. `deno check` pasó. Supabase local efímero y pruebas PostgreSQL/concurrencia también pasaron.
+- Alcance real: helper compartido no desplegado; no hay Edge Function pública `whatsapp-webhook`, no se modificó `supabase/config.toml`, no hay secretos Meta, callback, Meta App, persistencia de eventos ni mensajes reales. No se tocó Supabase remoto ni producción.
+- Siguiente paso: diseñar y probar el ledger de eventos WhatsApp, deduplicación, política de ACK/reintentos y extracción mínima de datos antes de crear el endpoint desplegable. No registrar ni desplegar sin autorización.
+
