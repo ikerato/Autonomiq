@@ -13170,3 +13170,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - El listado de candidatos permanece limitado a `service_role`; solo entrega metadatos mínimos, incluido `received_at` para calcular edad agregada. El endpoint de recuperación no expone `last_error_code` al cliente.
 - Conclusión: no se justifica una nueva migración para la exposición de errores en este bloque. Mantener el código de error interno acotado y el acceso privado; cualquier panel futuro deberá exponer solo agregados/etiquetas permitidas y nunca el ledger ni mensajes del proveedor.
 - Auditoría de solo lectura. Sin cambios en Supabase remoto, sin deploy, sin activación de Stripe y sin cambios en `main`.
+
+
+### 214.46. Preparación técnica de WhatsApp Business (26-12-2026)
+
+- Auditoría del árbol completo de `feature/auth-recovery-test`: no existen Edge Functions, clientes, migraciones ni pruebas de WhatsApp/Meta. La integración sigue pendiente; no hay código previo que deba duplicarse.
+- Se reutilizará el patrón probado de Resend solo donde corresponda: cola/outbox durable, aprobación explícita para comunicaciones comerciales, idempotencia, registro de estados, reintentos acotados, control de duplicados y auditoría. WhatsApp tendrá su propio proveedor/adapter y webhook, no se acoplará directamente a la UI.
+- Requisitos de seguridad antes de habilitar envíos: consentimiento verificable por contacto y finalidad, baja/STOP y lista de supresión, plantillas aprobadas cuando correspondan, ventana/reglas de conversación según política vigente de Meta, verificación de firma del webhook, protección de secretos en Supabase, límites por empresa y globales, deduplicación de mensajes/eventos, trazabilidad y parada de emergencia.
+- Separar preparación de activación: se puede desarrollar y probar con mocks/fixtures sin credenciales ni tráfico externo. No crear Meta App, verificar negocio/número, añadir secretos, enviar mensajes reales ni activar facturación sin autorización del usuario. Antes de implementar se contrastarán los requisitos con la documentación oficial vigente de Meta.
+- Próximo bloque técnico: especificar contrato del adapter y del webhook, modelo mínimo de consentimiento/plantillas/outbox, permisos RLS y pruebas locales; después implementar con mocks y mantener el envío real deshabilitado.
