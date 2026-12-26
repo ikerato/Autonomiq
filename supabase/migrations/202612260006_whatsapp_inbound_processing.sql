@@ -185,6 +185,27 @@ begin
     mapped_number_id::text || '|' || p_provider_user_id, 0
   ));
 
+  -- A concurrent delivery may have completed while this transaction waited
+  -- for the sender lock. Re-check the message idempotency ledger after locking.
+  select payload_sha256, processing_status, review_reason, customer_id, request_id
+    into existing_digest, existing_status, existing_reason, existing_customer_id, existing_request_id
+  from public.whatsapp_inbound_requests
+  where business_number_id = mapped_number_id
+    and provider_message_id = p_provider_message_id;
+
+  if found then
+    if existing_digest <> p_payload_sha256 then
+      raise exception 'whatsapp_inbound_payload_conflict' using errcode = '23505';
+    end if;
+    return jsonb_build_object(
+      'status', existing_status,
+      'review_reason', existing_reason,
+      'customer_id', existing_customer_id,
+      'request_id', existing_request_id,
+      'duplicate', true
+    );
+  end if;
+
   select customer_id, link_status, review_reason
     into linked_customer_id, linked_status, linked_reason
   from public.whatsapp_contact_links
