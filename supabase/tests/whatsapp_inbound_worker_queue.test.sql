@@ -79,9 +79,11 @@ select extensions.is(
     'invalid_payload',false
   ),'lease_lost','old lease token cannot mutate an event after lease release');
 
-select extensions.is(
-  public.claim_whatsapp_inbound_events(21,300)::text,
-  null::text,'invalid claim limit is rejected'
+select extensions.throws_ok(
+  $ select * from public.claim_whatsapp_inbound_events(21,300) $,
+  '22023',
+  'Invalid WhatsApp claim limits',
+  'claim rejects a batch size above the hard limit'
 );
 
 select * from extensions.finish();
