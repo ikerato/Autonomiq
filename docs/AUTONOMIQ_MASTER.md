@@ -13305,3 +13305,14 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - CI run `51949292228`, commit de código `7a3e2421eb5eb408e97d91bd1006c0410f49e838`: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` finalizaron `success`; Deno `132 passed, 0 failed`, incluyendo 16 pruebas del webhook; type-check, Playwright, migraciones locales, pruebas PostgreSQL y concurrencia correctas.
 - Se relee y verifica esta actualización en el documento canónico. No hay despliegue ni cambios remotos.
 
+
+## 214.53. Persistencia atómica de entregas completas del webhook WhatsApp (26-12-2026)
+
+- Se detectó que el handler anterior llamaba a la RPC individual por evento. Si fallaba el almacenamiento a mitad de una entrega con varios eventos, podían quedar filas parciales y el sistema dependía del reintento de Meta para completar la entrega.
+- Nueva migración `202612260004_whatsapp_atomic_event_batches.sql`: RPC `record_whatsapp_webhook_event_batch(jsonb)`, accesible solo por `service_role`. Ejecuta todos los eventos dentro de una única transacción y reutiliza la validación/idempotencia de la RPC individual. Si hay cuenta no vinculada, conflicto de identidad, elemento inválido o error de DB, toda la operación se revierte.
+- La Edge Function prepara y cifra todos los eventos primero y hace una sola llamada batch. Solo devuelve HTTP 200 si la RPC confirma que todos quedaron insertados o eran duplicados idénticos. Un resultado incompleto, error de persistencia o cuenta no vinculada devuelve 503; un conflicto de identidad devuelve 409.
+- Límites de 500 eventos aplicados tanto en handler como en RPC SQL. pgTAP comprueba inserción completa, replay idempotente, rollback si un elemento posterior entra en conflicto, rollback por cuenta no vinculada, permisos del RPC y límite de 500.
+- CI run `51953469388`, commit `a060d3921c279401a9c8f7591aa4163ea0fbf241`: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` finalizaron `success`; Deno `134 passed, 0 failed`; type-check correcto; `whatsapp_event_ledger.test.sql` y el conjunto PostgreSQL terminaron `All tests successful / Result: PASS`; migraciones aplicadas únicamente a Supabase local efímero.
+- **No desplegado:** no se aplicó la migración en AUTONOMIQ-TEST remoto, no se configuraron secrets ni Meta App/callback, no se desplegó la Edge Function y no hubo mensajes reales.
+- Siguiente bloque: revisar timeouts/reintentos del proveedor y observabilidad segura, y preparar un contrato operativo de conciliación sin repetir mensajes ni perder eventos. Cualquier configuración real requiere autorización.
+
