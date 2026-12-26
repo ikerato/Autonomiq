@@ -46,7 +46,7 @@ const recoveryCandidates = fs.readFileSync(path.join(root, "supabase/migrations/
 assert.match(recoveryCandidates, /create or replace function public\.list_stripe_webhook_recovery_candidates\(p_limit integer default 20\)/i);
 assert.match(recoveryCandidates, /processing_status in \('received', 'failed'\)[\s\S]*?next_attempt_at <= now\(\)/i);
 assert.match(recoveryCandidates, /processing_status = 'processing'[\s\S]*?processing_started_at <= now\(\) - interval '5 minutes'/i);
-assert.match(recoveryCandidates, /attempt_count < 8/i);
+assert.match(recoveryCandidates, /attempt_count < 7/i);
 assert.doesNotMatch(recoveryCandidates, /update public\.stripe_webhook_events/i);
 assert.match(recoveryCandidates, /revoke all on function public\.list_stripe_webhook_recovery_candidates\(integer\) from public, anon, authenticated/i);
 assert.match(recoveryCandidates, /grant execute on function public\.list_stripe_webhook_recovery_candidates\(integer\) to service_role/i);
