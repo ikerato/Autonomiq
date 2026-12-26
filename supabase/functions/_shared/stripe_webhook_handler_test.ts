@@ -44,6 +44,8 @@ function makeDependencies(overrides: {
   ledgerObjectId?: string;
   ledgerStatus?: string;
   finishError?: boolean;
+  recoverySecret?: string;
+  serviceRoleKey?: string;
 } = {}) {
   const calls: string[] = [];
   const appliedSnapshots: Record<string, unknown>[] = [];
@@ -90,9 +92,9 @@ function makeDependencies(overrides: {
     env: (name: string) => ({
       STRIPE_WEBHOOK_SECRET: secret,
       SUPABASE_URL: "https://supabase.test",
-      SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
+      SUPABASE_SERVICE_ROLE_KEY: overrides.serviceRoleKey ?? "test-service-role",
       STRIPE_SECRET_KEY: "sk_test_mock_only",
-      STRIPE_WEBHOOK_RECOVERY_SECRET: "recovery-secret-for-tests",
+      STRIPE_WEBHOOK_RECOVERY_SECRET: overrides.recoverySecret ?? "recovery-secret-for-tests",
     } as Record<string, string>)[name],
     createAdmin: (_url: string, _key: string, _options: any) => admin,
     fetchStripe: async (input: RequestInfo | URL, init?: RequestInit) => {
