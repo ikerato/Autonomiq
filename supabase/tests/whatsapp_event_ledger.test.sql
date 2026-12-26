@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(21);
+select extensions.plan(24);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values ('61000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated',
@@ -217,6 +217,34 @@ select extensions.is(
   (select count(*)::integer from public.whatsapp_webhook_events),
   3,
   'unlinked account does not leave a partial batch in the ledger'
+);
+
+
+select extensions.ok(
+  has_function_privilege(
+    'service_role',
+    'public.record_whatsapp_webhook_event_batch(jsonb)',
+    'execute'
+  ),
+  'service role can execute the atomic batch RPC'
+);
+
+select extensions.ok(
+  not has_function_privilege(
+    'authenticated',
+    'public.record_whatsapp_webhook_event_batch(jsonb)',
+    'execute'
+  ),
+  'authenticated users cannot execute the atomic batch RPC'
+);
+
+select extensions.throws_ok(
+  $batch$ select public.record_whatsapp_webhook_event_batch(
+    (select jsonb_agg(jsonb_build_object('unused', true)) from generate_series(1,501))
+  ) $batch$,
+  '22023',
+  'Invalid WhatsApp event batch',
+  'database RPC independently enforces the 500-event limit'
 );
 
 select * from extensions.finish();
