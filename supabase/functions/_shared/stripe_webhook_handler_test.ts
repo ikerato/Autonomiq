@@ -571,7 +571,7 @@ Deno.test("recovery finalizes an ignored Checkout completion event instead of le
     },
     body: JSON.stringify({ event_id: checkoutEvent.id }),
   }));
-  assert(response.status === 200, "recovered Checkout completion should be terminally acknowledged");
+  assert(response.status === 200, `recovered Checkout completion should be terminally acknowledged; received ${response.status}: ${await response.clone().text()}`);
   assert(s.calls.includes("claim_stripe_webhook_event"), "ignored Checkout event must be claimed");
   assert(s.calls.includes("finish_stripe_webhook_event"), "ignored Checkout event must be finalized");
 });
