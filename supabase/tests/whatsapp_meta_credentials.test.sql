@@ -121,4 +121,5 @@ select extensions.is(
 );
 reset role;
 
+select * from extensions.finish();
 rollback;
