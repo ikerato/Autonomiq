@@ -13074,3 +13074,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - No se aplicaron migraciones al proyecto remoto AUTONOMIQ-TEST; el reset y test SQL fueron solo en Supabase local de CI. No se configuraron secretos ni variables, no se habilitó el scheduler, no se desplegó ninguna función, no se llamó a Stripe ni se integró en `main`.
 - Siguiente bloque en paralelo: tests de concurrencia real de dos workers, observabilidad de eventos elegibles/reclamados/agotados y retención/auditoría; revisar renovación de leases. Mantener el scheduler apagado y no tocar Stripe real.
 - HEAD de GitHub antes de esta actualización documental: `3e178536704e47dbf6a464129d0079ade573c5db`.
+
+### 214.37. Límite defensivo del worker de recuperación Stripe (26-12-2026)
+
+- Se cerró la CI pendiente de la iteración anterior: run `51940630556`, commit de código `6805d9545257f4e5cf2c3690686ec6232507eaa4`, con `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` en success.
+- Auditoría del worker `supabase/functions/_shared/stripe_webhook_recovery_handler.ts`: aunque solicita `p_limit: 20` a la RPC, antes no limitaba de nuevo la cantidad de filas recibidas. El test existente simulaba que la RPC devolvía 60 y esperaba que se procesaran las 60, contradiciendo el límite duro documentado.
+- Corrección aplicada en `feature/auth-recovery-test`: el worker ahora recorta la respuesta a `data.slice(0, BATCH_SIZE)` antes de calcular concurrencia, repartir trabajo y reportar `checked`. El test ahora exige que, si la RPC devuelve 60, solo se procesen 20.
+- Commits de código: `fe0981b27ad1827f32eb13750599c8e86586f5c4` (límite defensivo) y `771cacd08866411cb4a48795002affec455319f8` (test de sobre-retorno). HEAD observado: `771cacd08866411cb4a48795002affec455319f8`.
+- CI de la corrección: run `51941090273`. En la última consulta, `deployed-test-smoke=success`; `static-checks` y `resend-postgres-isolated` seguían en progreso. El workflow de despliegue email asociado quedó `skipped`; el de Resend webhook también `skipped`. No declarar la corrección validada hasta que los tres jobs del branch checks terminen en success.
+- No se ejecutó despliegue, no se modificaron secretos/variables, no se habilitó el worker ni scheduler, no se aplicaron migraciones remotas, no se llamó a Stripe y no se tocó `main`.
+- Próximo paso: cerrar y verificar run `51941090273`. Después, ampliar pruebas SQL de concurrencia/claim bajo dos workers y verificar fencing/lease de cinco minutos con el límite de tiempo real de cada ruta; no añadir renovación de lease sin demostrar que el trabajo puede superar ese plazo. A continuación, diseñar métricas operativas sin payloads ni datos sensibles.
