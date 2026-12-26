@@ -82,6 +82,20 @@ Deno.test("rebatched provider events retain their individual identities", async 
   assert(combined?.[1].eventKey === second?.[0].eventKey, "status key must not depend on batch");
 });
 
+Deno.test("supports business-scoped user IDs when phone identity is unavailable", async () => {
+  const bsuid = structuredClone(baseEnvelope);
+  delete bsuid.entry[0].changes[0].value.messages[0].from;
+  bsuid.entry[0].changes[0].value.messages[0].from_user_id = "US.13491208655302741918";
+  const events = await normalizeWhatsAppWebhookEvents(bsuid);
+  assert(events?.[0].eventType === "message.received", "BSUID-only message should normalize");
+
+  const status = structuredClone(baseEnvelope);
+  delete status.entry[0].changes[0].value.statuses[0].recipient_id;
+  status.entry[0].changes[0].value.statuses[0].recipient_participant_user_id = "US.13491208655302741918";
+  const statusEvents = await normalizeWhatsAppWebhookEvents(status);
+  assert(statusEvents?.[1].eventType === "message.status.delivered", "BSUID status recipient should normalize");
+});
+
 Deno.test("rejects malformed, unsupported, or empty event envelopes", async () => {
   assert(await normalizeWhatsAppWebhookEvents(null) === null, "null must fail");
   assert(await normalizeWhatsAppWebhookEvents({ ...baseEnvelope, object: "wrong" }) === null, "wrong object must fail");
@@ -107,9 +121,9 @@ Deno.test("rejects invalid provider identifiers, timestamps, and status values",
   assert(await normalizeWhatsAppWebhookEvents(badStatus) === null, "unknown status must fail");
 });
 
-Deno.test("rejects batches above the bounded event count", async () => {
+Deno.test("rejects batches above 1000 events", async () => {
   const tooMany = structuredClone(baseEnvelope);
-  tooMany.entry[0].changes[0].value.messages = Array.from({ length: 501 }, (_, i) => ({
+  tooMany.entry[0].changes[0].value.messages = Array.from({ length: 1001 }, (_, i) => ({
     id: `wamid.${i}`, timestamp: "1798286400", type: "text",
   }));
   assert(await normalizeWhatsAppWebhookEvents(tooMany) === null, "oversized event batch must fail");
