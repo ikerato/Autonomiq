@@ -9,7 +9,6 @@ if [[ -z "$DB_URL" ]]; then
   exit 1
 fi
 command -v psql >/dev/null || { echo "psql client is required." >&2; exit 1; }
-
 psql_local() { psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 "$@"; }
 
 cleanup() {
@@ -27,9 +26,11 @@ values
   ('evt_concur_batch2','customer.subscription.updated','sub_concur_batch2',repeat('c',64),now(),'received',0,now(),now()-interval '1 minute');
 SQL
 
-# Independent sessions race for one event. The second must observe the active lease.
-A_OUT="$(mktemp)"
-psql_local >"$A_OUT" 2>&1 <<'SQL' &
+# FIFO handshake: session A's first result is emitted only after its row lock
+# is held. Session B starts only after that confirmation, avoiding timing races.
+A_DIR="$(mktemp -d)"
+mkfifo "$A_DIR/out"
+psql_local >"$A_DIR/out" 2>"$A_DIR/err" <<'SQL' &
 begin;
 set local role service_role;
 select public.claim_stripe_webhook_event('evt_concur_single');
@@ -37,20 +38,23 @@ select pg_sleep(2);
 commit;
 SQL
 A_PID=$!
-sleep 0.35
+exec 3<"$A_DIR/out"
+IFS= read -r A_RESULT <&3
 B_RESULT="$(psql_local -c "set role service_role; select public.claim_stripe_webhook_event('evt_concur_single');")"
-wait "$A_PID"
-A_RESULT="$(grep -E '^[0-9]+$' "$A_OUT" | head -n 1 || true)"
-rm -f "$A_OUT"
+wait "$A_PID" || { cat "$A_DIR/err" >&2; exit 1; }
+exec 3<&-
+rm -rf "$A_DIR"
 if [[ "$A_RESULT" != "1" || -n "$B_RESULT" ]]; then
   echo "Concurrent single-event claim failed: first='$A_RESULT', second='non-null'" >&2
   exit 1
 fi
 echo "PASS: concurrent single-event claim grants exactly one active lease."
 
-# Hold the oldest row in session A; session B must SKIP LOCKED and claim row 2.
-A_OUT="$(mktemp)"
-psql_local >"$A_OUT" 2>&1 <<'SQL' &
+# Lock the oldest candidate in session A. Session B must SKIP LOCKED and claim
+# the next eligible event, with a FIFO handshake confirming the lock first.
+A_DIR="$(mktemp -d)"
+mkfifo "$A_DIR/out"
+psql_local >"$A_DIR/out" 2>"$A_DIR/err" <<'SQL' &
 begin;
 select stripe_event_id
 from public.stripe_webhook_events
@@ -60,12 +64,14 @@ select pg_sleep(2);
 commit;
 SQL
 A_PID=$!
-sleep 0.35
+exec 3<"$A_DIR/out"
+IFS= read -r A_RESULT <&3
 B_RESULT="$(psql_local -c "set role service_role; select stripe_event_id from public.claim_stripe_webhook_recovery_batch(1);")"
-wait "$A_PID"
-rm -f "$A_OUT"
-if [[ "$B_RESULT" != "evt_concur_batch2" ]]; then
-  echo "SKIP LOCKED batch test failed: expected evt_concur_batch2, got '$B_RESULT'" >&2
+wait "$A_PID" || { cat "$A_DIR/err" >&2; exit 1; }
+exec 3<&-
+rm -rf "$A_DIR"
+if [[ "$A_RESULT" != "evt_concur_batch1" || "$B_RESULT" != "evt_concur_batch2" ]]; then
+  echo "SKIP LOCKED batch test failed: locked='$A_RESULT', claimed='$B_RESULT'" >&2
   exit 1
 fi
 echo "PASS: concurrent batch claim skips the locked row and claims a distinct event."
