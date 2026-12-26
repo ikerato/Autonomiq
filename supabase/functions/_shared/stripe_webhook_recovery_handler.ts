@@ -59,6 +59,9 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
       return new Response("Could not list Stripe recovery candidates", { status: 503 });
     }
 
+    // Enforce the batch cap again at the Edge Function boundary. The RPC
+    // should honor p_limit, but its response is still treated as untrusted input.
+    const candidates = data.slice(0, BATCH_SIZE);
     let processed = 0;
     let retryable = 0;
     let invalid = 0;
@@ -99,17 +102,17 @@ export function createStripeWebhookRecoveryHandler(deps: StripeWebhookRecoveryDe
     // Four concurrent requests keep a 20-event batch comfortably below the
     // Edge Function wall-clock budget while each event is independently claimed
     // by the webhook ledger before reconciliation.
-    const workerCount = Math.min(4, data.length);
+    const workerCount = Math.min(4, candidates.length);
     await Promise.all(Array.from({ length: workerCount }, async () => {
       while (true) {
         const index = nextIndex++;
-        if (index >= data.length) return;
-        await processCandidate(data[index]);
+        if (index >= candidates.length) return;
+        await processCandidate(candidates[index]);
       }
     }));
 
     return Response.json({
-      checked: data.length,
+      checked: candidates.length,
       processed,
       retryable,
       invalid,
