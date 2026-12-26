@@ -155,7 +155,44 @@ export function createStripeWebhookHandler(deps: StripeWebhookDependencies) {
     // Only an expiry event can release a reservation, and only after a fresh
     // authenticated GET confirms the canonical Checkout state.
     if (checkoutEvent.type === "checkout.session.completed") {
-      return Response.json({ received: true, ignored: true, reason: "subscription_event_is_reconciliation_source" });
+      if (!isRecoveryRequest) {
+        return Response.json({ received: true, ignored: true, reason: "subscription_event_is_reconciliation_source" });
+      }
+      // The completed Checkout event is not a reconciliation trigger. Mark it
+      // terminal in the ledger so the recovery worker does not fetch it forever.
+      const supabaseUrl = deps.env("SUPABASE_URL");
+      const serviceRoleKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
+      if (!supabaseUrl || !serviceRoleKey) {
+        return new Response("Webhook temporarily unavailable", { status: 503 });
+      }
+      const admin = deps.createAdmin(supabaseUrl, serviceRoleKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: ledger, error: ledgerError } = await admin.from("stripe_webhook_events")
+        .select("event_type,stripe_object_id,processing_status")
+        .eq("stripe_event_id", checkoutEvent.event.id)
+        .maybeSingle();
+      if (ledgerError || !ledger || ledger.event_type !== checkoutEvent.type ||
+          ledger.stripe_object_id !== checkoutEvent.sessionId) {
+        return new Response("Recovered event does not match the ledger", { status: 409 });
+      }
+      if (ledger.processing_status === "processed") {
+        return Response.json({ received: true, duplicate: true });
+      }
+      const { data: attempt, error: claimError } = await admin.rpc("claim_stripe_webhook_event", {
+        p_stripe_event_id: checkoutEvent.event.id,
+      });
+      if (claimError || typeof attempt !== "number") {
+        return new Response("Webhook event is already being processed", { status: 503 });
+      }
+      const { error: finishError } = await admin.rpc("finish_stripe_webhook_event", {
+        p_stripe_event_id: checkoutEvent.event.id,
+        p_attempt_count: attempt,
+        p_success: true,
+        p_error_code: null,
+      });
+      if (finishError) return new Response("Webhook finalization will be retried", { status: 503 });
+      return Response.json({ received: true, ignored: true, terminal: true });
     }
     const supabaseUrl = deps.env("SUPABASE_URL");
     const serviceRoleKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
