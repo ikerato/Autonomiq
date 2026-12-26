@@ -1,6 +1,6 @@
 # AUTONOMIQ — Diseño de integración WhatsApp Business
 
-**Estado:** diseño técnico + handler de recepción aislado implementado y validado en CI; persistencia, deduplicación y despliegue no implementados.  
+**Estado:** adapter, handler aislado, identidad de eventos, cifrado y migración/ledger probados en CI local; integración handler→ledger y despliegue pendientes.  
 **Rama de referencia:** `feature/auth-recovery-test`.  
 **Restricciones:** presupuesto 0 €, no credenciales, no activación, no mensajes reales, no cambios en Supabase remoto.
 
@@ -43,10 +43,13 @@ Historial append-only de concesión, revocación y cambios de finalidad. Sin edi
 - `created_by`, `approved_by`, `approved_at`, `attempt_count`, `next_attempt_at`, `provider_message_id`, `idempotency_key` único, `last_error_code`, timestamps.
 - No persistir un campo de teléfono duplicado: resolver el número desde el registro Customer vinculado en la operación de claim.
 
-### `whatsapp_webhook_events`
-Ledger mínimo para deduplicar eventos entrantes y actualizaciones de estado:
-- ID del proveedor único, tipo de evento, hash del cuerpo, estado de procesamiento y timestamps.
-- No almacenar payload completo por defecto; extraer solo los campos estrictamente necesarios.
+### `whatsapp_webhook_events` (esquema creado; migración solo CI/local)
+Ledger idempotente con payload cifrado:
+- Referencia a `company_id` y a `whatsapp_business_numbers` mediante FK compuesta para impedir cruces entre empresas.
+- Clave de evento, tipo, ID del mensaje, timestamp, digest SHA-256, algoritmo, versión de clave, nonce y ciphertext AES-256-GCM.
+- No existe columna de contenido en texto plano. La clave de cifrado nunca se almacena en PostgreSQL.
+- RPC `record_whatsapp_webhook_event` hace inserción atómica y reconoce duplicados idénticos; digest distinto para una clave existente se rechaza como conflicto.
+- Tablas y RPC accesibles solo con `service_role`; RLS habilitado.
 - Las actualizaciones de estado deben ser monotónicas/idempotentes para que un webhook repetido no revierta un estado más avanzado.
 
 ### `whatsapp_outbox_audit_events`
@@ -101,7 +104,7 @@ Registro append-only de borrador, aprobación, claim, envío aceptado, fallo, in
 
 ## 9. Estado
 
-Se ha creado el adapter Cloud API y se han validado sus pruebas mock; también existe un handler compartido aislado para el challenge GET, verificación HMAC POST y validación del envelope, con 9 pruebas. El POST válido responde 503 deliberadamente hasta disponer de almacenamiento durable y deduplicación. No existe aún una Edge Function pública desplegada, migración, secreto, Meta App ni callback configurado. No se ha enviado ningún mensaje ni se ha conectado a Meta. Siguiente paso: diseñar ledger persistente/idempotente y reglas de ACK/reintentos antes de crear o desplegar el endpoint.
+Se ha creado el adapter Cloud API y se han validado sus pruebas mock; también existe un handler compartido aislado para challenge GET, HMAC POST y validación del envelope. El helper AES-256-GCM y la migración `202612260003_whatsapp_encrypted_event_ledger.sql` están probados en CI local: ledger cifrado, asociación WABA/número→empresa, RPC idempotente y revisión de conservación a 90 días sin borrado automático. El handler todavía NO invoca el cifrado ni la RPC; por tanto el POST válido sigue sin confirmar eventos reales. La migración no se ha aplicado al proyecto Supabase remoto. No hay secreto, Meta App, callback ni Edge Function pública desplegada; no se ha enviado ningún mensaje ni conectado a Meta. Siguiente paso: integrar handler→normalizador→cifrado→RPC y validar ACK solo tras persistencia durable.
 
 
 ## 10. Contrato de identidad de eventos (26-12-2026)
@@ -117,7 +120,7 @@ Se añadió `supabase/functions/_shared/whatsapp_webhook_events.ts` con normaliz
 
 Pruebas: `whatsapp_webhook_events_test.ts` cubre repetición, reempaquetado, WABA distinto, cambio de estado/timestamp/destinatario, contenido no devuelto, estructuras inválidas y límites. Añadido a `deno test` y `deno check` en workflow.
 
-**Bloqueo de privacidad antes del ledger persistente:** los mensajes entrantes contienen texto y datos personales que AUTONOMIQ necesitará para atender la solicitud. No se debe confirmar el webhook guardando solo el hash, porque eso perdería el contenido útil. La siguiente migración debe guardar cada elemento por separado con cifrado autenticado (AES-GCM), nonce único, versión de clave y permisos solo `service_role`; la clave nunca estará en PostgreSQL. Antes de persistir mensajes reales hay que fijar un plazo de conservación y borrado verificable. Hasta entonces el handler mantiene HTTP 503 para eventos válidos y no se almacena contenido. No se ha creado ni aplicado migración y no hay conexión Meta real.
+**Ledger creado, integración pendiente:** la migración `202612260003_whatsapp_encrypted_event_ledger.sql` crea la asociación WABA/número→empresa y el ledger que guarda únicamente ciphertext AES-256-GCM. La RPC es idempotente y no almacena eventos de cuentas no vinculadas. La migración se aplicó solo en Supabase efímero de CI; no se ha aplicado remotamente. El handler aún no invoca la RPC y mantiene cerrado el ACK de eventos válidos. No hay conexión Meta real.
 
 
 ## 11. Cifrado de payload y requisitos pendientes de retención (26-12-2026)
@@ -133,8 +136,8 @@ Implementado helper aislado `_shared/whatsapp_event_encryption.ts`:
 **Aún no es almacenamiento operativo:** no hay tabla, migración, RPC, clave en secrets, integración con el webhook ni proceso de borrado. El POST auténtico sigue devolviendo 503; no se guarda ningún evento.
 
 Antes de crear el ledger hacen falta dos decisiones/estructuras:
-1. Política de conservación: fijar un plazo para el contenido cifrado y borrado verificable. No se establece un plazo por defecto sin decisión de producto/privacidad.
-2. Asociación multiempresa: registrar de forma segura qué WABA y `phone_number_id` pertenecen a cada `company_id`. La auditoría del esquema actual no encontró una tabla de integración WhatsApp existente; un evento sin asociación fiable no debe asignarse ni guardarse como si perteneciera a una empresa.
+1. **Conservación acordada:** 90 días hasta revisión, no borrado automático. `list_whatsapp_event_retention_reviews` solo lista eventos cuyo plazo ha vencido y cuya decisión sigue pendiente. La futura UI/proceso debe distinguir conversaciones activas, listas de espera y solicitudes cerradas antes de proponer borrar. El borrado requerirá decisión autorizada y política legal documentada.
+2. **Asociación multiempresa implementada en esquema:** `whatsapp_business_numbers` registra WABA + `phone_number_id` + `company_id`; la RPC rechaza cuentas no vinculadas o pausadas. Los registros de vinculación reales aún no existen.
 
-La futura tabla debe guardar el contenido completo cifrado y, por separado, metadatos mínimos (clave idempotente, digest, tipo, timestamps, estado, intentos, lease y fecha de expiración). RLS habilitado, acceso de tabla y RPC exclusivamente `service_role`; ninguna clave en PostgreSQL. La RPC debe hacer inserción idempotente y detectar mismo event key con digest distinto como conflicto. La limpieza debe borrar ciphertext/nonce y metadatos vencidos sin depender de un cron de pago; se probará en Supabase local. No crear ni aplicar migración remota ni configurar secrets/callback sin autorización.
+La futura tabla debe guardar el contenido completo cifrado y, por separado, metadatos mínimos (clave idempotente, digest, tipo, timestamps, estado, intentos, lease y fecha de expiración). RLS habilitado, acceso de tabla y RPC exclusivamente `service_role`; ninguna clave en PostgreSQL. La migración local/CI ya implementa inserción idempotente y conflicto por digest distinto. El plazo de 90 días abre una revisión, no una limpieza automática: no se borrará ciphertext hasta que una política y acción autorizada lo permitan. No crear ni aplicar migración remota ni configurar secrets/callback sin autorización.
 
