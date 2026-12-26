@@ -193,3 +193,22 @@ CI 51954073631, commit 352c3303ce41620cac5b44e8136c5e9a26871af3: 3 jobs success,
 Fuente oficial: https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview
 
 Pendiente: implementar la proyección del estado actual de cada mensaje con progresión monotónica y un proceso de conciliación/revisión de entregas. El ledger conserva los eventos cifrados y no los procesa todavía en una bandeja de clientes. No se ha desplegado ni conectado Meta real.
+
+
+## 15. Proyección monotónica del estado de mensajes (26-12-2026)
+
+La migración 202612260005_whatsapp_monotonic_message_status.sql añade whatsapp_outbound_message_status, una proyección reducida del estado actual:
+- Clave: business_number_id + provider_message_id.
+- Campos: empresa, estado, rango, timestamp del proveedor y timestamps internos.
+- No incluye identidad del destinatario, número de teléfono, texto ni contenido de mensaje.
+- RLS habilitado; tabla accesible únicamente por service_role.
+
+La RPC batch actualizada mantiene la proyección y el ledger en una única transacción. Orden monotónico: sent=1, failed=2, delivered=3, read=4. Los eventos con rango menor se ignoran; los eventos del mismo rango solo avanzan el timestamp. Se acepta read sin exigir un evento delivered previo. No se requiere una fila outbound preexistente, por lo que un status adelantado se conserva.
+
+La fuente de verdad/auditoría sigue siendo whatsapp_webhook_events, que almacena ciphertext AES-256-GCM. Esta nueva tabla solo sirve para consultar rápidamente el último estado conocido y no procesa todavía los mensajes entrantes como Customers/Requests.
+
+CI 51960261816, commit e2b4144f24b03121cff160ee607f6fa52ef6b20a: tres jobs success, 137 pruebas Deno correctas, type-check correcto y pgTAP del ledger correcto (35 aserciones; All tests successful / Result: PASS) en Supabase local efímero.
+
+Fuente del contrato de estados: https://www.postman.com/meta/whatsapp-business-platform/request/rgtfq23/message-status-update-notifications
+
+Pendiente: diseñar la conciliación/reprocesamiento de eventos cifrados y la relación con Customers/Requests. No descifrar ni mostrar contenido hasta definir consentimiento, acceso por empresa, minimización de datos y retención. Sin despliegue ni configuración real de Meta.
