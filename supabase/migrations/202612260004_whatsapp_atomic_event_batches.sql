@@ -16,7 +16,7 @@ begin
   if p_events is null
      or jsonb_typeof(p_events) <> 'array'
      or jsonb_array_length(p_events) < 1
-     or jsonb_array_length(p_events) > 500 then
+     or jsonb_array_length(p_events) > 1000 then
     raise exception 'Invalid WhatsApp event batch' using errcode = '22023';
   end if;
 
