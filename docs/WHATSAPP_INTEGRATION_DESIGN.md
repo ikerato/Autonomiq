@@ -1,0 +1,104 @@
+# AUTONOMIQ — Diseño de integración WhatsApp Business
+
+**Estado:** diseño técnico preliminar; no implementado.  
+**Rama de referencia:** `feature/auth-recovery-test`.  
+**Restricciones:** presupuesto 0 €, no credenciales, no activación, no mensajes reales, no cambios en Supabase remoto.
+
+## 1. Objetivo y límites
+
+Integrar WhatsApp Business Platform Cloud API como canal de atención y seguimiento de solicitudes, citas y actualizaciones de servicio. El canal debe quedar integrado con Customers, Requests, AI Manager, Automations y Calendar, pero no puede convertirse en un canal de envíos indiscriminados.
+
+El proveedor se encapsulará en un adapter independiente. La UI nunca llamará a Meta directamente ni recibirá tokens.
+
+## 2. Arquitectura propuesta
+
+1. **UI / AI Manager:** prepara un borrador de mensaje con propósito, destinatario vinculado al customer y plantilla/idioma. La IA no decide por sí sola si existe consentimiento ni puede saltarse las reglas del canal.
+2. **Consent service:** verifica consentimiento vigente para el canal y finalidad exacta, número de teléfono válido y ausencia de baja/supresión.
+3. **Outbox:** conserva borrador, aprobación, estado, intentos, idempotencia interna y trazabilidad. El destinatario se resuelve desde `customers.phone` en el servidor al reclamar el envío; no se acepta un número arbitrario del navegador.
+4. **Edge Function autenticada:** verifica identidad y propiedad de empresa, aplica controles, reclama el mensaje de forma atómica y llama al adapter.
+5. **Meta Cloud API adapter:** envía únicamente a través de Graph API. La versión de Graph API será una configuración explícita, no un número disperso en el código.
+6. **Webhook:** recibe cambios de estado y mensajes entrantes; verifica la firma Meta sobre el cuerpo HTTP original, deduplica y procesa eventos de forma idempotente.
+7. **Audit/Analytics:** registra transiciones y métricas agregadas sin almacenar cuerpos completos de mensajes ni secretos.
+
+## 3. Modelo de datos propuesto (NO MIGRACIÓN)
+
+### `customer_channel_consents`
+Estado vigente por cliente, empresa, canal y finalidad:
+- `id`, `company_id`, `customer_id`
+- `channel`: inicialmente `whatsapp`
+- `purpose`: separar `service_updates` y `marketing`; no inferir uno del otro
+- `status`: `granted` / `revoked`
+- `granted_at`, `revoked_at`, `source`, `evidence_reference`, `policy_version`
+- `recorded_by`, `created_at`, `updated_at`
+
+La evidencia debe ser mínima y verificable; evitar guardar capturas o conversaciones completas innecesarias.
+
+### `customer_channel_consent_events`
+Historial append-only de concesión, revocación y cambios de finalidad. Sin edición directa desde cliente; acceso restringido por empresa y funciones RPC. Permite demostrar cuándo y por qué se habilitó o revocó el canal.
+
+### `whatsapp_outbox`
+- Referencias a `company_id`, `customer_id` y opcionalmente `service_request_id` / `appointment_id`.
+- `purpose`, `message_type`, `template_name`, `template_language`, `template_category`, parámetros validados.
+- `status`: `draft`, `queued`, `sending`, `sent`, `failed`, `needs_review`, `suppressed`, `cancelled`.
+- `created_by`, `approved_by`, `approved_at`, `attempt_count`, `next_attempt_at`, `provider_message_id`, `idempotency_key` único, `last_error_code`, timestamps.
+- No persistir un campo de teléfono duplicado: resolver el número desde el registro Customer vinculado en la operación de claim.
+
+### `whatsapp_webhook_events`
+Ledger mínimo para deduplicar eventos entrantes y actualizaciones de estado:
+- ID del proveedor único, tipo de evento, hash del cuerpo, estado de procesamiento y timestamps.
+- No almacenar payload completo por defecto; extraer solo los campos estrictamente necesarios.
+- Las actualizaciones de estado deben ser monotónicas/idempotentes para que un webhook repetido no revierta un estado más avanzado.
+
+### `whatsapp_outbox_audit_events`
+Registro append-only de borrador, aprobación, claim, envío aceptado, fallo, incertidumbre, entrega, lectura, supresión y baja. Metadatos de estado, actor y referencias; no contenido ni número completo.
+
+## 4. Reglas de consentimiento y envío
+
+- Comprobar consentimiento vigente para **empresa + cliente + WhatsApp + finalidad** justo antes de reclamar y volver a comprobarlo inmediatamente antes de llamar a Meta.
+- Una baja revoca el consentimiento de la finalidad afectada y suprime los mensajes pendientes de esa finalidad. El mensaje entrante de baja debe tener prioridad sobre automatizaciones en cola.
+- La autorización para mensajes de servicio no habilita mensajes comerciales/marketing.
+- No enviar si el consentimiento no existe, está revocado, no es demostrable, o el número está ausente/invalidado.
+- No permitir que el modelo genere o invente consentimiento, pruebas de consentimiento o plantillas aprobadas.
+- Aplicar reglas de Meta según el tipo de mensaje. Las ventanas de conversación y restricciones de plantillas se modelarán explícitamente; no asumir que todos los tipos de mensaje comparten las mismas reglas.
+- En la primera fase, los envíos requieren aprobación del propietario. Automatizaciones futuras solo podrán operar dentro de políticas explícitas y límites previamente autorizados.
+
+## 5. Seguridad, fiabilidad y costes
+
+- Feature flag `WHATSAPP_SEND_ENABLED`: solo el valor literal `true` permite llamadas externas; ausencia, `false` o valor inválido bloquean el envío. Por defecto no configurado.
+- Interruptor global de emergencia y pausa por empresa/canal.
+- Tokens y App Secret únicamente en secretos de Supabase; nunca en HTML, logs, tabla ni respuesta cliente.
+- Verificación de webhook con HMAC-SHA256 del cuerpo raw y `X-Hub-Signature-256`; comparación en tiempo constante. El GET de verificación usa verify token independiente.
+- RLS: propietarios solo ven sus datos de empresa; sin UPDATE/DELETE directo de outbox/audit/ledger desde navegador. RPCs SECURITY DEFINER con `search_path` fijo y permisos mínimos.
+- Claim atómico con lease/fencing; idempotencia interna por mensaje; eventos del proveedor deduplicados.
+- Reintentos acotados solo para fallos inequívocamente reintentables. Si la llamada externa tiene resultado incierto (timeout tras envío potencial), pasar a `needs_review`; no repetir automáticamente hasta conciliar con webhook/proveedor.
+- Códigos de error internos allowlisted y acotados; no guardar cuerpos de error ni datos personales del proveedor.
+- Límites por empresa, globales y por destinatario; cuotas y costes deben ser visibles. La integración no se activa hasta verificar la estructura de precios vigente y obtener autorización expresa.
+
+## 6. Edge Functions previstas
+
+- `autonomiq-whatsapp`: acciones autenticadas para crear borrador, listar estado y solicitar aprobación/envío. La identidad se valida con `auth.getUser()`; las operaciones de claim/finalización se realizan mediante RPC restringidas.
+- `whatsapp-webhook`: `verify_jwt = false` solo porque Meta no aporta JWT de Supabase; la función valida challenge GET y HMAC POST antes de procesar. Sin firma válida no hay mutación.
+- `_shared/whatsapp_cloud_api.ts`: adapter puro con `fetcher` inyectable, timeout, límites de respuesta, validación de IDs y clasificación de resultados `sent/rejected/uncertain`.
+
+## 7. Plan de pruebas locales
+
+1. Validación de consentimiento: ausente, concedido, revocado, finalidad distinta, baja simultánea con mensaje pendiente.
+2. RLS y aislamiento entre empresas; navegador no puede aprobar, enviar ni cambiar estados.
+3. Feature flag ausente/malformada: cero llamadas de red.
+4. Webhook: challenge correcto/incorrecto, firma correcta/incorrecta, cuerpo alterado, lote, duplicados y eventos fuera de orden.
+5. Outbox: doble claim concurrente, fencing de lease, idempotencia, límites y pausa de emergencia.
+6. Adapter: fixtures para 2xx, 4xx, 429, 5xx, timeout, JSON inválido y respuesta sin ID; ninguna prueba realiza llamadas reales.
+7. Privacidad: logs/respuestas sin tokens, número completo, contenido, payload o PII innecesaria.
+8. CI local efímera con migraciones y pgTAP; no aplicar migraciones remotas.
+
+## 8. Dependencias y decisiones pendientes
+
+- Confirmar modelo exacto de consentimiento y textos/propósitos con revisión legal y de producto antes de recoger datos reales.
+- Verificar la política y versión Graph API vigente justo antes de implementar.
+- Definir si la primera versión soportará solo mensajes entrantes + respuestas de servicio o también plantillas salientes.
+- Confirmar que el plan gratuito/uso inicial cubre el entorno de pruebas; no activar facturación.
+- Cualquier alta de Meta App, vinculación de WABA/número, configuración de webhook remoto, secreto o envío real requiere autorización expresa.
+
+## 9. Estado
+
+Solo diseño. No se ha creado ninguna migración, Edge Function, secreto, Meta App ni webhook. No se ha enviado ningún mensaje. La implementación empezará por adapter + pruebas mock y consentimiento antes de habilitar cualquier envío.
