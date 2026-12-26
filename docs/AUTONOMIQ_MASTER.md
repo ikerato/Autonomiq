@@ -13095,3 +13095,14 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - CI de estos cambios: run `51941469099`, recién encolado. Pendiente comprobar los tres jobs antes de declarar validación.
 - No se aplicó la migración al proyecto remoto AUTONOMIQ-TEST; se ejecutará únicamente en la base Supabase local efímera de CI. No se desplegó worker, no se activó scheduler, no se modificaron secretos ni variables, no se llamó a Stripe y no se tocó `main`.
 - Próximo paso: cerrar el run `51941469099`. Si pasa, abordar pruebas reales de concurrencia con dos conexiones independientes (la prueba pgTAP actual verifica exclusión/fencing de forma secuencial, no simula simultaneidad real), revisar duración máxima real del handler frente al lease de cinco minutos y diseñar métricas operativas sin payloads ni datos sensibles.
+
+
+### 214.39. Corrección de sintaxis en prueba de fencing (26-12-2026)
+
+- CI run `51941469099`: `static-checks=success` y `deployed-test-smoke=success`; `resend-postgres-isolated=failure` en el paso `supabase test db --local`. El reset local aplicó todas las migraciones, incluida `202612260001_stripe_recovery_attempt_ceiling.sql`, sin error.
+- Diagnóstico del log: error de sintaxis PostgreSQL en `supabase/tests/stripe_billing.test.sql:422`, porque la llamada de `extensions.throws_ok` para el fencing usaba delimitadores de cadena `$` sin etiqueta en vez de un par válido. La ejecución se detuvo tras 54 de las 90 aserciones previstas; por tanto, el plan no llegó a completarse. No es evidencia de fallo de la lógica de la migración.
+- Corrección aplicada en esta rama: delimitar la expresión SQL con `$q$ ... $q$`, siguiendo el patrón ya usado en el propio archivo. No se alteró la lógica de negocio ni la migración.
+- Commit de corrección: `ffc93d53eb453f3215bba79a1d16f5ce063f8ef4`.
+- Nueva CI pendiente de ejecutar/cerrar. No declarar el bloque validado hasta que `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` estén todos en success.
+- La migración sigue sin aplicarse al proyecto remoto AUTONOMIQ-TEST; no se ha desplegado worker, activado scheduler, modificado secretos, llamado a Stripe ni tocado `main`.
+- Siguiente paso: verificar la nueva CI; si pasa, continuar con la prueba de concurrencia real de dos conexiones independientes y la revisión de la duración del handler frente al lease de cinco minutos.
