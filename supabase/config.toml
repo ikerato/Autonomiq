@@ -18,3 +18,7 @@ verify_jwt = true
 # Meta signs the raw callback body; the WhatsApp Edge Function verifies HMAC itself.
 [functions.whatsapp-webhook]
 verify_jwt = false
+
+# Internal worker requires a valid Supabase JWT and a matching service-role bearer; disabled unless explicitly enabled.
+[functions.whatsapp-inbound-worker]
+verify_jwt = true
