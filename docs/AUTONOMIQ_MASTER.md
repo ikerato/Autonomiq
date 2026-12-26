@@ -13296,3 +13296,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - **Límites:** no se han configurado secrets ni Meta App, no se ha creado ni registrado callback, no se ha desplegado Edge Function, no se ha aplicado migración a AUTONOMIQ-TEST remoto, no se han recibido mensajes reales ni enviado mensajes. La ruta del handler y el ledger están conectados en código y probados con mocks/DB efímera, pero no validados contra Meta real.
 - Siguiente paso seguro: revisión de seguridad y contrato del endpoint (permisos, validación de configuración, límites de eventos por petición y semántica de ACK), y añadir test de contrato de la Edge Function. Después se podrá preparar una guía para configurar Meta, pero cualquier secreto, callback o deploy requiere autorización explícita.
 
+
+## 214.52. Endurecimiento del contrato del webhook WhatsApp (26-12-2026)
+
+- Revisión del HEAD `6bc603fdc0460539deb07c4922c6901b10361bba` encontró que el límite de 256 KB no imponía un límite agregado de eventos: los topes por array podían acumular demasiados eventos a través de múltiples `changes`. También se detectó que `Content-Type` se validaba con `includes`, aceptando tipos no exactos como `application/jsonp`.
+- Corregido en `whatsapp_webhook.ts`: máximo agregado de 500 eventos por entrega, rechazo antes de cualquier escritura si se supera, y comparación exacta del tipo MIME `application/json` (parámetros como charset siguen permitidos).
+- Tests añadidos: media types falsos rechazados y lote de 504 eventos rechazado sin llamar al almacenamiento.
+- Pendiente: CI de este cambio y revisión del comportamiento de reintentos/lotes. No hay despliegue ni cambios remotos.
+
