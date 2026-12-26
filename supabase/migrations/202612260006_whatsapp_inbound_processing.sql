@@ -140,7 +140,8 @@ begin
   from public.whatsapp_business_numbers
   where waba_id = p_waba_id
     and phone_number_id = p_phone_number_id
-    and status = 'active';
+    and status = 'active'
+    and inbound_processing_enabled = true;
 
   if not found then
     raise exception 'whatsapp_inbound_business_number_unlinked' using errcode = 'P0001';
