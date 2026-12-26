@@ -13205,3 +13205,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Puerta de envío fail-closed: solo `WHATSAPP_SEND_ENABLED === "true"`; no hay valor por defecto habilitador. Los tests inyectan fetch mock; el adapter todavía no está conectado a Edge Function ni a outbox y no puede enviar desde el producto actual.
 - CI de rama `51944096588` para el commit del adapter: deployed-test-smoke success; static-checks y resend-postgres-isolated siguen en progreso en esta anotación. No marcar el adapter como validado hasta que terminen los tres jobs en success.
 - Sin secretos, Meta App, webhook, migraciones, llamadas externas ni mensajes reales. No se ha tocado AUTONOMIQ-TEST remoto ni `main`.
+
+
+#### Anexo 214.46-D. CI del adapter WhatsApp y corrección de descubrimiento (26-12-2026)
+
+- Se detectó que el primer run `51944096588` no ejecutaba `whatsapp_cloud_api_test.ts`: el workflow enumeraba explícitamente los archivos Deno y no incluía el nuevo test. No se consideró esa CI suficiente para validar el adapter.
+- Corregido `.github/workflows/autonomiq-checks.yml` en commit `f2605090b4b442167cd49fbf17cc9936c796d302`: añade `whatsapp_cloud_api_test.ts` al comando `deno test` y `whatsapp_cloud_api.ts` al comando `deno check`.
+- CI final `51944313163`, commit `f2605090b4b442167cd49fbf17cc9936c796d302`: los tres jobs (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`) finalizaron en `success`. El log confirma las seis pruebas específicas del adapter WhatsApp ejecutadas y superadas; total Deno: 95 passed, 0 failed. PostgreSQL local efímero también pasó las pruebas Stripe/Resend y las dos comprobaciones reales de concurrencia.
+- El adapter queda validado como módulo aislado y fail-closed. No está conectado a una Edge Function ni a la outbox; no hay credenciales ni envío real. No se crearon migraciones, secretos, Meta App ni webhooks. No se tocó Supabase remoto ni `main`.
+- Próximo bloque: implementar la verificación de firma HMAC del webhook Meta con tests unitarios (sin endpoint remoto), y después diseñar/validar el modelo de consentimiento y outbox antes de conectar el adapter.
