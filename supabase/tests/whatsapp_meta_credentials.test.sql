@@ -87,13 +87,13 @@ select extensions.throws_ok(
 );
 reset role;
 
+select set_config('test.whatsapp_business_number_id',
+  (select id::text from public.whatsapp_business_numbers where phone_number_id='98765432109876'),true);
 select set_config('request.jwt.claim.sub','61000000-0000-4000-8000-000000000031',true);
 select set_config('request.jwt.claim.role','authenticated',true);
 set local role authenticated;
 select extensions.is(
-  public.disconnect_whatsapp_business_number(
-    (select id from public.whatsapp_business_numbers where phone_number_id='98765432109876')
-  ),true,
+  public.disconnect_whatsapp_business_number(current_setting('test.whatsapp_business_number_id')::uuid),true,
   'company owner can disconnect their own WhatsApp number'
 );
 reset role;
@@ -116,9 +116,7 @@ select extensions.is(
 select set_config('request.jwt.claim.sub','61000000-0000-4000-8000-000000000032',true);
 set local role authenticated;
 select extensions.is(
-  public.disconnect_whatsapp_business_number(
-    (select id from public.whatsapp_business_numbers where phone_number_id='98765432109876')
-  ),false,
+  public.disconnect_whatsapp_business_number(current_setting('test.whatsapp_business_number_id')::uuid),false,
   'a different company owner cannot disconnect another company number'
 );
 reset role;
