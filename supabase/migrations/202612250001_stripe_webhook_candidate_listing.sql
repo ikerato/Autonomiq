@@ -21,11 +21,19 @@ begin
   return query
   select e.stripe_event_id, e.event_type, e.stripe_object_id, e.attempt_count
   from public.stripe_webhook_events e
-  where (
-    (e.processing_status in ('received', 'failed') and e.next_attempt_at <= now())
-    or (e.processing_status = 'processing' and e.processing_started_at <= now() - interval '5 minutes')
-  )
+  where e.event_type in (
+      'customer.subscription.created',
+      'customer.subscription.updated',
+      'customer.subscription.deleted',
+      'checkout.session.expired'
+    )
+    and e.stripe_object_id is not null
+    and e.processing_status <> 'exhausted'
     and e.attempt_count < 8
+    and (
+      (e.processing_status in ('received', 'failed') and e.next_attempt_at <= now())
+      or (e.processing_status = 'processing' and e.processing_started_at <= now() - interval '5 minutes')
+    )
   order by e.next_attempt_at, e.received_at
   limit p_limit;
 end;
