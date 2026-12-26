@@ -13316,3 +13316,15 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - **No desplegado:** no se aplicó la migración en AUTONOMIQ-TEST remoto, no se configuraron secrets ni Meta App/callback, no se desplegó la Edge Function y no hubo mensajes reales.
 - Siguiente bloque: revisar timeouts/reintentos del proveedor y observabilidad segura, y preparar un contrato operativo de conciliación sin repetir mensajes ni perder eventos. Cualquier configuración real requiere autorización.
 
+
+## 214.54. Compatibilidad ampliada con límites y nuevas identidades de Meta (26-12-2026)
+
+- Revisión de la documentación oficial WhatsApp Business Platform: payloads de webhook de hasta 3 MB; reintentos de entrega fallida con frecuencia decreciente hasta 7 días; eventos que pueden llegar retrasados o fuera de orden; el estado del mensaje debe conservar la progresión más avanzada. Meta también documenta que el teléfono puede faltar cuando el usuario utiliza un Business-Scoped User ID (BSUID), por lo que from_user_id / recipient_participant_user_id deben admitirse como identidad.
+- El receptor eleva el límite del cuerpo a 3.000.000 bytes y el máximo agregado a 1.000 eventos por entrega (también validado por la RPC SQL). Los arrays entry, changes, messages y statuses ya no rechazan lotes legítimos por topes internos de 100 elementos.
+- Se adapta la validación para aceptar mensajes sin from cuando existe un from_user_id válido, y estados sin recipient_id cuando existe recipient_participant_user_id o recipient_participant_id. La identidad del estado incorpora el identificador de destinatario disponible para separar participantes.
+- Se eleva el máximo de ciphertext por evento a 4.100.000 caracteres para cubrir el tamaño máximo del payload cifrado en Base64.
+- Tests: cuerpo superior a 3 MB rechazado; entrega superior a 1.000 eventos rechazada antes de persistir; BSUID-only para mensajes y estados aceptado; normalizador auxiliar y RPC SQL alineados.
+- CI run 51954073631, commit de código 352c3303ce41620cac5b44e8136c5e9a26871af3: los tres jobs finalizaron success; Deno 137 passed, 0 failed; type-check correcto; pgTAP de ledger y migraciones locales correctos (All tests successful / Result: PASS).
+- Referencia oficial: https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview (consultada 26-12-2026). Los 1.000 eventos se adoptan como límite defensivo alineado con el contrato general de Webhooks de Meta; el límite de tamaño específico WhatsApp es 3 MB.
+- No desplegado: cambios solo en feature/auth-recovery-test; migraciones probadas solo en Supabase efímero CI. No secrets reales, Meta App, callback, deploy ni mensajes reales. No AUTONOMIQ-TEST remoto.
+
