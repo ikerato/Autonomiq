@@ -33,7 +33,7 @@ create table if not exists public.whatsapp_webhook_events (
   key_version text not null check (key_version ~ '^[A-Za-z0-9._-]{1,32}$'),
   nonce_base64 text not null check (nonce_base64 ~ '^[A-Za-z0-9+/]{16}$'),
   ciphertext_base64 text not null check (
-    char_length(ciphertext_base64) between 24 and 550000
+    char_length(ciphertext_base64) between 24 and 4100000
     and ciphertext_base64 ~ '^[A-Za-z0-9+/]+={0,2}$'
   ),
   received_at timestamptz not null default now(),
@@ -104,7 +104,7 @@ begin
      or p_key_version is null or p_key_version !~ '^[A-Za-z0-9._-]{1,32}$'
      or p_nonce_base64 is null or p_nonce_base64 !~ '^[A-Za-z0-9+/]{16}$'
      or p_ciphertext_base64 is null
-     or char_length(p_ciphertext_base64) not between 24 and 550000
+     or char_length(p_ciphertext_base64) not between 24 and 4100000
      or p_ciphertext_base64 !~ '^[A-Za-z0-9+/]+={0,2}$' then
     raise exception 'Invalid WhatsApp event envelope' using errcode = '22023';
   end if;
