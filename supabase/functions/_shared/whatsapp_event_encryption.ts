@@ -35,8 +35,14 @@ function validateKeyConfiguration(keyBase64?: string, keyVersion?: string): Uint
   return keyBytes;
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 async function importAesKey(keyBytes: Uint8Array, usages: KeyUsage[]): Promise<CryptoKey> {
-  return await crypto.subtle.importKey("raw", keyBytes, { name: ALGORITHM }, false, usages);
+  return await crypto.subtle.importKey("raw", toArrayBuffer(keyBytes), { name: ALGORITHM }, false, usages);
 }
 
 function additionalData(keyVersion: string): Uint8Array {
@@ -66,10 +72,10 @@ export async function encryptWhatsAppEventPayload(
   const key = await importAesKey(keyBytes, ["encrypt"]);
   const encrypted = await crypto.subtle.encrypt({
     name: ALGORITHM,
-    iv: nonce,
-    additionalData: additionalData(keyVersion!),
+    iv: toArrayBuffer(nonce),
+    additionalData: toArrayBuffer(additionalData(keyVersion!)),
     tagLength: TAG_LENGTH_BITS,
-  }, key, new TextEncoder().encode(plaintext));
+  }, key, toArrayBuffer(new TextEncoder().encode(plaintext)));
 
   return {
     algorithm: "A256GCM",
@@ -100,10 +106,10 @@ export async function decryptWhatsAppEventPayload(
   try {
     const plaintext = await crypto.subtle.decrypt({
       name: ALGORITHM,
-      iv: nonce,
-      additionalData: additionalData(expectedKeyVersion!),
+      iv: toArrayBuffer(nonce),
+      additionalData: toArrayBuffer(additionalData(expectedKeyVersion!)),
       tagLength: TAG_LENGTH_BITS,
-    }, key, ciphertext);
+    }, key, toArrayBuffer(ciphertext));
     return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(plaintext));
   } catch {
     throw new Error("event_decryption_failed");
