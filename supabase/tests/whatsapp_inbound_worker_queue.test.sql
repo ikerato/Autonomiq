@@ -14,6 +14,19 @@ set inbound_processing_enabled = true,
     inbound_processing_enabled_at = now(),
     inbound_processing_enabled_by = '64000000-0000-4000-8000-000000000011'
 where id = '66000000-0000-4000-8000-000000000011';
+select extensions.is(
+  (select inbound_processing_enabled from public.whatsapp_business_numbers
+   where id = '66000000-0000-4000-8000-000000000011'),
+  true,
+  'business number approval is recorded explicitly'
+);
+select extensions.is(
+  (select inbound_processing_enabled from public.whatsapp_business_numbers
+   where id = '66000000-0000-4000-8000-000000000011'),
+  true,
+  'approved business number is enabled for processing'
+);
+
 
 insert into public.whatsapp_webhook_events (
   company_id,business_number_id,event_key,event_type,provider_message_id,event_timestamp,
@@ -21,6 +34,16 @@ insert into public.whatsapp_webhook_events (
 ) values (
   '65000000-0000-4000-8000-000000000011','66000000-0000-4000-8000-000000000011',
   repeat('2',64),'message.received','wamid.worker-claim',now(),repeat('2',64),
+  'key-v1','dGVzdC1ub25jZTEy','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+);
+insert into public.whatsapp_business_numbers (id,company_id,waba_id,phone_number_id)
+values ('66000000-0000-4000-8000-000000000012','65000000-0000-4000-8000-000000000011','123456789012348','987654321098768');
+insert into public.whatsapp_webhook_events (
+  company_id,business_number_id,event_key,event_type,provider_message_id,event_timestamp,
+  payload_sha256,key_version,nonce_base64,ciphertext_base64
+) values (
+  '65000000-0000-4000-8000-000000000011','66000000-0000-4000-8000-000000000012',
+  repeat('4',64),'message.received','wamid.worker-disabled',now(),repeat('4',64),
   'key-v1','dGVzdC1ub25jZTEy','dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
 );
 
@@ -39,7 +62,10 @@ create temporary table worker_claim as
 select * from public.claim_whatsapp_inbound_events(10,300);
 
 select extensions.is((select count(*)::integer from worker_claim),1,
-  'worker claims one pending inbound message');
+  'worker claims only the explicitly approved inbound number');
+select extensions.is((select processing_status from public.whatsapp_webhook_events
+  where provider_message_id='wamid.worker-disabled'),'pending',
+  'messages for a business number without owner approval remain pending');
 select extensions.is((select processing_attempts from public.whatsapp_webhook_events
   where provider_message_id='wamid.worker-claim'),1,
   'claim increments attempt count');
