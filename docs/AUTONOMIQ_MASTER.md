@@ -13116,3 +13116,16 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - El worker procesa hasta cuatro eventos en paralelo y limita cada llamada interna a 15 s; el handler consulta Stripe con timeout de 10 s por llamada y no mantiene una transacción SQL abierta durante esas peticiones. El lease de cinco minutos tiene margen amplio frente a los timeouts explícitos observados, pero no se dispone todavía de una medición de duración end-to-end en producción ni se habilita renovación del lease sin evidencia.
 - Próximo bloque: añadir prueba automatizada con dos conexiones PostgreSQL independientes en Supabase local efímero, comprobando exclusión de claim individual y, separadamente, `SKIP LOCKED` en claim batch. Después revisar métricas agregadas y seguras del recuperador. No ejecutar pruebas contra el proyecto remoto.
 - Sin cambios en Supabase remoto, sin deploy, sin scheduler, sin secrets, sin llamadas a Stripe y sin cambios en `main`.
+
+
+### 214.41. Pruebas de concurrencia real para recuperación Stripe (26-12-2026)
+
+- Estado de rama verificado: `feature/auth-recovery-test`; HEAD actual de código `17e53995261834ab2e5d2aa21be3d9bb61cd453c`. Se mantiene el repositorio `ikerato/Autonomiq`.
+- Añadido `scripts/test-stripe-webhook-concurrency.sh`, ejecutado desde el job PostgreSQL aislado después de `supabase db reset --local`. El script obtiene la URL de la instancia local mediante `supabase status -o env`, usa dos sesiones `psql` independientes y limpia sus tres fixtures al finalizar.
+- Prueba A: una sesión reclama un evento y mantiene la transacción abierta; solo después de confirmar el primer claim mediante FIFO se inicia la segunda sesión. La segunda debe esperar el row lock y devolver NULL al observar el lease activo; se exige exactamente un claim.
+- Prueba B: una sesión mantiene bloqueada la fila elegible más antigua; la segunda ejecuta `claim_stripe_webhook_recovery_batch(1)` y debe saltar la fila bloqueada mediante `SKIP LOCKED`, reclamando el segundo evento. La sincronización también usa FIFO, no una pausa temporal como supuesto de orden.
+- Actualizado `.github/workflows/autonomiq-checks.yml` para instalar `postgresql-client` solo si falta y ejecutar el script antes de pgTAP. El job usa exclusivamente Supabase local efímero; no recibe URL ni secretos remotos.
+- Commits: script inicial `cc3cf6c20a4f5d893976f4a33b3be57ce61719da`; workflow `b7563ed1fd002f58b9cea4194ab60d6ee7336d04`; sincronización determinista FIFO `17e53995261834ab2e5d2aa21be3d9bb61cd453c`.
+- La nueva CI está encolada: run `51942165734`, commit `17e53995261834ab2e5d2aa21be3d9bb61cd453c`. No declarar las pruebas de concurrencia validadas hasta que el paso nuevo y los tres jobs terminen correctamente.
+- No se ha tocado AUTONOMIQ-TEST remoto, no se han aplicado migraciones remotas, no se ha desplegado, no se ha activado scheduler, no se han modificado secretos, no se ha llamado a Stripe y no se ha tocado `main`.
+- Próximo paso: cerrar la CI `51942165734`; si falla, inspeccionar logs y corregir solo la causa demostrada. Si pasa, medir tiempos de ejecución del handler con límites explícitos y diseñar métricas agregadas seguras del recuperador.
