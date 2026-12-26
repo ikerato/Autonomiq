@@ -24,6 +24,7 @@ const validPayload = {
       value: {
         messaging_product: "whatsapp",
         metadata: { display_phone_number: "15550001111", phone_number_id: "987654321098765" },
+        contacts: [{ wa_id: "15550002222", profile: { name: "Alex Example" } }],
         messages: [{ id: "wamid.test", from: "15550002222", timestamp: "1798300800", type: "text", text: { body: "hello" } }],
       },
     }],
@@ -97,6 +98,7 @@ Deno.test("valid signed event is encrypted and persisted before returning HTTP 2
   assert(received[0].providerMessageId === "wamid.test", "provider message ID should be retained");
   assert(received[0].encryptedPayload.algorithm === "A256GCM", "payload must be encrypted");
   assert(!received[0].encryptedPayload.ciphertextBase64.includes("hello"), "ciphertext must not expose message text");
+  assert(!received[0].encryptedPayload.ciphertextBase64.includes("Alex Example"), "ciphertext must not expose contact profile name");
   assert(received[0].payloadSha256.length === 64 && received[0].eventKey.length === 64, "digest and idempotency key should be SHA-256");
 });
 
