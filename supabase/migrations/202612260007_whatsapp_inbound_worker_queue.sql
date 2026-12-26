@@ -56,6 +56,42 @@ grant execute on function public.set_whatsapp_inbound_processing_enabled(uuid, b
   to authenticated;
 
 
+create or replace function public.list_whatsapp_business_numbers_for_owner(p_company_id uuid)
+returns table (
+  business_number_id uuid, phone_number_id text, number_status text,
+  inbound_processing_enabled boolean, pending_count bigint,
+  review_count bigint, processed_count bigint, created_at timestamptz
+)
+language sql security definer set search_path = public, pg_temp
+as $function$
+  select n.id, n.phone_number_id, n.status, n.inbound_processing_enabled,
+    coalesce(events.pending_count, 0), coalesce(requests.review_count, 0),
+    coalesce(requests.processed_count, 0), n.created_at
+  from public.whatsapp_business_numbers n
+  join public.companies c on c.id = n.company_id
+  left join lateral (
+    select count(*)::bigint as pending_count
+    from public.whatsapp_webhook_events e
+    where e.business_number_id = n.id and e.event_type = 'message.received'
+      and e.processing_status in ('pending', 'processing')
+  ) events on true
+  left join lateral (
+    select count(*) filter (where r.processing_status = 'needs_review')::bigint as review_count,
+      count(*) filter (where r.processing_status = 'created')::bigint as processed_count
+    from public.whatsapp_inbound_requests r where r.business_number_id = n.id
+  ) requests on true
+  where p_company_id is not null and c.id = p_company_id and c.owner_id = auth.uid()
+  order by n.created_at desc, n.id;
+$function$;
+
+revoke all on function public.list_whatsapp_business_numbers_for_owner(uuid) from public, anon;
+grant execute on function public.list_whatsapp_business_numbers_for_owner(uuid) to authenticated;
+comment on function public.list_whatsapp_business_numbers_for_owner(uuid) is
+  'Returns WhatsApp number identifiers and aggregate counts only to the authenticated owner. Never returns message contents or customer data.';
+
+
+
+
 alter table public.whatsapp_webhook_events
   add column if not exists processing_status text not null default 'pending'
     check (processing_status in ('pending', 'processing', 'processed', 'dead_letter')),
