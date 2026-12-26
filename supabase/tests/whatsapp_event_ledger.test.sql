@@ -1,0 +1,124 @@
+begin;
+
+select extensions.plan(14);
+
+insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+values ('61000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated',
+        'whatsapp-ledger-owner@test.invalid', '', now(), now(), now());
+
+insert into public.companies (id, name, owner_id)
+values ('62000000-0000-4000-8000-000000000001', 'WhatsApp ledger test company',
+        '61000000-0000-4000-8000-000000000001');
+
+select extensions.ok(
+  (select relrowsecurity from pg_class where oid = 'public.whatsapp_webhook_events'::regclass),
+  'WhatsApp event ledger has RLS enabled'
+);
+select extensions.ok(
+  (select relrowsecurity from pg_class where oid = 'public.whatsapp_business_numbers'::regclass),
+  'WhatsApp business-number mapping has RLS enabled'
+);
+select extensions.ok(
+  not has_table_privilege('authenticated', 'public.whatsapp_webhook_events', 'select'),
+  'authenticated users cannot read encrypted webhook events directly'
+);
+select extensions.ok(
+  not has_table_privilege('authenticated', 'public.whatsapp_business_numbers', 'select'),
+  'authenticated users cannot read provider account mappings directly'
+);
+select extensions.ok(
+  has_function_privilege(
+    'service_role',
+    'public.record_whatsapp_webhook_event(text,text,text,text,text,timestamptz,text,text,text,text)',
+    'execute'
+  ),
+  'service role can execute the atomic event recording RPC'
+);
+select extensions.ok(
+  not has_function_privilege(
+    'authenticated',
+    'public.record_whatsapp_webhook_event(text,text,text,text,text,timestamptz,text,text,text,text)',
+    'execute'
+  ),
+  'authenticated users cannot execute the event recording RPC'
+);
+
+set local role service_role;
+
+insert into public.whatsapp_business_numbers (company_id, waba_id, phone_number_id)
+values ('62000000-0000-4000-8000-000000000001', '123456789012345', '987654321098765');
+
+select extensions.is(
+  public.record_whatsapp_webhook_event(
+    '123456789012345', '987654321098765', repeat('a',64), 'message.received',
+    'wamid.test-001', now(), repeat('b',64), 'key-v1', 'dGVzdC1ub25jZTEy',
+    'dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+  ),
+  'inserted',
+  'a linked WhatsApp event is stored as encrypted payload metadata'
+);
+
+select extensions.is(
+  public.record_whatsapp_webhook_event(
+    '123456789012345', '987654321098765', repeat('a',64), 'message.received',
+    'wamid.test-001', now(), repeat('b',64), 'key-v1', 'dGVzdC1ub25jZTEy',
+    'ZGlmZmVyZW50LWVuY3J5cHRlZC1jaXBoZXJ0ZXh0'
+  ),
+  'duplicate',
+  'replayed event with the same digest is idempotent even if re-encrypted with a fresh nonce'
+);
+
+select extensions.is(
+  (select count(*)::integer from public.whatsapp_webhook_events),
+  1,
+  'duplicate webhook delivery does not create a second ledger row'
+);
+
+select extensions.throws_ok(
+  $$ select public.record_whatsapp_webhook_event(
+    '123456789012345', '987654321098765', repeat('a',64), 'message.received',
+    'wamid.test-001', now(), repeat('c',64), 'key-v1', 'dGVzdC1ub25jZTEy',
+    'dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+  ) $$,
+  '23505',
+  'Conflicting WhatsApp event identity',
+  'same event key with a different payload digest is rejected as a conflict'
+);
+
+select extensions.is(
+  public.record_whatsapp_webhook_event(
+    '111111111111111', '222222222222222', repeat('d',64), 'message.received',
+    'wamid.unlinked', now(), repeat('e',64), 'key-v1', 'dGVzdC1ub25jZTEy',
+    'dGVzdC1jaXBoZXJ0ZXh0LWJsb2I='
+  ),
+  'unlinked',
+  'unmapped WhatsApp accounts are not assigned to a company or stored'
+);
+
+select extensions.is(
+  (select count(*)::integer from public.whatsapp_webhook_events),
+  1,
+  'unmapped event is not persisted'
+);
+
+select extensions.ok(
+  (select retention_review_at >= received_at + interval '89 days'
+      and retention_review_at <= received_at + interval '91 days'
+   from public.whatsapp_webhook_events limit 1),
+  'default retention policy schedules a review after approximately 90 days'
+);
+
+select extensions.is(
+  (select retention_decision from public.whatsapp_webhook_events limit 1),
+  'pending',
+  '90-day review does not automatically approve deletion'
+);
+
+select extensions.is(
+  (select count(*)::integer from public.list_whatsapp_event_retention_reviews(10)),
+  0,
+  'not-yet-due events do not appear in the retention review queue'
+);
+
+select * from extensions.finish();
+rollback;
