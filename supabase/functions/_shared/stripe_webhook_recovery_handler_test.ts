@@ -206,3 +206,30 @@ Deno.test("recovery worker reports aggregate near-ceiling attempts without expos
   assert(!JSON.stringify(result).includes("evt_near7") && !JSON.stringify(result).includes("evt_normal"),
     "aggregate response must not expose Stripe event identifiers");
 });
+
+
+Deno.test("recovery worker reports oldest queue age as an aggregate without event identifiers", async () => {
+  const receivedAt = new Date(Date.now() - 90_000).toISOString();
+  const s = setup({
+    enabled: "true",
+    candidates: [
+      { stripe_event_id: "evt_old_queue", attempt_count: 1, received_at: receivedAt },
+      { stripe_event_id: "evt_new_queue", attempt_count: 1, received_at: new Date(Date.now() - 15_000).toISOString() },
+      { stripe_event_id: "evt_bad_timestamp", attempt_count: 1, received_at: "not-a-date" },
+    ],
+  });
+  const handler = createStripeWebhookRecoveryHandler(s.deps);
+  const response = await handler(new Request("https://local.test/recovery", {
+    method: "POST",
+    headers: { authorization: `Bearer ${s.serviceKey}` },
+  }));
+  const result = await response.json();
+  assert(response.status === 200, "worker should report queue age");
+  assert(typeof result.oldest_candidate_age_seconds === "number" &&
+    result.oldest_candidate_age_seconds >= 80 &&
+    result.oldest_candidate_age_seconds <= 100,
+    "worker must report the oldest valid received_at age in seconds");
+  assert(!JSON.stringify(result).includes("evt_old_queue") &&
+    !JSON.stringify(result).includes("evt_new_queue"),
+    "queue-age metrics must not expose event identifiers");
+});
