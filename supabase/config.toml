@@ -14,3 +14,7 @@ verify_jwt = false
 
 [functions.stripe-webhook-recovery]
 verify_jwt = true
+
+# Meta signs the raw callback body; the WhatsApp Edge Function verifies HMAC itself.
+[functions.whatsapp-webhook]
+verify_jwt = false
