@@ -2,6 +2,7 @@ import { verifyWhatsAppWebhookSignature } from "./whatsapp_webhook_signature.ts"
 import { encryptWhatsAppEventPayload, type EncryptedWhatsAppPayload } from "./whatsapp_event_encryption.ts";
 
 const MAX_BODY_BYTES = 256_000;
+const MAX_EVENTS_PER_DELIVERY = 500;
 
 type WebhookConfig = {
   appSecret?: string;
@@ -139,6 +140,7 @@ function normalizeEvents(payload: unknown): NormalizedEvent[] | null {
             identity: `message.received|${entry.id}|${phoneNumberId}|${message.id}`,
             payload: { waba_id: entry.id, phone_number_id: phoneNumberId, field: change.field, event: message },
           });
+          if (normalized.length > MAX_EVENTS_PER_DELIVERY) return null;
         }
       }
 
@@ -162,6 +164,7 @@ function normalizeEvents(payload: unknown): NormalizedEvent[] | null {
             identity: `${eventType}|${entry.id}|${phoneNumberId}|${status.id}|${status.timestamp}|${status.recipient_id}`,
             payload: { waba_id: entry.id, phone_number_id: phoneNumberId, field: change.field, event: status },
           });
+          if (normalized.length > MAX_EVENTS_PER_DELIVERY) return null;
         }
       }
     }
@@ -207,7 +210,7 @@ export function createWhatsAppWebhookHandler(config: WebhookConfig) {
         status: 405, headers: { Allow: "GET, POST", "Cache-Control": "no-store" },
       });
     }
-    if (!(request.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+    if ((request.headers.get("content-type") || "").split(";", 1)[0].trim().toLowerCase() !== "application/json") {
       return jsonResponse(415, { error: "unsupported_media_type" });
     }
 
