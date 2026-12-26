@@ -13139,3 +13139,14 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - `deployed-test-smoke` pasó. Los tests opcionales autenticados de Resend drafts/preferences/Gemini constan como `skipped`; no se consideran validados por esta ejecución.
 - El test de concurrencia usa Supabase local efímero y fixtures temporales con limpieza. No se han aplicado migraciones ni realizado cambios en Supabase remoto, no se ha desplegado, no se han modificado secretos ni scheduler, no se ha activado ni llamado Stripe real y no se ha tocado `main`.
 - Siguiente bloque técnico: auditar la observabilidad del recuperador Stripe y definir métricas agregadas seguras (eventos candidatos, claims, éxitos, fallos, reintentos, eventos agotados, duración y antigüedad), evitando exponer payloads, PII o secretos. Mantener el límite de lotes y el attempt ceiling ya probados; no añadir renovación de lease sin evidencia.
+
+
+### 214.43. Instrumentación agregada del worker de recuperación Stripe (26-12-2026)
+
+- Auditoría del estado actual: el worker ya devuelve `checked`, `processed`, `retryable` e `invalid`; la tabla ledger no almacena payloads y contiene estado, contador de intentos, timestamps y código de error acotado. La RPC de candidatos expone solo ID/tipo/objeto/contador al worker y está restringida a `service_role`.
+- Añadidas métricas agregadas a la respuesta interna del worker: `duration_ms` y `attempts_near_ceiling`. Esta última cuenta candidatos con siete o más intentos, que están a punto de consumir el octavo y último intento. Se mantienen los contadores existentes.
+- La respuesta no incluye IDs de eventos, payloads, PII ni secretos. No se ha añadido una tabla de métricas ni una nueva RPC: evitamos persistencia y superficie de permisos innecesarias mientras no exista una necesidad operativa demostrada.
+- Añadido test unitario que verifica el contador de proximidad al límite, duración no negativa y ausencia de IDs en la respuesta agregada; también se comprueba que un candidato ordinario no se marque como próximo al límite.
+- Commits: worker `f0e5200db39edcf53474018bc55d999b5acefb62`; tests `e62facb06bf0c9f76a12151ed316a48916567d8d`.
+- CI run `51942812404` sobre el commit de tests: `deployed-test-smoke` success; `static-checks` y `resend-postgres-isolated` seguían en progreso al actualizar este registro. La validación queda pendiente hasta comprobar los tres jobs y el paso de unit tests.
+- Sin cambios en Supabase remoto, sin deploy, sin migraciones remotas, sin secretos/scheduler, sin llamadas a Stripe y sin cambios en `main`.
