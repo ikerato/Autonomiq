@@ -53,7 +53,7 @@ $function$;
 revoke all on function public.set_whatsapp_inbound_processing_enabled(uuid, boolean)
   from public, anon;
 grant execute on function public.set_whatsapp_inbound_processing_enabled(uuid, boolean)
-  to authenticated, service_role;
+  to authenticated;
 
 
 alter table public.whatsapp_webhook_events
