@@ -40,6 +40,11 @@ insert into public.companies (id,name,owner_id)
 values ('$COMPANY_ID','WhatsApp concurrency test','$OWNER_ID');
 insert into public.whatsapp_business_numbers (id,company_id,waba_id,phone_number_id)
 values ('$NUMBER_ID','$COMPANY_ID','123456789012349','987654321098769');
+update public.whatsapp_business_numbers
+set inbound_processing_enabled = true,
+    inbound_processing_enabled_at = now(),
+    inbound_processing_enabled_by = '$OWNER_ID'
+where id = '$NUMBER_ID';
 insert into public.whatsapp_webhook_events
   (company_id,business_number_id,event_key,event_type,provider_message_id,event_timestamp,payload_sha256,key_version,nonce_base64,ciphertext_base64)
 values
