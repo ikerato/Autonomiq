@@ -13189,3 +13189,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Los webhooks de Meta incluyen firma SHA-256 en `X-Hub-Signature-256`, prefijo `sha256=`; validar HMAC con el App Secret y comparar en tiempo constante. Meta recomienda responder `200 OK`; puede reintentar notificaciones no reconocidas y agrupar actualizaciones, por lo que la ingesta debe ser idempotente y tolerar lotes.
 - Fuentes oficiales consultadas: WhatsApp Business Platform overview; Graph API v27.0 WhatsApp Business Account Message Templates; WhatsApp Interactive Messages; Meta Webhooks Getting Started.
 - Referencias: https://developers.facebook.com/documentation/business-messaging/whatsapp/overview ; https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/message_templates/ ; https://developers.facebook.com/docs/whatsapp/guides/interactive-messages/ ; https://developers.facebook.com/docs/graph-api/webhooks/getting-started/ . Revalidar versiones, políticas y requisitos antes del primer envío real.
+
+
+#### Anexo 214.46-B. Especificación de integración creada (26-12-2026)
+
+- Creado y releído `docs/WHATSAPP_INTEGRATION_DESIGN.md` en commit `3d587cbdb0757776c7337080d93a3f37b1714739`.
+- Define arquitectura Cloud API, consentimiento separado por finalidad, outbox, ledger de webhooks, auditoría, RLS, HMAC, idempotencia, leases/fencing, pausa de emergencia, límites y pruebas mock. Es una especificación preliminar, no una migración ni código ejecutable.
+- Próxima tarea: revisar el diseño contra las políticas y requisitos legales aplicables y convertirlo en implementación por fases, empezando por adapter mock + pruebas unitarias y contrato de consentimiento. Enviar mensajes reales sigue deshabilitado y requiere autorización explícita.
