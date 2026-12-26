@@ -13328,3 +13328,16 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Referencia oficial: https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview (consultada 26-12-2026). Los 1.000 eventos se adoptan como límite defensivo alineado con el contrato general de Webhooks de Meta; el límite de tamaño específico WhatsApp es 3 MB.
 - No desplegado: cambios solo en feature/auth-recovery-test; migraciones probadas solo en Supabase efímero CI. No secrets reales, Meta App, callback, deploy ni mensajes reales. No AUTONOMIQ-TEST remoto.
 
+
+## 214.55. Proyección monotónica del estado de mensajes WhatsApp (26-12-2026)
+
+- Nueva migración 202612260005_whatsapp_monotonic_message_status.sql: crea whatsapp_outbound_message_status, una proyección mínima del estado actual por número de empresa y provider_message_id. No almacena teléfonos, destinatarios, texto ni payload.
+- La RPC batch record_whatsapp_webhook_event_batch actualiza la proyección dentro de la misma transacción que el ledger cifrado. Si falla cualquier evento, se revierten tanto el ledger como la proyección.
+- Orden monotónico aplicado: sent=1, failed=2, delivered=3, read=4. Una notificación retrasada de menor rango no puede sobrescribir una de mayor rango. read se acepta aunque no haya llegado un webhook delivered; si llega el mismo estado con timestamp más reciente, se actualiza ese timestamp.
+- La proyección no depende de una fila previa de envío: admite que el webhook de estado llegue antes de que el sistema termine de registrar el resultado de envío. Los eventos originales permanecen en el ledger cifrado como fuente de auditoría.
+- RLS activado; tabla y acceso directo restringidos a service_role; no hay acceso directo de authenticated, anon ni public.
+- Pruebas pgTAP ampliadas a 35 aserciones: permisos/RLS, eventos desordenados, read no retrocede, failed no se pierde ante sent tardío, delivered puede superar un failed previo, read sin delivered, timestamp de mismo rango y ausencia de proyección para mensajes entrantes.
+- CI run 51960261816, commit de código/test e2b4144f24b03121cff160ee607f6fa52ef6b20a: static-checks, deployed-test-smoke y resend-postgres-isolated finalizaron success; Deno 137 passed, 0 failed; migraciones y whatsapp_event_ledger.test.sql pasaron en Supabase local efímero (All tests successful / Result: PASS).
+- Referencia de contrato de estados: colección oficial Meta en Postman, que indica que el orden de notificaciones puede no coincidir con el orden real y que se debe usar el timestamp: https://www.postman.com/meta/whatsapp-business-platform/request/rgtfq23/message-status-update-notifications
+- No desplegado: migración solo en CI/local; sin cambios en AUTONOMIQ-TEST remoto, secrets reales, Meta App, callback, deploy ni mensajes reales.
+- Siguiente paso: diseñar conciliación/reprocesamiento de eventos cifrados y vínculo seguro con Customers/Requests, definiendo qué datos personales se descifran, consentimiento, acceso por empresa y retención antes de crear vistas de conversación.
