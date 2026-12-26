@@ -319,3 +319,16 @@ Meta documenta permisos `whatsapp_business_management` y `whatsapp_business_mess
 ### Estado
 Solo diseño. No existe Meta App configurada, OAuth, token, secreto nuevo, llamada Graph, número conectado ni webhook remoto. No se ha desplegado ni activado nada. Próximo bloque técnico: implementar y probar un adapter de servidor para el intercambio/validación de códigos y respuestas de Meta con fetch simulado, sin credenciales reales ni red externa.
 
+
+## 21. Adaptador de intercambio Meta Embedded Signup (27-12-2026)
+
+Se implementa `whatsapp_meta_onboarding.ts` como adaptador aislado de servidor. Recibe el código temporal de Embedded Signup y los IDs WABA/número esperados; intercambia el código una sola vez en `/{version}/oauth/access_token` y consulta `/{WABA_ID}/phone_numbers?fields=id` con el token obtenido. Solo acepta el número si Meta lo devuelve dentro del WABA autorizado.
+
+El adaptador no confía en los IDs que entrega el navegador como prueba de propiedad: los contrasta con Graph API usando el token del intercambio. Valida versión, app ID, secreto, código, IDs, formato de respuesta y límites. No reintenta el código de un solo uso. Errores de proveedor/red se convierten en estados genéricos y no se devuelve información de error de Meta.
+
+El token queda disponible únicamente en el resultado interno de servidor para que un bloque posterior pueda cifrarlo y persistirlo; nunca debe serializarse al cliente ni registrarse en logs. En esta fase no hay persistencia, no se suscribe la app, no se registra el número, no se envían mensajes ni se ejecutan mutaciones de Graph API.
+
+Ocho pruebas con `fetch` simulado; incluidas en CI junto con type-check. Run `52024356202`, commit `b18896d34a061d1aa286ae6291170d0e315a855d`: los tres jobs success; ocho pruebas Meta correctas; pgTAP local PASS y pruebas de concurrencia existentes PASS. Un fallo inicial de TypeScript por tipo `unknown` se corrigió y la CI final se ejecutó sobre el commit corregido.
+
+Sin Meta App, credenciales reales, llamadas externas, secretos nuevos, migraciones remotas, deploy, conexión real ni mensajes. Siguiente paso: diseño de almacenamiento cifrado del token con clave independiente, acceso propietario y revocación/desconexión. La autorización entrante por número seguirá apagada por defecto.
+
