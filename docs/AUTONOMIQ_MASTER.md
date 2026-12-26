@@ -13027,3 +13027,16 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Los workflows de despliegue de Resend aparecieron como skipped. No se desplegó ninguna función, no se configuraron secretos ni variables, no se activó el scheduler, no se aplicaron migraciones, no se llamó a Stripe y no se tocó `main`.
 - Siguiente bloque: preparar observabilidad de recuperación (duración por lote, eventos elegibles/reclamados/procesados/fallidos/agotados, errores por categoría y alertas sin datos sensibles), y revisar que las políticas de retención/limpieza no eliminen eventos necesarios para auditoría. Todo en rama feature y sin activación externa.
 - HEAD de GitHub antes de esta actualización documental: `34a852af13090cd2425158c9117f8a533da44093`.
+
+
+### 214.35. Corrección de fixtures de recuperación Checkout y CI pendiente de cierre (26-12-2026)
+
+- Continuidad retomada desde el commit documental `bf9a212f5ef98b0307fef2c98514a4609492e2df` y la salida de `git pull --ff-only origin feature/auth-recovery-test` aportada por el usuario.
+- Auditoría de GitHub Actions: run `51940087186` falló en `static-checks`, no en el contrato de migraciones. Los contratos estáticos de Stripe y Resend, `resend-postgres-isolated` y `deployed-test-smoke` pasaron. El job registró 84 pruebas Deno correctas y 2 fallidas en `stripe_webhook_handler_test.ts`: recuperación de `checkout.session.completed` no confirmada y fallo de finalización no reintentable.
+- Causa: los dos fixtures de recuperación enviaban `Authorization: Bearer test-service-role`, pero el mock de `makeDependencies` no recibía `serviceRoleKey: "test-service-role"`. El handler compara el bearer con `SUPABASE_SERVICE_ROLE_KEY` y respondía 401 antes de ejecutar claim/finalización. No era un fallo de la migración SQL ni del endpoint de TEST.
+- Corrección aplicada directamente en GitHub sobre `feature/auth-recovery-test`, únicamente en `supabase/functions/_shared/stripe_webhook_handler_test.ts`: se añadió la clave mock de service role al fixture de `checkout.session.completed`. No se modificó lógica de producción.
+- Commits correctores intermedios: `e159ad050ae9b86dab0af55f0697272f0297a4ee` y `0ffedf2ecaf200c894c8b60e10970c3e51cc1273`; el segundo deja el fixture con un único `serviceRoleKey` y es el HEAD observado al redactar esta entrada.
+- CI del commit `0ffedf2ecaf200c894c8b60e10970c3e51cc1273`: run `51940500503` estaba en cola/en curso en el momento de la comprobación; `resend-postgres-isolated` y `deployed-test-smoke` en curso y `static-checks` en cola. Por tanto, la corrección está subida, pero aún no se declara validada hasta que este run termine correctamente.
+- Los despliegues Resend asociados siguen omitidos. No se ha desplegado ninguna función, aplicado migración remota, configurado secreto, activado scheduler/flag, llamado a Stripe ni modificado `main`.
+- Siguiente paso: verificar el resultado completo del run `51940500503`. Si pasa, cerrar este fallo; si falla, inspeccionar el nuevo log antes de cualquier nuevo cambio. Después continuar observabilidad y retención/auditoría, como indica la sección 214.34.
+- HEAD de GitHub al documentar: `0ffedf2ecaf200c894c8b60e10970c3e51cc1273`.
