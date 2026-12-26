@@ -102,3 +102,19 @@ Registro append-only de borrador, aprobación, claim, envío aceptado, fallo, in
 ## 9. Estado
 
 Se ha creado el adapter Cloud API y se han validado sus pruebas mock; también existe un handler compartido aislado para el challenge GET, verificación HMAC POST y validación del envelope, con 9 pruebas. El POST válido responde 503 deliberadamente hasta disponer de almacenamiento durable y deduplicación. No existe aún una Edge Function pública desplegada, migración, secreto, Meta App ni callback configurado. No se ha enviado ningún mensaje ni se ha conectado a Meta. Siguiente paso: diseñar ledger persistente/idempotente y reglas de ACK/reintentos antes de crear o desplegar el endpoint.
+
+
+## 10. Contrato de identidad de eventos (26-12-2026)
+
+Se añadió `supabase/functions/_shared/whatsapp_webhook_events.ts` con normalización pura y sin escrituras. Produce descriptores minimizados, nunca devuelve el contenido del mensaje:
+
+- Mensaje entrante: clave estable SHA-256 derivada de `entry.id` (WABA) + `messages[].id`.
+- Cambio de estado: clave estable SHA-256 derivada de `entry.id` + `statuses[].id` + estado + timestamp del proveedor + destinatario.
+- Cada descriptor incluye tipo normalizado, ID del mensaje del proveedor, timestamp y SHA-256 del elemento individual para detectar reutilización/conflictos.
+- Las claves son independientes del empaquetado HTTP: el mismo elemento conserva su clave si Meta lo reintenta o lo agrupa de otra forma.
+- Se limitan los lotes a 500 elementos; se rechazan identificadores, timestamps, estados o campos no soportados.
+- Esto es una **identidad derivada para deduplicación**, no un ID de entrega oficial emitido por Meta. Los cambios de estado deberán aplicarse de forma monotónica para impedir regresiones (por ejemplo, `read` no puede volver a `sent`).
+
+Pruebas: `whatsapp_webhook_events_test.ts` cubre repetición, reempaquetado, WABA distinto, cambio de estado/timestamp/destinatario, contenido no devuelto, estructuras inválidas y límites. Añadido a `deno test` y `deno check` en workflow.
+
+**Bloqueo de privacidad antes del ledger persistente:** los mensajes entrantes contienen texto y datos personales que AUTONOMIQ necesitará para atender la solicitud. No se debe confirmar el webhook guardando solo el hash, porque eso perdería el contenido útil. La siguiente migración debe guardar cada elemento por separado con cifrado autenticado (AES-GCM), nonce único, versión de clave y permisos solo `service_role`; la clave nunca estará en PostgreSQL. Antes de persistir mensajes reales hay que fijar un plazo de conservación y borrado verificable. Hasta entonces el handler mantiene HTTP 503 para eventos válidos y no se almacena contenido. No se ha creado ni aplicado migración y no hay conexión Meta real.
