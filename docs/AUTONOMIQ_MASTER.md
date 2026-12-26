@@ -13150,3 +13150,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Commits: worker `f0e5200db39edcf53474018bc55d999b5acefb62`; tests `e62facb06bf0c9f76a12151ed316a48916567d8d`.
 - CI run `51942812404` sobre el commit de tests: `deployed-test-smoke` success; `static-checks` y `resend-postgres-isolated` seguían en progreso al actualizar este registro. La validación queda pendiente hasta comprobar los tres jobs y el paso de unit tests.
 - Sin cambios en Supabase remoto, sin deploy, sin migraciones remotas, sin secretos/scheduler, sin llamadas a Stripe y sin cambios en `main`.
+
+
+### 214.44. Métrica agregada de antigüedad de cola Stripe (26-12-2026)
+
+- Añadida migración forward-only `202612260002_stripe_recovery_queue_age.sql`. Sustituye la función service-only `list_stripe_webhook_recovery_candidates(integer)` para incluir `received_at` junto a los metadatos existentes. La función sigue sin reclamar ni mutar eventos, mantiene el límite 1–50 y conserva permisos solo para `service_role`.
+- El worker calcula `oldest_candidate_age_seconds` como edad máxima de recepción dentro del lote. La respuesta solo expone un número agregado; no expone IDs, timestamps individuales, payloads, PII ni códigos de error.
+- Añadidos test unitario para edad agregada y ausencia de IDs, y aserción pgTAP para confirmar que el RPC devuelve `received_at`.
+- Primera CI `51943171757` detectó un fallo exclusivamente en el fixture unitario: los IDs ficticios con guion bajo adicional no cumplían la expresión de validación del worker. Corregidos a IDs de formato válido en commit `e38a9c992773fccdc8e05127374936d52c31bed3`; no se relajó la validación del worker.
+- CI de la corrección `51943252769`, commit `e38a9c992773fccdc8e05127374936d52c31bed3`: `deployed-test-smoke` success; `static-checks` y `resend-postgres-isolated` seguían en progreso al redactar esta nota. No marcar la métrica como validada hasta que ambos jobs finalicen en success y los tests unitarios/pgTAP pasen.
+- No se ha aplicado esta migración a AUTONOMIQ-TEST remoto. Solo está en la rama y pendiente de validación CI local efímera. Sin deploy, scheduler, secretos, llamadas a Stripe ni cambios en `main`.
