@@ -29,7 +29,7 @@ begin
     )
     and e.stripe_object_id is not null
     and e.processing_status <> 'exhausted'
-    and e.attempt_count < 8
+    and e.attempt_count < 7
     and (
       (e.processing_status in ('received', 'failed') and e.next_attempt_at <= now())
       or (e.processing_status = 'processing' and e.processing_started_at <= now() - interval '5 minutes')
