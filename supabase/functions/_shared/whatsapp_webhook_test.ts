@@ -1,4 +1,5 @@
 import { createWhatsAppWebhookHandler, isWhatsAppWebhookEnvelope } from "./whatsapp_webhook.ts";
+import { decryptWhatsAppEventPayload } from "./whatsapp_event_encryption.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -99,6 +100,9 @@ Deno.test("valid signed event is encrypted and persisted before returning HTTP 2
   assert(received[0].encryptedPayload.algorithm === "A256GCM", "payload must be encrypted");
   assert(!received[0].encryptedPayload.ciphertextBase64.includes("hello"), "ciphertext must not expose message text");
   assert(!received[0].encryptedPayload.ciphertextBase64.includes("Alex Example"), "ciphertext must not expose contact profile name");
+  const decrypted = await decryptWhatsAppEventPayload(received[0].encryptedPayload, encryptionKey, encryptionKeyVersion);
+  assert(typeof decrypted === "object" && decrypted !== null && !Array.isArray(decrypted), "encrypted event should decrypt to an object");
+  assert((decrypted as Record<string, unknown>).contact_name === "Alex Example", "matched profile name should be retained only inside ciphertext");
   assert(received[0].payloadSha256.length === 64 && received[0].eventKey.length === 64, "digest and idempotency key should be SHA-256");
 });
 
@@ -257,4 +261,21 @@ Deno.test("does not echo event payload, phone numbers, tokens, or signatures in 
   }));
   const text = await response.text();
   assert(!text.includes("15550002222") && !text.includes(appSecret) && !text.includes(verifyToken) && !text.includes("sha256="), "response must not expose PII or secrets");
+});
+
+Deno.test("does not associate a profile name when the provider identity does not match", async () => {
+  const payload = structuredClone(validPayload);
+  payload.entry[0].changes[0].value.contacts = [
+    { wa_id: "15550009999", profile: { name: "Unrelated Contact" } },
+  ];
+  let received: Stored[] = [];
+  const handler = makeHandler(async (events) => {
+    received = events;
+    return { stored: events.length, duplicates: 0 };
+  });
+  const response = await handler(await signedRequest(payload));
+  assert(response.status === 200 && received.length === 1, "valid message should still be persisted");
+  const decrypted = await decryptWhatsAppEventPayload(received[0].encryptedPayload, encryptionKey, encryptionKeyVersion);
+  assert(typeof decrypted === "object" && decrypted !== null && !Array.isArray(decrypted), "stored event should decrypt");
+  assert(!("contact_name" in decrypted), "unmatched contact name must not be attached to the message");
 });
