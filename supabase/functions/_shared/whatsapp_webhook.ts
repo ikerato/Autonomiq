@@ -1,8 +1,8 @@
 import { verifyWhatsAppWebhookSignature } from "./whatsapp_webhook_signature.ts";
 import { encryptWhatsAppEventPayload, type EncryptedWhatsAppPayload } from "./whatsapp_event_encryption.ts";
 
-const MAX_BODY_BYTES = 256_000;
-const MAX_EVENTS_PER_DELIVERY = 500;
+const MAX_BODY_BYTES = 3_000_000;
+const MAX_EVENTS_PER_DELIVERY = 1000;
 
 type WebhookConfig = {
   appSecret?: string;
@@ -39,6 +39,11 @@ function jsonResponse(status: number, body: Record<string, unknown>): Response {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function isValidUserIdentity(value: unknown): value is string {
+  return typeof value === "string" && value.length >= 1 && value.length <= 128 &&
+    /^[A-Za-z0-9._:-]+$/.test(value);
 }
 
 function constantTimeEqual(left: string, right: string): boolean {
@@ -106,12 +111,12 @@ function timestampIso(value: unknown): string | null {
 
 function normalizeEvents(payload: unknown): NormalizedEvent[] | null {
   if (!isRecord(payload) || payload.object !== "whatsapp_business_account" ||
-      !Array.isArray(payload.entry) || payload.entry.length < 1 || payload.entry.length > 100) return null;
+      !Array.isArray(payload.entry) || payload.entry.length < 1 || payload.entry.length > 1000) return null;
 
   const normalized: NormalizedEvent[] = [];
   for (const entry of payload.entry) {
     if (!isRecord(entry) || typeof entry.id !== "string" || !/^\d{5,40}$/.test(entry.id) ||
-        !Array.isArray(entry.changes) || entry.changes.length < 1 || entry.changes.length > 100) return null;
+        !Array.isArray(entry.changes) || entry.changes.length < 1 || entry.changes.length > 1000) return null;
 
     for (const change of entry.changes) {
       if (!isRecord(change) || typeof change.field !== "string" || !isRecord(change.value)) return null;
@@ -124,11 +129,15 @@ function normalizeEvents(payload: unknown): NormalizedEvent[] | null {
       const phoneNumberId = metadata.phone_number_id;
 
       if (value.messages !== undefined) {
-        if (!Array.isArray(value.messages) || value.messages.length > 100) return null;
+        if (!Array.isArray(value.messages) || value.messages.length > 1000) return null;
         for (const message of value.messages) {
           if (!isRecord(message) || typeof message.id !== "string" ||
-              message.id.length < 1 || message.id.length > 256 || typeof message.from !== "string" ||
-              !/^\d{7,15}$/.test(message.from)) return null;
+              message.id.length < 1 || message.id.length > 256) return null;
+          const hasPhoneIdentity = typeof message.from === "string" && /^\d{7,15}$/.test(message.from);
+          const hasBusinessScopedIdentity = isValidUserIdentity(message.from_user_id);
+          if ((!hasPhoneIdentity && !hasBusinessScopedIdentity) ||
+              (message.from !== undefined && !hasPhoneIdentity) ||
+              (message.from_user_id !== undefined && !hasBusinessScopedIdentity)) return null;
           const timestamp = timestampIso(message.timestamp);
           if (!timestamp) return null;
           normalized.push({
@@ -145,13 +154,15 @@ function normalizeEvents(payload: unknown): NormalizedEvent[] | null {
       }
 
       if (value.statuses !== undefined) {
-        if (!Array.isArray(value.statuses) || value.statuses.length > 100) return null;
+        if (!Array.isArray(value.statuses) || value.statuses.length > 1000) return null;
         for (const status of value.statuses) {
           if (!isRecord(status) || typeof status.id !== "string" ||
               status.id.length < 1 || status.id.length > 256 ||
               typeof status.status !== "string" ||
-              !["sent", "delivered", "read", "failed"].includes(status.status) ||
-              typeof status.recipient_id !== "string" || !/^\d{7,15}$/.test(status.recipient_id)) return null;
+              !["sent", "delivered", "read", "failed"].includes(status.status)) return null;
+          const recipientIdentity = status.recipient_id ?? status.recipient_participant_user_id ??
+            status.recipient_participant_id;
+          if (!isValidUserIdentity(recipientIdentity)) return null;
           const timestamp = timestampIso(status.timestamp);
           if (!timestamp) return null;
           const eventType = `message.status.${status.status}` as StoredWhatsAppEvent["eventType"];
@@ -161,7 +172,7 @@ function normalizeEvents(payload: unknown): NormalizedEvent[] | null {
             eventType,
             providerMessageId: status.id,
             eventTimestamp: timestamp,
-            identity: `${eventType}|${entry.id}|${phoneNumberId}|${status.id}|${status.timestamp}|${status.recipient_id}`,
+            identity: `${eventType}|${entry.id}|${phoneNumberId}|${status.id}|${status.timestamp}|${recipientIdentity}`,
             payload: { waba_id: entry.id, phone_number_id: phoneNumberId, field: change.field, event: status },
           });
           if (normalized.length > MAX_EVENTS_PER_DELIVERY) return null;
@@ -176,10 +187,10 @@ function normalizeEvents(payload: unknown): NormalizedEvent[] | null {
 export function isWhatsAppWebhookEnvelope(value: unknown): boolean {
   return normalizeEvents(value) !== null ||
     (isRecord(value) && value.object === "whatsapp_business_account" &&
-      Array.isArray(value.entry) && value.entry.length > 0 && value.entry.length <= 100 &&
+      Array.isArray(value.entry) && value.entry.length > 0 && value.entry.length <= 1000 &&
       value.entry.every((entry) => isRecord(entry) && typeof entry.id === "string" &&
         /^\d{5,40}$/.test(entry.id) && Array.isArray(entry.changes) &&
-        entry.changes.length > 0 && entry.changes.length <= 100 &&
+        entry.changes.length > 0 && entry.changes.length <= 1000 &&
         entry.changes.every((change) => isRecord(change) && typeof change.field === "string" &&
           /^[a-z_]{1,80}$/.test(change.field) && isRecord(change.value))));
 }
