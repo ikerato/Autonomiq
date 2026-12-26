@@ -288,3 +288,34 @@ La primera CI detectó que la RPC de listado estaba definida antes de crear `pro
 
 No hay migración remota, deploy, conexión Meta, token, número real, worker global ni scheduler activados. El siguiente paso es diseñar el flujo de conexión/verificación Meta y luego la bandeja de revisión manual, sin despliegues ni activaciones externas sin autorización.
 
+
+## 20. Diseño de onboarding y credenciales Meta (26-12-2026)
+
+### Objetivo
+Permitir que cada propietario conecte su propia cuenta WhatsApp Business mediante el flujo oficial de autorización de Meta, sin pedirle que pegue tokens ni exponer credenciales en el navegador.
+
+### Flujo propuesto
+1. El propietario autenticado inicia la conexión desde Ajustes.
+2. AUTONOMIQ crea un estado temporal, aleatorio, de un solo uso, ligado a usuario y empresa; se valida en el callback para impedir CSRF y asociación cruzada.
+3. El propietario completa el onboarding alojado por Meta. El navegador solo recibe el código temporal y los identificadores de activos que Meta devuelve.
+4. El navegador envía ese resultado al backend autenticado. El backend vuelve a comprobar usuario, rol propietario, empresa, estado y expiración.
+5. El backend intercambia el código con Meta desde servidor, consulta los activos WABA/números autorizados y verifica que los permisos necesarios estén concedidos.
+6. El backend registra el vínculo número↔empresa y cifra el token de acceso con una clave de servidor independiente de `WHATSAPP_EVENT_ENCRYPTION_KEY`. No se devuelve token al cliente ni se registra en logs.
+7. El backend verifica/realiza la suscripción de la aplicación al WABA y solo entonces marca la conexión como verificada. El alta debe ser idempotente y disponer de un proceso de desconexión/revocación.
+
+### Seguridad y límites
+- No aceptar WABA/phone IDs como prueba de propiedad: contrastarlos con la respuesta de Meta bajo el token concedido.
+- No aceptar tokens proporcionados directamente por el navegador ni guardarlos en localStorage/sessionStorage.
+- Estado OAuth temporal, un solo uso, ligado a usuario+empresa y con caducidad breve.
+- Cifrado en reposo con clave separada, versionada y rotatable; no reutilizar la clave de cifrado de payloads.
+- Errores genéricos sin token, códigos OAuth, IDs sensibles ni respuesta bruta de Graph en logs.
+- No habilitar procesamiento entrante automáticamente al conectar; el permiso por número seguirá en false hasta autorización separada del propietario.
+- No habilitar envío saliente ni mensajes de prueba. Cualquier acción con posible coste queda desactivada hasta aprobación explícita.
+- Desconectar debe detener el procesamiento, revocar o invalidar credenciales cuando Meta lo permita, y conservar únicamente el mínimo registro de auditoría.
+
+### Dependencias externas por confirmar
+Meta documenta permisos `whatsapp_business_management` y `whatsapp_business_messaging` para operaciones de gestión de WABA/números. La API ofrece `/{WABA_ID}/subscribed_apps` para consultar qué aplicaciones están suscritas a webhooks. Hay que validar el flujo exacto vigente de Embedded Signup, requisitos de revisión/roles de la aplicación, scopes y ciclo de vida del token antes de implementar el intercambio real.
+
+### Estado
+Solo diseño. No existe Meta App configurada, OAuth, token, secreto nuevo, llamada Graph, número conectado ni webhook remoto. No se ha desplegado ni activado nada. Próximo bloque técnico: implementar y probar un adapter de servidor para el intercambio/validación de códigos y respuestas de Meta con fetch simulado, sin credenciales reales ni red externa.
+
