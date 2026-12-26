@@ -1,6 +1,6 @@
 # AUTONOMIQ — Diseño de integración WhatsApp Business
 
-**Estado:** diseño técnico preliminar; no implementado.  
+**Estado:** diseño técnico + handler de recepción aislado implementado y validado en CI; persistencia, deduplicación y despliegue no implementados.  
 **Rama de referencia:** `feature/auth-recovery-test`.  
 **Restricciones:** presupuesto 0 €, no credenciales, no activación, no mensajes reales, no cambios en Supabase remoto.
 
@@ -101,4 +101,4 @@ Registro append-only de borrador, aprobación, claim, envío aceptado, fallo, in
 
 ## 9. Estado
 
-Solo diseño. No se ha creado ninguna migración, Edge Function, secreto, Meta App ni webhook. No se ha enviado ningún mensaje. La implementación empezará por adapter + pruebas mock y consentimiento antes de habilitar cualquier envío.
+Se ha creado el adapter Cloud API y se han validado sus pruebas mock; también existe un handler compartido aislado para el challenge GET, verificación HMAC POST y validación del envelope, con 9 pruebas. El POST válido responde 503 deliberadamente hasta disponer de almacenamiento durable y deduplicación. No existe aún una Edge Function pública desplegada, migración, secreto, Meta App ni callback configurado. No se ha enviado ningún mensaje ni se ha conectado a Meta. Siguiente paso: diseñar ledger persistente/idempotente y reglas de ACK/reintentos antes de crear o desplegar el endpoint.
