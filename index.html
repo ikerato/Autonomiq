@@ -1039,6 +1039,16 @@ footer{color:#8b97a9}
       </form>
     </div>
 
+    <div id="whatsappSettingsCard" class="card">
+      <h3 data-i18n="whatsappSettingsTitle">WhatsApp Business</h3>
+      <p class="sub" data-i18n="whatsappSettingsSubtitle">Manage connected numbers and decide whether AUTONOMIQ may process incoming messages for each number.</p>
+      <p id="whatsappSettingsStatus" class="sub" role="status" aria-live="polite" data-i18n="whatsappSettingsLoading">Loading WhatsApp settings...</p>
+      <div id="whatsappBusinessNumbers"></div>
+      <p id="whatsappSettingsMessage" class="sub" aria-live="polite"></p>
+      <p class="sub" data-i18n="whatsappGlobalGateHelp">This permission is per number. The AUTONOMIQ-wide processing service must also be enabled before messages can be processed.</p>
+      <button id="refreshWhatsAppSettings" class="secondary" type="button" data-i18n="whatsappRefresh">Refresh WhatsApp status</button>
+    </div>
+
     <div id="billingSettingsCard" class="card hidden" aria-hidden="true">
       <h3 data-i18n="billingTitle">Billing</h3>
       <p class="sub" data-i18n="billingSubtitle">Manage your AUTONOMIQ subscription.</p>
@@ -1197,6 +1207,90 @@ async function loadBillingSettings() {
   $('billingStatus').textContent = [status, interval].filter(Boolean).join(' · ');
 }
 
+
+function renderWhatsAppBusinessNumbers(numbers) {
+  const container = $('whatsappBusinessNumbers');
+  container.replaceChildren();
+  if (!numbers.length) {
+    $('whatsappSettingsStatus').textContent = tr('whatsappNoNumbers', 'No WhatsApp Business numbers are connected to this company yet.');
+    return;
+  }
+  $('whatsappSettingsStatus').textContent = '';
+  numbers.forEach(number => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const title = document.createElement('h4');
+    title.textContent = tr('whatsappNumber', 'WhatsApp number ID') + ': ' + number.phone_number_id;
+    const providerStatus = document.createElement('p');
+    providerStatus.className = 'sub';
+    providerStatus.textContent = number.number_status === 'active' ? tr('whatsappNumberActive', 'Active') : tr('whatsappNumberPaused', 'Paused');
+    const permission = document.createElement('p');
+    permission.className = 'sub';
+    permission.textContent = number.inbound_processing_enabled ? tr('whatsappPermissionOn', 'Incoming processing permission: enabled') : tr('whatsappPermissionOff', 'Incoming processing permission: off');
+    const counts = document.createElement('p');
+    counts.className = 'sub';
+    counts.textContent = [tr('whatsappPendingCount', 'Waiting to process') + ': ' + Number(number.pending_count || 0), tr('whatsappReviewCount', 'Needs review') + ': ' + Number(number.review_count || 0), tr('whatsappProcessedCount', 'Processed') + ': ' + Number(number.processed_count || 0)].join(' · ');
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.textContent = number.inbound_processing_enabled ? tr('whatsappPauseProcessing', 'Pause incoming processing') : tr('whatsappAllowProcessing', 'Allow incoming processing');
+    if (number.number_status !== 'active' && !number.inbound_processing_enabled) {
+      action.disabled = true;
+      const help = document.createElement('p');
+      help.className = 'sub';
+      help.textContent = tr('whatsappNumberPausedHelp', 'This number is paused at provider level. Resume it before allowing processing.');
+      card.append(title, providerStatus, permission, counts, help, action);
+    } else {
+      action.addEventListener('click', () => updateWhatsAppInboundPermission(number));
+      card.append(title, providerStatus, permission, counts, action);
+    }
+    container.appendChild(card);
+  });
+}
+
+async function loadWhatsAppSettings() {
+  if (!currentCompany) return;
+  const status = $('whatsappSettingsStatus');
+  const container = $('whatsappBusinessNumbers');
+  const refresh = $('refreshWhatsAppSettings');
+  status.textContent = tr('whatsappSettingsLoading', 'Loading WhatsApp settings...');
+  container.replaceChildren();
+  refresh.disabled = true;
+  try {
+    const { data, error } = await supabase.rpc('list_whatsapp_business_numbers_for_owner', { p_company_id: currentCompany.id });
+    if (error || !Array.isArray(data)) throw error || new Error('Invalid WhatsApp settings response');
+    renderWhatsAppBusinessNumbers(data);
+  } catch (error) {
+    status.textContent = tr('whatsappSettingsLoadFailed', 'WhatsApp settings are not available yet. Check that the WhatsApp database setup has been installed.');
+    console.warn('WhatsApp settings could not be loaded:', error?.code || 'request_failed');
+  } finally {
+    refresh.disabled = false;
+  }
+}
+
+async function updateWhatsAppInboundPermission(number) {
+  const enable = !number.inbound_processing_enabled;
+  const key = enable ? 'whatsappConfirmEnable' : 'whatsappConfirmDisable';
+  const fallback = enable
+    ? 'Allow AUTONOMIQ to process incoming messages for this number? It may create customer and service-request records. It will not send replies.'
+    : 'Pause incoming message processing for this number?';
+  if (!window.confirm(tr(key, fallback))) return;
+  $('whatsappSettingsMessage').textContent = '';
+  const buttons = $('whatsappBusinessNumbers').querySelectorAll('button');
+  buttons.forEach(button => button.disabled = true);
+  try {
+    const { data, error } = await supabase.rpc('set_whatsapp_inbound_processing_enabled', { p_business_number_id: number.business_number_id, p_enabled: enable });
+    if (error || data !== true) throw error || new Error('Owner permission was not confirmed');
+    $('whatsappSettingsMessage').textContent = tr('whatsappPermissionSaved', 'WhatsApp permission updated.');
+    await loadWhatsAppSettings();
+  } catch (error) {
+    $('whatsappSettingsMessage').textContent = tr('whatsappPermissionSaveFailed', 'Could not update the WhatsApp permission. No change has been confirmed.');
+    console.warn('WhatsApp permission update failed:', error?.code || 'request_failed');
+    buttons.forEach(button => button.disabled = false);
+  }
+}
+
+$('refreshWhatsAppSettings')?.addEventListener('click', loadWhatsAppSettings);
+
 async function startStripeBilling(action, interval = null) {
   if (!BILLING_UI_ENABLED || !currentCompany) return;
   const buttons = ['startMonthlyCheckout', 'startAnnualCheckout', 'manageBillingPortal']
@@ -1348,6 +1442,12 @@ Object.assign(extendedInterfaceTranslations.es, { billingTitle:"Facturación", b
 Object.assign(extendedInterfaceTranslations.fr, { billingTitle:"Facturation", billingSubtitle:"Gérez votre abonnement AUTONOMIQ.", billingUnavailable:"La facturation n’est pas encore activée.", billingLoading:"Chargement du statut de facturation...", billingLoadFailed:"Le statut de facturation est indisponible.", billingNotStarted:"Aucun abonnement n’a été démarré.", billingTrialing:"Essai", billingActive:"Actif", billingPastDue:"Paiement en retard", billingUnpaid:"Impayé", billingIncomplete:"Incomplet", billingIncompleteExpired:"Session expirée", billingCanceled:"Annulé", billingPaused:"En pause", billingUnknown:"Inconnu", billingAnnual:"Annuel", billingMonthly:"Mensuel", billingPortalStarting:"Ouverture du portail de facturation...", billingCheckoutStarting:"Préparation du paiement sécurisé...", billingRequestFailed:"La demande de facturation n’a pas abouti.", billingInvalidDestination:"Stripe a renvoyé une destination non valide.", billingStartMonthly:"Démarrer le forfait mensuel", billingStartAnnual:"Démarrer le forfait annuel", billingManage:"Gérer l’abonnement" });
 Object.assign(extendedInterfaceTranslations.it, { billingTitle:"Fatturazione", billingSubtitle:"Gestisci il tuo abbonamento AUTONOMIQ.", billingUnavailable:"La fatturazione non è ancora abilitata.", billingLoading:"Caricamento dello stato di fatturazione...", billingLoadFailed:"Lo stato di fatturazione non è disponibile.", billingNotStarted:"Nessun abbonamento è stato avviato.", billingTrialing:"Prova", billingActive:"Attivo", billingPastDue:"Pagamento in ritardo", billingUnpaid:"Non pagato", billingIncomplete:"Incompleto", billingIncompleteExpired:"Sessione scaduta", billingCanceled:"Annullato", billingPaused:"In pausa", billingUnknown:"Sconosciuto", billingAnnual:"Annuale", billingMonthly:"Mensile", billingPortalStarting:"Apertura del portale di fatturazione...", billingCheckoutStarting:"Preparazione del pagamento sicuro...", billingRequestFailed:"Impossibile completare la richiesta di fatturazione.", billingInvalidDestination:"Stripe ha restituito una destinazione non valida.", billingStartMonthly:"Avvia piano mensile", billingStartAnnual:"Avvia piano annuale", billingManage:"Gestisci abbonamento" });
 Object.assign(extendedInterfaceTranslations.de, { billingTitle:"Abrechnung", billingSubtitle:"Verwalten Sie Ihr AUTONOMIQ-Abonnement.", billingUnavailable:"Die Abrechnung ist noch nicht aktiviert.", billingLoading:"Abrechnungsstatus wird geladen...", billingLoadFailed:"Der Abrechnungsstatus ist nicht verfügbar.", billingNotStarted:"Es wurde noch kein Abonnement gestartet.", billingTrialing:"Testphase", billingActive:"Aktiv", billingPastDue:"Zahlung überfällig", billingUnpaid:"Unbezahlt", billingIncomplete:"Unvollständig", billingIncompleteExpired:"Checkout abgelaufen", billingCanceled:"Gekündigt", billingPaused:"Pausiert", billingUnknown:"Unbekannt", billingAnnual:"Jährlich", billingMonthly:"Monatlich", billingPortalStarting:"Abrechnungsportal wird geöffnet...", billingCheckoutStarting:"Sicherer Checkout wird vorbereitet...", billingRequestFailed:"Die Abrechnungsanfrage konnte nicht abgeschlossen werden.", billingInvalidDestination:"Stripe hat ein ungültiges Ziel zurückgegeben.", billingStartMonthly:"Monatliches Abo starten", billingStartAnnual:"Jährliches Abo starten", billingManage:"Abonnement verwalten" });
+Object.assign(extendedInterfaceTranslations.en, {"whatsappSettingsTitle":"WhatsApp Business","whatsappSettingsSubtitle":"Manage connected numbers and decide whether AUTONOMIQ may process incoming messages for each number.","whatsappSettingsLoading":"Loading WhatsApp settings...","whatsappSettingsLoadFailed":"WhatsApp settings are not available yet. Check that the WhatsApp database setup has been installed.","whatsappNoNumbers":"No WhatsApp Business numbers are connected to this company yet.","whatsappNumber":"WhatsApp number ID","whatsappNumberActive":"Active","whatsappNumberPaused":"Paused","whatsappPermissionOn":"Incoming processing permission: enabled","whatsappPermissionOff":"Incoming processing permission: off","whatsappAllowProcessing":"Allow incoming processing","whatsappPauseProcessing":"Pause incoming processing","whatsappConfirmEnable":"Allow AUTONOMIQ to process incoming messages for this number? It may create customer and service-request records. It will not send replies.","whatsappConfirmDisable":"Pause incoming message processing for this number?","whatsappPendingCount":"Waiting to process","whatsappReviewCount":"Needs review","whatsappProcessedCount":"Processed","whatsappNumberPausedHelp":"This number is paused at provider level. Resume it before allowing processing.","whatsappPermissionSaved":"WhatsApp permission updated.","whatsappPermissionSaveFailed":"Could not update the WhatsApp permission. No change has been confirmed.","whatsappGlobalGateHelp":"This permission is per number. The AUTONOMIQ-wide processing service must also be enabled before messages can be processed.","whatsappRefresh":"Refresh WhatsApp status"});
+Object.assign(extendedInterfaceTranslations.es, {"whatsappSettingsTitle":"WhatsApp Business","whatsappSettingsSubtitle":"Gestiona los números conectados y decide si AUTONOMIQ puede procesar los mensajes entrantes de cada número.","whatsappSettingsLoading":"Cargando ajustes de WhatsApp...","whatsappSettingsLoadFailed":"Los ajustes de WhatsApp todavía no están disponibles. Comprueba que se haya instalado la configuración de base de datos.","whatsappNoNumbers":"Todavía no hay números de WhatsApp Business conectados a esta empresa.","whatsappNumber":"ID del número de WhatsApp","whatsappNumberActive":"Activo","whatsappNumberPaused":"En pausa","whatsappPermissionOn":"Permiso para procesar mensajes entrantes: activado","whatsappPermissionOff":"Permiso para procesar mensajes entrantes: desactivado","whatsappAllowProcessing":"Autorizar procesamiento entrante","whatsappPauseProcessing":"Pausar procesamiento entrante","whatsappConfirmEnable":"¿Autorizas a AUTONOMIQ a procesar los mensajes entrantes de este número? Podrá crear fichas de clientes y solicitudes de servicio. No enviará respuestas.","whatsappConfirmDisable":"¿Quieres pausar el procesamiento de mensajes entrantes de este número?","whatsappPendingCount":"Pendientes de procesar","whatsappReviewCount":"Necesitan revisión","whatsappProcessedCount":"Procesados","whatsappNumberPausedHelp":"Este número está pausado en el proveedor. Reactívalo antes de autorizar su procesamiento.","whatsappPermissionSaved":"Permiso de WhatsApp actualizado.","whatsappPermissionSaveFailed":"No se ha podido actualizar el permiso de WhatsApp. No se ha confirmado ningún cambio.","whatsappGlobalGateHelp":"Este permiso corresponde a cada número. El servicio general de procesamiento de AUTONOMIQ también debe estar habilitado para que se procesen mensajes.","whatsappRefresh":"Actualizar estado de WhatsApp"});
+Object.assign(extendedInterfaceTranslations.fr, {"whatsappSettingsTitle":"WhatsApp Business","whatsappSettingsSubtitle":"Gérez les numéros connectés et décidez si AUTONOMIQ peut traiter les messages entrants de chaque numéro.","whatsappSettingsLoading":"Chargement des paramètres WhatsApp...","whatsappSettingsLoadFailed":"Les paramètres WhatsApp ne sont pas encore disponibles. Vérifiez que la configuration de la base de données a été installée.","whatsappNoNumbers":"Aucun numéro WhatsApp Business n’est encore connecté à cette entreprise.","whatsappNumber":"Identifiant du numéro WhatsApp","whatsappNumberActive":"Actif","whatsappNumberPaused":"En pause","whatsappPermissionOn":"Autorisation de traiter les messages entrants : activée","whatsappPermissionOff":"Autorisation de traiter les messages entrants : désactivée","whatsappAllowProcessing":"Autoriser le traitement entrant","whatsappPauseProcessing":"Mettre en pause le traitement entrant","whatsappConfirmEnable":"Autorisez-vous AUTONOMIQ à traiter les messages entrants de ce numéro ? Il pourra créer des fiches clients et des demandes de service. Aucune réponse ne sera envoyée.","whatsappConfirmDisable":"Mettre en pause le traitement des messages entrants de ce numéro ?","whatsappPendingCount":"En attente de traitement","whatsappReviewCount":"À vérifier","whatsappProcessedCount":"Traités","whatsappNumberPausedHelp":"Ce numéro est suspendu chez le fournisseur. Réactivez-le avant d’autoriser son traitement.","whatsappPermissionSaved":"Autorisation WhatsApp mise à jour.","whatsappPermissionSaveFailed":"Impossible de modifier l’autorisation WhatsApp. Aucun changement n’a été confirmé.","whatsappGlobalGateHelp":"Cette autorisation s’applique à chaque numéro. Le service général de traitement AUTONOMIQ doit également être activé pour traiter les messages.","whatsappRefresh":"Actualiser le statut WhatsApp"});
+Object.assign(extendedInterfaceTranslations.it, {"whatsappSettingsTitle":"WhatsApp Business","whatsappSettingsSubtitle":"Gestisci i numeri collegati e decidi se AUTONOMIQ può elaborare i messaggi in entrata per ciascun numero.","whatsappSettingsLoading":"Caricamento delle impostazioni WhatsApp...","whatsappSettingsLoadFailed":"Le impostazioni WhatsApp non sono ancora disponibili. Verifica che la configurazione del database sia stata installata.","whatsappNoNumbers":"Non ci sono ancora numeri WhatsApp Business collegati a questa azienda.","whatsappNumber":"ID del numero WhatsApp","whatsappNumberActive":"Attivo","whatsappNumberPaused":"In pausa","whatsappPermissionOn":"Autorizzazione all'elaborazione dei messaggi in entrata: attiva","whatsappPermissionOff":"Autorizzazione all'elaborazione dei messaggi in entrata: disattivata","whatsappAllowProcessing":"Autorizza elaborazione in entrata","whatsappPauseProcessing":"Sospendi elaborazione in entrata","whatsappConfirmEnable":"Autorizzi AUTONOMIQ a elaborare i messaggi in entrata per questo numero? Potrà creare schede cliente e richieste di servizio. Non invierà risposte.","whatsappConfirmDisable":"Sospendere l'elaborazione dei messaggi in entrata per questo numero?","whatsappPendingCount":"In attesa di elaborazione","whatsappReviewCount":"Da verificare","whatsappProcessedCount":"Elaborati","whatsappNumberPausedHelp":"Questo numero è sospeso presso il provider. Riattivalo prima di autorizzarne l'elaborazione.","whatsappPermissionSaved":"Autorizzazione WhatsApp aggiornata.","whatsappPermissionSaveFailed":"Impossibile aggiornare l'autorizzazione WhatsApp. Nessuna modifica è stata confermata.","whatsappGlobalGateHelp":"Questa autorizzazione è specifica per numero. Anche il servizio generale di elaborazione AUTONOMIQ deve essere attivato prima di elaborare i messaggi.","whatsappRefresh":"Aggiorna stato WhatsApp"});
+Object.assign(extendedInterfaceTranslations.de, {"whatsappSettingsTitle":"WhatsApp Business","whatsappSettingsSubtitle":"Verwalten Sie verbundene Nummern und entscheiden Sie, ob AUTONOMIQ eingehende Nachrichten je Nummer verarbeiten darf.","whatsappSettingsLoading":"WhatsApp-Einstellungen werden geladen...","whatsappSettingsLoadFailed":"Die WhatsApp-Einstellungen sind noch nicht verfügbar. Prüfen Sie, ob die Datenbankeinrichtung installiert wurde.","whatsappNoNumbers":"Mit diesem Unternehmen sind noch keine WhatsApp-Business-Nummern verbunden.","whatsappNumber":"WhatsApp-Nummern-ID","whatsappNumberActive":"Aktiv","whatsappNumberPaused":"Pausiert","whatsappPermissionOn":"Berechtigung zur Verarbeitung eingehender Nachrichten: aktiviert","whatsappPermissionOff":"Berechtigung zur Verarbeitung eingehender Nachrichten: deaktiviert","whatsappAllowProcessing":"Eingehende Verarbeitung erlauben","whatsappPauseProcessing":"Eingehende Verarbeitung pausieren","whatsappConfirmEnable":"Darf AUTONOMIQ eingehende Nachrichten für diese Nummer verarbeiten? Dabei können Kundenprofile und Serviceanfragen erstellt werden. Es werden keine Antworten gesendet.","whatsappConfirmDisable":"Verarbeitung eingehender Nachrichten für diese Nummer pausieren?","whatsappPendingCount":"Warten auf Verarbeitung","whatsappReviewCount":"Prüfung erforderlich","whatsappProcessedCount":"Verarbeitet","whatsappNumberPausedHelp":"Diese Nummer ist beim Anbieter pausiert. Aktivieren Sie sie erneut, bevor Sie die Verarbeitung erlauben.","whatsappPermissionSaved":"WhatsApp-Berechtigung aktualisiert.","whatsappPermissionSaveFailed":"Die WhatsApp-Berechtigung konnte nicht aktualisiert werden. Es wurde keine Änderung bestätigt.","whatsappGlobalGateHelp":"Diese Berechtigung gilt pro Nummer. Der globale AUTONOMIQ-Verarbeitungsdienst muss ebenfalls aktiviert sein, bevor Nachrichten verarbeitet werden.","whatsappRefresh":"WhatsApp-Status aktualisieren"});
+
 function tr(key, fallback) { return interfaceTranslations[currentInterfaceLanguage]?.[key] || extendedInterfaceTranslations[currentInterfaceLanguage]?.[key] || finalViewTranslations[currentInterfaceLanguage]?.[key] || fallback; }
 const savedInterfaceLanguage=localStorage.getItem('autonomiq-interface-language');
 let currentInterfaceLanguage=interfaceTranslations[savedInterfaceLanguage]?savedInterfaceLanguage:'en';
@@ -2957,6 +3057,7 @@ if (view === 'aiManagerView') {
     if (view === 'settingsView') {
   $('settingsCompanyName').value = currentCompany.name;
   await loadBillingSettings();
+  await loadWhatsAppSettings();
 }
   });
 }); 
