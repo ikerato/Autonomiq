@@ -335,7 +335,7 @@ jobs:
 
       # Disposable local stack only: this job receives no remote URL or secrets.
       - name: Start isolated local Supabase
-        run: supabase start -x studio,edge-runtime,logflare,vector
+        run: supabase start -x studio,edge-runtime,logflare,vector,inbucket
 
       - name: Apply migrations to the local database only
         run: supabase db reset --local
