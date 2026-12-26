@@ -13302,5 +13302,6 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Revisión del HEAD `6bc603fdc0460539deb07c4922c6901b10361bba` encontró que el límite de 256 KB no imponía un límite agregado de eventos: los topes por array podían acumular demasiados eventos a través de múltiples `changes`. También se detectó que `Content-Type` se validaba con `includes`, aceptando tipos no exactos como `application/jsonp`.
 - Corregido en `whatsapp_webhook.ts`: máximo agregado de 500 eventos por entrega, rechazo antes de cualquier escritura si se supera, y comparación exacta del tipo MIME `application/json` (parámetros como charset siguen permitidos).
 - Tests añadidos: media types falsos rechazados y lote de 504 eventos rechazado sin llamar al almacenamiento.
-- Pendiente: CI de este cambio y revisión del comportamiento de reintentos/lotes. No hay despliegue ni cambios remotos.
+- CI run `51949292228`, commit de código `7a3e2421eb5eb408e97d91bd1006c0410f49e838`: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` finalizaron `success`; Deno `132 passed, 0 failed`, incluyendo 16 pruebas del webhook; type-check, Playwright, migraciones locales, pruebas PostgreSQL y concurrencia correctas.
+- Se relee y verifica esta actualización en el documento canónico. No hay despliegue ni cambios remotos.
 
