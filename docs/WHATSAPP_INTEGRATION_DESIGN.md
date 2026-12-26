@@ -1,6 +1,6 @@
 # AUTONOMIQ — Diseño de integración WhatsApp Business
 
-**Estado:** adapter, handler aislado, identidad de eventos, cifrado y migración/ledger probados en CI local; integración handler→ledger y despliegue pendientes.  
+**Estado:** adapter, handler→cifrado→RPC ledger, idempotencia y migración probados en CI local; conexión Meta y despliegue pendientes.  
 **Rama de referencia:** `feature/auth-recovery-test`.  
 **Restricciones:** presupuesto 0 €, no credenciales, no activación, no mensajes reales, no cambios en Supabase remoto.
 
@@ -104,7 +104,7 @@ Registro append-only de borrador, aprobación, claim, envío aceptado, fallo, in
 
 ## 9. Estado
 
-Se ha creado el adapter Cloud API y se han validado sus pruebas mock; también existe un handler compartido aislado para challenge GET, HMAC POST y validación del envelope. El helper AES-256-GCM y la migración `202612260003_whatsapp_encrypted_event_ledger.sql` están probados en CI local: ledger cifrado, asociación WABA/número→empresa, RPC idempotente y revisión de conservación a 90 días sin borrado automático. El handler todavía NO invoca el cifrado ni la RPC; por tanto el POST válido sigue sin confirmar eventos reales. La migración no se ha aplicado al proyecto Supabase remoto. No hay secreto, Meta App, callback ni Edge Function pública desplegada; no se ha enviado ningún mensaje ni conectado a Meta. Siguiente paso: integrar handler→normalizador→cifrado→RPC y validar ACK solo tras persistencia durable.
+Se ha creado el adapter Cloud API y se han validado sus pruebas mock; también existe un handler compartido aislado para challenge GET, HMAC POST y validación del envelope. El helper AES-256-GCM y la migración `202612260003_whatsapp_encrypted_event_ledger.sql` están probados en CI local: ledger cifrado, asociación WABA/número→empresa, RPC idempotente y revisión de conservación a 90 días sin borrado automático. El handler ya invoca cifrado y RPC en código; los eventos solo reciben ACK tras persistencia o duplicado. La prueba es local/CI, no una conexión real a Meta. La migración no se ha aplicado al proyecto Supabase remoto. No hay secreto, Meta App, callback ni Edge Function pública desplegada; no se ha enviado ningún mensaje ni conectado a Meta. Siguiente paso: integrar handler→normalizador→cifrado→RPC y validar ACK solo tras persistencia durable.
 
 
 ## 10. Contrato de identidad de eventos (26-12-2026)
@@ -120,7 +120,7 @@ Se añadió `supabase/functions/_shared/whatsapp_webhook_events.ts` con normaliz
 
 Pruebas: `whatsapp_webhook_events_test.ts` cubre repetición, reempaquetado, WABA distinto, cambio de estado/timestamp/destinatario, contenido no devuelto, estructuras inválidas y límites. Añadido a `deno test` y `deno check` en workflow.
 
-**Ledger creado, integración pendiente:** la migración `202612260003_whatsapp_encrypted_event_ledger.sql` crea la asociación WABA/número→empresa y el ledger que guarda únicamente ciphertext AES-256-GCM. La RPC es idempotente y no almacena eventos de cuentas no vinculadas. La migración se aplicó solo en Supabase efímero de CI; no se ha aplicado remotamente. El handler aún no invoca la RPC y mantiene cerrado el ACK de eventos válidos. No hay conexión Meta real.
+**Ledger creado, integración pendiente:** la migración `202612260003_whatsapp_encrypted_event_ledger.sql` crea la asociación WABA/número→empresa y el ledger que guarda únicamente ciphertext AES-256-GCM. La RPC es idempotente y no almacena eventos de cuentas no vinculadas. La migración se aplicó solo en Supabase efímero de CI; no se ha aplicado remotamente. El handler ya invoca la RPC tras verificar HMAC, validar y cifrar; solo devuelve ACK después de inserción durable o duplicado idéntico. La integración está validada con mocks y Supabase local efímero. No hay conexión Meta real.
 
 
 ## 11. Cifrado de payload y requisitos pendientes de retención (26-12-2026)
@@ -141,3 +141,18 @@ Antes de crear el ledger hacen falta dos decisiones/estructuras:
 
 La futura tabla debe guardar el contenido completo cifrado y, por separado, metadatos mínimos (clave idempotente, digest, tipo, timestamps, estado, intentos, lease y fecha de expiración). RLS habilitado, acceso de tabla y RPC exclusivamente `service_role`; ninguna clave en PostgreSQL. La migración local/CI ya implementa inserción idempotente y conflicto por digest distinto. El plazo de 90 días abre una revisión, no una limpieza automática: no se borrará ciphertext hasta que una política y acción autorizada lo permitan. No crear ni aplicar migración remota ni configurar secrets/callback sin autorización.
 
+
+
+## 12. Handler conectado al ledger cifrado (26-12-2026)
+
+La Edge Function versionada `supabase/functions/whatsapp-webhook/index.ts` utiliza `service_role` solo en servidor y llama a `record_whatsapp_webhook_event`. El handler compartido:
+- Lee raw body una sola vez, limita a 256 KB y valida HMAC antes de `JSON.parse`.
+- Normaliza cada mensaje entrante y cada estado `sent/delivered/read/failed` como evento independiente.
+- Calcula SHA-256 sobre identidad estable para idempotencia y digest sobre JSON canónico para detectar una misma identidad con contenido diferente.
+- Cifra el payload individual con AES-256-GCM antes de llamar a la RPC.
+- Devuelve 200 solo cuando todos los eventos soportados están insertados o ya existían idénticos. Cuenta no vinculada/error de almacenamiento devuelve 503; identidad reutilizada con digest distinto devuelve 409.
+- No imprime PII, payload, tokens ni firmas. Los eventos sin contenido accionable de los campos no soportados se ignoran tras verificar firma y envelope.
+
+CI `51948538683` en commit `43d84a3151bbcbf0a6897db3a74e98568112427b`: 3 jobs success, 130 pruebas Deno correctas (14 del webhook), type-check correcto y pgTAP del ledger correcto en Supabase efímero.
+
+**No desplegado:** `verify_jwt = false` está únicamente en el archivo de configuración versionado, porque Meta autentica la llamada con HMAC y no con JWT de Supabase. No se han añadido secrets, creado Meta App/callback, desplegado la función ni aplicado migración remota. No se han recibido ni enviado mensajes reales.
