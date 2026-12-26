@@ -1,6 +1,61 @@
 -- WhatsApp inbound processing queue and lease-based worker claims.
 -- Local/CI first. Do not apply remotely without explicit authorization.
 
+-- Business-owner approval is required before inbound messages can create CRM records.
+alter table public.whatsapp_business_numbers
+  add column if not exists inbound_processing_enabled boolean not null default false,
+  add column if not exists inbound_processing_enabled_at timestamptz,
+  add column if not exists inbound_processing_enabled_by uuid references auth.users(id) on delete set null;
+
+alter table public.whatsapp_business_numbers
+  add constraint whatsapp_business_number_inbound_approval_consistency check (
+    (inbound_processing_enabled = false
+      and inbound_processing_enabled_at is null
+      and inbound_processing_enabled_by is null)
+    or
+    (inbound_processing_enabled = true
+      and inbound_processing_enabled_at is not null
+      and inbound_processing_enabled_by is not null)
+  );
+
+create or replace function public.set_whatsapp_inbound_processing_enabled(
+  p_business_number_id uuid,
+  p_enabled boolean
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $function$
+declare
+  updated_count integer;
+begin
+  if auth.uid() is null or p_business_number_id is null or p_enabled is null then
+    raise exception 'WhatsApp inbound approval requires an authenticated company owner'
+      using errcode = '42501';
+  end if;
+
+  update public.whatsapp_business_numbers n
+  set inbound_processing_enabled = p_enabled,
+      inbound_processing_enabled_at = case when p_enabled then now() else null end,
+      inbound_processing_enabled_by = case when p_enabled then auth.uid() else null end,
+      updated_at = now()
+  from public.companies c
+  where n.id = p_business_number_id
+    and c.id = n.company_id
+    and c.owner_id = auth.uid();
+
+  get diagnostics updated_count = row_count;
+  return updated_count = 1;
+end;
+$function$;
+
+revoke all on function public.set_whatsapp_inbound_processing_enabled(uuid, boolean)
+  from public, anon;
+grant execute on function public.set_whatsapp_inbound_processing_enabled(uuid, boolean)
+  to authenticated, service_role;
+
+
 alter table public.whatsapp_webhook_events
   add column if not exists processing_status text not null default 'pending'
     check (processing_status in ('pending', 'processing', 'processed', 'dead_letter')),
@@ -72,6 +127,12 @@ begin
     select e.id
     from public.whatsapp_webhook_events e
     where e.event_type = 'message.received'
+      and exists (
+        select 1 from public.whatsapp_business_numbers enabled_number
+        where enabled_number.id = e.business_number_id
+          and enabled_number.status = 'active'
+          and enabled_number.inbound_processing_enabled = true
+      )
       and e.processing_attempts < 8
       and e.processing_next_attempt_at <= now()
       and (
