@@ -60,6 +60,16 @@ select extensions.is(
     '66000000-0000-4000-8000-000000000012',false
   ),true,'authenticated company owner can disable inbound processing'
 );
+select extensions.is((select count(*)::integer
+  from public.list_whatsapp_business_numbers_for_owner('65000000-0000-4000-8000-000000000011')),
+  2,'owner can list only the WhatsApp numbers for their company');
+select extensions.is((select count(*)::integer
+  from public.list_whatsapp_business_numbers_for_owner('65000000-0000-4000-8000-000000000011')
+  where inbound_processing_enabled),1,'owner listing exposes the per-number approval state');
+select extensions.is((select count(*)::integer
+  from public.list_whatsapp_business_numbers_for_owner('65000000-0000-4000-8000-000000000011')
+  where pending_count >= 0 and review_count >= 0 and processed_count >= 0),2,
+  'owner listing returns non-negative aggregate counts without message contents');
 reset role;
 set local role service_role;
 select extensions.is(
