@@ -29,7 +29,7 @@ const recoveryControls = fs.readFileSync(path.join(root, "supabase/migrations/20
 const candidateMigration = fs.readFileSync(path.join(root, "supabase/migrations/202612250001_stripe_webhook_candidate_listing.sql"), "utf8");
 assert.match(candidateMigration, /create or replace function public[.]list_stripe_webhook_recovery_candidates/, "worker must use the existing candidate listing RPC");
 assert.match(candidateMigration, /p_limit < 1 or p_limit > 50/, "candidate listing RPC must enforce a bounded batch");
-assert.match(candidateMigration, /e[.]attempt_count < 8/, "automatic recovery must have a finite retry ceiling");
+assert.match(candidateMigration, /e[.]attempt_count < 7/, "candidate listing must leave the final attempt for the terminal state transition");
 assert.match(recoveryControls, /for update skip locked/, "atomic batch recovery must lock candidate rows without blocking concurrent workers");
 assert.match(recoveryControls, /next_attempt_at = case[\s\S]*?make_interval/, "failed events must use exponential retry backoff");
 assert.match(recoveryControls, /processing_started_at <= now\(\) - interval '5 minutes'/, "stale processing lease must be reclaimable");
