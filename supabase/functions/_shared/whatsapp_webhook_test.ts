@@ -171,6 +171,37 @@ Deno.test("normalizes status events independently from incoming messages", async
   assert(response.status === 200 && received[0].eventType === "message.status.delivered", "delivery status should be stored separately");
 });
 
+Deno.test("accepts messages identified by Meta business-scoped user ID without a phone number", async () => {
+  const payload = structuredClone(validPayload);
+  const message = payload.entry[0].changes[0].value.messages[0] as Record<string, unknown>;
+  delete message.from;
+  message.from_user_id = "US.13491208655302741918";
+  let stored = 0;
+  const response = await makeHandler(async (events) => {
+    stored = events.length;
+    return { stored: events.length, duplicates: 0 };
+  })(await signedRequest(payload));
+  assert(response.status === 200 && stored === 1, "BSUID-only sender should be accepted and stored encrypted");
+});
+
+Deno.test("accepts status events addressed by business-scoped participant ID", async () => {
+  const payload = structuredClone(validPayload);
+  const value = payload.entry[0].changes[0].value as Record<string, unknown>;
+  delete value.messages;
+  value.statuses = [{
+    id: "wamid.status-bsuid",
+    status: "read",
+    timestamp: "1798300801",
+    recipient_participant_user_id: "US.13491208655302741918",
+  }];
+  let stored = 0;
+  const response = await makeHandler(async (events) => {
+    stored = events.length;
+    return { stored: events.length, duplicates: 0 };
+  })(await signedRequest(payload));
+  assert(response.status === 200 && stored === 1, "BSUID status recipient should be accepted");
+});
+
 Deno.test("rejects invalid Meta envelope shapes", () => {
   assert(!isWhatsAppWebhookEnvelope(null), "null envelope must fail");
   assert(!isWhatsAppWebhookEnvelope({ object: "wrong", entry: [] }), "wrong object must fail");
@@ -188,14 +219,14 @@ Deno.test("accepts only the exact application/json media type", async () => {
   }
 });
 
-Deno.test("rejects more than 500 events across the whole delivery before any write", async () => {
+Deno.test("rejects more than 1000 events across the whole delivery before any write", async () => {
   let writes = 0;
   const handler = makeHandler(async (events) => { writes += events.length; return { stored: events.length, duplicates: 0 }; });
-  const changes = Array.from({ length: 6 }, (_, changeIndex) => ({
+  const changes = Array.from({ length: 11 }, (_, changeIndex) => ({
     field: "messages",
     value: {
       metadata: { phone_number_id: "987654321098765" },
-      messages: Array.from({ length: 84 }, (_, messageIndex) => ({
+      messages: Array.from({ length: changeIndex === 10 ? 1 : 100 }, (_, messageIndex) => ({
         id: `wamid.${changeIndex}.${messageIndex}`,
         from: "15550002222",
         timestamp: "1798300800",
@@ -206,13 +237,13 @@ Deno.test("rejects more than 500 events across the whole delivery before any wri
   }));
   const payload = { object: "whatsapp_business_account", entry: [{ id: "123456789012345", changes }] };
   const response = await handler(await signedRequest(payload));
-  assert(response.status === 400, "delivery above 500 events must be rejected");
+  assert(response.status === 400, "delivery above 1000 events must be rejected");
   assert(writes === 0, "oversized event batch must not partially persist");
 });
 
 Deno.test("rejects oversized bodies before signature validation", async () => {
   const response = await makeHandler()(new Request("https://local.test/", {
-    method: "POST", headers: { "content-type": "application/json" }, body: "x".repeat(256_001),
+    method: "POST", headers: { "content-type": "application/json" }, body: "x".repeat(3_000_001),
   }));
   assert(response.status === 400, "oversized body must fail");
 });
