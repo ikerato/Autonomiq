@@ -28,7 +28,7 @@ function makeRequest(company = companyId) {
 }
 function dependencies(options: {
   company?: boolean; credential?: any; revoke?: any; deleteResult?: boolean; deleteError?: boolean;
-  credentialError?: boolean; auth?: boolean;
+  credentialError?: boolean; auth?: boolean; activeLease?: boolean; restoreError?: boolean;
 }) {
   const calls: string[] = [];
   return {
@@ -46,13 +46,17 @@ function dependencies(options: {
         from: (table: string) => ({
           select() { calls.push("select:" + table); return this; }, eq() { return this; },
           maybeSingle: async () => ({ data: options.credentialError ? null : Object.prototype.hasOwnProperty.call(options, "credential") ? options.credential : {
-            id: credentialId, owner_id: ownerId, encryption_algorithm: "A256GCM",
+            id: credentialId, owner_id: ownerId, connection_status: "connected", encryption_algorithm: "A256GCM",
             key_version: "v1", nonce_base64: "AAAAAAAAAAAAAAAA",
             ciphertext_base64: "A".repeat(60),
           }, error: options.credentialError ? new Error("db") : null }),
         }),
         rpc: async (name: string) => {
           calls.push("rpc:" + name);
+          if (name === "begin_google_calendar_disconnect") return { data: options.activeLease !== true, error: null };
+          if (name === "restore_google_calendar_connection_after_failed_disconnect") {
+            return { data: !options.restoreError, error: options.restoreError ? new Error("restore failed") : null };
+          }
           return { data: options.deleteResult ?? true, error: options.deleteError ? new Error("db") : null };
         },
       }) as any,
@@ -87,15 +91,19 @@ Deno.test("Google Calendar disconnect rejects cross-company access before readin
 Deno.test("Google Calendar disconnect keeps local credentials when Google rejects revocation", async () => {
   const { deps, calls } = dependencies({ revoke: async () => ({ ok: false, error: "provider_rejected" }) });
   const response = await createGoogleCalendarDisconnectHandler(deps as any)(makeRequest());
-  assert(response.status === 502 && !calls.some(x => x.startsWith("rpc:")),
-    "provider rejection must not delete local credentials");
+  assert(response.status === 502 && calls.includes("rpc:begin_google_calendar_disconnect") &&
+    calls.includes("rpc:restore_google_calendar_connection_after_failed_disconnect") &&
+    !calls.includes("rpc:delete_google_calendar_credential_after_revocation"),
+    "provider rejection must restore the prior local connection without deleting credentials");
 });
 
 Deno.test("Google Calendar disconnect keeps local credentials when Google is unavailable", async () => {
   const { deps, calls } = dependencies({ revoke: async () => ({ ok: false, error: "provider_unavailable" }) });
   const response = await createGoogleCalendarDisconnectHandler(deps as any)(makeRequest());
-  assert(response.status === 502 && !calls.some(x => x.startsWith("rpc:")),
-    "network failure must not delete local credentials");
+  assert(response.status === 502 && calls.includes("rpc:begin_google_calendar_disconnect") &&
+    !calls.includes("rpc:restore_google_calendar_connection_after_failed_disconnect") &&
+    !calls.includes("rpc:delete_google_calendar_credential_after_revocation"),
+    "ambiguous network outcome must keep credentials locked for a safe retry");
 });
 
 Deno.test("Google Calendar disconnect revokes first and then conditionally deletes the matching credential", async () => {
@@ -105,12 +113,12 @@ Deno.test("Google Calendar disconnect revokes first and then conditionally delet
   deps.createAdmin = ((url: string, key: string) => {
     const admin: any = original();
     const rpc = admin.rpc;
-    admin.rpc = async (...args: any[]) => { order.push("delete"); return rpc(...args); };
+    admin.rpc = async (...args: any[]) => { order.push(args[0] === "begin_google_calendar_disconnect" ? "lock" : "delete"); return rpc(...args); };
     return admin;
   }) as any;
   const response = await createGoogleCalendarDisconnectHandler(deps as any)(makeRequest());
-  assert(response.status === 200 && order.join(",") === "revoke,delete",
-    "Google revocation must succeed before local deletion");
+  assert(response.status === 200 && order.join(",") === "lock,revoke,delete",
+    "sync lock must be acquired before revocation and local deletion");
 });
 
 Deno.test("Google Calendar disconnect does not delete a credential replaced during revocation", async () => {
@@ -123,6 +131,41 @@ Deno.test("Google Calendar disconnect reports cleanup failure after successful r
   const { deps } = dependencies({ deleteError: true });
   const response = await createGoogleCalendarDisconnectHandler(deps as any)(makeRequest());
   assert(response.status === 503, "failed local cleanup must be reported for retry");
+});
+
+
+Deno.test("Google Calendar disconnect refuses to race an active appointment sync", async () => {
+  let decryptCalls = 0;
+  let revokeCalls = 0;
+  const { deps, calls } = dependencies({ activeLease: true });
+  deps.decrypt = async () => { decryptCalls++; return "test-google-refresh-token-value"; };
+  deps.revoke = async () => { revokeCalls++; return { ok: true, status: "revoked" }; };
+  const response = await createGoogleCalendarDisconnectHandler(deps as any)(makeRequest());
+  assert(response.status === 409 && decryptCalls === 0 && revokeCalls === 0,
+    "disconnect must wait until active appointment sync leases have drained");
+  assert(calls.includes("rpc:begin_google_calendar_disconnect") &&
+    !calls.includes("rpc:delete_google_calendar_credential_after_revocation"),
+    "active sync must prevent credential deletion");
+});
+
+Deno.test("Google Calendar disconnect restores prior status if revocation is rejected", async () => {
+  const { deps, calls } = dependencies({
+    revoke: async () => ({ ok: false, error: "provider_rejected" }),
+  });
+  const response = await createGoogleCalendarDisconnectHandler(deps as any)(makeRequest());
+  assert(response.status === 502 &&
+    calls.includes("rpc:restore_google_calendar_connection_after_failed_disconnect"),
+    "definitive provider rejection should restore the previous connection state");
+});
+
+Deno.test("Google Calendar disconnect remains locked after an ambiguous revocation outcome", async () => {
+  const { deps, calls } = dependencies({
+    revoke: async () => ({ ok: false, error: "provider_unavailable" }),
+  });
+  const response = await createGoogleCalendarDisconnectHandler(deps as any)(makeRequest());
+  assert(response.status === 502 &&
+    !calls.includes("rpc:restore_google_calendar_connection_after_failed_disconnect"),
+    "ambiguous revocation must remain locked until owner retries");
 });
 
 Deno.test("Google Calendar disconnect handles an already absent credential", async () => {
