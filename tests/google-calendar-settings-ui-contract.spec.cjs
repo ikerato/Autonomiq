@@ -8,6 +8,7 @@ for (const item of [
   'const GOOGLE_CALENDAR_UI_ENABLED = false;',
   'googleCalendarUnavailable',
   'googleCalendarSafetyHelp',
+  'googleCalendarSyncDirectionWarning',
   'async function handleGoogleCalendarOAuthReturn()',
   "params.getAll('google_calendar')",
   "window.history.replaceState({}, document.title, cleanedUrl)",
