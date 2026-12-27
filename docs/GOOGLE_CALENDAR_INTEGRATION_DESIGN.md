@@ -176,3 +176,13 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - CI run `52131895120` terminó 3/3 success: static-checks (incluye type-check, tests Deno y Playwright/i18n), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migración 007, 13 checks pgTAP del ledger/limitador y suites de Stripe/WhatsApp/Resend).
 - Primer intento del test del limitador detectó un mock de test que llamaba con argumentos a una factoría sin argumentos; corregido en `83a78e4`. La prueba de cuota, los type-checks y CI completo pasan en run `52131895120`.
 - El rate limit reduce el riesgo de cuota, pero no sustituye un límite de gasto/cuota configurado en Google Cloud. No hay OAuth real ni llamadas a Google. Flag de sync OFF.
+
+### Endpoint de consulta del estado de conexión (27-12-2026)
+
+- Se añade `google-calendar-status`, endpoint POST autenticado con JWT y CORS allowlist. Comprueba sesión y propiedad de empresa antes de consultar la bóveda mediante service_role.
+- Solo devuelve `not_connected`, `connected` o `reauthorization_required`, y en los estados conectados únicamente el timestamp. Nunca devuelve calendar ID, scopes, tokens, ciphertext ni metadatos de cifrado.
+- Feature gate independiente `GOOGLE_CALENDAR_STATUS_ENABLED` debe ser exactamente `true`; permanece sin configurar, por lo que el endpoint responde 403 antes de acceder a auth/storage. `verify_jwt=true`.
+- Settings añade estado accesible y botón de refresco, traducciones EN/ES/FR/IT/DE. La UI usa `GOOGLE_CALENDAR_STATUS_UI_ENABLED=false`, por lo que no invoca el endpoint aún. OAuth connect/disconnect/sync siguen deshabilitados.
+- Tests cubren gate OFF, falta de JWT, tenant isolation, connected, not_connected, reauthorization_required, salida sin secretos, estado malformado y errores DB.
+- CI inicial run `52137676733` detectó TS7053 solo en el tipo de un objeto de entorno del test; corregido tipando el fixture como `Record<string,string>`. CI de corrección run `52137781599`: smoke AUTONOMIQ-TEST success; static-checks y PostgreSQL aislado seguían en ejecución al registrar este apunte. No declarar aún validado hasta completar 3/3.
+- No se ha aplicado ninguna migración remota, desplegado el endpoint, configurado el gate ni conectado Google. Coste 0 €.
