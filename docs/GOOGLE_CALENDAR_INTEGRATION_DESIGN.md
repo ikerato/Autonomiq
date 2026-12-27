@@ -83,3 +83,12 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Tests Deno cubren round-trip, tenant/owner binding, purpose/version binding y configuración inválida. Test pgTAP comprueba RLS, permisos y acceso a RPC.
 - CI ampliado para type-check y tests de cifrado; la suite PostgreSQL aislada aplica la migración local y ejecuta el test pgTAP.
 - CI run `52089618799` completó los tres jobs en success: type-check/Deno, smoke AUTONOMIQ-TEST y PostgreSQL aislado. La migración se aplicó solo en la base efímera y el test pgTAP quedó incluido.\n- Todavía no existen endpoints OAuth, no se ha configurado clave/secret, no se ha iniciado OAuth ni llamado a Google. No desplegado ni migrado remotamente; kill switch no creado/activado. Coste 0 €.
+
+## 9. Endpoint OAuth inicial (preparado, aún no activable)
+
+- Añadida Edge Function `google-calendar-oauth` con `verify_jwt=false` para permitir el callback GET de Google. El inicio POST valida manualmente JWT, origen permitido, propietario/empresa y cuerpo limitado a 4 KiB.
+- Kill switch `GOOGLE_CALENDAR_OAUTH_ENABLED` debe ser exactamente `true`; permanece sin configurar y por tanto cerrado. Callback consume state de un solo uso, comprueba expiración, descifra verifier PKCE, intercambia el code server-side, cifra refresh token y lo guarda mediante RPC service_role.
+- La redirección de vuelta usa exclusivamente `APP_OAUTH_RETURN_URL` configurada en servidor; no reenvía authorization code ni state. Respuestas sin secretos y sin diagnósticos del proveedor.
+- El inicio elimina estados pendientes previos de esa empresa; índice único parcial impide más de un estado pendiente por empresa, evitando carreras/repetición simultánea.
+- Tests Deno iniciales verifican flag apagado, JWT obligatorio y callback cerrado con redirección fija. El CI run `52090059325` ya tiene static-checks y smoke en success; PostgreSQL aislado continúa ejecutándose al registrar esta nota.
+- No se ha configurado OAuth client, secretos ni claves; no se ha iniciado OAuth ni llamado a Google. La función no está desplegada y no se ha aplicado ninguna migración remota. Coste 0 €.
