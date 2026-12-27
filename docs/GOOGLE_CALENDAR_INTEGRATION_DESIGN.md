@@ -131,3 +131,14 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 
 - CI de revocación run `52091698273` finalizó 3/3 success: static-checks (incluye type-check y Deno tests del helper/callback), smoke AUTONOMIQ-TEST y PostgreSQL aislado. La base efímera aplicó todas las migraciones locales; Stripe concurrency, WhatsApp inbound concurrency, Stripe recovery y Resend PostgreSQL/Auth/RLS terminaron en success.
 - Este CI valida el helper y los tests, no una desconexión completa: falta integrarlo en una Edge Function autenticada y añadir tests de propietario/empresa, fallo de revocación y borrado local condicionado al resultado remoto.
+
+### Desconexión con revocación previa y controles de Settings
+
+- Se crea Edge Function `google-calendar-disconnect`, separada del endpoint OAuth y con `verify_jwt=true`. Comprueba sesión Supabase, origen permitido y pertenencia owner/company antes de consultar la bóveda server-only.
+- La función descifra el refresh token únicamente en servidor, solicita revocación a Google y solo después llama a RPC service_role-only `delete_google_calendar_credential_after_revocation`. La RPC exige company, owner y credential ID exactos, y elimina estados pendientes solo si elimina la credencial coincidente.
+- Si Google falla/no responde, se conserva la credencial local. Si hay reemplazo concurrente, la RPC no elimina la nueva credencial y el endpoint responde 409. Si revocación remota se completa pero falla la limpieza local, devuelve 503 para reconciliación; no afirma desconexión completa.
+- La migración `202612270005_google_calendar_disconnect_after_revocation.sql` elimina el antiguo RPC browser-callable de borrado local, que habría permitido saltarse la revocación.
+- Tests Deno añadidos: autenticación, tenant isolation, error de proveedor/red sin borrado, orden revocar→borrar, protección ante reemplazo concurrente, error de limpieza y operación idempotente sin credencial.
+- Settings incorpora tarjeta Google Calendar con controles de conexión/desconexión y textos en EN/ES/FR/IT/DE. UI gate `GOOGLE_CALENDAR_UI_ENABLED=false`, ambos botones disabled; no puede iniciar OAuth ni desconectar todavía.
+- CI run `52092495800` pendiente en el momento de actualizar este documento: smoke TEST success; static-checks y PostgreSQL aislado siguen ejecutándose. No declarar validado hasta completar los tres trabajos.
+- No OAuth client, secretos, llamadas a Google, deploy ni migración remota. Coste 0 €.
