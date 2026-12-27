@@ -366,3 +366,10 @@ PgTAP: 18 comprobaciones de acceso, aislamiento, vinculación, aprobación por d
 - La Edge Function requiere verify_jwt=true. Siete pruebas simuladas cubren kill switch, confirmación, autenticación/propiedad, número pausado, credencial ausente/caducada, éxito POST+GET y rechazo genérico del proveedor. El workflow incluye type-check y Deno tests de handler/endpoint.
 - CI del commit inicial detectó un error de tipo en el reloj inyectado del test (la implementación estaba correctamente tipada); corregido en 208109e. Para CI 52043702002, Deno tests y type-check de endpoints han pasado, y el smoke de AUTONOMIQ-TEST ha pasado. Browser tests y Supabase PostgreSQL aislado siguen ejecutándose; no declarar CI integral hasta su conclusión.
 - El endpoint es código no desplegado. No se han añadido secretos, no se ha habilitado el kill switch, no se ha contactado Meta, no se ha ejecutado POST, no se ha aplicado migración remota, no se ha desplegado función ni se ha modificado producción. Coste 0 €.
+
+
+### 16.1. Endurecimiento de lectura del cuerpo y verificación (27-12-2026)
+
+- Se limita el cuerpo de la petición a 4 KiB durante la lectura del stream, no después de cargarlo completo; se rechazan longitudes declaradas o reales superiores antes de cualquier consulta a Meta. Se añade prueba específica de cuerpo sobredimensionado sin auditoría ni llamadas externas.
+- CI run 52043831843 sobre commit de código 85d50da: Deno tests PASS, type-check PASS, browser validation PASS y smoke de AUTONOMIQ-TEST PASS. El job PostgreSQL aislado sigue en el paso de arranque de Supabase local; la migración de auditoría todavía no tiene validación SQL confirmada en ese run.
+- Run 52043702002, anterior al endurecimiento de tamaño del cuerpo, completó los tres jobs con success, incluida la suite PostgreSQL aislada. No sustituye la validación del HEAD actual.
