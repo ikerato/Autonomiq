@@ -13709,3 +13709,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - La recuperación es manual e idempotente: el propietario puede revisar el estado y, tras verificar la cita, volver a usar la sincronización manual existente. No hay cron, retry automático ni llamada a Google desde este endpoint.
 - Tests Deno añadidos para resultados ambiguos, excepciones tras iniciar llamada remota, gate, auth/tenant, minimización de datos y errores. pgTAP comprueba privilegios service_role-only, ausencia de IDs del proveedor y conservación de last_synced_at. CI pendiente.
 - Sin secretos, OAuth real, llamadas a Google, despliegues ni migraciones remotas. Coste 0 €.
+
+### CI final de recuperación Google Calendar (27-12-2026)
+
+- Run `52144363241` completado 3/3 success: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- Static checks pasan type-check y Deno tests del endpoint sync y recovery; Playwright/i18n y contratos UI también pasan. Smoke AUTONOMIQ-TEST correcto.
+- PostgreSQL local efímero aplicó `202612270010_google_calendar_sync_recovery.sql`; pgTAP comprueba RPC de recovery service_role-only, minimización de datos y conservación del último timestamp exitoso. También pasan concurrencia Stripe/WhatsApp, Stripe recovery y Resend PostgreSQL/Auth/RLS.
+- Sin migraciones remotas, deploy, secretos, OAuth real ni llamadas a Google. Gates OFF. Coste 0 €.
