@@ -96,7 +96,7 @@ export async function syncGoogleCalendarEvent(
   if (inserted.status === 409) {
     const retryPatch = await call(fetcher, eventUrl, "PATCH", accessToken, {
       summary: resource.summary,
-      ...(resource.description ? { description: resource.description } : {}),
+      description: resource.description ?? "",
       start: resource.start,
       end: resource.end,
     });
