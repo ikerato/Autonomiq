@@ -7,11 +7,15 @@ for (const item of [
   'id="disconnectGoogleCalendar" type="button" class="secondary" disabled aria-disabled="true"',
   'const GOOGLE_CALENDAR_UI_ENABLED = false;',
   'googleCalendarUnavailable',
-  'googleCalendarSafetyHelp'
+  'googleCalendarSafetyHelp',
+  'id="appointmentDuration"',
+  'id="googleCalendarSyncAppointment"',
+  'const GOOGLE_CALENDAR_SYNC_UI_ENABLED = false;',
+  'syncButton.disabled = !GOOGLE_CALENDAR_SYNC_UI_ENABLED'
 ]) {
   if (!source.includes(item)) throw new Error('Missing gated Google Calendar UI requirement: ' + item);
 }
-for (const key of ['googleCalendarSettingsTitle','googleCalendarSettingsSubtitle','googleCalendarUnavailable','googleCalendarConnect','googleCalendarDisconnect','googleCalendarSafetyHelp']) {
+for (const key of ['googleCalendarSettingsTitle','googleCalendarSettingsSubtitle','googleCalendarUnavailable','googleCalendarConnect','googleCalendarDisconnect','googleCalendarSafetyHelp','appointmentDurationLabel','appointmentDurationPrefix','googleCalendarSyncAppointment','googleCalendarSyncing','googleCalendarSyncSucceeded','googleCalendarSyncFailed']) {
   const count = (source.match(new RegExp('\\b' + key + '\\s*:', 'g')) || []).length;
   if (count !== 5) throw new Error('Expected five localized Google Calendar strings for ' + key + ', found ' + count);
 }
