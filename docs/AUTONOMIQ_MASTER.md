@@ -13766,3 +13766,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Tests Deno amplían cobertura a 408, 425, 429, 500, 502, 503, 504 y 401 permanente.
 - CI run `52149945912` completado 3/3 success: static checks (incluye 268+ tests Deno y browser validation), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migraciones locales, concurrencia Stripe/WhatsApp, Stripe recovery y Resend PostgreSQL/Auth/RLS).
 - Sin OAuth real, llamadas Google, nuevos secretos, despliegues ni migraciones remotas. Kill switches OFF, coste 0 €.
+
+### Endurecimiento adicional de OAuth y renovación de tokens (27-12-2026)
+
+- La auditoría del callback detectó que `APP_OAUTH_RETURN_URL` se validaba como HTTPS, pero no se comparaba con `APP_ALLOWED_ORIGINS`. Ahora el callback solo redirige a un origen de aplicación permitido; si no coincide, devuelve 503 sin encabezado Location y no accede a almacenamiento ni Google.
+- Tests OAuth verifican rechazo de URL externa. Tests de renovación cubren 408, 425, 429, 500, 502, 503, 504 como temporales (`provider_unavailable`) y 401 `invalid_client` como rechazo permanente. `invalid_grant` sigue exigiendo reautorización.
+- CI run `52149945912` (clasificación token) y run `52150639995` (allowlist de redirect) completados 3/3 success. En el último: static/browser tests, smoke AUTONOMIQ-TEST y PostgreSQL aislado/migraciones locales/concurrencia Stripe-WhatsApp/Stripe recovery/Resend DB-RLS.
+- No se habilita retry automático, conexión OAuth, llamadas Google, deploy ni migraciones remotas. Todos los gates permanecen OFF; coste 0 €.
