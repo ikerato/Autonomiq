@@ -93,7 +93,7 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       const { data: company, error: companyError } = await userClient.from("companies")
         .select("id").eq("id", body.company_id).eq("owner_id", ownerId).maybeSingle();
       if (companyError || !company) return respond({ error: "Company not found or access denied" }, 404);
-      const { data: appointment, error: appointmentError } = await userClient.from("appointments")
+      let { data: appointment, error: appointmentError } = await userClient.from("appointments")
         .select("id,company_id,title,description,appointment_date,duration_minutes,status")
         .eq("id", body.appointment_id).eq("company_id", body.company_id).maybeSingle();
       if (appointmentError || !appointment || appointment.company_id !== body.company_id ||
@@ -120,6 +120,18 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       if (leaseAcquired !== true) {
         leaseToken = null;
         return respond({ error: "This appointment is already being synchronized; retry shortly" }, 409);
+      }
+      // Refresh the snapshot after acquiring the lease so queued requests never
+      // start by pushing a version that another completed sync already superseded.
+      const currentAppointmentResult = await userClient.from("appointments")
+        .select("id,company_id,title,description,appointment_date,duration_minutes,status")
+        .eq("id", body.appointment_id).eq("company_id", body.company_id).maybeSingle();
+      appointment = currentAppointmentResult.data;
+      if (currentAppointmentResult.error || !appointment || appointment.company_id !== body.company_id ||
+          !["scheduled", "completed", "cancelled"].includes(appointment.status) ||
+          !Number.isInteger(appointment.duration_minutes) || appointment.duration_minutes < 5 ||
+          appointment.duration_minutes > 1440) {
+        return respond({ error: "Appointment changed or is no longer available" }, 409);
       }
       const { data: credential, error: credentialError } = await admin.from("google_calendar_credentials")
         .select("id,owner_id,calendar_id,connection_status,encryption_algorithm,key_version,nonce_base64,ciphertext_base64")
