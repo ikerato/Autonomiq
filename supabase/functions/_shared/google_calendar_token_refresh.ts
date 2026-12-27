@@ -33,6 +33,9 @@ export async function refreshGoogleCalendarAccessToken(
         (payload as Record<string, unknown>).error === "invalid_grant") {
       return { ok: false, error: "invalid_grant" };
     }
+    if (response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500) {
+      return { ok: false, error: "provider_unavailable" };
+    }
     return { ok: false, error: "provider_rejected" };
   }
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
