@@ -1414,13 +1414,14 @@ async function loadGoogleCalendarStatus() {
     const { data, error } = await supabase.functions.invoke('google-calendar-status', {
       body: { company_id: currentCompany.id }
     });
-    if (error || !data || !['connected', 'not_connected', 'reauthorization_required'].includes(data.status)) {
+    if (error || !data || !['connected', 'not_connected', 'reauthorization_required', 'disconnecting'].includes(data.status)) {
       throw error || new Error('Invalid Google Calendar status response');
     }
     const labels = {
       connected: 'googleCalendarStatusConnected',
       not_connected: 'googleCalendarStatusNotConnected',
-      reauthorization_required: 'googleCalendarStatusReauthorization'
+      reauthorization_required: 'googleCalendarStatusReauthorization',
+      disconnecting: 'googleCalendarStatusDisconnecting'
     };
     status.textContent = tr(labels[data.status], 'Google Calendar connection status updated.');
     $('connectGoogleCalendar').disabled = !GOOGLE_CALENDAR_UI_ENABLED || data.status === 'connected';
@@ -1766,6 +1767,7 @@ Object.assign(extendedInterfaceTranslations.en, {
   googleCalendarStatusConnected:"Google Calendar is connected.",
   googleCalendarStatusNotConnected:"Google Calendar is not connected.",
   googleCalendarStatusReauthorization:"Google Calendar needs to be reconnected.",
+  googleCalendarStatusDisconnecting:"Google Calendar is safely disconnecting. New syncs are paused.",
   googleCalendarStatusFailed:"Google Calendar connection status is unavailable."
 });
 Object.assign(extendedInterfaceTranslations.es, {
@@ -1775,6 +1777,7 @@ Object.assign(extendedInterfaceTranslations.es, {
   googleCalendarStatusConnected:"Google Calendar está conectado.",
   googleCalendarStatusNotConnected:"Google Calendar no está conectado.",
   googleCalendarStatusReauthorization:"Es necesario volver a conectar Google Calendar.",
+  googleCalendarStatusDisconnecting:"Google Calendar se está desconectando de forma segura. Las nuevas sincronizaciones están pausadas.",
   googleCalendarStatusFailed:"No se ha podido consultar el estado de Google Calendar."
 });
 Object.assign(extendedInterfaceTranslations.fr, {
@@ -1784,6 +1787,7 @@ Object.assign(extendedInterfaceTranslations.fr, {
   googleCalendarStatusConnected:"Google Calendar est connecté.",
   googleCalendarStatusNotConnected:"Google Calendar n’est pas connecté.",
   googleCalendarStatusReauthorization:"Google Calendar doit être reconnecté.",
+  googleCalendarStatusDisconnecting:"Google Calendar est en cours de déconnexion sécurisée. Les nouvelles synchronisations sont suspendues.",
   googleCalendarStatusFailed:"L’état de connexion Google Calendar est indisponible."
 });
 Object.assign(extendedInterfaceTranslations.it, {
@@ -1793,6 +1797,7 @@ Object.assign(extendedInterfaceTranslations.it, {
   googleCalendarStatusConnected:"Google Calendar è connesso.",
   googleCalendarStatusNotConnected:"Google Calendar non è connesso.",
   googleCalendarStatusReauthorization:"È necessario riconnettere Google Calendar.",
+  googleCalendarStatusDisconnecting:"Google Calendar si sta disconnettendo in modo sicuro. Le nuove sincronizzazioni sono sospese.",
   googleCalendarStatusFailed:"Lo stato della connessione Google Calendar non è disponibile."
 });
 Object.assign(extendedInterfaceTranslations.de, {
@@ -1802,6 +1807,7 @@ Object.assign(extendedInterfaceTranslations.de, {
   googleCalendarStatusConnected:"Google Calendar ist verbunden.",
   googleCalendarStatusNotConnected:"Google Calendar ist nicht verbunden.",
   googleCalendarStatusReauthorization:"Google Calendar muss erneut verbunden werden.",
+  googleCalendarStatusDisconnecting:"Google Calendar wird sicher getrennt. Neue Synchronisierungen sind pausiert.",
   googleCalendarStatusFailed:"Der Google-Calendar-Verbindungsstatus ist nicht verfügbar."
 });
 
