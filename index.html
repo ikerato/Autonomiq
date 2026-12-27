@@ -1039,6 +1039,17 @@ footer{color:#8b97a9}
       </form>
     </div>
 
+    <div id="googleCalendarSettingsCard" class="card">
+      <h3 data-i18n="googleCalendarSettingsTitle">Google Calendar</h3>
+      <p class="sub" data-i18n="googleCalendarSettingsSubtitle">Connect your calendar to synchronize AUTONOMIQ appointments.</p>
+      <p id="googleCalendarSettingsStatus" class="sub" role="status" aria-live="polite" data-i18n="googleCalendarUnavailable">Google Calendar connection is not enabled in this environment.</p>
+      <div class="form-actions">
+        <button id="connectGoogleCalendar" type="button" disabled aria-disabled="true" data-i18n="googleCalendarConnect">Connect Google Calendar</button>
+        <button id="disconnectGoogleCalendar" type="button" class="secondary" disabled aria-disabled="true" data-i18n="googleCalendarDisconnect">Disconnect Google Calendar</button>
+      </div>
+      <p class="sub" data-i18n="googleCalendarSafetyHelp">Connection controls remain disabled until OAuth configuration, revocation and synchronization are fully validated and explicitly enabled.</p>
+    </div>
+
     <div id="whatsappSettingsCard" class="card">
       <h3 data-i18n="whatsappSettingsTitle">WhatsApp Business</h3>
       <p class="sub" data-i18n="whatsappSettingsSubtitle">Manage connected numbers and decide whether AUTONOMIQ may process incoming messages for each number.</p>
@@ -1166,6 +1177,14 @@ let currentCompany = null;
 const BILLING_UI_ENABLED = false;
 // Keep the Meta subscription control hidden behind a code-level TEST gate until the Edge Function is deployed and explicitly enabled.
 const WHATSAPP_META_SUBSCRIPTION_UI_ENABLED = false;
+// Google Calendar remains unavailable until OAuth, revocation and sync are deployed and explicitly authorized.
+const GOOGLE_CALENDAR_UI_ENABLED = false;
+if (!GOOGLE_CALENDAR_UI_ENABLED) {
+  ['connectGoogleCalendar', 'disconnectGoogleCalendar'].forEach(id => {
+    const control = document.getElementById(id);
+    if (control) { control.disabled = true; control.setAttribute('aria-disabled', 'true'); }
+  });
+}
 let activeCheckoutRequestId = null;
 
 const $ = id => document.getElementById(id);
@@ -1537,6 +1556,48 @@ Object.assign(extendedInterfaceTranslations.de, {
   whatsappSubscriptionWorking:"Meta-Webhook-Abonnement wird überprüft...",
   whatsappSubscriptionVerified:"Meta-Webhook-Abonnement bestätigt.",
   whatsappSubscriptionFailed:"Das Meta-Webhook-Abonnement konnte nicht bestätigt werden. Ein Erfolg wird nicht bestätigt."
+});
+
+
+Object.assign(extendedInterfaceTranslations.en, {
+  googleCalendarSettingsTitle:"Google Calendar",
+  googleCalendarSettingsSubtitle:"Connect your calendar to synchronize AUTONOMIQ appointments.",
+  googleCalendarUnavailable:"Google Calendar connection is not enabled in this environment.",
+  googleCalendarConnect:"Connect Google Calendar",
+  googleCalendarDisconnect:"Disconnect Google Calendar",
+  googleCalendarSafetyHelp:"Connection controls remain disabled until OAuth configuration, revocation and synchronization are fully validated and explicitly enabled."
+});
+Object.assign(extendedInterfaceTranslations.es, {
+  googleCalendarSettingsTitle:"Google Calendar",
+  googleCalendarSettingsSubtitle:"Conecta tu calendario para sincronizar las citas de AUTONOMIQ.",
+  googleCalendarUnavailable:"La conexión con Google Calendar no está habilitada en este entorno.",
+  googleCalendarConnect:"Conectar Google Calendar",
+  googleCalendarDisconnect:"Desconectar Google Calendar",
+  googleCalendarSafetyHelp:"Los controles seguirán desactivados hasta validar y autorizar expresamente la configuración OAuth, la revocación y la sincronización."
+});
+Object.assign(extendedInterfaceTranslations.fr, {
+  googleCalendarSettingsTitle:"Google Calendar",
+  googleCalendarSettingsSubtitle:"Connectez votre agenda pour synchroniser les rendez-vous AUTONOMIQ.",
+  googleCalendarUnavailable:"La connexion Google Calendar n’est pas activée dans cet environnement.",
+  googleCalendarConnect:"Connecter Google Calendar",
+  googleCalendarDisconnect:"Déconnecter Google Calendar",
+  googleCalendarSafetyHelp:"Les commandes restent désactivées jusqu’à validation et autorisation explicite d’OAuth, de la révocation et de la synchronisation."
+});
+Object.assign(extendedInterfaceTranslations.it, {
+  googleCalendarSettingsTitle:"Google Calendar",
+  googleCalendarSettingsSubtitle:"Collega il calendario per sincronizzare gli appuntamenti AUTONOMIQ.",
+  googleCalendarUnavailable:"La connessione a Google Calendar non è abilitata in questo ambiente.",
+  googleCalendarConnect:"Collega Google Calendar",
+  googleCalendarDisconnect:"Disconnetti Google Calendar",
+  googleCalendarSafetyHelp:"I controlli restano disattivati finché OAuth, revoca e sincronizzazione non saranno convalidati e autorizzati esplicitamente."
+});
+Object.assign(extendedInterfaceTranslations.de, {
+  googleCalendarSettingsTitle:"Google Calendar",
+  googleCalendarSettingsSubtitle:"Verbinde deinen Kalender, um AUTONOMIQ-Termine zu synchronisieren.",
+  googleCalendarUnavailable:"Die Google-Calendar-Verbindung ist in dieser Umgebung nicht aktiviert.",
+  googleCalendarConnect:"Google Calendar verbinden",
+  googleCalendarDisconnect:"Google Calendar trennen",
+  googleCalendarSafetyHelp:"Die Steuerelemente bleiben deaktiviert, bis OAuth-Konfiguration, Widerruf und Synchronisierung vollständig geprüft und ausdrücklich freigegeben sind."
 });
 
 function tr(key, fallback) { return interfaceTranslations[currentInterfaceLanguage]?.[key] || extendedInterfaceTranslations[currentInterfaceLanguage]?.[key] || finalViewTranslations[currentInterfaceLanguage]?.[key] || fallback; }
