@@ -1356,6 +1356,34 @@ async function disconnectGoogleCalendarAccount() {
   }
 }
 
+async function handleGoogleCalendarOAuthReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const results = params.getAll('google_calendar');
+  if (results.length === 0) return false;
+  params.delete('google_calendar');
+  const cleanedUrl = window.location.pathname +
+    (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+  window.history.replaceState({}, document.title, cleanedUrl);
+  const status = $('googleCalendarSettingsStatus');
+  if (results.length !== 1 || !['connected', 'error'].includes(results[0])) {
+    status.textContent = tr('googleCalendarOAuthCallbackError', 'Google Calendar authorization could not be verified.');
+    return true;
+  }
+  if (results[0] === 'error') {
+    status.textContent = tr('googleCalendarOAuthCallbackError', 'Google Calendar authorization could not be completed.');
+    return true;
+  }
+  const verifiedStatus = await loadGoogleCalendarStatus();
+  if (verifiedStatus === 'connected') {
+    status.textContent = tr('googleCalendarOAuthCallbackVerified', 'Google Calendar authorization was completed and the connection is verified.');
+  } else if (verifiedStatus === null && (!GOOGLE_CALENDAR_STATUS_UI_ENABLED || !currentCompany)) {
+    status.textContent = tr('googleCalendarOAuthCallbackUnverified', 'Google returned from authorization, but AUTONOMIQ cannot verify the connection in this environment yet.');
+  } else {
+    status.textContent = tr('googleCalendarOAuthCallbackNotConnected', 'Google authorization returned, but AUTONOMIQ could not confirm a saved connection.');
+  }
+  return true;
+}
+
 async function loadGoogleCalendarStatus() {
   const status = $('googleCalendarSettingsStatus');
   const refresh = $('refreshGoogleCalendarStatus');
@@ -1366,7 +1394,7 @@ async function loadGoogleCalendarStatus() {
     refresh.setAttribute('aria-disabled', 'true');
     $('connectGoogleCalendar').disabled = true;
     $('disconnectGoogleCalendar').disabled = true;
-    return;
+    return null;
   }
   refresh.disabled = true;
   status.textContent = tr('googleCalendarStatusLoading', 'Checking Google Calendar connection...');
@@ -1386,11 +1414,13 @@ async function loadGoogleCalendarStatus() {
     $('connectGoogleCalendar').disabled = !GOOGLE_CALENDAR_UI_ENABLED || data.status === 'connected';
     $('disconnectGoogleCalendar').disabled = !GOOGLE_CALENDAR_UI_ENABLED ||
       !['connected', 'reauthorization_required'].includes(data.status);
+    return data.status;
   } catch (error) {
     status.textContent = tr('googleCalendarStatusFailed', 'Google Calendar connection status is unavailable.');
     $('connectGoogleCalendar').disabled = true;
     $('disconnectGoogleCalendar').disabled = true;
     console.warn('Google Calendar status could not be loaded:', error?.status || error?.code || 'request_failed');
+    return null;
   } finally {
     refresh.disabled = false;
     refresh.setAttribute('aria-disabled', 'false');
@@ -1803,6 +1833,38 @@ Object.assign(extendedInterfaceTranslations.de, {
   googleCalendarDisconnecting:"Google Calendar wird getrennt...",
   googleCalendarDisconnected:"Google Calendar wurde getrennt.",
   googleCalendarDisconnectFailed:"Google Calendar konnte nicht getrennt werden. Der Zugriff ist möglicherweise noch aktiv."
+});
+
+
+Object.assign(extendedInterfaceTranslations.en, {
+  googleCalendarOAuthCallbackError:"Google Calendar authorization could not be completed.",
+  googleCalendarOAuthCallbackUnverified:"Google returned from authorization, but AUTONOMIQ cannot verify the connection in this environment yet.",
+  googleCalendarOAuthCallbackVerified:"Google Calendar authorization was completed and the connection is verified.",
+  googleCalendarOAuthCallbackNotConnected:"Google authorization returned, but AUTONOMIQ could not confirm a saved connection."
+});
+Object.assign(extendedInterfaceTranslations.es, {
+  googleCalendarOAuthCallbackError:"No se ha podido completar la autorización de Google Calendar.",
+  googleCalendarOAuthCallbackUnverified:"Google ha devuelto la autorización, pero AUTONOMIQ todavía no puede verificar la conexión en este entorno.",
+  googleCalendarOAuthCallbackVerified:"La autorización de Google Calendar se ha completado y la conexión está verificada.",
+  googleCalendarOAuthCallbackNotConnected:"Google ha devuelto la autorización, pero AUTONOMIQ no ha podido confirmar que la conexión se haya guardado."
+});
+Object.assign(extendedInterfaceTranslations.fr, {
+  googleCalendarOAuthCallbackError:"L’autorisation Google Calendar n’a pas pu être terminée.",
+  googleCalendarOAuthCallbackUnverified:"Google a renvoyé l’autorisation, mais AUTONOMIQ ne peut pas encore vérifier la connexion dans cet environnement.",
+  googleCalendarOAuthCallbackVerified:"L’autorisation Google Calendar est terminée et la connexion est vérifiée.",
+  googleCalendarOAuthCallbackNotConnected:"Google a renvoyé l’autorisation, mais AUTONOMIQ n’a pas pu confirmer l’enregistrement de la connexion."
+});
+Object.assign(extendedInterfaceTranslations.it, {
+  googleCalendarOAuthCallbackError:"Non è stato possibile completare l’autorizzazione Google Calendar.",
+  googleCalendarOAuthCallbackUnverified:"Google ha restituito l’autorizzazione, ma AUTONOMIQ non può ancora verificare la connessione in questo ambiente.",
+  googleCalendarOAuthCallbackVerified:"L’autorizzazione Google Calendar è stata completata e la connessione è verificata.",
+  googleCalendarOAuthCallbackNotConnected:"Google ha restituito l’autorizzazione, ma AUTONOMIQ non ha potuto confermare il salvataggio della connessione."
+});
+Object.assign(extendedInterfaceTranslations.de, {
+  googleCalendarOAuthCallbackError:"Die Google-Calendar-Autorisierung konnte nicht abgeschlossen werden.",
+  googleCalendarOAuthCallbackUnverified:"Google hat die Autorisierung zurückgegeben, aber AUTONOMIQ kann die Verbindung in dieser Umgebung noch nicht überprüfen.",
+  googleCalendarOAuthCallbackVerified:"Die Google-Calendar-Autorisierung wurde abgeschlossen und die Verbindung ist bestätigt.",
+  googleCalendarOAuthCallbackNotConnected:"Google hat die Autorisierung zurückgegeben, aber AUTONOMIQ konnte keine gespeicherte Verbindung bestätigen."
 });
 
 Object.assign(extendedInterfaceTranslations.en, {
@@ -3505,7 +3567,7 @@ if (view === 'aiManagerView') {
     if (view === 'settingsView') {
   $('settingsCompanyName').value = currentCompany.name;
   await loadBillingSettings();
-  await loadGoogleCalendarStatus();
+  if (!await handleGoogleCalendarOAuthReturn()) await loadGoogleCalendarStatus();
   await loadWhatsAppSettings();
 }
   });
