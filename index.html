@@ -1164,6 +1164,8 @@ let currentCompany = null;
 
 // Keep billing UI unavailable until stripe-billing is deployed and verified in AUTONOMIQ-TEST.
 const BILLING_UI_ENABLED = false;
+// Keep the Meta subscription control hidden behind a code-level TEST gate until the Edge Function is deployed and explicitly enabled.
+const WHATSAPP_META_SUBSCRIPTION_UI_ENABLED = false;
 let activeCheckoutRequestId = null;
 
 const $ = id => document.getElementById(id);
@@ -1243,6 +1245,20 @@ function renderWhatsAppBusinessNumbers(numbers) {
       action.addEventListener('click', () => updateWhatsAppInboundPermission(number));
       card.append(title, providerStatus, permission, counts, action);
     }
+
+    const subscriptionAction = document.createElement('button');
+    subscriptionAction.type = 'button';
+    subscriptionAction.className = 'secondary';
+    subscriptionAction.textContent = tr('whatsappSubscribeWebhooks', 'Enable Meta webhook subscription');
+    subscriptionAction.disabled = !WHATSAPP_META_SUBSCRIPTION_UI_ENABLED ||
+      number.number_status !== 'active' || !number.business_number_id;
+    subscriptionAction.addEventListener('click', () => updateWhatsAppMetaSubscription(number));
+    const subscriptionHelp = document.createElement('p');
+    subscriptionHelp.className = 'sub';
+    subscriptionHelp.textContent = !WHATSAPP_META_SUBSCRIPTION_UI_ENABLED
+      ? tr('whatsappSubscriptionUnavailable', 'Meta webhook subscription is not enabled in this environment.')
+      : tr('whatsappSubscriptionHelp', 'This subscribes AUTONOMIQ to this WhatsApp Business Account webhook events. It does not send messages.');
+    card.append(subscriptionAction, subscriptionHelp);
     container.appendChild(card);
   });
 }
@@ -1264,6 +1280,34 @@ async function loadWhatsAppSettings() {
     console.warn('WhatsApp settings could not be loaded:', error?.code || 'request_failed');
   } finally {
     refresh.disabled = false;
+  }
+}
+
+async function updateWhatsAppMetaSubscription(number) {
+  if (!WHATSAPP_META_SUBSCRIPTION_UI_ENABLED || !currentCompany || !number?.business_number_id ||
+      number.number_status !== 'active') return;
+  if (!window.confirm(tr('whatsappConfirmSubscribe', 'Subscribe AUTONOMIQ to this WhatsApp Business Account webhooks? Meta will be contacted. No messages will be sent.'))) return;
+  $('whatsappSettingsMessage').textContent = tr('whatsappSubscriptionWorking', 'Verifying Meta webhook subscription...');
+  const buttons = $('whatsappBusinessNumbers').querySelectorAll('button');
+  buttons.forEach(button => button.disabled = true);
+  try {
+    const { data, error } = await supabase.functions.invoke('whatsapp-meta-waba-subscription', {
+      body: {
+        action: 'subscribe',
+        company_id: currentCompany.id,
+        business_number_id: number.business_number_id,
+        confirm_subscription: true
+      }
+    });
+    if (error || data?.success !== true || data?.verified !== true) {
+      throw error || new Error('Meta webhook subscription was not verified');
+    }
+    $('whatsappSettingsMessage').textContent = tr('whatsappSubscriptionVerified', 'Meta webhook subscription verified.');
+    await loadWhatsAppSettings();
+  } catch (error) {
+    $('whatsappSettingsMessage').textContent = tr('whatsappSubscriptionFailed', 'Meta webhook subscription could not be verified. No success is confirmed.');
+    console.warn('WhatsApp Meta subscription failed:', error?.status || error?.code || 'request_failed');
+    buttons.forEach(button => button.disabled = false);
   }
 }
 
@@ -1447,6 +1491,53 @@ Object.assign(extendedInterfaceTranslations.es, {"whatsappSettingsTitle":"WhatsA
 Object.assign(extendedInterfaceTranslations.fr, {"whatsappSettingsTitle":"WhatsApp Business","whatsappSettingsSubtitle":"Gérez les numéros connectés et décidez si AUTONOMIQ peut traiter les messages entrants de chaque numéro.","whatsappSettingsLoading":"Chargement des paramètres WhatsApp...","whatsappSettingsLoadFailed":"Les paramètres WhatsApp ne sont pas encore disponibles. Vérifiez que la configuration de la base de données a été installée.","whatsappNoNumbers":"Aucun numéro WhatsApp Business n’est encore connecté à cette entreprise.","whatsappNumber":"Identifiant du numéro WhatsApp","whatsappNumberActive":"Actif","whatsappNumberPaused":"En pause","whatsappPermissionOn":"Autorisation de traiter les messages entrants : activée","whatsappPermissionOff":"Autorisation de traiter les messages entrants : désactivée","whatsappAllowProcessing":"Autoriser le traitement entrant","whatsappPauseProcessing":"Mettre en pause le traitement entrant","whatsappConfirmEnable":"Autorisez-vous AUTONOMIQ à traiter les messages entrants de ce numéro ? Il pourra créer des fiches clients et des demandes de service. Aucune réponse ne sera envoyée.","whatsappConfirmDisable":"Mettre en pause le traitement des messages entrants de ce numéro ?","whatsappPendingCount":"En attente de traitement","whatsappReviewCount":"À vérifier","whatsappProcessedCount":"Traités","whatsappNumberPausedHelp":"Ce numéro est suspendu chez le fournisseur. Réactivez-le avant d’autoriser son traitement.","whatsappPermissionSaved":"Autorisation WhatsApp mise à jour.","whatsappPermissionSaveFailed":"Impossible de modifier l’autorisation WhatsApp. Aucun changement n’a été confirmé.","whatsappGlobalGateHelp":"Cette autorisation s’applique à chaque numéro. Le service général de traitement AUTONOMIQ doit également être activé pour traiter les messages.","whatsappRefresh":"Actualiser le statut WhatsApp"});
 Object.assign(extendedInterfaceTranslations.it, {"whatsappSettingsTitle":"WhatsApp Business","whatsappSettingsSubtitle":"Gestisci i numeri collegati e decidi se AUTONOMIQ può elaborare i messaggi in entrata per ciascun numero.","whatsappSettingsLoading":"Caricamento delle impostazioni WhatsApp...","whatsappSettingsLoadFailed":"Le impostazioni WhatsApp non sono ancora disponibili. Verifica che la configurazione del database sia stata installata.","whatsappNoNumbers":"Non ci sono ancora numeri WhatsApp Business collegati a questa azienda.","whatsappNumber":"ID del numero WhatsApp","whatsappNumberActive":"Attivo","whatsappNumberPaused":"In pausa","whatsappPermissionOn":"Autorizzazione all'elaborazione dei messaggi in entrata: attiva","whatsappPermissionOff":"Autorizzazione all'elaborazione dei messaggi in entrata: disattivata","whatsappAllowProcessing":"Autorizza elaborazione in entrata","whatsappPauseProcessing":"Sospendi elaborazione in entrata","whatsappConfirmEnable":"Autorizzi AUTONOMIQ a elaborare i messaggi in entrata per questo numero? Potrà creare schede cliente e richieste di servizio. Non invierà risposte.","whatsappConfirmDisable":"Sospendere l'elaborazione dei messaggi in entrata per questo numero?","whatsappPendingCount":"In attesa di elaborazione","whatsappReviewCount":"Da verificare","whatsappProcessedCount":"Elaborati","whatsappNumberPausedHelp":"Questo numero è sospeso presso il provider. Riattivalo prima di autorizzarne l'elaborazione.","whatsappPermissionSaved":"Autorizzazione WhatsApp aggiornata.","whatsappPermissionSaveFailed":"Impossibile aggiornare l'autorizzazione WhatsApp. Nessuna modifica è stata confermata.","whatsappGlobalGateHelp":"Questa autorizzazione è specifica per numero. Anche il servizio generale di elaborazione AUTONOMIQ deve essere attivato prima di elaborare i messaggi.","whatsappRefresh":"Aggiorna stato WhatsApp"});
 Object.assign(extendedInterfaceTranslations.de, {"whatsappSettingsTitle":"WhatsApp Business","whatsappSettingsSubtitle":"Verwalten Sie verbundene Nummern und entscheiden Sie, ob AUTONOMIQ eingehende Nachrichten je Nummer verarbeiten darf.","whatsappSettingsLoading":"WhatsApp-Einstellungen werden geladen...","whatsappSettingsLoadFailed":"Die WhatsApp-Einstellungen sind noch nicht verfügbar. Prüfen Sie, ob die Datenbankeinrichtung installiert wurde.","whatsappNoNumbers":"Mit diesem Unternehmen sind noch keine WhatsApp-Business-Nummern verbunden.","whatsappNumber":"WhatsApp-Nummern-ID","whatsappNumberActive":"Aktiv","whatsappNumberPaused":"Pausiert","whatsappPermissionOn":"Berechtigung zur Verarbeitung eingehender Nachrichten: aktiviert","whatsappPermissionOff":"Berechtigung zur Verarbeitung eingehender Nachrichten: deaktiviert","whatsappAllowProcessing":"Eingehende Verarbeitung erlauben","whatsappPauseProcessing":"Eingehende Verarbeitung pausieren","whatsappConfirmEnable":"Darf AUTONOMIQ eingehende Nachrichten für diese Nummer verarbeiten? Dabei können Kundenprofile und Serviceanfragen erstellt werden. Es werden keine Antworten gesendet.","whatsappConfirmDisable":"Verarbeitung eingehender Nachrichten für diese Nummer pausieren?","whatsappPendingCount":"Warten auf Verarbeitung","whatsappReviewCount":"Prüfung erforderlich","whatsappProcessedCount":"Verarbeitet","whatsappNumberPausedHelp":"Diese Nummer ist beim Anbieter pausiert. Aktivieren Sie sie erneut, bevor Sie die Verarbeitung erlauben.","whatsappPermissionSaved":"WhatsApp-Berechtigung aktualisiert.","whatsappPermissionSaveFailed":"Die WhatsApp-Berechtigung konnte nicht aktualisiert werden. Es wurde keine Änderung bestätigt.","whatsappGlobalGateHelp":"Diese Berechtigung gilt pro Nummer. Der globale AUTONOMIQ-Verarbeitungsdienst muss ebenfalls aktiviert sein, bevor Nachrichten verarbeitet werden.","whatsappRefresh":"WhatsApp-Status aktualisieren"});
+
+
+Object.assign(extendedInterfaceTranslations.en, {
+  whatsappSubscribeWebhooks:"Enable Meta webhook subscription",
+  whatsappSubscriptionUnavailable:"Meta webhook subscription is not enabled in this environment.",
+  whatsappSubscriptionHelp:"This subscribes AUTONOMIQ to this WhatsApp Business Account webhook events. It does not send messages.",
+  whatsappConfirmSubscribe:"Subscribe AUTONOMIQ to this WhatsApp Business Account webhooks? Meta will be contacted. No messages will be sent.",
+  whatsappSubscriptionWorking:"Verifying Meta webhook subscription...",
+  whatsappSubscriptionVerified:"Meta webhook subscription verified.",
+  whatsappSubscriptionFailed:"Meta webhook subscription could not be verified. No success is confirmed."
+});
+Object.assign(extendedInterfaceTranslations.es, {
+  whatsappSubscribeWebhooks:"Activar suscripción a webhooks de Meta",
+  whatsappSubscriptionUnavailable:"La suscripción a webhooks de Meta todavía no está habilitada en este entorno.",
+  whatsappSubscriptionHelp:"Esto suscribe AUTONOMIQ a los eventos webhook de esta cuenta de WhatsApp Business. No envía mensajes.",
+  whatsappConfirmSubscribe:"¿Quieres suscribir AUTONOMIQ a los webhooks de esta cuenta de WhatsApp Business? Se contactará con Meta. No se enviarán mensajes.",
+  whatsappSubscriptionWorking:"Verificando la suscripción a webhooks de Meta...",
+  whatsappSubscriptionVerified:"Suscripción a webhooks de Meta verificada.",
+  whatsappSubscriptionFailed:"No se ha podido verificar la suscripción a webhooks de Meta. No se confirma que se haya realizado."
+});
+Object.assign(extendedInterfaceTranslations.fr, {
+  whatsappSubscribeWebhooks:"Activer l’abonnement aux webhooks Meta",
+  whatsappSubscriptionUnavailable:"L’abonnement aux webhooks Meta n’est pas activé dans cet environnement.",
+  whatsappSubscriptionHelp:"Cette action abonne AUTONOMIQ aux événements webhook de ce compte WhatsApp Business. Aucun message ne sera envoyé.",
+  whatsappConfirmSubscribe:"Abonner AUTONOMIQ aux webhooks de ce compte WhatsApp Business ? Meta sera contacté. Aucun message ne sera envoyé.",
+  whatsappSubscriptionWorking:"Vérification de l’abonnement aux webhooks Meta...",
+  whatsappSubscriptionVerified:"Abonnement aux webhooks Meta vérifié.",
+  whatsappSubscriptionFailed:"Impossible de vérifier l’abonnement aux webhooks Meta. Aucune réussite n’est confirmée."
+});
+Object.assign(extendedInterfaceTranslations.it, {
+  whatsappSubscribeWebhooks:"Attiva l’iscrizione ai webhook Meta",
+  whatsappSubscriptionUnavailable:"L’iscrizione ai webhook Meta non è abilitata in questo ambiente.",
+  whatsappSubscriptionHelp:"Questa operazione iscrive AUTONOMIQ agli eventi webhook di questo account WhatsApp Business. Non invia messaggi.",
+  whatsappConfirmSubscribe:"Iscrivere AUTONOMIQ ai webhook di questo account WhatsApp Business? Meta verrà contattato. Non verranno inviati messaggi.",
+  whatsappSubscriptionWorking:"Verifica dell’iscrizione ai webhook Meta...",
+  whatsappSubscriptionVerified:"Iscrizione ai webhook Meta verificata.",
+  whatsappSubscriptionFailed:"Impossibile verificare l’iscrizione ai webhook Meta. Nessun esito positivo è confermato."
+});
+Object.assign(extendedInterfaceTranslations.de, {
+  whatsappSubscribeWebhooks:"Meta-Webhook-Abonnement aktivieren",
+  whatsappSubscriptionUnavailable:"Das Meta-Webhook-Abonnement ist in dieser Umgebung nicht aktiviert.",
+  whatsappSubscriptionHelp:"Damit wird AUTONOMIQ für Webhook-Ereignisse dieses WhatsApp-Business-Kontos angemeldet. Es werden keine Nachrichten gesendet.",
+  whatsappConfirmSubscribe:"AUTONOMIQ für die Webhooks dieses WhatsApp-Business-Kontos anmelden? Meta wird kontaktiert. Es werden keine Nachrichten gesendet.",
+  whatsappSubscriptionWorking:"Meta-Webhook-Abonnement wird überprüft...",
+  whatsappSubscriptionVerified:"Meta-Webhook-Abonnement bestätigt.",
+  whatsappSubscriptionFailed:"Das Meta-Webhook-Abonnement konnte nicht bestätigt werden. Ein Erfolg wird nicht bestätigt."
+});
 
 function tr(key, fallback) { return interfaceTranslations[currentInterfaceLanguage]?.[key] || extendedInterfaceTranslations[currentInterfaceLanguage]?.[key] || finalViewTranslations[currentInterfaceLanguage]?.[key] || fallback; }
 const savedInterfaceLanguage=localStorage.getItem('autonomiq-interface-language');
