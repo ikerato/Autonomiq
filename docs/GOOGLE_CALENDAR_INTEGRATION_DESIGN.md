@@ -220,3 +220,9 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 
 - El primer CI run `52140113911` detectó dos errores de tipado en el test nuevo (fixture sin argumento obligatorio y tipo de retorno del env mock). El handler pasó su type-check; se corrigió el fixture del test en commit `f5a48e6`.
 - CI de corrección run `52140206687`: smoke AUTONOMIQ-TEST success; static-checks y PostgreSQL aislado seguían en ejecución al registrar esta actualización. No declarar el bloque validado hasta completar los tres jobs.
+
+### CI final del kill switch de desconexión (27-12-2026)
+
+- Run `52140206687` (commit de test `f5a48e6`) completado 3/3 success: `static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`.
+- El test Deno verifica que el endpoint de desconexión bloquea por defecto si `GOOGLE_CALENDAR_DISCONNECT_ENABLED` falta, es `false` o usa valor distinto de `true`; ningún cliente ni bóveda se consulta. Los casos existentes de revocación y borrado condicional también pasan.
+- PostgreSQL aislado aplicó migraciones únicamente a su instancia efímera y completó pruebas de concurrencia Stripe/WhatsApp y suites Resend. No hubo migraciones remotas.
