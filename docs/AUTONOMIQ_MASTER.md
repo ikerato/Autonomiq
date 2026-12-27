@@ -13678,3 +13678,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Se añade migración local `202612270008_google_calendar_sync_lease.sql`: lease por cita/empresa, token aleatorio, expiración de 2 minutos, adquisición atómica y liberación condicionada al token. RLS y RPCs solo service_role.
 - El endpoint adquiere el lease después del rate limit y antes de leer la bóveda o llamar a Google; devuelve 409 si otra operación lo mantiene y libera en `finally`, también ante retornos tempranos y errores. Si la función cae, el lease caduca automáticamente.
 - Tests Deno añadidos para adquisición/liberación, bloqueo de concurrencia y liberación tras error; pgTAP comprueba RLS y permisos. Pendiente CI antes de declarar validado. Sin migración remota, deploy, Google OAuth real ni gastos. Coste 0 €.
+
+### CI final del lease de sincronización Google Calendar (27-12-2026)
+
+- Run GitHub Actions `52142247815` completado 3/3 success: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- Static checks incluyen Deno/type-check y tests de lease (adquisición, rechazo de concurrencia y liberación tras error), junto con Playwright/i18n y contratos UI. Smoke AUTONOMIQ-TEST correcto.
+- PostgreSQL local efímero aplicó todas las migraciones, incluida `202612270008_google_calendar_sync_lease.sql`, y pasó las suites de concurrencia Stripe/WhatsApp, Stripe recovery y Resend PostgreSQL/Auth/RLS. No se ejecutó migración remota.
+- Sin llamadas a Google, secretos nuevos, OAuth real ni deploys. Kill switches siguen OFF. Coste 0 €.
