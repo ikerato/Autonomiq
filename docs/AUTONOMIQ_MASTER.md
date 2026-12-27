@@ -13664,3 +13664,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Se amplió `google_calendar_sync_handler_test.ts`: el kill switch `GOOGLE_CALENDAR_SYNC_ENABLED` se comprueba explícitamente ausente, `false` y `TRUE`, y en todos los casos bloquea antes de reservar cuota o leer la bóveda.
 - Se añadieron tests para método distinto de POST, origen no permitido, cuerpo mayor de 4 KiB y JSON malformado. La sincronización UI sigue apagada y el endpoint requiere su gate server-side exacto.
 - Pendiente CI de este cambio antes de considerarlo validado. Sin llamadas Google, deploy ni migraciones remotas; coste 0 €.
+
+### Resultado CI de pruebas reforzadas Google Calendar (27-12-2026)
+
+- Run GitHub Actions `52141162998` completado 3/3 success: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- `static-checks` valida Deno/type-check, tests Google Calendar y WhatsApp/Stripe/Resend, contrato de Settings, Playwright e i18n. Smoke AUTONOMIQ-TEST correcto. PostgreSQL aislado aplicó migraciones solo a la instancia efímera y completó pruebas de concurrencia Stripe/WhatsApp y suites Resend.
+- Los nuevos tests del endpoint sync (kill switch ausente/false/malformado, método, origen, body 4 KB y JSON malformado) pasan. Los workflows de deploy de Resend/email fueron omitidos; no se desplegó nada.
+- Sin llamadas a Google, secretos nuevos, OAuth real, migraciones remotas ni cambios en producción. Gates siguen OFF. Coste 0 €.
