@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(16);
+select plan(17);
 
 select has_table('public','google_calendar_oauth_states','OAuth state table exists');
 select has_table('public','google_calendar_credentials','credential vault exists');
@@ -11,7 +11,8 @@ select ok(not has_table_privilege('authenticated','public.google_calendar_creden
 select ok(has_table_privilege('service_role','public.google_calendar_credentials','select'),'service role can read vault');
 select ok(has_function_privilege('service_role','public.consume_google_calendar_oauth_state(text,uuid)','execute'),'service role can consume state');
 select ok(not has_function_privilege('authenticated','public.consume_google_calendar_oauth_state(text,uuid)','execute'),'authenticated cannot consume state');
-select ok(has_function_privilege('authenticated','public.disconnect_google_calendar(uuid)','execute'),'authenticated owner can disconnect');
+select ok(has_function_privilege('service_role','public.delete_google_calendar_credential_after_revocation(uuid,uuid,uuid)','execute'),'service role can delete credential after revocation');
+select ok(not has_function_privilege('authenticated','public.delete_google_calendar_credential_after_revocation(uuid,uuid,uuid)','execute'),'authenticated cannot bypass Google revocation');
 select has_table('public','google_calendar_oauth_start_limits','OAuth start limiter exists');
 select ok((select relrowsecurity from pg_class where oid='public.google_calendar_oauth_start_limits'::regclass),'OAuth start limiter RLS enabled');
 select ok(has_table_privilege('service_role','public.google_calendar_oauth_start_limits','select'),'service role can inspect OAuth start limits');
