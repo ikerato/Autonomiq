@@ -92,3 +92,10 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - El inicio elimina estados pendientes previos de esa empresa; índice único parcial impide más de un estado pendiente por empresa, evitando carreras/repetición simultánea.
 - Tests Deno iniciales verifican flag apagado, JWT obligatorio y callback cerrado con redirección fija. El CI run `52090059325` ya tiene static-checks y smoke en success; PostgreSQL aislado continúa ejecutándose al registrar esta nota.
 - No se ha configurado OAuth client, secretos ni claves; no se ha iniciado OAuth ni llamado a Google. La función no está desplegada y no se ha aplicado ninguna migración remota. Coste 0 €.
+
+### Revisión de aislamiento posterior al primer CI
+
+- La tabla de estados OAuth ahora también tiene FK compuesta `(company_id, owner_id)` hacia `companies`; no basta con validar el propietario solo en el handler.
+- La desconexión SQL se corrigió para recibir `p_company_id` y eliminar únicamente credenciales/estados de esa empresa del propietario autenticado. Evita desconectar por accidente todas las empresas del mismo propietario.
+- Se mantiene índice único parcial de un estado pendiente por empresa para evitar callbacks paralelos/repeticiones de inicio.
+- Estos cambios adicionales están en CI run `52090349915`, actualmente queued; no declarar validación hasta finalizar.
