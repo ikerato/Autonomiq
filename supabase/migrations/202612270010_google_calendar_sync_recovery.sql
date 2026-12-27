@@ -15,7 +15,7 @@ as $function$
 begin
   if p_appointment_id is null or p_company_id is null or p_owner_id is null or
      p_calendar_id is null or char_length(p_calendar_id) not between 1 and 512 or
-     p_google_event_id is null or (char_length(p_google_event_id) < 5 or char_length(p_google_event_id) > 1024 or p_google_event_id !~ '^[0-9a-v]+ or
+     p_google_event_id is null or char_length(p_google_event_id) < 5 or char_length(p_google_event_id) > 1024 or p_google_event_id !~ '^[0-9a-v]+$' or
      p_sync_status not in ('synced','deleted','stale','error','reauthorization_required','reconciliation_required') or
      (p_error_code is not null and p_error_code not in
        ('provider_unavailable','provider_rejected','unauthorized','invalid_provider_response','invalid_input')) then
