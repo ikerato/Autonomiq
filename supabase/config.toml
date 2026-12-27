@@ -38,3 +38,7 @@ verify_jwt = false
 # Google Calendar disconnect requires a valid Supabase JWT; provider revocation runs server-side.
 [functions.google-calendar-disconnect]
 verify_jwt = true
+
+# Appointment synchronization is authenticated and remains fail-closed until explicitly enabled.
+[functions.google-calendar-sync]
+verify_jwt = true
