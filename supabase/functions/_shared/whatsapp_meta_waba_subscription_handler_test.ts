@@ -154,3 +154,15 @@ Deno.test("provider rejection is generic and is recorded without provider payloa
       test.audits.at(-1)?.outcome !== "provider_rejected" ||
       JSON.stringify(result).includes("private token diagnostic")) throw new Error("Provider error was not safely handled");
 });
+
+Deno.test("rejects oversized request bodies before any Meta or audit operation", async () => {
+  const test = setup();
+  const response = await test.handler(new Request("https://edge.example.test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer user-jwt", Origin: "https://app.example.test" },
+    body: " ".repeat(5000),
+  }));
+  if (response.status !== 400 || test.getMetaCalls() !== 0 || test.audits.length !== 0) {
+    throw new Error("Oversized body was not rejected before side effects");
+  }
+});
