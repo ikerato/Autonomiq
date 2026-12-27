@@ -21,7 +21,7 @@ function request() {
   });
 }
 function fixture(options: { flag?: string; auth?: boolean; company?: boolean; appointment?: any;
-  credential?: any; refresh?: any; sync?: any; record?: boolean } = {}) {
+  credential?: any; refresh?: any; sync?: any; record?: boolean; rateLimit?: boolean } = {}) {
   const calls: string[] = [];
   const deps = {
     env: (name: string) => name === "GOOGLE_CALENDAR_SYNC_ENABLED" && options.flag !== undefined ? options.flag : env[name],
@@ -46,7 +46,7 @@ function fixture(options: { flag?: string; auth?: boolean; company?: boolean; ap
           ciphertext_base64: "A".repeat(60),
         }, error: null }),
       }),
-      rpc: async (name: string, args: any) => { calls.push(name); return { data: options.record === false ? false : true, error: null }; },
+      rpc: async (name: string, args: any) => { calls.push(name); return { data: name === 'reserve_google_calendar_sync' ? options.rateLimit !== false : name === 'record_google_calendar_event_sync' && options.record === false ? false : true, error: null }; },
     }) as any,
     decrypt: async () => "test-google-refresh-token-value",
     refresh: options.refresh || (async () => ({ ok: true, accessToken: "test-google-access-token-value", expiresIn: 3600 })),
@@ -74,6 +74,23 @@ Deno.test("Google sync rejects appointment outside the authenticated company", a
   const { deps } = fixture({ appointment: null });
   const response = await createGoogleCalendarSyncHandler(deps as any)(request());
   assert(response.status === 404, "appointment must be scoped to company");
+});
+
+
+Deno.test("Google sync enforces the per-company quota before reading the credential vault", async () => {
+  const { deps, calls } = fixture({ rateLimit: false });
+  let credentialReads = 0;
+  const original = deps.createAdmin;
+  deps.createAdmin = ((url: string, key: string) => {
+    const client: any = original(url, key);
+    const from = client.from;
+    client.from = (table: string) => { credentialReads++; return from(table); };
+    return client;
+  }) as any;
+  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+  assert(response.status === 429 && calls.includes("reserve_google_calendar_sync"),
+    "rate-limited request must be rejected");
+  assert(credentialReads === 0, "rate-limited request must not read the credential vault");
 });
 
 Deno.test("Google sync refreshes token and records successful event sync", async () => {
