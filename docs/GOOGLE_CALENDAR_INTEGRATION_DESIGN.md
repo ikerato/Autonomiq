@@ -281,3 +281,10 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 
 - Run `52145285908` completado 3/3 success. Static checks (contrato UI recovery, sintaxis HTML/JS, Deno y browser validation), smoke AUTONOMIQ-TEST y PostgreSQL aislado completados.
 - El contrato UI confirma traducciones en cinco idiomas, gates apagados, reintento solo manual y ausencia de reintentos automáticos. Sin deploy, migración remota ni llamadas Google.
+
+### Exclusión mutua de sincronización y desconexión
+
+- La bóveda incorpora estado `disconnecting` con persistencia del estado anterior. La RPC service_role-only `begin_google_calendar_disconnect` marca la conexión solo cuando no hay leases activos de sincronización de citas para esa empresa. Los endpoints sync solo continúan si la conexión está `connected`.
+- La desconexión adquiere el bloqueo antes de descifrar/revocar. Rechazo definitivo de Google restaura el estado previo; resultado de red ambiguo conserva el bloqueo y permite repetir la revocación. El borrado local solo se permite tras revocación confirmada y estado `disconnecting`.
+- UI Settings muestra desconexión en curso y evita iniciar conexión/desconexión concurrente. Tests Deno, pgTAP y contrato UI pasan.
+- CI run `52146787797`: 3/3 success. Migración aplicada solo en PostgreSQL local efímero. Sin migración remota, deploy ni llamadas Google.
