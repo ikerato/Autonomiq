@@ -13658,3 +13658,9 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 
 - CI final del hardening run `52140206687` (commit de test `f5a48e6`) completado 3/3 success: static-checks, smoke AUTONOMIQ-TEST y PostgreSQL aislado. Pasa el test del kill switch de desconexión (ausente/false/valor no exacto bloquean antes de acceder a clientes o bóveda) junto con los tests de revocación y borrado condicional.
 - Migraciones solo en Supabase local efímero del CI; sin cambios remotos, deploy, Google OAuth real ni gastos. Coste 0 €.
+
+### Pruebas adicionales del endpoint de sincronización Google Calendar (27-12-2026)
+
+- Se amplió `google_calendar_sync_handler_test.ts`: el kill switch `GOOGLE_CALENDAR_SYNC_ENABLED` se comprueba explícitamente ausente, `false` y `TRUE`, y en todos los casos bloquea antes de reservar cuota o leer la bóveda.
+- Se añadieron tests para método distinto de POST, origen no permitido, cuerpo mayor de 4 KiB y JSON malformado. La sincronización UI sigue apagada y el endpoint requiere su gate server-side exacto.
+- Pendiente CI de este cambio antes de considerarlo validado. Sin llamadas Google, deploy ni migraciones remotas; coste 0 €.
