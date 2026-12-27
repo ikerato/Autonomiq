@@ -26,3 +26,7 @@ verify_jwt = true
 # Authenticated Meta Embedded Signup state exchange and encrypted credential persistence.
 [functions.whatsapp-meta-onboarding]
 verify_jwt = true
+
+# Owner-confirmed WABA webhook subscription; feature flag remains default-off.
+[functions.whatsapp-meta-waba-subscription]
+verify_jwt = true
