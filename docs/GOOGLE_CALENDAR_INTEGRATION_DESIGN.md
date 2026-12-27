@@ -155,3 +155,11 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Google docs consultadas: refresh token OAuth (POST token endpoint); Events PATCH/insert/delete y event IDs base32hex. PATCH tiene coste de cuota superior a PUT; se limita a sync manual para evitar llamadas innecesarias. No attendees, no sync bidireccional.
 - CI anterior de desconexión `52092627209`: 3/3 success. CI de renovación/sync run `52130635605`: static-checks y smoke success; PostgreSQL aislado sigue ejecutándose al registrar esta nota. CI actual con UI/duración run `52130762214`: smoke success, static-checks y PostgreSQL aislado siguen ejecutándose. No declarar el bloque actual validado hasta completar el último run 3/3.
 - No OAuth client, secretos nuevos, llamadas a Google, deploy ni migraciones remotas. Coste 0 €.
+
+### Ajustes de validación y compatibilidad del entorno actual
+
+- CI run `52131004856` finalizó 3/3 success: static-checks (incluye type-check, tests Deno y Playwright/i18n), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migraciones locales y suites SQL).
+- El test de conflicto concurrente se corrigió para simular PATCH 404 solo en el primer intento, POST 409 y PATCH exitoso posterior. La primera auditoría UI detectó que el botón se genera dinámicamente (no existe ID estático); el contrato ahora valida el código generador. La auditoría i18n detectó las etiquetas de duración sin marcar; se añadieron claves traducidas en los cinco idiomas.
+- Se corrigió el handler para no responder como reautorización requerida si fallan las RPC que marcan el estado de credencial o registran el ledger.
+- Compatibilidad importante: la migración `202612270006` solo se ha aplicado en CI local. Mientras `GOOGLE_CALENDAR_SYNC_UI_ENABLED=false`, el formulario no envía `duration_minutes`, la consulta no selecciona esa columna y el selector queda deshabilitado. Así el preview actual no depende de una migración remota pendiente.
+- CI tras los últimos cambios de compatibilidad run `52131284896`: smoke AUTONOMIQ-TEST success; static-checks y PostgreSQL aislado siguen ejecutándose al actualizar esta nota. Pendiente completar 3/3.
