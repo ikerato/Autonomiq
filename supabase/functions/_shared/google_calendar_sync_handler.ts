@@ -50,6 +50,8 @@ async function readBody(request: Request): Promise<Record<string, unknown> | nul
 }
 export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependencies) {
   return async (request: Request): Promise<Response> => {
+    let leaseAdmin: Client | null = null;
+    let leaseToken: string | null = null;
     const origins = parseRequiredAllowedOrigins(deps.env("APP_ALLOWED_ORIGINS"));
     const cors = buildCorsHeaders(request, origins);
     const respond = (body: unknown, status = 200) =>
@@ -102,11 +104,22 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       const eventId = googleCalendarEventId(appointment.id);
       if (!eventId) return respond({ error: "Appointment identifier is invalid" }, 400);
       const admin = deps.createAdmin(supabaseUrl, serviceKey);
+      leaseAdmin = admin;
       const { data: syncAllowed, error: syncLimitError } = await admin.rpc("reserve_google_calendar_sync", {
         p_company_id: body.company_id, p_owner_id: ownerId, p_appointment_id: appointment.id,
       });
       if (syncLimitError) return respond({ error: "Google Calendar synchronization is temporarily unavailable" }, 503);
       if (syncAllowed !== true) return respond({ error: "Google Calendar synchronization rate limit reached" }, 429);
+      leaseToken = crypto.randomUUID();
+      const { data: leaseAcquired, error: leaseError } = await admin.rpc("acquire_google_calendar_sync_lease", {
+        p_company_id: body.company_id, p_owner_id: ownerId,
+        p_appointment_id: appointment.id, p_lease_token: leaseToken,
+      });
+      if (leaseError) return respond({ error: "Google Calendar synchronization is temporarily unavailable" }, 503);
+      if (leaseAcquired !== true) {
+        leaseToken = null;
+        return respond({ error: "This appointment is already being synchronized; retry shortly" }, 409);
+      }
       const { data: credential, error: credentialError } = await admin.from("google_calendar_credentials")
         .select("id,owner_id,calendar_id,connection_status,encryption_algorithm,key_version,nonce_base64,ciphertext_base64")
         .eq("company_id", body.company_id).eq("owner_id", ownerId).maybeSingle();
@@ -189,6 +202,16 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       return respond({ status: result.action, appointment_id: appointment.id });
     } catch {
       return respond({ error: "Google Calendar synchronization is temporarily unavailable" }, 503);
+    } finally {
+      if (leaseAdmin && leaseToken) {
+        try {
+          await leaseAdmin.rpc("release_google_calendar_sync_lease", {
+            p_appointment_id: body?.appointment_id, p_lease_token: leaseToken,
+          });
+        } catch {
+          // The database lease expires automatically if release cannot be confirmed.
+        }
+      }
     }
   };
 }
