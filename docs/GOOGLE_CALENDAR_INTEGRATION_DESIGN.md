@@ -99,3 +99,7 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - La desconexión SQL se corrigió para recibir `p_company_id` y eliminar únicamente credenciales/estados de esa empresa del propietario autenticado. Evita desconectar por accidente todas las empresas del mismo propietario.
 - Se mantiene índice único parcial de un estado pendiente por empresa para evitar callbacks paralelos/repeticiones de inicio.
 - Estos cambios adicionales están en CI run `52090349915`, actualmente queued; no declarar validación hasta finalizar.
+
+- CI de aislamiento actualizado run `52090349915` finalizó 3/3 success. Static-checks (incluye type-check y Deno tests del handler), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migraciones locales, Stripe/WhatsApp concurrency, Stripe recovery y Resend PostgreSQL/Auth/RLS) PASS.
+- La migración con FK compuesta owner/company y desconexión limitada a una empresa se aplicó correctamente en Supabase local efímero. No hubo migración remota.
+- Antes de habilitar OAuth quedan pendientes tests de callback exitoso/replay/expiración/errores de proveedor, limitación de frecuencia, UI/consentimiento, política de revocación Google al desconectar y configuración OAuth con autorización expresa. La feature flag sigue sin configurar y la Edge Function no está desplegada.
