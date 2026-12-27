@@ -13653,3 +13653,5 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Se detectó que `google-calendar-disconnect` tenía JWT y validación owner/tenant, pero carecía de kill switch server-side. Se añade `GOOGLE_CALENDAR_DISCONNECT_ENABLED`; solo el valor exacto `true` permite continuar. Ausente, false o `TRUE` devuelve 403 antes de crear clientes o leer credenciales.
 - Tests cubren gate OFF/malformado y los casos previos de autenticación, aislamiento tenant, revocación fallida, error proveedor/red, credencial reemplazada, limpieza DB y desconexión idempotente.
 - El gate no se configura; UI continúa disabled. Sin llamadas a Google, sin deploy ni migración remota. Coste 0 €.
+
+- CI inicial del kill switch run `52140113911` encontró únicamente dos errores TypeScript en el test añadido (argumento obligatorio y tipo de env mock); corregidos en commit `f5a48e6`. CI de corrección `52140206687`: smoke AUTONOMIQ-TEST success; static-checks y PostgreSQL aislado siguen ejecutándose. Pendiente completar 3/3 antes de declarar validado.
