@@ -1300,6 +1300,62 @@ function renderWhatsAppBusinessNumbers(numbers) {
   });
 }
 
+async function connectGoogleCalendarAccount() {
+  if (!GOOGLE_CALENDAR_UI_ENABLED || !GOOGLE_CALENDAR_STATUS_UI_ENABLED || !currentCompany) return;
+  const connect = $('connectGoogleCalendar');
+  const disconnect = $('disconnectGoogleCalendar');
+  const status = $('googleCalendarSettingsStatus');
+  connect.disabled = true;
+  disconnect.disabled = true;
+  status.textContent = tr('googleCalendarStarting', 'Starting Google Calendar authorization...');
+  try {
+    const { data, error } = await supabase.functions.invoke('google-calendar-oauth', {
+      body: { company_id: currentCompany.id }
+    });
+    if (error || typeof data?.authorization_url !== 'string') {
+      throw error || new Error('Google authorization URL is missing');
+    }
+    const authorizationUrl = new URL(data.authorization_url);
+    if (authorizationUrl.origin !== 'https://accounts.google.com' ||
+        authorizationUrl.pathname !== '/o/oauth2/v2/auth' ||
+        authorizationUrl.searchParams.get('response_type') !== 'code' ||
+        !authorizationUrl.searchParams.has('state') ||
+        !authorizationUrl.searchParams.has('code_challenge')) {
+      throw new Error('Google authorization URL failed validation');
+    }
+    window.location.assign(authorizationUrl.toString());
+  } catch (error) {
+    status.textContent = tr('googleCalendarConnectFailed', 'Google Calendar authorization could not be started.');
+    console.warn('Google Calendar authorization start failed:', error?.status || error?.code || 'request_failed');
+    await loadGoogleCalendarStatus();
+  }
+}
+
+async function disconnectGoogleCalendarAccount() {
+  if (!GOOGLE_CALENDAR_UI_ENABLED || !GOOGLE_CALENDAR_STATUS_UI_ENABLED || !currentCompany) return;
+  if (!window.confirm(tr('googleCalendarDisconnectConfirm', 'Disconnect Google Calendar? AUTONOMIQ will revoke its access.'))) return;
+  const connect = $('connectGoogleCalendar');
+  const disconnect = $('disconnectGoogleCalendar');
+  const status = $('googleCalendarSettingsStatus');
+  connect.disabled = true;
+  disconnect.disabled = true;
+  status.textContent = tr('googleCalendarDisconnecting', 'Disconnecting Google Calendar...');
+  try {
+    const { data, error } = await supabase.functions.invoke('google-calendar-disconnect', {
+      body: { company_id: currentCompany.id }
+    });
+    if (error || !['disconnected', 'already_disconnected'].includes(data?.status)) {
+      throw error || new Error('Google Calendar disconnection was not confirmed');
+    }
+    status.textContent = tr('googleCalendarDisconnected', 'Google Calendar has been disconnected.');
+    await loadGoogleCalendarStatus();
+  } catch (error) {
+    status.textContent = tr('googleCalendarDisconnectFailed', 'Google Calendar could not be disconnected. Access may still be active.');
+    console.warn('Google Calendar disconnection failed:', error?.status || error?.code || 'request_failed');
+    await loadGoogleCalendarStatus();
+  }
+}
+
 async function loadGoogleCalendarStatus() {
   const status = $('googleCalendarSettingsStatus');
   const refresh = $('refreshGoogleCalendarStatus');
@@ -1308,6 +1364,8 @@ async function loadGoogleCalendarStatus() {
     status.textContent = tr('googleCalendarStatusUnavailable', 'Google Calendar connection status is not enabled in this environment.');
     refresh.disabled = true;
     refresh.setAttribute('aria-disabled', 'true');
+    $('connectGoogleCalendar').disabled = true;
+    $('disconnectGoogleCalendar').disabled = true;
     return;
   }
   refresh.disabled = true;
@@ -1325,8 +1383,13 @@ async function loadGoogleCalendarStatus() {
       reauthorization_required: 'googleCalendarStatusReauthorization'
     };
     status.textContent = tr(labels[data.status], 'Google Calendar connection status updated.');
+    $('connectGoogleCalendar').disabled = !GOOGLE_CALENDAR_UI_ENABLED || data.status === 'connected';
+    $('disconnectGoogleCalendar').disabled = !GOOGLE_CALENDAR_UI_ENABLED ||
+      !['connected', 'reauthorization_required'].includes(data.status);
   } catch (error) {
     status.textContent = tr('googleCalendarStatusFailed', 'Google Calendar connection status is unavailable.');
+    $('connectGoogleCalendar').disabled = true;
+    $('disconnectGoogleCalendar').disabled = true;
     console.warn('Google Calendar status could not be loaded:', error?.status || error?.code || 'request_failed');
   } finally {
     refresh.disabled = false;
@@ -1698,6 +1761,48 @@ Object.assign(extendedInterfaceTranslations.de, {
   googleCalendarStatusNotConnected:"Google Calendar ist nicht verbunden.",
   googleCalendarStatusReauthorization:"Google Calendar muss erneut verbunden werden.",
   googleCalendarStatusFailed:"Der Google-Calendar-Verbindungsstatus ist nicht verfügbar."
+});
+
+
+Object.assign(extendedInterfaceTranslations.en, {
+  googleCalendarStarting:"Starting Google Calendar authorization...",
+  googleCalendarConnectFailed:"Google Calendar authorization could not be started.",
+  googleCalendarDisconnectConfirm:"Disconnect Google Calendar? AUTONOMIQ will revoke its access.",
+  googleCalendarDisconnecting:"Disconnecting Google Calendar...",
+  googleCalendarDisconnected:"Google Calendar has been disconnected.",
+  googleCalendarDisconnectFailed:"Google Calendar could not be disconnected. Access may still be active."
+});
+Object.assign(extendedInterfaceTranslations.es, {
+  googleCalendarStarting:"Iniciando la autorización de Google Calendar...",
+  googleCalendarConnectFailed:"No se ha podido iniciar la autorización de Google Calendar.",
+  googleCalendarDisconnectConfirm:"¿Desconectar Google Calendar? AUTONOMIQ revocará su acceso.",
+  googleCalendarDisconnecting:"Desconectando Google Calendar...",
+  googleCalendarDisconnected:"Google Calendar se ha desconectado.",
+  googleCalendarDisconnectFailed:"No se ha podido desconectar Google Calendar. El acceso podría seguir activo."
+});
+Object.assign(extendedInterfaceTranslations.fr, {
+  googleCalendarStarting:"Démarrage de l’autorisation Google Calendar...",
+  googleCalendarConnectFailed:"Impossible de démarrer l’autorisation Google Calendar.",
+  googleCalendarDisconnectConfirm:"Déconnecter Google Calendar ? AUTONOMIQ révoquera son accès.",
+  googleCalendarDisconnecting:"Déconnexion de Google Calendar...",
+  googleCalendarDisconnected:"Google Calendar a été déconnecté.",
+  googleCalendarDisconnectFailed:"Impossible de déconnecter Google Calendar. L’accès peut être toujours actif."
+});
+Object.assign(extendedInterfaceTranslations.it, {
+  googleCalendarStarting:"Avvio dell’autorizzazione Google Calendar...",
+  googleCalendarConnectFailed:"Impossibile avviare l’autorizzazione Google Calendar.",
+  googleCalendarDisconnectConfirm:"Disconnettere Google Calendar? AUTONOMIQ revocherà il proprio accesso.",
+  googleCalendarDisconnecting:"Disconnessione di Google Calendar...",
+  googleCalendarDisconnected:"Google Calendar è stato disconnesso.",
+  googleCalendarDisconnectFailed:"Impossibile disconnettere Google Calendar. L’accesso potrebbe essere ancora attivo."
+});
+Object.assign(extendedInterfaceTranslations.de, {
+  googleCalendarStarting:"Google-Calendar-Autorisierung wird gestartet...",
+  googleCalendarConnectFailed:"Die Google-Calendar-Autorisierung konnte nicht gestartet werden.",
+  googleCalendarDisconnectConfirm:"Google Calendar trennen? AUTONOMIQ widerruft seinen Zugriff.",
+  googleCalendarDisconnecting:"Google Calendar wird getrennt...",
+  googleCalendarDisconnected:"Google Calendar wurde getrennt.",
+  googleCalendarDisconnectFailed:"Google Calendar konnte nicht getrennt werden. Der Zugriff ist möglicherweise noch aktiv."
 });
 
 Object.assign(extendedInterfaceTranslations.en, {
@@ -3407,6 +3512,14 @@ if (view === 'aiManagerView') {
 }); 
   $('refreshGoogleCalendarStatus').addEventListener('click', async () => {
   await loadGoogleCalendarStatus();
+});
+
+$('connectGoogleCalendar').addEventListener('click', async () => {
+  await connectGoogleCalendarAccount();
+});
+
+$('disconnectGoogleCalendar').addEventListener('click', async () => {
+  await disconnectGoogleCalendarAccount();
 });
 
 $('refreshAiManager').addEventListener('click', async () => {
