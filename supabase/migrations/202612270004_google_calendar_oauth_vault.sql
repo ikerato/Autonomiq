@@ -42,6 +42,8 @@ $function$;
 revoke all on function public.consume_google_calendar_oauth_state(text, uuid) from public, anon, authenticated;
 grant execute on function public.consume_google_calendar_oauth_state(text, uuid) to service_role;
 
+create unique index if not exists companies_id_owner_id_key on public.companies(id, owner_id);
+
 create table if not exists public.google_calendar_credentials (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null unique references public.companies(id) on delete cascade,
