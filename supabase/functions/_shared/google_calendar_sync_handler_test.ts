@@ -21,8 +21,9 @@ function request() {
   });
 }
 function fixture(options: { flag?: string | null; auth?: boolean; company?: boolean; appointment?: any;
-  credential?: any; refresh?: any; sync?: any; record?: boolean; rateLimit?: boolean; lease?: boolean } = {}) {
+  credential?: any; refresh?: any; sync?: any; record?: boolean; rateLimit?: boolean; lease?: boolean; afterSyncAppointment?: any } = {}) {
   const calls: string[] = [];
+  let appointmentReads = 0;
   const deps = {
      env: (name: string) => name === "GOOGLE_CALENDAR_SYNC_ENABLED" && Object.prototype.hasOwnProperty.call(options, "flag") ? (options.flag ?? undefined) : env[name],
     createUserClient: () => ({
@@ -31,10 +32,15 @@ function fixture(options: { flag?: string | null; auth?: boolean; company?: bool
         select() { return this; }, eq() { return this; },
         maybeSingle: async () => table === "companies"
           ? ({ data: options.company === false ? null : { id: companyId }, error: null })
-          : ({ data: options.appointment === null ? null : options.appointment ?? {
-              id: appointmentId, company_id: companyId, title: "Test visit", description: null,
-              appointment_date: "2026-12-28T10:00:00Z", duration_minutes: 30, status: "scheduled",
-            }, error: null }),
+          : (() => {
+              appointmentReads++;
+              const initial = options.appointment === null ? null : options.appointment ?? {
+                id: appointmentId, company_id: companyId, title: "Test visit", description: null,
+                appointment_date: "2026-12-28T10:00:00Z", duration_minutes: 30, status: "scheduled",
+              };
+              return { data: appointmentReads > 1 && options.afterSyncAppointment !== undefined
+                ? options.afterSyncAppointment : initial, error: null };
+            })(),
       }),
     }) as any,
     createAdmin: () => ({
@@ -175,6 +181,17 @@ Deno.test("Google sync refreshes token and records successful event sync", async
   const body = await response.json();
   assert(response.status === 200 && body.status === "created", "sync should return created");
   assert(calls.includes("record_google_calendar_event_sync"), "sync ledger must be recorded");
+});
+
+Deno.test("Google sync marks the ledger stale when an appointment changes during the remote write", async () => {
+  const { deps, calls } = fixture({ afterSyncAppointment: {
+    id: appointmentId, company_id: companyId, title: "Edited while syncing", description: null,
+    appointment_date: "2026-12-28T10:00:00Z", duration_minutes: 30, status: "scheduled",
+  } });
+  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+  const body = await response.json();
+  assert(response.status === 409 && body.status === "stale", "changed appointment must not be reported as synced");
+  assert(calls.includes("record_google_calendar_event_sync"), "stale state must be recorded");
 });
 
 Deno.test("Google sync marks invalid_grant as reauthorization required without calling Calendar API", async () => {
