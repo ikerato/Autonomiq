@@ -38,7 +38,7 @@ function fixture(options: { flag?: string | null; auth?: boolean; company?: bool
                 id: appointmentId, company_id: companyId, title: "Test visit", description: null,
                 appointment_date: "2026-12-28T10:00:00Z", duration_minutes: 30, status: "scheduled",
               };
-              return { data: appointmentReads > 1 && options.afterSyncAppointment !== undefined
+              return { data: appointmentReads > 2 && options.afterSyncAppointment !== undefined
                 ? options.afterSyncAppointment : initial, error: null };
             })(),
       }),
