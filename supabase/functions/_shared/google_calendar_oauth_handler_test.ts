@@ -58,3 +58,102 @@ Deno.test("Google Calendar callback is fail-closed and redirects without exposin
   assert(!target.search.includes("private-authorization-code") && !target.search.includes("state="), "callback must not forward code or state");
   assert(fixture.calls() === 0, "disabled callback must not access storage or Google");
 });
+
+import { encryptGoogleCalendarSecret } from "./google_calendar_credential_encryption.ts";
+import { generateGoogleCalendarOAuthPkce, GOOGLE_CALENDAR_SCOPE } from "./google_calendar_oauth.ts";
+
+const companyId = "11111111-1111-4111-8111-111111111111";
+const ownerId = "22222222-2222-4222-8222-222222222222";
+const encryptionKey = btoa(String.fromCharCode(...new Uint8Array(32).fill(9)));
+const oauthEnv: Record<string, string> = {
+  APP_ALLOWED_ORIGINS: "https://app.example.test",
+  APP_OAUTH_RETURN_URL: "https://app.example.test/settings",
+  GOOGLE_CALENDAR_OAUTH_ENABLED: "true",
+  SUPABASE_URL: "https://project.supabase.co",
+  SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+  GOOGLE_CALENDAR_CREDENTIAL_ENCRYPTION_KEY: encryptionKey,
+  GOOGLE_CALENDAR_CREDENTIAL_ENCRYPTION_KEY_VERSION: "v1",
+  GOOGLE_CALENDAR_CLIENT_ID: "123456789012-example.apps.googleusercontent.com",
+  GOOGLE_CALENDAR_CLIENT_SECRET: "test-google-client-secret",
+  GOOGLE_CALENDAR_REDIRECT_URI: "https://project.supabase.co/functions/v1/google-calendar-oauth/callback",
+};
+async function stateHash(value: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+function callbackAdmin(pendingOwner: string, consumed: any[], rpcCalls: Array<{ name: string; args: any }>) {
+  const query: any = {
+    select() { return this; }, eq() { return this; }, is() { return this; }, gt() { return this; },
+    delete() { return this; }, insert() { return Promise.resolve({ error: null }); },
+    maybeSingle() { return Promise.resolve({ data: { owner_id: pendingOwner }, error: null }); },
+    then(resolve: (value: any) => unknown) { return Promise.resolve({ error: null }).then(resolve); },
+  };
+  return {
+    from: () => query,
+    rpc: async (name: string, args: any) => {
+      rpcCalls.push({ name, args });
+      if (name === "consume_google_calendar_oauth_state") return { data: consumed, error: null };
+      return { data: "credential-id", error: null };
+    },
+  };
+}
+
+Deno.test("Google Calendar callback consumes state once and stores only an encrypted refresh token", async () => {
+  const pkce = generateGoogleCalendarOAuthPkce();
+  const envelope = await encryptGoogleCalendarSecret(pkce.codeVerifier, companyId, ownerId,
+    encryptionKey, "v1", "pkce_verifier");
+  const rpcCalls: Array<{ name: string; args: any }> = [];
+  const consumed = [{
+    company_id: companyId, owner_id: ownerId, verifier_key_version: envelope.keyVersion,
+    verifier_nonce_base64: envelope.nonceBase64, verifier_ciphertext_base64: envelope.ciphertextBase64,
+  }];
+  const handler = createGoogleCalendarOAuthHandler({
+    env: name => oauthEnv[name],
+    createUserClient: () => { throw new Error("callback must not use a browser user client"); },
+    createAdmin: () => callbackAdmin(ownerId, consumed, rpcCalls) as any,
+    fetchGoogle: async (input, init) => {
+      assert(String(input) === "https://oauth2.googleapis.com/token", "unexpected Google token endpoint");
+      const form = new URLSearchParams(String(init?.body));
+      assert(form.get("code") === "one-time-code", "callback must exchange supplied authorization code");
+      assert(form.get("code_verifier") === pkce.codeVerifier, "callback must decrypt stored PKCE verifier");
+      return Response.json({
+        access_token: "test-google-access-token-value",
+        refresh_token: "test-google-refresh-token-value",
+        token_type: "Bearer", expires_in: 3600, scope: GOOGLE_CALENDAR_SCOPE,
+      });
+    },
+  });
+  const response = await handler(new Request(
+    "https://project.supabase.co/functions/v1/google-calendar-oauth/callback?state=" +
+    encodeURIComponent(pkce.state) + "&code=one-time-code",
+  ));
+  assert(response.status === 303, "successful callback must redirect");
+  assert(new URL(response.headers.get("Location") || "").searchParams.get("google_calendar") === "connected",
+    "callback should report connected");
+  assert(rpcCalls.map(call => call.name).join(",") ===
+    "consume_google_calendar_oauth_state,store_google_calendar_credential", "callback must consume state before storing credentials");
+  const stored = rpcCalls[1].args;
+  assert(stored.p_company_id === companyId && stored.p_owner_id === ownerId, "credential must retain tenant ownership");
+  assert(stored.p_ciphertext_base64 !== "test-google-refresh-token-value" &&
+    !JSON.stringify(stored).includes("test-google-refresh-token-value"), "refresh token must be encrypted before persistence");
+});
+
+Deno.test("Google Calendar callback rejects a replayed state without contacting Google", async () => {
+  const pkce = generateGoogleCalendarOAuthPkce();
+  const rpcCalls: Array<{ name: string; args: any }> = [];
+  let googleCalls = 0;
+  const handler = createGoogleCalendarOAuthHandler({
+    env: name => oauthEnv[name],
+    createUserClient: () => { throw new Error("callback must not use a browser user client"); },
+    createAdmin: () => callbackAdmin(ownerId, [], rpcCalls) as any,
+    fetchGoogle: async () => { googleCalls++; return Response.json({}); },
+  });
+  const response = await handler(new Request(
+    "https://project.supabase.co/functions/v1/google-calendar-oauth/callback?state=" +
+    encodeURIComponent(pkce.state) + "&code=one-time-code",
+  ));
+  assert(response.status === 303, "replayed callback should redirect with a generic result");
+  assert(new URL(response.headers.get("Location") || "").searchParams.get("google_calendar") === "error",
+    "replayed state must fail closed");
+  assert(googleCalls === 0 && rpcCalls.length === 1, "replayed state must not contact Google or store credentials");
+});
