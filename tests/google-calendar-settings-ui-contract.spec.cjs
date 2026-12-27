@@ -9,13 +9,13 @@ for (const item of [
   'googleCalendarUnavailable',
   'googleCalendarSafetyHelp',
   'id="appointmentDuration"',
-  'id="googleCalendarSyncAppointment"',
+  'syncButton.textContent = tr(\'googleCalendarSyncAppointment\', \'Sync with Google Calendar\')',
   'const GOOGLE_CALENDAR_SYNC_UI_ENABLED = false;',
   'syncButton.disabled = !GOOGLE_CALENDAR_SYNC_UI_ENABLED'
 ]) {
   if (!source.includes(item)) throw new Error('Missing gated Google Calendar UI requirement: ' + item);
 }
-for (const key of ['googleCalendarSettingsTitle','googleCalendarSettingsSubtitle','googleCalendarUnavailable','googleCalendarConnect','googleCalendarDisconnect','googleCalendarSafetyHelp','appointmentDurationLabel','appointmentDurationPrefix','googleCalendarSyncAppointment','googleCalendarSyncing','googleCalendarSyncSucceeded','googleCalendarSyncFailed']) {
+for (const key of ['googleCalendarSettingsTitle','googleCalendarSettingsSubtitle','googleCalendarUnavailable','googleCalendarConnect','googleCalendarDisconnect','googleCalendarSafetyHelp','appointmentDurationLabel','appointmentDurationPrefix','googleCalendarSyncAppointment','googleCalendarSyncing','googleCalendarSyncSucceeded','googleCalendarSyncFailed','duration30Minutes','duration45Minutes','duration60Minutes','duration90Minutes','duration120Minutes']) {
   const count = (source.match(new RegExp('\\b' + key + '\\s*:', 'g')) || []).length;
   if (count !== 5) throw new Error('Expected five localized Google Calendar strings for ' + key + ', found ' + count);
 }
