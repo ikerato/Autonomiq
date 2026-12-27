@@ -13773,3 +13773,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Tests OAuth verifican rechazo de URL externa. Tests de renovación cubren 408, 425, 429, 500, 502, 503, 504 como temporales (`provider_unavailable`) y 401 `invalid_client` como rechazo permanente. `invalid_grant` sigue exigiendo reautorización.
 - CI run `52149945912` (clasificación token) y run `52150639995` (allowlist de redirect) completados 3/3 success. En el último: static/browser tests, smoke AUTONOMIQ-TEST y PostgreSQL aislado/migraciones locales/concurrencia Stripe-WhatsApp/Stripe recovery/Resend DB-RLS.
 - No se habilita retry automático, conexión OAuth, llamadas Google, deploy ni migraciones remotas. Todos los gates permanecen OFF; coste 0 €.
+
+### Auditoría de cuotas y leases de sincronización (27-12-2026)
+
+- Se detectó un bug real: el handler adquiría un lease, pero no asignaba `leaseAppointmentId`; por ello, el `finally` intentaba liberar con ID nulo y el lease quedaba vivo hasta expirar. Corregido: ahora se guarda el appointment ID al reclamar el lease y se libera con el token exacto.
+- Se detectó orden subóptimo: las solicitudes duplicadas consumían cuota por empresa antes de comprobar si ya existía un lease activo. Corregido: adquirir lease primero y reservar cuota después; una solicitud duplicada devuelve 409 sin consumir cuota. Si se agota la cuota tras adquirir lease, `finally` libera el lease correcto.
+- Caso de respuesta RPC ambigua: el ID/token se conserva antes de esperar el resultado; si la adquisición pudo confirmar en DB pero la respuesta se perdió, se intenta liberación token-scoped. Si la adquisición devuelve false, se descarta el token y no se libera el lease ajeno.
+- Google Calendar API: HTTP 408 y 425 se clasifican ahora como fallo temporal junto con 429 y 5xx. Tests cubren 408/425/429/500/502/503/504.
+- Tests Deno nuevos: orden lease→cuota, duplicados no consumen cuota, liberación del ID correcto, liberación tras cuota agotada y limpieza ante respuesta RPC ambigua.
+- CI run `52152909275` completado 3/3 success: static checks/type-check y tests Edge Function, browser/Playwright, smoke AUTONOMIQ-TEST y PostgreSQL aislado (migraciones locales, Stripe/WhatsApp concurrency, Stripe recovery, Resend PostgreSQL/Auth/RLS).
+- Sin cambios fuera de `feature/auth-recovery-test`, sin deploy, sin migraciones remotas, sin llamadas Google ni secretos nuevos. Coste 0 €.
