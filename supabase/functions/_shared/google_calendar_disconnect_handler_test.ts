@@ -92,7 +92,7 @@ Deno.test("Google Calendar disconnect revokes first and then conditionally delet
   const { deps } = dependencies({ revoke: async () => { order.push("revoke"); return { ok: true, status: "revoked" }; } });
   const original = deps.createAdmin;
   deps.createAdmin = ((url: string, key: string) => {
-    const admin: any = original(url,key);
+    const admin: any = original();
     const rpc = admin.rpc;
     admin.rpc = async (...args: any[]) => { order.push("delete"); return rpc(...args); };
     return admin;
