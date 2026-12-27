@@ -164,7 +164,7 @@ Deno.test("Google sync releases the acquired lease when company quota is exhaust
 });
 
 Deno.test("Google sync acquires and releases a per-appointment lease", async () => {
-  const { deps, calls } = fixture();
+  const { deps, calls, rpcRecords } = fixture();
   const response = await createGoogleCalendarSyncHandler(deps as any)(request());
   assert(response.status === 200, "sync should complete");
   assert(calls.includes("acquire_google_calendar_sync_lease"), "lease must be acquired");
