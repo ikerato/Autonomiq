@@ -10,6 +10,7 @@ const env: Record<string,string> = {
   SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
   GOOGLE_CALENDAR_CREDENTIAL_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
   GOOGLE_CALENDAR_CREDENTIAL_ENCRYPTION_KEY_VERSION: "v1",
+  GOOGLE_CALENDAR_DISCONNECT_ENABLED: "true",
 };
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -60,6 +61,16 @@ function dependencies(options: {
     },
   };
 }
+
+Deno.test("Google Calendar disconnect is fail-closed when its feature flag is absent or false", async () => {
+  for (const flag of [undefined, "false", "TRUE"]) {
+    const { deps, calls } = dependencies();
+    deps.env = (name: string) => name === "GOOGLE_CALENDAR_DISCONNECT_ENABLED" ? flag : env[name];
+    const response = await createGoogleCalendarDisconnectHandler(deps as any)(makeRequest());
+    assert(response.status === 403 && calls.length === 0,
+      "disconnect must remain disabled before auth clients or credential storage are accessed");
+  }
+});
 
 Deno.test("Google Calendar disconnect requires an authenticated company owner", async () => {
   const { deps, calls } = dependencies({ auth: false });
