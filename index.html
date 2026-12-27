@@ -959,11 +959,11 @@ footer{color:#8b97a9}
 
         <label for="appointmentDuration" data-i18n="appointmentDurationLabel">Duration</label>
         <select id="appointmentDuration">
-          <option value="30" selected>30 min</option>
-          <option value="45">45 min</option>
-          <option value="60">60 min</option>
-          <option value="90">90 min</option>
-          <option value="120">120 min</option>
+          <option value="30" selected data-i18n="duration30Minutes">30 min</option>
+          <option value="45" data-i18n="duration45Minutes">45 min</option>
+          <option value="60" data-i18n="duration60Minutes">60 min</option>
+          <option value="90" data-i18n="duration90Minutes">90 min</option>
+          <option value="120" data-i18n="duration120Minutes">120 min</option>
         </select>
 
         <label for="appointmentDescription" data-i18n="description">Description</label>
@@ -1651,6 +1651,28 @@ Object.assign(extendedInterfaceTranslations.de, {
   googleCalendarSyncing:"Synchronisierung mit Google Calendar...",
   googleCalendarSyncSucceeded:"Termin mit Google Calendar synchronisiert.",
   googleCalendarSyncFailed:"Google-Calendar-Synchronisierung fehlgeschlagen."
+});
+
+
+Object.assign(extendedInterfaceTranslations.en, {
+  duration30Minutes:"30 min", duration45Minutes:"45 min", duration60Minutes:"60 min",
+  duration90Minutes:"90 min", duration120Minutes:"120 min"
+});
+Object.assign(extendedInterfaceTranslations.es, {
+  duration30Minutes:"30 min", duration45Minutes:"45 min", duration60Minutes:"60 min",
+  duration90Minutes:"90 min", duration120Minutes:"120 min"
+});
+Object.assign(extendedInterfaceTranslations.fr, {
+  duration30Minutes:"30 min", duration45Minutes:"45 min", duration60Minutes:"60 min",
+  duration90Minutes:"90 min", duration120Minutes:"120 min"
+});
+Object.assign(extendedInterfaceTranslations.it, {
+  duration30Minutes:"30 min", duration45Minutes:"45 min", duration60Minutes:"60 min",
+  duration90Minutes:"90 min", duration120Minutes:"120 min"
+});
+Object.assign(extendedInterfaceTranslations.de, {
+  duration30Minutes:"30 Min.", duration45Minutes:"45 Min.", duration60Minutes:"60 Min.",
+  duration90Minutes:"90 Min.", duration120Minutes:"120 Min."
 });
 
 function tr(key, fallback) { return interfaceTranslations[currentInterfaceLanguage]?.[key] || extendedInterfaceTranslations[currentInterfaceLanguage]?.[key] || finalViewTranslations[currentInterfaceLanguage]?.[key] || fallback; }
