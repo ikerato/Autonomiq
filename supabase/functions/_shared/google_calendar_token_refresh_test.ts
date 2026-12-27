@@ -37,6 +37,23 @@ Deno.test("Google refresh handles provider rejection and network failure", async
   assert(!offline.ok && offline.error === "provider_unavailable", "network failure must be classified");
 });
 
+
+Deno.test("Google refresh classifies rate limits and server errors as temporary", async () => {
+  for (const status of [408, 425, 429, 500, 502, 503, 504]) {
+    const result = await refreshGoogleCalendarAccessToken(refreshToken, config,
+      async () => Response.json({ error: "temporarily_unavailable" }, { status }));
+    assert(!result.ok && result.error === "provider_unavailable",
+      `HTTP ${status} must be retryable after a later manual sync`);
+  }
+});
+
+Deno.test("Google refresh keeps permanent client rejection distinct from transient failure", async () => {
+  const result = await refreshGoogleCalendarAccessToken(refreshToken, config,
+    async () => Response.json({ error: "invalid_client" }, { status: 401 }));
+  assert(!result.ok && result.error === "provider_rejected",
+    "invalid client credentials must not be classified as a transient outage");
+});
+
 Deno.test("Google refresh validates input without network calls", async () => {
   let calls = 0;
   const result = await refreshGoogleCalendarAccessToken("short", config, async () => {
