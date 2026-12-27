@@ -31,7 +31,7 @@ function validInput(input: GoogleCalendarEventInput): boolean {
 function classify(response: Response): GoogleCalendarEventResult {
   if (response.status === 401 || response.status === 403) return { ok: false, error: "unauthorized" };
   if (response.status === 404 || response.status === 410) return { ok: false, error: "not_found" };
-  if (response.status === 429 || response.status >= 500) return { ok: false, error: "provider_unavailable" };
+  if (response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500) return { ok: false, error: "provider_unavailable" };
   return { ok: false, error: "provider_rejected" };
 }
 async function call(
