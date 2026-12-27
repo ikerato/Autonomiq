@@ -72,3 +72,14 @@ Estado: diseño técnico; sin OAuth real, secretos, despliegues ni llamadas a Go
 ## 7. Siguiente paso técnico
 
 Implementar primero el helper puro de OAuth (validación de configuración, generación de URL, state/PKCE y parser de respuesta) y sus tests Deno simulados. Después diseñar migraciones de state y bóveda cifrada. Mantener el kill switch apagado; no configurar secretos, no desplegar y no iniciar OAuth real.
+
+## 8. Primera capa de bóveda y estado OAuth (27-12-2026)
+
+- Añadida migración local/CI `202612270004_google_calendar_oauth_vault.sql`.
+- `google_calendar_oauth_states` almacena hash SHA-256 del state, propietario/empresa, expiración y verifier PKCE cifrado; consumo atómico one-time mediante RPC `consume_google_calendar_oauth_state`, disponible solo para service_role.
+- `google_calendar_credentials` almacena refresh token AES-256-GCM, nonce, versión de clave, calendario y scopes; RLS activado, sin permisos para anon/authenticated y acceso de lectura/escritura solo desde servidor.
+- RPC `store_google_calendar_credential` valida relación propietario/empresa y envelope antes de persistir; `disconnect_google_calendar` permite al propietario eliminar su bóveda y estados pendientes.
+- Añadido helper `google_calendar_credential_encryption.ts`: clave dedicada, AAD autenticado ligado a tenant, propietario, versión y propósito (`refresh_token` o `pkce_verifier`). No reutiliza la clave de Meta.
+- Tests Deno cubren round-trip, tenant/owner binding, purpose/version binding y configuración inválida. Test pgTAP comprueba RLS, permisos y acceso a RPC.
+- CI ampliado para type-check y tests de cifrado; la suite PostgreSQL aislada aplica la migración local y ejecuta el test pgTAP.
+- Todavía no existen endpoints OAuth, no se ha configurado clave/secret, no se ha iniciado OAuth ni llamado a Google. No desplegado ni migrado remotamente; kill switch no creado/activado. Coste 0 €.
