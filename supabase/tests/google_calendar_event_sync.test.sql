@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(21);
+select plan(22);
 select has_table('public','google_calendar_event_sync','Google event sync ledger exists');
 select ok((select relrowsecurity from pg_class where oid='public.google_calendar_event_sync'::regclass),'Google sync ledger RLS enabled');
 select ok(not has_table_privilege('anon','public.google_calendar_event_sync','select'),'anon cannot read Google sync ledger');
@@ -23,5 +23,6 @@ select ok(has_table_privilege('service_role','public.google_calendar_sync_leases
 select ok(has_function_privilege('service_role','public.acquire_google_calendar_sync_lease(uuid,uuid,uuid,uuid)','execute'),'service role can acquire appointment lease');
 select ok(not has_function_privilege('authenticated','public.acquire_google_calendar_sync_lease(uuid,uuid,uuid,uuid)','execute'),'authenticated cannot acquire appointment lease');
 select ok(has_function_privilege('service_role','public.release_google_calendar_sync_lease(uuid,uuid)','execute'),'service role can release appointment lease');
+select ok((select pg_get_constraintdef(oid) like '%stale%' from pg_constraint where conname='google_calendar_event_sync_sync_status_check'),'Google sync ledger permits explicit stale status');
 select * from finish();
 rollback;
