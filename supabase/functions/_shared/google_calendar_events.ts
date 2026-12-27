@@ -63,7 +63,7 @@ export async function syncGoogleCalendarEvent(
       accessToken.length < 16 || accessToken.length > 8192) return { ok: false, error: "invalid_input" };
   const eventUrl = `${API}/calendars/${encodeURIComponent(input.calendarId)}/events/${eventId}`;
   if (input.status === "cancelled") {
-    const deleted = await call(fetcher, `${eventUrl}?sendUpdates=none`, "DELETE", accessToken);
+    const deleted = await call(fetcher, eventUrl, "DELETE", accessToken);
     if (!deleted) return { ok: false, error: "provider_unavailable" };
     if (deleted.ok || deleted.status === 404 || deleted.status === 410) {
       return { ok: true, action: deleted.ok ? "deleted" : "already_absent", eventId };
@@ -83,7 +83,7 @@ export async function syncGoogleCalendarEvent(
   // a concurrent duplicate (409) is resolved with a second PATCH.
   const patched = await call(fetcher, eventUrl, "PATCH", accessToken, {
     summary: resource.summary,
-    ...(resource.description ? { description: resource.description } : {}),
+    description: resource.description ?? "",
     start: resource.start,
     end: resource.end,
   });
