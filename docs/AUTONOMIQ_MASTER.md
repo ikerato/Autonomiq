@@ -13572,3 +13572,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Pendiente validar el CI del nuevo bloque antes de declarar los cambios probados. No se han creado endpoints OAuth, no se han configurado secretos/keys ni proyecto Google, no se ha iniciado OAuth ni llamado a Google. No deploy, no migración remota, no cambios en producción. Coste 0 €.
 
 - Validación final del bloque de bóveda: CI run `52089618799` completado con los 3 jobs en `success`: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. Type-check y suite Deno del cifrado PASS; Supabase local efímero aplicó todas las migraciones PASS; concurrencia Stripe/WhatsApp, Stripe recovery y Resend PostgreSQL/Auth/RLS PASS. La migración y el test pgTAP de bóveda quedaron incluidos en el reset/test PostgreSQL local. Sin migración remota ni despliegue.
+
+
+## 214.76. Endpoints iniciales OAuth Google Calendar (27-12-2026)
+
+- Se añade Edge Function `google-calendar-oauth` con callback GET y arranque POST autenticado. Inicio: JWT verificado en handler, CORS allowlist, owner/company check, body máximo 4 KiB, PKCE S256 y state SHA-256 persistido con verifier cifrado. Callback: consume state atómicamente, comprueba expiración, intercambia code server-side, cifra refresh token y persiste mediante RPC service_role.
+- Se añade índice único parcial para permitir solo un state no consumido por empresa; el inicio invalida el intento previo de esa empresa antes de crear otro. Redirect de callback usa URL fija de servidor y nunca reenvía code/state. La Edge Function usa `verify_jwt=false` por el callback, pero el inicio valida JWT internamente y callback exige state secreto one-time.
+- Kill switch `GOOGLE_CALENDAR_OAUTH_ENABLED` apagado por defecto y no configurado. No se han añadido secretos ni OAuth client, no se ha desplegado función ni iniciado OAuth. No llamadas Google, no migraciones remotas, 0 €.
+- Tests iniciales añadidos para flag apagado, autenticación requerida y callback fail-closed. CI run `52090059325` ya muestra `static-checks` y `deployed-test-smoke` success; `resend-postgres-isolated` aún en ejecución. No declarar el bloque endpoint validado integralmente hasta cierre PostgreSQL.
