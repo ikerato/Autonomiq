@@ -21,7 +21,7 @@ function request() {
   });
 }
 function fixture(options: { flag?: string | null; auth?: boolean; company?: boolean; appointment?: any;
-  credential?: any; refresh?: any; sync?: any; record?: boolean; rateLimit?: boolean } = {}) {
+  credential?: any; refresh?: any; sync?: any; record?: boolean; rateLimit?: boolean; lease?: boolean } = {}) {
   const calls: string[] = [];
   const deps = {
      env: (name: string) => name === "GOOGLE_CALENDAR_SYNC_ENABLED" && Object.prototype.hasOwnProperty.call(options, "flag") ? (options.flag ?? undefined) : env[name],
@@ -46,7 +46,13 @@ function fixture(options: { flag?: string | null; auth?: boolean; company?: bool
           ciphertext_base64: "A".repeat(60),
         }, error: null }),
       }),
-      rpc: async (name: string, args: any) => { calls.push(name); return { data: name === 'reserve_google_calendar_sync' ? options.rateLimit !== false : name === 'record_google_calendar_event_sync' && options.record === false ? false : true, error: null }; },
+      rpc: async (name: string, args: any) => {
+        calls.push(name);
+        if (name === "reserve_google_calendar_sync") return { data: options.rateLimit !== false, error: null };
+        if (name === "acquire_google_calendar_sync_lease") return { data: options.lease !== false, error: null };
+        if (name === "record_google_calendar_event_sync" && options.record === false) return { data: false, error: null };
+        return { data: true, error: null };
+      },
     }) as any,
     decrypt: async () => "test-google-refresh-token-value",
     refresh: options.refresh || (async () => ({ ok: true, accessToken: "test-google-access-token-value", expiresIn: 3600 })),
@@ -130,6 +136,37 @@ Deno.test("Google sync enforces the per-company quota before reading the credent
   assert(response.status === 429 && calls.includes("reserve_google_calendar_sync"),
     "rate-limited request must be rejected");
   assert(credentialReads === 0, "rate-limited request must not read the credential vault");
+});
+
+Deno.test("Google sync acquires and releases a per-appointment lease", async () => {
+  const { deps, calls } = fixture();
+  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+  assert(response.status === 200, "sync should complete");
+  assert(calls.includes("acquire_google_calendar_sync_lease"), "lease must be acquired");
+  assert(calls.includes("release_google_calendar_sync_lease"), "lease must be released");
+});
+
+Deno.test("Google sync refuses overlapping work while an appointment lease is held", async () => {
+  const { deps, calls } = fixture({ lease: false });
+  let credentialReads = 0;
+  const original = deps.createAdmin;
+  deps.createAdmin = ((url: string, key: string) => {
+    const client: any = original();
+    const from = client.from;
+    client.from = (table: string) => { credentialReads++; return from(table); };
+    return client;
+  }) as any;
+  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+  assert(response.status === 409, "active lease must prevent overlapping sync");
+  assert(credentialReads === 0, "active lease must stop before reading credentials");
+  assert(!calls.includes("release_google_calendar_sync_lease"), "unacquired lease must not be released");
+});
+
+Deno.test("Google sync releases its lease after a downstream failure", async () => {
+  const { deps, calls } = fixture({ sync: async () => ({ ok: false, error: "provider_unavailable" }) });
+  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+  assert(response.status === 502, "provider failure remains visible");
+  assert(calls.includes("release_google_calendar_sync_lease"), "lease must release on early return");
 });
 
 Deno.test("Google sync refreshes token and records successful event sync", async () => {
