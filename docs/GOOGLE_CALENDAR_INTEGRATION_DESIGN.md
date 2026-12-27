@@ -324,3 +324,12 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Las respuestas HTTP 408/425/429/5xx de Calendar API son temporales; no hay retry automático, el usuario puede reintentar tras recuperarse el proveedor.
 - Tests Deno de orden, cuota, duplicados, limpieza y clasificación temporal. CI `52152909275`: 3/3 jobs success, incluyendo migraciones PostgreSQL locales, tests de concurrencia, browser y smoke AUTONOMIQ-TEST.
 - Sigue sin habilitarse Google OAuth/sync real; sin deploy ni migraciones remotas.
+
+### Eliminación local, eventos huérfanos y semántica de desconexión
+
+- Migración `202612270014_google_calendar_prevent_orphan_events.sql` añade un trigger BEFORE DELETE en `appointments`. Si existe ledger Google con estado distinto de `deleted`, bloquea la eliminación definitiva para evitar perder la referencia a un evento que aún puede existir remotamente. Tras cancelar y sincronizar (Google confirma DELETE o 404/410), el ledger pasa a `deleted` y la cita puede borrarse. Citas sin sincronización Google no se bloquean.
+- pgTAP `google_calendar_delete_guard.test.sql`: 4 comprobaciones (función, trigger, hard-delete bloqueado mientras evento está sincronizado, hard-delete permitido después de confirmar borrado remoto).
+- La interfaz actual ofrece sincronización manual por cita. Marcar como cancelada es solo un cambio local; el propietario debe pulsar «Sync with Google Calendar» para borrar el evento remoto. No se envían invitaciones ni se añaden asistentes.
+- Desconectar Google revoca refresh token y elimina la credencial local, pero deja intactos los eventos ya creados en el calendario del usuario. Esta decisión evita borrar datos externos de forma implícita; si se vuelve a conectar, el ID determinista por cita permite reconciliar el mismo evento.
+- Las migraciones 006 y 010 fueron saneadas para retirar fragmentos duplicados e incompletos detectados por CI. La validación del ID de evento usa longitud 5..1024 más alfabeto base32hex, sin cuantificadores regex POSIX mayores de 255.
+- CI `52190855048` completado 3/3 success: static/browser, smoke AUTONOMIQ-TEST y PostgreSQL aislado con todas las migraciones locales y pgTAP (incluido el nuevo guard). Sin deploy ni migraciones remotas.
