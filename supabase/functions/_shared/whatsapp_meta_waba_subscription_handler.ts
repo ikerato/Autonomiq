@@ -53,8 +53,29 @@ export function createWhatsAppMetaWabaSubscriptionHandler(deps: WhatsAppMetaWaba
 
     let body: Record<string, unknown>;
     try {
-      const raw = await request.text();
-      if (raw.length > 4096) return respond({ error: "Invalid request body" }, 400);
+      const declaredLength = Number(request.headers.get("content-length") || "0");
+      if (declaredLength > 4096 || !request.body) return respond({ error: "Invalid request body" }, 400);
+      const reader = request.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > 4096) {
+            await reader.cancel();
+            return respond({ error: "Invalid request body" }, 400);
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const bytes = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+      const raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return respond({ error: "Invalid request body" }, 400);
       body = parsed;
