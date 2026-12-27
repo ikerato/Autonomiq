@@ -52,6 +52,7 @@ select extensions.throws_ok(
      values ('64000000-0000-4000-8000-000000000042','65000000-0000-4000-8000-000000000041',
        '63000000-0000-4000-8000-000000000042','123456789012345','subscription_result','verified') $$,
   '23503',
+  'insert or update on table "whatsapp_meta_subscription_audit" violates foreign key constraint "whatsapp_meta_subscription_audit_number_company_fkey"',
   'audit rows cannot associate a number with a different company'
 );
 reset role;
