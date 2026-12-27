@@ -202,3 +202,10 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Un retorno `connected` nunca se presenta como conexión verificada por sí solo: consulta el endpoint de estado y solo confirma éxito si la bóveda responde `connected`. Si el gate de estado sigue apagado, muestra explícitamente que no se puede verificar; no afirma que la cuenta esté conectada.
 - Un retorno `error`, valor desconocido o parámetros duplicados muestran mensaje genérico sin filtrar código OAuth ni state. Mensajes traducidos EN/ES/FR/IT/DE.
 - El retorno OAuth y el callback server-side se mantienen separados de la sesión del navegador: `google-calendar-oauth` tiene `verify_jwt=false` para permitir GET del proveedor; el handler exige JWT para POST de inicio y el callback exige state aleatorio one-time con hash, expiry y consumo atómico antes del intercambio.
+
+### Verificación CI del retorno OAuth (27-12-2026)
+
+- El código de retorno y su contrato UI se validaron en CI: run `52139534952` (commit `22b307b`) terminó 3/3 success; run `52139540186` (commit `26364dc`) terminó 3/3 success incluyendo el test actualizado de contrato UI. Los jobs son `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- Static checks incluyen Playwright/i18n, contrato Settings, `deno check` y suites Deno OAuth start/callback, state one-time, provider denial, expiry/replay, credential encryption, token revocation, disconnect, token refresh, events, sync y status. PostgreSQL efímero valida migraciones locales y pgTAP; no se ejecutó migración remota.
+- Revisión SQL: RLS activa en state/credential vault/limiter; anon y authenticated sin lectura de vault; consume-state, delete-after-revocation y rate-limit RPC solo service_role. El callback es público a nivel gateway solo para recibir Google GET, pero el handler restringe POST de inicio a JWT y el callback a state hash, expiración y consumo atómico.
+- Sin credenciales OAuth, sin cuenta Google vinculada, sin llamadas a Google, sin deploys y sin migraciones remotas. Gates permanecen OFF. Coste 0 €.
