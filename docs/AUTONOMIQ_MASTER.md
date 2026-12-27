@@ -13502,3 +13502,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Las pruebas de concurrencia Stripe y WhatsApp pasaron. El único fallo fue la aserción throws_ok de whatsapp_meta_subscription_audit.test.sql: el tercer argumento se estaba usando como mensaje esperado de PostgreSQL, no como descripción. La FK compuesta funcionó y rechazó el cruce de company_id; el test esperaba incorrectamente la descripción como mensaje.
 - Corregida la aserción con el mensaje real de violación de la FK y una descripción separada, commit 4d05227. Pendiente el CI completo del nuevo commit para confirmar que el conjunto PostgreSQL termina correctamente.
 - El run 52044072446 tuvo static-checks y smoke en success, pero PostgreSQL falló solo por esa aserción. No desplegado, sin migración remota, sin llamada Meta, sin activación, coste 0 €.
+
+
+## 214.70. CI integral del endpoint de suscripción WABA (27-12-2026)
+
+- CI run 52044866077, commit de código 4d05227bb531cdf5e2348cc73a06cb20f7b4ee0d: jobs static-checks, deployed-test-smoke y resend-postgres-isolated completados con success.
+- static-checks: contratos de migraciones, type-check WhatsApp/Meta, Deno security tests, JavaScript/HTML y validación browser/AI Manager PASS.
+- PostgreSQL aislado: Supabase local inició, todas las migraciones locales se aplicaron, Stripe webhook concurrency PASS, WhatsApp inbound concurrency PASS, Stripe webhook recovery database tests PASS y Resend PostgreSQL/Auth/RLS integration tests PASS. La prueba pgTAP de whatsapp_meta_subscription_audit queda validada dentro de la suite PostgreSQL.
+- Smoke de AUTONOMIQ-TEST PASS. Ninguna migración se aplicó al proyecto remoto. La nueva Edge Function no está desplegada; kill switch no configurado ni habilitado; no se ha contactado Meta ni ejecutado la suscripción. Sin cambios en producción. Coste 0 €.
+- Resultado: el bloque de código y pruebas queda validado en CI para la rama feature/auth-recovery-test. Próxima fase segura: revisar y preparar integración de la acción en Settings/UI y un procedimiento de activación controlada, manteniendo el kill switch apagado y sin llamadas a Meta hasta autorización expresa.
