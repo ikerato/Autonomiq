@@ -13,7 +13,7 @@ create table if not exists public.google_calendar_event_sync (
   company_id uuid not null,
   owner_id uuid not null,
   calendar_id text not null check (char_length(calendar_id) between 1 and 512),
-  google_event_id text not null check (char_length(google_event_id) between 5 and 1024 and google_event_id ~ '^[0-9a-v]+),
+  google_event_id text not null check (char_length(google_event_id) between 5 and 1024 and google_event_id ~ '^[0-9a-v]+$'),
   sync_status text not null check (sync_status in ('synced','deleted','error','reauthorization_required')),
   last_synced_at timestamptz,
   last_error_code text check (last_error_code is null or last_error_code in
@@ -39,7 +39,7 @@ as $function$
 begin
   if p_appointment_id is null or p_company_id is null or p_owner_id is null or
      p_calendar_id is null or char_length(p_calendar_id) not between 1 and 512 or
-     p_google_event_id is null or (char_length(p_google_event_id) not between 5 and 1024 or p_google_event_id !~ '^[0-9a-v]+ or
+     p_google_event_id is null or (char_length(p_google_event_id) not between 5 and 1024 or p_google_event_id !~ '^[0-9a-v]+$') or
      p_sync_status not in ('synced','deleted','error','reauthorization_required') or
      (p_error_code is not null and p_error_code not in
        ('provider_unavailable','provider_rejected','unauthorized','invalid_provider_response','invalid_input')) then
@@ -114,7 +114,7 @@ as $function$
 begin
   if p_appointment_id is null or p_company_id is null or p_owner_id is null or
      p_calendar_id is null or char_length(p_calendar_id) not between 1 and 512 or
-     p_google_event_id is null or p_google_event_id !~ '^[0-9a-v]{5,1024}$' or
+     p_google_event_id is null or (char_length(p_google_event_id) not between 5 and 1024 or p_google_event_id !~ '^[0-9a-v]+$') or
      p_sync_status not in ('synced','deleted','error','reauthorization_required') or
      (p_error_code is not null and p_error_code not in
        ('provider_unavailable','provider_rejected','unauthorized','invalid_provider_response','invalid_input')) then
@@ -238,7 +238,7 @@ as $function$
 begin
   if p_appointment_id is null or p_company_id is null or p_owner_id is null or
      p_calendar_id is null or char_length(p_calendar_id) not between 1 and 512 or
-     p_google_event_id is null or (char_length(p_google_event_id) not between 5 and 1024 or p_google_event_id !~ '^[0-9a-v]+ or
+     p_google_event_id is null or (char_length(p_google_event_id) not between 5 and 1024 or p_google_event_id !~ '^[0-9a-v]+$') or
      p_sync_status not in ('synced','deleted','error','reauthorization_required') or
      (p_error_code is not null and p_error_code not in
        ('provider_unavailable','provider_rejected','unauthorized','invalid_provider_response','invalid_input')) then
