@@ -13685,3 +13685,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Static checks incluyen Deno/type-check y tests de lease (adquisición, rechazo de concurrencia y liberación tras error), junto con Playwright/i18n y contratos UI. Smoke AUTONOMIQ-TEST correcto.
 - PostgreSQL local efímero aplicó todas las migraciones, incluida `202612270008_google_calendar_sync_lease.sql`, y pasó las suites de concurrencia Stripe/WhatsApp, Stripe recovery y Resend PostgreSQL/Auth/RLS. No se ejecutó migración remota.
 - Sin llamadas a Google, secretos nuevos, OAuth real ni deploys. Kill switches siguen OFF. Coste 0 €.
+
+### Reconciliación ante cambios concurrentes de citas (27-12-2026)
+
+- Se detectó que el handler leía la cita antes de adquirir el lease. Una petición que esperase detrás de otra podía iniciar Google con una versión anterior. Ahora vuelve a leer la cita tras adquirir el lease y usa esa instantánea como fuente de la sincronización.
+- Tras el resultado remoto, vuelve a leer la cita. Si título, descripción, fecha/hora, duración o estado han cambiado durante la llamada a Google, no marca la versión antigua como sincronizada: registra estado `stale` y responde 409 para que el propietario repita la sincronización con la versión actual.
+- Migración local `202612270009_google_calendar_stale_sync_status.sql` amplía el ledger con estado explícito `stale`; no se confunde con error ni con sincronización correcta, y no actualiza `last_synced_at`.
+- Tests Deno cubren cambios durante la llamada remota y rechazo de falso éxito; pgTAP comprueba el nuevo estado del ledger. Pendiente CI. No deploy, migración remota ni llamadas Google. Coste 0 €.
