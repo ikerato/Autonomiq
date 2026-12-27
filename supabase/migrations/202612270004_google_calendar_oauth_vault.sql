@@ -45,6 +45,9 @@ revoke all on function public.consume_google_calendar_oauth_state(text, uuid) fr
 grant execute on function public.consume_google_calendar_oauth_state(text, uuid) to service_role;
 
 create unique index if not exists companies_id_owner_id_key on public.companies(id, owner_id);
+alter table public.google_calendar_oauth_states
+  add constraint google_calendar_oauth_states_company_owner_fkey
+  foreign key (company_id, owner_id) references public.companies(id, owner_id) on delete cascade;
 
 create table if not exists public.google_calendar_credentials (
   id uuid primary key default gen_random_uuid(),
@@ -103,22 +106,25 @@ $function$;
 revoke all on function public.store_google_calendar_credential(uuid,uuid,text,text,text,text,text[]) from public, anon, authenticated;
 grant execute on function public.store_google_calendar_credential(uuid,uuid,text,text,text,text,text[]) to service_role;
 
-create or replace function public.disconnect_google_calendar()
+create or replace function public.disconnect_google_calendar(p_company_id uuid)
 returns boolean language plpgsql security definer set search_path = public, pg_temp
 as $function$
 declare affected integer;
 begin
-  if auth.uid() is null then raise exception 'Google Calendar disconnection requires an authenticated owner' using errcode='42501'; end if;
-  delete from public.google_calendar_credentials g
-   using public.companies c
-   where g.company_id=c.id and c.owner_id=auth.uid();
+  if auth.uid() is null or p_company_id is null then
+    raise exception 'Google Calendar disconnection requires an authenticated company owner' using errcode='42501';
+  end if;
+  if not exists (select 1 from public.companies c where c.id=p_company_id and c.owner_id=auth.uid()) then
+    raise exception 'Google Calendar company access denied' using errcode='42501';
+  end if;
+  delete from public.google_calendar_credentials g where g.company_id=p_company_id and g.owner_id=auth.uid();
   get diagnostics affected = row_count;
-  delete from public.google_calendar_oauth_states s where s.owner_id=auth.uid();
+  delete from public.google_calendar_oauth_states s where s.company_id=p_company_id and s.owner_id=auth.uid();
   return affected > 0;
 end;
 $function$;
-revoke all on function public.disconnect_google_calendar() from public, anon;
-grant execute on function public.disconnect_google_calendar() to authenticated;
+revoke all on function public.disconnect_google_calendar(uuid) from public, anon;
+grant execute on function public.disconnect_google_calendar(uuid) to authenticated;
 
 comment on table public.google_calendar_oauth_states is
   'Server-only hashed one-time OAuth state and encrypted PKCE verifier; raw state is never persisted.';
