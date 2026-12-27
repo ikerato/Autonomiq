@@ -13671,3 +13671,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - `static-checks` valida Deno/type-check, tests Google Calendar y WhatsApp/Stripe/Resend, contrato de Settings, Playwright e i18n. Smoke AUTONOMIQ-TEST correcto. PostgreSQL aislado aplicó migraciones solo a la instancia efímera y completó pruebas de concurrencia Stripe/WhatsApp y suites Resend.
 - Los nuevos tests del endpoint sync (kill switch ausente/false/malformado, método, origen, body 4 KB y JSON malformado) pasan. Los workflows de deploy de Resend/email fueron omitidos; no se desplegó nada.
 - Sin llamadas a Google, secretos nuevos, OAuth real, migraciones remotas ni cambios en producción. Gates siguen OFF. Coste 0 €.
+
+### Exclusión mutua de sincronización Google Calendar (27-12-2026)
+
+- Se detectó una condición de carrera: dos peticiones podían sincronizar la misma cita simultáneamente (por ejemplo, cancelación y actualización), permitiendo que una operación antigua terminara después de una nueva.
+- Se añade migración local `202612270008_google_calendar_sync_lease.sql`: lease por cita/empresa, token aleatorio, expiración de 2 minutos, adquisición atómica y liberación condicionada al token. RLS y RPCs solo service_role.
+- El endpoint adquiere el lease después del rate limit y antes de leer la bóveda o llamar a Google; devuelve 409 si otra operación lo mantiene y libera en `finally`, también ante retornos tempranos y errores. Si la función cae, el lease caduca automáticamente.
+- Tests Deno añadidos para adquisición/liberación, bloqueo de concurrencia y liberación tras error; pgTAP comprueba RLS y permisos. Pendiente CI antes de declarar validado. Sin migración remota, deploy, Google OAuth real ni gastos. Coste 0 €.
