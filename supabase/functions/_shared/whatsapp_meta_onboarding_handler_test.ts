@@ -100,14 +100,14 @@ Deno.test("requires a valid Supabase session before any state or Meta operation"
 Deno.test("rejects a non-owner before creating a signup state", async () => {
   const test = setup({ company: null });
   const response = await test.handler(test.request({ action: "start", company_id: companyId }));
-  if (response.status !== 404 || test.inserts.length) throw new Error("Non-owner was allowed to start signup");
+  if (response.status !== 404 || test.inserts.length) throw new Error("Non-owner check: " + response.status + " " + await response.clone().text());
 });
 
 Deno.test("creates only a hashed, expiring, owner-bound state", async () => {
   const test = setup();
   const response = await test.handler(test.request({ action: "start", company_id: companyId }));
   const body = await response.json();
-  if (response.status !== 200 || typeof body.state !== "string" || !/^[0-9a-f]{64}$/.test(body.state)) {
+  if (response.status !== 200 || typeof body.state !== "string" || !/^[0-9a-f]{64}$/.test(body.state)) {\n    console.log("start diagnostic", response.status, body);
     throw new Error("Secure signup state was not returned");
   }
   if (test.inserts.length !== 1 || test.inserts[0].state_hash !== await sha(body.state) ||
@@ -125,7 +125,7 @@ Deno.test("completes signup server-side, encrypts the token and stores only the 
   }));
   const body = await response.json();
   if (response.status !== 200 || body.connected !== true || body.business_number_id !== "55000000-0000-4000-8000-000000000001") {
-    throw new Error("Verified Meta account was not connected");
+    throw new Error("Completion check: " + response.status + " " + JSON.stringify(body));
   }
   const save = test.rpcCalls.find((call) => call.name === "connect_whatsapp_business_number_with_credential");
   if (!save || save.args.p_company_id !== companyId || save.args.p_waba_id !== wabaId ||
@@ -152,7 +152,7 @@ Deno.test("consumes the state once and rejects replay before calling Meta again"
   const beforeReplay = metaCalls;
   const second = await test.handler(test.request(body));
   if (first.status !== 200 || second.status !== 409 || metaCalls !== beforeReplay) {
-    throw new Error("Replayed OAuth state was not rejected before provider access");
+    throw new Error("Replay check: first=" + first.status + " second=" + second.status + " metaCalls=" + metaCalls);
   }
 });
 
@@ -162,7 +162,7 @@ Deno.test("rejects a state belonging to a different owner", async () => {
     action: "complete", state: "a".repeat(64), code: "short-lived-test-code", waba_id: wabaId, phone_number_id: numberId,
   }));
   if (response.status !== 409 || test.rpcCalls.some((call) => call.name === "connect_whatsapp_business_number_with_credential")) {
-    throw new Error("Cross-owner state was accepted");
+    throw new Error("Cross-owner check: " + response.status + " " + await response.clone().text());
   }
 });
 
@@ -175,7 +175,7 @@ Deno.test("fails closed when Meta rejects the code and never persists a credenti
   const body = await response.json();
   if (response.status !== 400 || test.rpcCalls.some((call) => call.name === "connect_whatsapp_business_number_with_credential") ||
       JSON.stringify(body).includes("sensitive provider detail")) {
-    throw new Error("Provider rejection leaked details or persisted credentials");
+    throw new Error("Provider failure check: " + response.status + " " + JSON.stringify(body));
   }
 });
 
@@ -184,6 +184,6 @@ Deno.test("rejects untrusted origins and malformed completion input", async () =
   const originResponse = await test.handler(test.request({ action: "start", company_id: companyId }, "Bearer user-jwt", "https://attacker.example"));
   const malformedResponse = await test.handler(test.request({ action: "complete", state: "bad", code: "x", waba_id: "bad", phone_number_id: "bad" }));
   if (originResponse.status !== 403 || malformedResponse.status !== 400) {
-    throw new Error("Origin or callback validation did not fail closed");
+    throw new Error("Validation check: origin=" + originResponse.status + " malformed=" + malformedResponse.status);
   }
 });
