@@ -13628,3 +13628,8 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Settings incluye estado accesible, botón de refresco y traducciones EN/ES/FR/IT/DE. UI gate `GOOGLE_CALENDAR_STATUS_UI_ENABLED=false`, por lo que aún no invoca endpoint. Connect/disconnect/sync siguen disabled.
 - Tests cubren gate, auth, tenant isolation, los tres estados, salida sin secretos y fallos de DB/datos. CI run `52137676733` falló únicamente por TS7053 en tipo de fixture; corregido con `Record<string,string>`. CI de corrección `52137781599`: smoke TEST success; static-checks y PostgreSQL aislado pendientes en el momento de actualizar.
 - Sin migraciones remotas, deploy, Google OAuth real ni secretos. Coste 0 €.
+
+- Settings ya enlaza el flujo de conexión OAuth y desconexión con revocación a los endpoints existentes. Antes de redirigir, el frontend valida host/path OAuth de Google, response_type=code, state y PKCE challenge. Desconectar exige confirmación; si falla revocación, se advierte que el acceso podría seguir activo.
+- Los botones permanecen disabled hasta habilitar simultáneamente `GOOGLE_CALENDAR_UI_ENABLED` y `GOOGLE_CALENDAR_STATUS_UI_ENABLED`; ambos siguen false. Estado de conexión también permanece gated.
+- CI run `52138135523` completado 3/3 success: static-checks (type-check, Deno, contratos UI, Playwright/i18n), smoke AUTONOMIQ-TEST y PostgreSQL aislado.
+- Sin OAuth client, secretos nuevos, llamadas Google, migraciones remotas ni deploy. Coste 0 €.
