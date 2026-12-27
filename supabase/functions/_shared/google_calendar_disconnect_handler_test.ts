@@ -64,8 +64,8 @@ function dependencies(options: {
 
 Deno.test("Google Calendar disconnect is fail-closed when its feature flag is absent or false", async () => {
   for (const flag of [undefined, "false", "TRUE"]) {
-    const { deps, calls } = dependencies();
-    deps.env = (name: string) => name === "GOOGLE_CALENDAR_DISCONNECT_ENABLED" ? flag : env[name];
+    const { deps, calls } = dependencies({});
+    deps.env = (name: string) => name === "GOOGLE_CALENDAR_DISCONNECT_ENABLED" ? (flag ?? "") : (env[name] ?? "");
     const response = await createGoogleCalendarDisconnectHandler(deps as any)(makeRequest());
     assert(response.status === 403 && calls.length === 0,
       "disconnect must remain disabled before auth clients or credential storage are accessed");
