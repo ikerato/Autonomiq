@@ -14,3 +14,24 @@ for (const item of ['owner can list only the WhatsApp numbers for their company'
 }
 if (/\.from\(['"]whatsapp_(business_numbers|webhook_events|inbound_requests)['"]\)/.test(source)) throw new Error('Browser UI must not query server-only WhatsApp tables directly.');
 console.log('PASS: WhatsApp owner-control UI, owner-scoped RPC, and database test contracts.');
+
+for (const item of [
+  'const WHATSAPP_META_SUBSCRIPTION_UI_ENABLED = false;',
+  "supabase.functions.invoke('whatsapp-meta-waba-subscription'",
+  'confirm_subscription: true',
+  'window.confirm(tr(\'whatsappConfirmSubscribe\'',
+  'subscriptionAction.disabled = !WHATSAPP_META_SUBSCRIPTION_UI_ENABLED',
+  'whatsappSubscriptionUnavailable',
+  'whatsappSubscriptionVerified',
+  'whatsappSubscriptionFailed'
+]) {
+  if (!source.includes(item)) throw new Error('Missing fail-closed Meta webhook Settings integration: ' + item);
+}
+for (const language of ['en', 'es', 'fr', 'it', 'de']) {
+  const block = source.match(new RegExp('Object\\.assign\\(extendedInterfaceTranslations\\.' + language + ', \\{[\\s\\S]*?\\}\\);'));
+  if (!block || !block[0].includes('whatsappSubscribeWebhooks') ||
+      !block[0].includes('whatsappConfirmSubscribe') ||
+      !block[0].includes('whatsappSubscriptionUnavailable')) {
+    throw new Error('Missing Meta webhook subscription translations for ' + language);
+  }
+}
