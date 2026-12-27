@@ -7,8 +7,7 @@ create table if not exists public.whatsapp_meta_signup_states (
   owner_id uuid not null,
   expires_at timestamptz not null,
   consumed_at timestamptz,
-  created_at timestamptz not null default now(),
-  constraint whatsapp_meta_signup_state_expiry check (expires_at > created_at)
+  created_at timestamptz not null default now()
 );
 
 create index if not exists whatsapp_meta_signup_states_expiry_idx
