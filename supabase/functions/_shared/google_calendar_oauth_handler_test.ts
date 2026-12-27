@@ -157,3 +157,42 @@ Deno.test("Google Calendar callback rejects a replayed state without contacting 
     "replayed state must fail closed");
   assert(googleCalls === 0 && rpcCalls.length === 1, "replayed state must not contact Google or store credentials");
 });
+
+Deno.test("Google Calendar OAuth start enforces the company rate limit before creating state", async () => {
+  const values = {
+    ...oauthEnv,
+    SUPABASE_ANON_KEY: "test-anon-key",
+  };
+  let reserved = false;
+  const query: any = {
+    select() { return this; }, eq() { return this; }, is() { return this; }, gt() { return this; },
+    maybeSingle() { return Promise.resolve({ data: { id: companyId }, error: null }); },
+    delete() { return this; }, insert() { throw new Error("state must not be inserted"); },
+    then(resolve: (value: any) => unknown) { return Promise.resolve({ error: null }).then(resolve); },
+  };
+  const handler = createGoogleCalendarOAuthHandler({
+    env: name => values[name],
+    createUserClient: () => ({
+      auth: { getUser: async () => ({ data: { user: { id: ownerId } }, error: null }) },
+      from: () => query,
+    }) as any,
+    createAdmin: () => ({
+      from: () => query,
+      rpc: async (name: string) => {
+        assert(name === "reserve_google_calendar_oauth_start", "rate limit must be checked before state creation");
+        reserved = true;
+        return { data: false, error: null };
+      },
+    }) as any,
+  });
+  const response = await handler(new Request("https://project.supabase.co/functions/v1/google-calendar-oauth", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer valid-test-jwt",
+      Origin: "https://app.example.test",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ company_id: companyId }),
+  }));
+  assert(response.status === 429 && reserved, "rate-limited owner should receive HTTP 429");
+});
