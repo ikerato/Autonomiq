@@ -58,6 +58,9 @@ jobs:
 
       - name: Verify WhatsApp owner controls UI and RPC contract
         run: node tests/whatsapp-settings-ui-contract.spec.cjs
+
+      - name: Verify gated Google Calendar Settings UI contract
+        run: node tests/google-calendar-settings-ui-contract.spec.cjs
       - name: Verify TEST-only Resend draft integration contract
         run: node tests/deployed-resend-drafts-contract.spec.cjs
       - name: Verify guarded Stripe TEST deployment workflow
