@@ -128,3 +128,6 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Tests cubren POST HTTPS, token solo en body, éxito, token inválido y fallos del proveedor/red. El workflow CI incluye type-check y Deno tests del helper.
 - CI del callback run `52091564818`: 3/3 success. CI actual de revocación run `52091698273`: static-checks y smoke success; PostgreSQL aislado sigue ejecutándose al registrar esta nota. Pendiente resultado final del job aislado.
 - El helper aún no está conectado a una Edge Function de desconexión; la desconexión SQL actual solo elimina credenciales locales y no debe presentarse como revocación Google. No se ha llamado a Google ni desplegado nada.
+
+- CI de revocación run `52091698273` finalizó 3/3 success: static-checks (incluye type-check y Deno tests del helper/callback), smoke AUTONOMIQ-TEST y PostgreSQL aislado. La base efímera aplicó todas las migraciones locales; Stripe concurrency, WhatsApp inbound concurrency, Stripe recovery y Resend PostgreSQL/Auth/RLS terminaron en success.
+- Este CI valida el helper y los tests, no una desconexión completa: falta integrarlo en una Edge Function autenticada y añadir tests de propietario/empresa, fallo de revocación y borrado local condicionado al resultado remoto.
