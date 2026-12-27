@@ -1,0 +1,17 @@
+begin;
+create extension if not exists pgtap;
+select plan(10);
+
+select has_table('public','google_calendar_oauth_states','OAuth state table exists');
+select has_table('public','google_calendar_credentials','credential vault exists');
+select ok((select relrowsecurity from pg_class where oid='public.google_calendar_oauth_states'::regclass),'OAuth state RLS enabled');
+select ok((select relrowsecurity from pg_class where oid='public.google_calendar_credentials'::regclass),'credential RLS enabled');
+select ok(not has_table_privilege('anon','public.google_calendar_credentials','select'),'anon cannot read credential vault');
+select ok(not has_table_privilege('authenticated','public.google_calendar_credentials','select'),'authenticated cannot read credential vault');
+select ok(has_table_privilege('service_role','public.google_calendar_credentials','select'),'service role can read vault');
+select ok(has_function_privilege('service_role','public.consume_google_calendar_oauth_state(text,uuid)','execute'),'service role can consume state');
+select ok(not has_function_privilege('authenticated','public.consume_google_calendar_oauth_state(text,uuid)','execute'),'authenticated cannot consume state');
+select ok(has_function_privilege('authenticated','public.disconnect_google_calendar()','execute'),'authenticated owner can disconnect');
+
+select * from finish();
+rollback;
