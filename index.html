@@ -957,6 +957,15 @@ footer{color:#8b97a9}
         <label for="appointmentDate" data-i18n="dateAndTime">Date and time</label>
         <input id="appointmentDate" type="datetime-local" required>
 
+        <label for="appointmentDuration" data-i18n="appointmentDurationLabel">Duration</label>
+        <select id="appointmentDuration">
+          <option value="30" selected>30 min</option>
+          <option value="45">45 min</option>
+          <option value="60">60 min</option>
+          <option value="90">90 min</option>
+          <option value="120">120 min</option>
+        </select>
+
         <label for="appointmentDescription" data-i18n="description">Description</label>
         <textarea id="appointmentDescription"
           placeholder="Appointment details" data-i18n-placeholder="appointmentDescriptionPlaceholder"></textarea>
@@ -1179,6 +1188,8 @@ const BILLING_UI_ENABLED = false;
 const WHATSAPP_META_SUBSCRIPTION_UI_ENABLED = false;
 // Google Calendar remains unavailable until OAuth, revocation and sync are deployed and explicitly authorized.
 const GOOGLE_CALENDAR_UI_ENABLED = false;
+// Explicit appointment-to-Google sync remains disabled until the server endpoint is deployed and authorized.
+const GOOGLE_CALENDAR_SYNC_UI_ENABLED = false;
 if (!GOOGLE_CALENDAR_UI_ENABLED) {
   ['connectGoogleCalendar', 'disconnectGoogleCalendar'].forEach(id => {
     const control = document.getElementById(id);
@@ -1598,6 +1609,48 @@ Object.assign(extendedInterfaceTranslations.de, {
   googleCalendarConnect:"Google Calendar verbinden",
   googleCalendarDisconnect:"Google Calendar trennen",
   googleCalendarSafetyHelp:"Die Steuerelemente bleiben deaktiviert, bis OAuth-Konfiguration, Widerruf und Synchronisierung vollständig geprüft und ausdrücklich freigegeben sind."
+});
+
+
+Object.assign(extendedInterfaceTranslations.en, {
+  appointmentDurationLabel:"Duration",
+  appointmentDurationPrefix:"Duration: ",
+  googleCalendarSyncAppointment:"Sync with Google Calendar",
+  googleCalendarSyncing:"Synchronizing with Google Calendar...",
+  googleCalendarSyncSucceeded:"Appointment synchronized with Google Calendar.",
+  googleCalendarSyncFailed:"Google Calendar synchronization failed."
+});
+Object.assign(extendedInterfaceTranslations.es, {
+  appointmentDurationLabel:"Duración",
+  appointmentDurationPrefix:"Duración: ",
+  googleCalendarSyncAppointment:"Sincronizar con Google Calendar",
+  googleCalendarSyncing:"Sincronizando con Google Calendar...",
+  googleCalendarSyncSucceeded:"Cita sincronizada con Google Calendar.",
+  googleCalendarSyncFailed:"No se ha podido sincronizar la cita con Google Calendar."
+});
+Object.assign(extendedInterfaceTranslations.fr, {
+  appointmentDurationLabel:"Durée",
+  appointmentDurationPrefix:"Durée : ",
+  googleCalendarSyncAppointment:"Synchroniser avec Google Calendar",
+  googleCalendarSyncing:"Synchronisation avec Google Calendar...",
+  googleCalendarSyncSucceeded:"Rendez-vous synchronisé avec Google Calendar.",
+  googleCalendarSyncFailed:"Échec de la synchronisation avec Google Calendar."
+});
+Object.assign(extendedInterfaceTranslations.it, {
+  appointmentDurationLabel:"Durata",
+  appointmentDurationPrefix:"Durata: ",
+  googleCalendarSyncAppointment:"Sincronizza con Google Calendar",
+  googleCalendarSyncing:"Sincronizzazione con Google Calendar...",
+  googleCalendarSyncSucceeded:"Appuntamento sincronizzato con Google Calendar.",
+  googleCalendarSyncFailed:"Sincronizzazione con Google Calendar non riuscita."
+});
+Object.assign(extendedInterfaceTranslations.de, {
+  appointmentDurationLabel:"Dauer",
+  appointmentDurationPrefix:"Dauer: ",
+  googleCalendarSyncAppointment:"Mit Google Calendar synchronisieren",
+  googleCalendarSyncing:"Synchronisierung mit Google Calendar...",
+  googleCalendarSyncSucceeded:"Termin mit Google Calendar synchronisiert.",
+  googleCalendarSyncFailed:"Google-Calendar-Synchronisierung fehlgeschlagen."
 });
 
 function tr(key, fallback) { return interfaceTranslations[currentInterfaceLanguage]?.[key] || extendedInterfaceTranslations[currentInterfaceLanguage]?.[key] || finalViewTranslations[currentInterfaceLanguage]?.[key] || fallback; }
@@ -2831,12 +2884,24 @@ async function loadFollowUps() {
 
   await loadAppointments();
 }
+  async function syncAppointmentToGoogle(appointmentId) {
+  if (!GOOGLE_CALENDAR_SYNC_UI_ENABLED || !currentCompany || !appointmentId) return;
+  message('appointmentMessage', tr('googleCalendarSyncing', 'Synchronizing with Google Calendar...'));
+  const { data, error } = await supabase.functions.invoke('google-calendar-sync', {
+    body: { company_id: currentCompany.id, appointment_id: appointmentId }
+  });
+  if (error || !data || !['created', 'updated', 'deleted', 'already_absent'].includes(data.status)) {
+    message('appointmentMessage', tr('googleCalendarSyncFailed', 'Google Calendar synchronization failed.'));
+    return;
+  }
+  message('appointmentMessage', tr('googleCalendarSyncSucceeded', 'Appointment synchronized with Google Calendar.'));
+}
   async function loadAppointments() {
   if (!currentCompany) return;
 
   const { data, error } = await supabase
     .from('appointments')
-    .select('id, title, description, appointment_date, status, customers(name)')
+    .select('id, title, description, appointment_date, duration_minutes, status, customers(name)')
     .eq('company_id', currentCompany.id)
     .order('appointment_date', { ascending: true });
 
@@ -2871,10 +2936,21 @@ async function loadFollowUps() {
     const description = document.createElement('p');
     description.textContent = appointment.description || tr('noDescription', 'No description');
 
+    const duration = document.createElement('p');
+    duration.textContent = tr('appointmentDurationPrefix', 'Duration: ') + appointment.duration_minutes + ' min';
+
     const status = document.createElement('p');
 status.textContent = tr('statusPrefix', 'Status: ') + translateStatus(appointment.status);
 
 item.append(title, customer, date, description, status);
+
+const syncButton = document.createElement('button');
+syncButton.type = 'button';
+syncButton.textContent = tr('googleCalendarSyncAppointment', 'Sync with Google Calendar');
+syncButton.disabled = !GOOGLE_CALENDAR_SYNC_UI_ENABLED;
+syncButton.setAttribute('aria-disabled', String(syncButton.disabled));
+syncButton.addEventListener('click', async () => { await syncAppointmentToGoogle(appointment.id); });
+item.append(duration, syncButton);
 
 if (appointment.status === 'scheduled') {
   const completeButton = document.createElement('button');
@@ -3272,7 +3348,8 @@ if (view === 'aiManagerView') {
       customer_id: customerId,
       title: title,
       description: description || null,
-      appointment_date: new Date(appointmentDate).toISOString()
+      appointment_date: new Date(appointmentDate).toISOString(),
+      duration_minutes: Number($('appointmentDuration').value)
     });
 
   if (error) {
