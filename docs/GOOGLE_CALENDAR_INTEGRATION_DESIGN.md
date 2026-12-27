@@ -82,4 +82,4 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Añadido helper `google_calendar_credential_encryption.ts`: clave dedicada, AAD autenticado ligado a tenant, propietario, versión y propósito (`refresh_token` o `pkce_verifier`). No reutiliza la clave de Meta.
 - Tests Deno cubren round-trip, tenant/owner binding, purpose/version binding y configuración inválida. Test pgTAP comprueba RLS, permisos y acceso a RPC.
 - CI ampliado para type-check y tests de cifrado; la suite PostgreSQL aislada aplica la migración local y ejecuta el test pgTAP.
-- Todavía no existen endpoints OAuth, no se ha configurado clave/secret, no se ha iniciado OAuth ni llamado a Google. No desplegado ni migrado remotamente; kill switch no creado/activado. Coste 0 €.
+- CI run `52089618799` completó los tres jobs en success: type-check/Deno, smoke AUTONOMIQ-TEST y PostgreSQL aislado. La migración se aplicó solo en la base efímera y el test pgTAP quedó incluido.\n- Todavía no existen endpoints OAuth, no se ha configurado clave/secret, no se ha iniciado OAuth ni llamado a Google. No desplegado ni migrado remotamente; kill switch no creado/activado. Coste 0 €.
