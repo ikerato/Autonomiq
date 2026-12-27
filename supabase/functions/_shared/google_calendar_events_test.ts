@@ -39,9 +39,10 @@ Deno.test("Google event sync patches an existing event without inserting duplica
 
 Deno.test("Google event sync resolves a concurrent insert conflict with patch", async () => {
   const methods: string[] = [];
+  let patchCount = 0;
   const result = await syncGoogleCalendarEvent(input, token, async (_url, init) => {
     methods.push(String(init?.method));
-    if (init?.method === "PATCH") return new Response(null, { status: 404 });
+    if (init?.method === "PATCH" && patchCount++ === 0) return new Response(null, { status: 404 });
     if (init?.method === "POST") return new Response(null, { status: 409 });
     return Response.json({ id: googleCalendarEventId(appointmentId) });
   });
