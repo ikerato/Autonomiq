@@ -13731,3 +13731,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Static checks validan contrato de UI recovery, estructura HTML, sintaxis JS, Deno/type-check, tests Edge y Playwright/browser validation. El test nuevo `tests/google-calendar-recovery-ui-contract.spec.cjs` pasó y verifica traducciones EN/ES/FR/IT/DE, gates cerrados, revisión manual y ausencia de retry automático.
 - Smoke AUTONOMIQ-TEST correcto. PostgreSQL efímero pasó migraciones y pruebas Stripe concurrency/recovery, WhatsApp inbound concurrency y Resend PostgreSQL/Auth/RLS.
 - Sin cambios en gates, despliegues, migraciones remotas, OAuth real ni llamadas Google. Coste 0 €.
+
+### Exclusión mutua entre sincronización y desconexión de Google Calendar (27-12-2026)
+
+- Auditoría identificó una carrera: una revocación/desconexión podía ejecutarse mientras una cita seguía sincronizándose. Se añade estado `disconnecting` y `disconnect_previous_status` en la bóveda.
+- Migración `202612270011_google_calendar_disconnect_sync_lock.sql`: RPC service_role-only `begin_google_calendar_disconnect` cambia el estado de conexión de forma atómica solo cuando no existen leases de sincronización activos para la empresa. Nuevas sincronizaciones solo aceptan `connection_status=connected`, por lo que quedan bloqueadas desde el inicio de la desconexión.
+- Tras un rechazo definitivo de Google se restaura el estado anterior (incluida `reauthorization_required`). Ante resultado de red ambiguo no se restaura: se mantiene `disconnecting` para que un nuevo intento pueda confirmar/repetir la revocación sin reabrir sincronizaciones. Si Google revoca pero falla la limpieza local, también se conserva el bloqueo y el siguiente intento puede completar la limpieza.
+- La eliminación de la credencial exige estado `disconnecting`. La función de estado y Settings UI reflejan el estado en curso y desactivan tanto reconexión como nueva desconexión concurrente.
+- Deno tests ampliados: bloqueo por lease activo, orden lock→revocación→borrado, restauración ante rechazo y bloqueo ante ambigüedad. pgTAP plan 34 comprueba estado, permisos service_role-only y guardas de RPC. Contrato UI verifica el estado traducido EN/ES/FR/IT/DE.
+- CI run `52146787797` completado 3/3 success: static checks (type-check, Deno, JS/UI contract y browser validation), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migraciones locales, concurrencia Stripe/WhatsApp, pruebas DB y Resend).
+- Sin deploy, migración remota, OAuth real, llamadas a Google ni secretos nuevos. Coste 0 €.
