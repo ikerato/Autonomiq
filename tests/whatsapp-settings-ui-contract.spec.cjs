@@ -28,6 +28,6 @@ for (const item of [
   if (!source.includes(item)) throw new Error('Missing fail-closed Meta webhook Settings integration: ' + item);
 }
 for (const key of ['whatsappSubscribeWebhooks', 'whatsappConfirmSubscribe', 'whatsappSubscriptionUnavailable']) {
-  const count = (source.match(new RegExp('\\\\b' + key + '\\\\s*:', 'g')) || []).length;
+  const count = (source.match(new RegExp('\\b' + key + '\\s*:', 'g')) || []).length;
   if (count !== 5) throw new Error('Expected five localized Meta webhook strings for ' + key + ', found ' + count);
 }
