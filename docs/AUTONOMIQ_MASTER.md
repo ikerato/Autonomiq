@@ -13640,3 +13640,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - No se confía en el parámetro de retorno como prueba de conexión: para confirmar se consulta el endpoint de estado y solo se muestra éxito si la bóveda confirma `connected`. Con el gate apagado, se informa que el retorno no puede verificarse todavía.
 - Traducciones EN/ES/FR/IT/DE. La UI y endpoints siguen gated OFF; no se ha conectado ninguna cuenta Google.
 - Revisión de configuración: `google-calendar-oauth` mantiene `verify_jwt=false` porque el callback GET de Google no incluye JWT. El POST de inicio valida JWT en el handler; el callback valida state aleatorio de un solo uso, hash, expiración y consumo atómico. Disconnect/status/sync mantienen `verify_jwt=true`.
+
+### Verificación de retorno OAuth Google Calendar y CI (27-12-2026)
+
+- Se añadió procesamiento del retorno OAuth en Settings. Consume `google_calendar` una sola vez, limpia la URL conservando parámetros restantes/hash y no confía en `connected` sin confirmación posterior del endpoint de estado. Mensajes EN/ES/FR/IT/DE.
+- CI run `52139534952` (commit `22b307b`) y run `52139540186` (commit `26364dc`) completados ambos 3/3 success: `static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`. Static valida contrato UI, Playwright/i18n, type-check y suites Deno de OAuth/state/replay/expiry, cifrado, revocación, desconexión, refresh, eventos, sync y status. PostgreSQL valida migraciones locales/pgTAP.
+- Revisión de permisos: RLS activa en tablas OAuth state, credential vault y rate-limit; anon/authenticated no leen credenciales; RPC de consumo de state, borrado tras revocación y rate-limit restringidas a service_role. `google-calendar-oauth` conserva `verify_jwt=false` para el GET de Google; POST start autentica JWT dentro del handler y callback usa state one-time hash/expiry/atomic consume.
+- No se ha configurado OAuth client ni secretos, no se ha conectado Google ni llamado a sus APIs, no hay deploy ni migración remota. Gates UI/API siguen OFF. Coste 0 €.
