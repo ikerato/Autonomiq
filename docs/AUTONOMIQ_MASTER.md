@@ -13535,3 +13535,18 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 
 - CI final del commit de código `31e405a625d48a1a1769cdd46cbe0869ebcc5fc1`: run `52088623116`, los tres jobs (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`) completados `success`. Type-check y Deno tests del handler reforzado PASS; migraciones aplicadas únicamente a Supabase local efímero; Stripe webhook concurrency PASS; WhatsApp inbound concurrency PASS; Stripe webhook recovery database tests PASS; Resend PostgreSQL/Auth/RLS PASS. El smoke de AUTONOMIQ-TEST PASS. La documentación posterior se actualizó en commits separados sin cambios de código.
 - Conclusión del bloque de validación: el endpoint WABA, su auditoría, UI bloqueada y endurecimiento de expiración/Auth están validados por CI. Sigue siendo una integración preparada pero no activada: función no desplegada, migración de auditoría no remota, UI gate y server kill switch apagados, sin secretos ni llamadas a Meta. Antes de conexión real aún hay que revisar callback/webhook de Meta y controles de frecuencia/repetición.
+
+
+## 214.73. Cierre de validación WABA y arranque de diseño Google Calendar (27-12-2026)
+
+### WhatsApp Business / Meta
+- HEAD de código validado `31e405a625d48a1a1769cdd46cbe0869ebcc5fc1`; CI run `52088623116`: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` completados `success`.
+- Migraciones WABA aplicadas únicamente a PostgreSQL local efímero. Pruebas Deno/type-check, contratos UI, traducciones EN/ES/FR/IT/DE, pgTAP de auditoría, concurrencia Stripe/WhatsApp y suites Resend PASS.
+- La ruta de webhook Meta existente ya verifica GET challenge y firma HMAC de POST, limita el cuerpo, cifra eventos y persiste mediante RPC server-side. No se ha conectado una app/cuenta Meta real.
+- El bloque de código está validado; activación sigue pendiente: función WABA no desplegada, migración de auditoría no remota, UI gate y server kill switch apagados, sin secretos ni llamadas a Meta. Antes de conexión real queda evaluar limitación de frecuencia/idempotencia de la acción y configurar Webhooks en Meta App Dashboard con autorización.
+
+### Google Calendar — auditoría y diseño inicial
+- Confirmado que el módulo Calendar existente permite gestionar citas locales en Supabase y que `appointments` tiene RLS/políticas por propietario/empresa. No se encontraron OAuth, Edge Functions, migraciones, pruebas ni conexión Google Calendar ya implementadas.
+- Creado `docs/GOOGLE_CALENDAR_INTEGRATION_DESIGN.md`: OAuth server-side offline, state de un solo uso, PKCE, refresh token cifrado, sync unidireccional idempotente, disponibilidad y controles de privacidad/consentimiento.
+- Decisión: primera versión sin asistentes ni invitaciones; cualquier comunicación externa requiere autorización separada. No bidireccionalidad hasta diseñar conflictos y reconciliación.
+- Próximo paso: helper OAuth puro + tests simulados; luego state/vault con migraciones y RLS. Sin crear OAuth client/proyecto Google, añadir secretos, activar billing, hacer llamadas reales ni desplegar. Presupuesto 0 €.
