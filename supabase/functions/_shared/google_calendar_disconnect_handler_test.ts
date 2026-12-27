@@ -55,6 +55,7 @@ function dependencies(options: {
           return { data: options.deleteResult ?? true, error: options.deleteError ? new Error("db") : null };
         },
       }) as any,
+      decrypt: async () => "test-google-refresh-token-value",
       revoke: options.revoke || (async () => ({ ok: true, status: "revoked" })),
     },
   };
