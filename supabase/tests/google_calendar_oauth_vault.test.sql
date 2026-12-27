@@ -11,7 +11,7 @@ select ok(not has_table_privilege('authenticated','public.google_calendar_creden
 select ok(has_table_privilege('service_role','public.google_calendar_credentials','select'),'service role can read vault');
 select ok(has_function_privilege('service_role','public.consume_google_calendar_oauth_state(text,uuid)','execute'),'service role can consume state');
 select ok(not has_function_privilege('authenticated','public.consume_google_calendar_oauth_state(text,uuid)','execute'),'authenticated cannot consume state');
-select ok(has_function_privilege('authenticated','public.disconnect_google_calendar()','execute'),'authenticated owner can disconnect');
+select ok(has_function_privilege('authenticated','public.disconnect_google_calendar(uuid)','execute'),'authenticated owner can disconnect');
 
 select * from finish();
 rollback;
