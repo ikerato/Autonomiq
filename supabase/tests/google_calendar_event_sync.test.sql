@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(11);
+select plan(13);
 select has_table('public','google_calendar_event_sync','Google event sync ledger exists');
 select ok((select relrowsecurity from pg_class where oid='public.google_calendar_event_sync'::regclass),'Google sync ledger RLS enabled');
 select ok(not has_table_privilege('anon','public.google_calendar_event_sync','select'),'anon cannot read Google sync ledger');
