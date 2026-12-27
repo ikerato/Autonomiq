@@ -13477,3 +13477,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - CI inicial run 52043652321 detectó únicamente un error de tipo en el reloj inyectado por el test; se corrigió en commit 208109e. En el nuevo run 52043702002: type-check del handler y endpoint PASS; suite Deno PASS; smoke de AUTONOMIQ-TEST PASS. Browser tests y PostgreSQL aislado siguen en ejecución al actualizar esta sección. No declarar el workflow completo hasta su conclusión.
 - No se ha desplegado la nueva Edge Function, no se ha aplicado la migración remota, no se han añadido secretos ni activado el kill switch, no se ha contactado Meta ni ejecutado POST de suscripción. Sin cambios en producción. Coste 0 €.
 - Pendiente inmediato: terminar CI del HEAD actual y corregir cualquier fallo. Después, revisar el contrato de auditoría en PostgreSQL aislado y reforzar límite de lectura del cuerpo antes de considerar este bloque validado.
+
+
+## 214.67. Límite del cuerpo de petición y CI del endpoint WABA (27-12-2026)
+
+- Se endurece whatsapp_meta_waba_subscription_handler.ts: lectura incremental con límite de 4 KiB, rechazo de Content-Length excesivo y cancelación del stream al superar el máximo. Se añade test que comprueba que un cuerpo excesivo no llega a Meta ni crea auditoría.
+- HEAD de código probado: 85d50da15a726d1db8dcecc31cdd68a56a40c1fe. CI run 52043831843: type-check, suite Deno, browser validation y smoke AUTONOMIQ-TEST PASS. El job PostgreSQL aislado continúa en Start isolated local Supabase y aún no ha aplicado migraciones; no declarar validación SQL del nuevo audit schema ni CI integral del HEAD.
+- El run 52043702002 completó los tres jobs con success, incluida PostgreSQL, para el código anterior al endurecimiento del body. Es evidencia previa, no sustituye la validación del HEAD actual.
+- No se ha desplegado, no se ha aplicado ninguna migración remota, no se han configurado secretos, no se ha habilitado el kill switch y no se ha llamado a Meta. Coste 0 €.
