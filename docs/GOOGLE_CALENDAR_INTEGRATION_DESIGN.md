@@ -1,0 +1,74 @@
+# AUTONOMIQ — Diseño de integración con Google Calendar
+
+Fecha: 27-12-2026  
+Repositorio: `ikerato/Autonomiq`  
+Rama: `feature/auth-recovery-test`  
+Estado: diseño técnico; sin OAuth real, secretos, despliegues ni llamadas a Google.
+
+## 1. Auditoría del estado existente
+
+- `index.html` ya contiene el módulo Calendar: creación de citas, asociación opcional con clientes, fecha/hora, descripción, listado y cambios de estado.
+- La tabla `public.appointments` existe en `202612200002_test_environment_baseline.sql`, con `company_id`, `customer_id`, `title`, `description`, `appointment_date` y estado `scheduled/completed/cancelled`.
+- La tabla tiene RLS y políticas para que cada propietario gestione solo citas de su empresa.
+- No se encontraron migraciones, Edge Functions, pruebas ni credenciales específicas de Google Calendar. No hay integración Google existente que deba repetirse.
+- La UI actual trabaja únicamente con Supabase; todavía no sincroniza ni consulta Google Calendar.
+
+## 2. Alcance por fases
+
+### Fase A — conexión segura
+- OAuth 2.0 de aplicación web, gestionado en servidor; el navegador nunca recibe client secret ni refresh token.
+- Inicio de autorización autenticado, con `state` aleatorio de un solo uso, vinculado a propietario y empresa, expiración breve y protección CSRF.
+- PKCE S256 cuando sea compatible con el flujo de autorización usado.
+- Solicitar acceso offline para obtener refresh token; guardar solo el refresh token cifrado en una bóveda server-only. Access tokens solo en memoria durante las peticiones.
+- Validar el redirect URI exacto y el scope concedido. No aceptar URLs de redirección suministradas libremente por el navegador.
+- Desconexión con confirmación; revocación del token en Google y borrado local del secreto, con manejo explícito de fallos.
+
+### Fase B — sincronización unidireccional
+- Primera versión: AUTONOMIQ → Google Calendar. No importar, sobrescribir ni borrar eventos de Google.
+- Vincular cada cita local con un evento remoto mediante tabla de mapping por empresa/cita/calendario.
+- Idempotencia: ID de evento determinista derivado del UUID local, junto con restricción única local y recuperación de resultados ambiguos.
+- Crear/actualizar solo tras una acción autorizada del propietario o una política de sincronización explícitamente activada.
+- No añadir asistentes ni enviar invitaciones/correos por defecto. Cualquier invitación externa exige confirmación separada.
+- Los cambios de estado local no deben borrar eventos remotos automáticamente; cancelación remota será una acción separada y confirmada.
+
+### Fase C — disponibilidad
+- Consultar disponibilidad solo en calendarios autorizados y dentro del rango necesario.
+- Comprobar conflictos locales y remotos antes de sugerir horas. La consulta de disponibilidad no reserva por sí misma.
+- Evitar sincronización bidireccional hasta disponer de reglas de conflicto, ETags, tombstones, cursores incrementales y pruebas de reconciliación.
+
+## 3. Modelo de datos propuesto
+
+- `google_calendar_oauth_states`: hash del state, company_id, owner_id, expiración, consumed_at; sin guardar state en claro.
+- `google_calendar_credentials`: company_id, owner_id, calendar_id seleccionado, cifrado AES-256-GCM del refresh token, nonce, key_version, scopes concedidos, timestamps y estado de conexión. RLS activado y sin permisos de navegador; solo service_role.
+- `google_calendar_event_links`: company_id, appointment_id, calendar_id, google_event_id, etag, last_synced_at, sync_status y error_code genérico. FK compuesta para aislamiento tenant y unique(company_id, appointment_id, calendar_id).
+- RPCs transaccionales y SECURITY DEFINER solo si se necesitan para consumir state o persistir credenciales; search_path fijo, permisos mínimos y tests multiempresa.
+
+## 4. Controles de seguridad y operación
+
+- Kill switch de servidor apagado por defecto y UI deshabilitada hasta completar despliegue autorizado en AUTONOMIQ-TEST.
+- No incluir access/refresh tokens, authorization codes, client secrets ni cuerpos OAuth en logs, respuestas o auditoría.
+- Cifrado con clave propia de Google Calendar, separada de Meta y de los eventos WhatsApp; AAD vinculado a empresa y cuenta/calendario.
+- Limitar tamaño de cuerpos, validar JWT, origen permitido, propietario, empresa, IDs, fechas, zona horaria IANA y scopes.
+- Manejar expiración, revocación, `invalid_grant`, 401/403/429/5xx, timeout y resultados ambiguos sin duplicar eventos.
+- Auditoría sin secretos, límites de frecuencia, reintentos acotados, backoff y pausa de emergencia.
+- Pruebas simuladas de OAuth state replay/expiry/CSRF, tenant isolation, cifrado, refresh token ausente, revocación, eventos idempotentes, ETag y errores del proveedor.
+
+## 5. Restricciones de producto y coste
+
+- Mantener presupuesto 0 €. No activar facturación de Google Cloud ni contratar servicios.
+- No crear OAuth client, consent screen, proyecto Cloud ni añadir secretos sin autorización expresa del propietario.
+- No hacer llamadas reales a Google ni sincronizar calendarios en esta fase.
+- La documentación oficial de Google requiere `access_type=offline` para recibir refresh tokens y permitir acceso cuando el usuario no está presente. Solicitar el mínimo scope necesario y revisar la pantalla de consentimiento antes de una conexión real.
+- En la inserción de eventos, Google documenta `sendUpdates`; el valor `none` puede afectar la sincronización con calendarios externos. Por eso AUTONOMIQ no debe añadir asistentes ni asumir que suprimir notificaciones es inocuo.
+- Respetar cuotas por proyecto/usuario; monitorizar límites y no habilitar facturación para resolverlos automáticamente.
+
+## 6. Fuentes oficiales
+
+- OAuth 2.0 Web Server Applications: https://developers.google.com/identity/protocols/oauth2/web-server
+- Events: insert y parámetro sendUpdates: https://developers.google.com/workspace/calendar/api/v3/reference/events/insert
+- Cuotas de Calendar API: https://developers.google.com/workspace/calendar/api/guides/quotas
+- Crear eventos e IDs para evitar duplicados: https://developers.google.com/workspace/calendar/api/guides/create-events
+
+## 7. Siguiente paso técnico
+
+Implementar primero el helper puro de OAuth (validación de configuración, generación de URL, state/PKCE y parser de respuesta) y sus tests Deno simulados. Después diseñar migraciones de state y bóveda cifrada. Mantener el kill switch apagado; no configurar secretos, no desplegar y no iniciar OAuth real.
