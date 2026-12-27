@@ -29,6 +29,7 @@ function setup(options: {
   credential?: any;
   now?: () => number;
   fetchMeta?: typeof fetch;
+  authThrows?: boolean;
 } = {}) {
   const env = { ...envBase, ...options.env };
   const audits: Record<string, unknown>[] = [];
@@ -46,7 +47,10 @@ function setup(options: {
     ciphertext_base64: encrypted.ciphertextBase64, expires_at: null,
   } : options.credential;
   const userClient = {
-    auth: { getUser: async () => ({ data: { user }, error: null }) },
+    auth: { getUser: async () => {
+      if (options.authThrows) throw new Error("private auth provider diagnostic");
+      return { data: { user }, error: null };
+    } },
     from: (table: string) => {
       let filters: Record<string, unknown> = {};
       const query: any = {
@@ -126,6 +130,28 @@ Deno.test("rejects paused numbers and missing credentials", async () => {
   const b = await missing.handler(missing.request(missing.body));
   if (a.status !== 404 || b.status !== 409 || paused.getMetaCalls() || missing.getMetaCalls()) throw new Error("Number/credential checks failed");
 });
+Deno.test("fails closed when credential expiry is malformed", async () => {
+  const test = setup({ credential: { ...{
+    business_number_id: businessNumberId, company_id: companyId, waba_id: wabaId, phone_number_id: phoneNumberId,
+    encryption_algorithm: encrypted.algorithm, key_version: encrypted.keyVersion,
+    nonce_base64: encrypted.nonceBase64, ciphertext_base64: encrypted.ciphertextBase64,
+  }, expires_at: "not-a-date" } });
+  const response = await test.handler(test.request(test.body));
+  if (response.status !== 409 || test.getMetaCalls() !== 0 || test.audits.length !== 0) {
+    throw new Error("Malformed credential expiry did not fail closed");
+  }
+});
+
+Deno.test("returns a generic authentication error when auth provider throws", async () => {
+  const test = setup({ authThrows: true });
+  const response = await test.handler(test.request(test.body));
+  const result = await response.json();
+  if (response.status !== 503 || result.error !== "Authentication unavailable" ||
+      test.getMetaCalls() !== 0 || test.audits.length !== 0) {
+    throw new Error("Auth provider exception was not handled safely");
+  }
+});
+
 Deno.test("rejects expired credentials before contacting Meta", async () => {
   const test = setup({ credential: { ...{
     business_number_id: businessNumberId, company_id: companyId, waba_id: wabaId, phone_number_id: phoneNumberId,
