@@ -17,6 +17,8 @@ create table if not exists public.google_calendar_oauth_states (
 );
 create index if not exists google_calendar_oauth_states_expiry_idx
   on public.google_calendar_oauth_states(expires_at);
+create unique index if not exists google_calendar_oauth_states_one_pending_per_company
+  on public.google_calendar_oauth_states(company_id) where consumed_at is null;
 alter table public.google_calendar_oauth_states enable row level security;
 revoke all on table public.google_calendar_oauth_states from public, anon, authenticated;
 grant select, insert, update, delete on table public.google_calendar_oauth_states to service_role;
