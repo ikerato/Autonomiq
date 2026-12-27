@@ -59,11 +59,12 @@ async function hashState(state: string): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state)));
   return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
 }
-function safeReturnUrl(value: string | undefined): URL | null {
+function safeReturnUrl(value: string | undefined, allowedOrigins: string[]): URL | null {
   try {
     if (!value) return null;
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.hash) return null;
+    if (url.protocol !== "https:" || url.username || url.password || url.hash ||
+        !allowedOrigins.includes(url.origin)) return null;
     return url;
   } catch { return null; }
 }
@@ -80,7 +81,8 @@ export function createGoogleCalendarOAuthHandler(deps: GoogleCalendarOAuthHandle
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     const isCallback = url.pathname.endsWith("/callback");
-    const returnUrl = safeReturnUrl(deps.env("APP_OAUTH_RETURN_URL"));
+    const allowedOrigins = parseRequiredAllowedOrigins(deps.env("APP_ALLOWED_ORIGINS"));
+    const returnUrl = safeReturnUrl(deps.env("APP_OAUTH_RETURN_URL"), allowedOrigins);
 
     if (isCallback) {
       if (request.method !== "GET") return redirectTo(returnUrl, "error");
