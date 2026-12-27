@@ -13485,3 +13485,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - HEAD de código probado: 85d50da15a726d1db8dcecc31cdd68a56a40c1fe. CI run 52043831843: type-check, suite Deno, browser validation y smoke AUTONOMIQ-TEST PASS. El job PostgreSQL aislado continúa en Start isolated local Supabase y aún no ha aplicado migraciones; no declarar validación SQL del nuevo audit schema ni CI integral del HEAD.
 - El run 52043702002 completó los tres jobs con success, incluida PostgreSQL, para el código anterior al endurecimiento del body. Es evidencia previa, no sustituye la validación del HEAD actual.
 - No se ha desplegado, no se ha aplicado ninguna migración remota, no se han configurado secretos, no se ha habilitado el kill switch y no se ha llamado a Meta. Coste 0 €.
+
+
+## 214.68. Aislamiento tenant de auditoría WABA (27-12-2026)
+
+- Se refuerza la tabla whatsapp_meta_subscription_audit con FK compuesta (business_number_id, company_id) hacia whatsapp_business_numbers(id, company_id), impidiendo que una fila de auditoría asocie un número de otra empresa incluso ante un bug de aplicación.
+- Se añade supabase/tests/whatsapp_meta_subscription_audit.test.sql para comprobar RLS, ausencia de permisos anon/authenticated, permisos service_role, inserción válida y rechazo de mezcla de tenant.
+- CI run 52043986520 valida la migración con FK compuesta: static-checks y smoke PASS; el job PostgreSQL aislado sigue en Start isolated local Supabase y aún no ha llegado a ejecutar reset/test db.
+- HEAD actual incluye además la prueba SQL nueva: run 52044072446. Type-check y Deno tests PASS; Chromium y PostgreSQL aislado siguen en curso. No afirmar todavía que la prueba pgTAP del audit pasó.
+- No se ha aplicado migración remota, desplegado función ni activado el kill switch. No se ha contactado Meta. Coste 0 €.
