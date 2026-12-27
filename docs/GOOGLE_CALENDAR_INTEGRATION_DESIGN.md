@@ -215,3 +215,8 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Se detectó que el endpoint de desconexión tenía JWT, validación de owner/tenant y revocación previa al borrado, pero no un kill switch propio. Se añade `GOOGLE_CALENDAR_DISCONNECT_ENABLED`, que debe ser exactamente `true`; ausente, false o valor distinto bloquea con 403 antes de crear clientes o leer la bóveda.
 - Los tests Deno cubren los tres estados cerrados y conservan los escenarios de owner, cross-tenant, rechazo/timeout Google, credencial reemplazada y borrado condicional. El frontend ya mantiene los botones deshabilitados.
 - No se configura la variable ni se habilita el endpoint. Coste 0 €.
+
+### Estado de CI del kill switch de desconexión
+
+- El primer CI run `52140113911` detectó dos errores de tipado en el test nuevo (fixture sin argumento obligatorio y tipo de retorno del env mock). El handler pasó su type-check; se corrigió el fixture del test en commit `f5a48e6`.
+- CI de corrección run `52140206687`: smoke AUTONOMIQ-TEST success; static-checks y PostgreSQL aislado seguían en ejecución al registrar esta actualización. No declarar el bloque validado hasta completar los tres jobs.
