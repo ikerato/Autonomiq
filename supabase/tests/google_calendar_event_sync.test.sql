@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(34);
+select plan(37);
 select has_table('public','google_calendar_event_sync','Google event sync ledger exists');
 select ok((select relrowsecurity from pg_class where oid='public.google_calendar_event_sync'::regclass),'Google sync ledger RLS enabled');
 select ok(not has_table_privilege('anon','public.google_calendar_event_sync','select'),'anon cannot read Google sync ledger');
@@ -36,5 +36,8 @@ select ok(not has_function_privilege('authenticated','public.restore_google_cale
 select ok((select pg_get_functiondef('public.begin_google_calendar_disconnect(uuid,uuid,uuid)'::regprocedure) like '%google_calendar_sync_leases%' and pg_get_functiondef('public.begin_google_calendar_disconnect(uuid,uuid,uuid)'::regprocedure) like '%expires_at%'),'disconnect lock waits for active appointment sync leases');
 select ok((select pg_get_functiondef('public.delete_google_calendar_credential_after_revocation(uuid,uuid,uuid)'::regprocedure) like '%disconnecting%'),'credential deletion requires a claimed disconnect state');
 select ok((select pg_get_functiondef('public.restore_google_calendar_connection_after_failed_disconnect(uuid,uuid,uuid)'::regprocedure) like '%disconnect_previous_status%'),'failed disconnect restores its prior connection state');
+select ok((select pg_get_functiondef('public.acquire_google_calendar_sync_lease(uuid,uuid,uuid,uuid)'::regprocedure) like '%for update%'),'sync lease acquisition locks the credential row');
+select ok((select pg_get_functiondef('public.acquire_google_calendar_sync_lease(uuid,uuid,uuid,uuid)'::regprocedure) like '%connection_status%' and pg_get_functiondef('public.acquire_google_calendar_sync_lease(uuid,uuid,uuid,uuid)'::regprocedure) like '%connected%'),'sync lease acquisition requires a connected credential');
+select ok((select pg_get_functiondef('public.acquire_google_calendar_sync_lease(uuid,uuid,uuid,uuid)'::regprocedure) like '%google_calendar_credentials%'),'sync lease acquisition serializes through the Google credential vault');
 select * from finish();
 rollback;
