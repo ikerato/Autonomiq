@@ -52,6 +52,7 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
   return async (request: Request): Promise<Response> => {
     let leaseAdmin: Client | null = null;
     let leaseToken: string | null = null;
+    let leaseAppointmentId: string | null = null;
     const origins = parseRequiredAllowedOrigins(deps.env("APP_ALLOWED_ORIGINS"));
     const cors = buildCorsHeaders(request, origins);
     const respond = (body: unknown, status = 200) =>
@@ -206,7 +207,7 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       if (leaseAdmin && leaseToken) {
         try {
           await leaseAdmin.rpc("release_google_calendar_sync_lease", {
-            p_appointment_id: body?.appointment_id, p_lease_token: leaseToken,
+            p_appointment_id: leaseAppointmentId, p_lease_token: leaseToken,
           });
         } catch {
           // The database lease expires automatically if release cannot be confirmed.
