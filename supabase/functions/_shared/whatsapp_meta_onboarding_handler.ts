@@ -20,7 +20,7 @@ export type WhatsAppMetaOnboardingHandlerDependencies = {
   fetchMeta?: typeof fetch;
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const STATE_HEX = /^[0-9a-f]{64}$/;
 const MAX_BODY_BYTES = 8_192;
 const STATE_TTL_MS = 10 * 60 * 1000;
