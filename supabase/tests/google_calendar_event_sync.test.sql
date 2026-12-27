@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(13);
+select plan(21);
 select has_table('public','google_calendar_event_sync','Google event sync ledger exists');
 select ok((select relrowsecurity from pg_class where oid='public.google_calendar_event_sync'::regclass),'Google sync ledger RLS enabled');
 select ok(not has_table_privilege('anon','public.google_calendar_event_sync','select'),'anon cannot read Google sync ledger');
@@ -15,5 +15,13 @@ select ok((select relrowsecurity from pg_class where oid='public.google_calendar
 select ok(not has_table_privilege('authenticated','public.google_calendar_sync_limits','select'),'authenticated cannot inspect Google sync rate limits');
 select ok(has_function_privilege('service_role','public.reserve_google_calendar_sync(uuid,uuid,uuid)','execute'),'service role can reserve Google sync quota');
 select ok(not has_function_privilege('authenticated','public.reserve_google_calendar_sync(uuid,uuid,uuid)','execute'),'authenticated cannot reserve Google sync quota');
+select has_table('public','google_calendar_sync_leases','Google sync lease table exists');
+select ok((select relrowsecurity from pg_class where oid='public.google_calendar_sync_leases'::regclass),'Google sync lease RLS enabled');
+select ok(not has_table_privilege('anon','public.google_calendar_sync_leases','select'),'anon cannot read Google sync leases');
+select ok(not has_table_privilege('authenticated','public.google_calendar_sync_leases','select'),'authenticated cannot read Google sync leases');
+select ok(has_table_privilege('service_role','public.google_calendar_sync_leases','select'),'service role can inspect Google sync leases');
+select ok(has_function_privilege('service_role','public.acquire_google_calendar_sync_lease(uuid,uuid,uuid,uuid)','execute'),'service role can acquire appointment lease');
+select ok(not has_function_privilege('authenticated','public.acquire_google_calendar_sync_lease(uuid,uuid,uuid,uuid)','execute'),'authenticated cannot acquire appointment lease');
+select ok(has_function_privilege('service_role','public.release_google_calendar_sync_lease(uuid,uuid)','execute'),'service role can release appointment lease');
 select * from finish();
 rollback;
