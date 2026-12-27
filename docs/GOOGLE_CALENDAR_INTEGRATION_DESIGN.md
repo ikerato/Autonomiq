@@ -308,3 +308,10 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Errores HTTP 408, 425, 429 y 5xx del token endpoint se clasifican como `provider_unavailable` para preservar la conexión y permitir un reintento manual posterior. Rechazos 4xx no transitorios (p.ej. `invalid_client`) permanecen como `provider_rejected`.
 - Tests Deno cubren 408/425/429/500/502/503/504 y 401. CI run `52149945912` completado 3/3 success, incluyendo tests Deno, smoke AUTONOMIQ-TEST y PostgreSQL aislado.
 - No se han habilitado reintentos automáticos ni llamadas Google.
+
+### Validación final de callback y renovación
+
+- El callback OAuth valida que el origen de `APP_OAUTH_RETURN_URL` pertenezca a `APP_ALLOWED_ORIGINS`. Una URL externa no genera redirect y falla antes de consultar estado ni contactar Google.
+- Renovación: 408/425/429/5xx son temporales; `invalid_grant` requiere reconexión; otros rechazos 4xx son permanentes hasta corregir configuración. Sin reintentos automáticos.
+- Tests OAuth y token refresh pasan. CI runs `52149945912` y `52150639995` completados 3/3 success, incluyendo static/browser, smoke AUTONOMIQ-TEST y PostgreSQL aislado.
+- OAuth y sincronización permanecen desactivados hasta autorización explícita.
