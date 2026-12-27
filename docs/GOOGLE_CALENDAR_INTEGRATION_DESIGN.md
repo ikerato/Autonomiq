@@ -111,3 +111,9 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - CI run `52090649246` finalizó 3/3 success: static-checks (incluye type-check y tests de callback), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migraciones, Stripe/WhatsApp concurrency, Stripe recovery y Resend PostgreSQL/Auth/RLS).
 - La desconexión actual elimina localmente credenciales y estados de una sola empresa; todavía no revoca el grant en Google. Debe implementarse y probarse revocación remota antes de presentar la desconexión como revocación completa.
 - Antes de activar siguen pendientes expiración y errores de proveedor del callback, limitador explícito de frecuencia, UI/consentimiento, revocación Google, configuración OAuth autorizada y despliegue autorizado. Feature flag OFF; no OAuth real ni llamadas a Google.
+
+### Limitación de frecuencia del inicio OAuth
+
+- Se añade tabla server-only `google_calendar_oauth_start_limits` y RPC `reserve_google_calendar_oauth_start`, con máximo de 5 inicios por empresa en ventana de 15 minutos. La RPC comprueba que el propietario coincide con la empresa, actualiza el contador de forma atómica y solo service_role puede ejecutarla.
+- El handler consulta el limitador antes de generar state/PKCE; ante exceso responde HTTP 429 y no inserta state ni inicia comunicación externa.
+- pgTAP comprueba RLS y privilegios mínimos; Deno test comprueba el rechazo 429 antes de crear state. CI run pendiente tras los últimos commits.
