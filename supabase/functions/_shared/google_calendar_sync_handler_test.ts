@@ -146,12 +146,31 @@ Deno.test("Google sync enforces the per-company quota before reading the credent
   assert(credentialReads === 0, "rate-limited request must not read the credential vault");
 });
 
+
+Deno.test("Google sync reserves quota only after acquiring its appointment lease", async () => {
+  const { deps, rpcRecords } = fixture();
+  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+  const leaseIndex = rpcRecords.findIndex((call) => call.name === "acquire_google_calendar_sync_lease");
+  const quotaIndex = rpcRecords.findIndex((call) => call.name === "reserve_google_calendar_sync");
+  assert(response.status === 200 && leaseIndex >= 0 && quotaIndex > leaseIndex,
+    "quota must be consumed only after the appointment lease is acquired");
+});
+Deno.test("Google sync releases the acquired lease when company quota is exhausted", async () => {
+  const { deps, rpcRecords } = fixture({ rateLimit: false });
+  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+  const release = rpcRecords.find((call) => call.name === "release_google_calendar_sync_lease");
+  assert(response.status === 429, "quota exhaustion must be returned");
+  assert(release?.args.p_appointment_id === appointmentId, "quota rejection must release the exact acquired lease");
+});
+
 Deno.test("Google sync acquires and releases a per-appointment lease", async () => {
   const { deps, calls } = fixture();
   const response = await createGoogleCalendarSyncHandler(deps as any)(request());
   assert(response.status === 200, "sync should complete");
   assert(calls.includes("acquire_google_calendar_sync_lease"), "lease must be acquired");
   assert(calls.includes("release_google_calendar_sync_lease"), "lease must be released");
+  const release = rpcRecords.find((call) => call.name === "release_google_calendar_sync_lease");
+  assert(release?.args.p_appointment_id === appointmentId, "release must target the exact appointment lease");
 });
 
 Deno.test("Google sync refuses overlapping work while an appointment lease is held", async () => {
@@ -168,6 +187,7 @@ Deno.test("Google sync refuses overlapping work while an appointment lease is he
   assert(response.status === 409, "active lease must prevent overlapping sync");
   assert(credentialReads === 0, "active lease must stop before reading credentials");
   assert(!calls.includes("release_google_calendar_sync_lease"), "unacquired lease must not be released");
+  assert(!calls.includes("reserve_google_calendar_sync"), "duplicate work must not consume company quota");
 });
 
 Deno.test("Google sync releases its lease after a downstream failure", async () => {
