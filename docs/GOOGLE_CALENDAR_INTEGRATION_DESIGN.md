@@ -103,3 +103,11 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - CI de aislamiento actualizado run `52090349915` finalizó 3/3 success. Static-checks (incluye type-check y Deno tests del handler), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migraciones locales, Stripe/WhatsApp concurrency, Stripe recovery y Resend PostgreSQL/Auth/RLS) PASS.
 - La migración con FK compuesta owner/company y desconexión limitada a una empresa se aplicó correctamente en Supabase local efímero. No hubo migración remota.
 - Antes de habilitar OAuth quedan pendientes tests de callback exitoso/replay/expiración/errores de proveedor, limitación de frecuencia, UI/consentimiento, política de revocación Google al desconectar y configuración OAuth con autorización expresa. La feature flag sigue sin configurar y la Edge Function no está desplegada.
+
+### Pruebas ampliadas de callback (27-12-2026)
+
+- Se añaden tests simulados de callback correcto: state válido consumido antes de intercambiar code, verifier PKCE recuperado server-side, token response validada, refresh token cifrado antes de llamar a la RPC de persistencia y redirección sin secretos.
+- Se añade test de replay: si la RPC de consumo no devuelve state (ya consumido/invalidado), no se llama a Google ni se guarda credencial.
+- CI run `52090649246` finalizó 3/3 success: static-checks (incluye type-check y tests de callback), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migraciones, Stripe/WhatsApp concurrency, Stripe recovery y Resend PostgreSQL/Auth/RLS).
+- La desconexión actual elimina localmente credenciales y estados de una sola empresa; todavía no revoca el grant en Google. Debe implementarse y probarse revocación remota antes de presentar la desconexión como revocación completa.
+- Antes de activar siguen pendientes expiración y errores de proveedor del callback, limitador explícito de frecuencia, UI/consentimiento, revocación Google, configuración OAuth autorizada y despliegue autorizado. Feature flag OFF; no OAuth real ni llamadas a Google.
