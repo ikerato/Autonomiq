@@ -13716,3 +13716,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Static checks pasan type-check y Deno tests del endpoint sync y recovery; Playwright/i18n y contratos UI también pasan. Smoke AUTONOMIQ-TEST correcto.
 - PostgreSQL local efímero aplicó `202612270010_google_calendar_sync_recovery.sql`; pgTAP comprueba RPC de recovery service_role-only, minimización de datos y conservación del último timestamp exitoso. También pasan concurrencia Stripe/WhatsApp, Stripe recovery y Resend PostgreSQL/Auth/RLS.
 - Sin migraciones remotas, deploy, secretos, OAuth real ni llamadas a Google. Gates OFF. Coste 0 €.
+
+### Interfaz de recuperación Google Calendar (27-12-2026)
+
+- Se añadió en Calendar un panel de citas que requieren revisión, con motivo traducido, fecha, última sincronización confirmada y fecha de actualización del ledger.
+- La cola consulta la Edge Function `google-calendar-sync-recovery` solo cuando su gate de UI está activado; el gate `GOOGLE_CALENDAR_SYNC_RECOVERY_UI_ENABLED` permanece `false`. El botón de refresco permanece desactivado en el entorno actual.
+- La acción de revisión solicita confirmación y reutiliza la sincronización manual existente; permanece desactivada mientras `GOOGLE_CALENDAR_SYNC_UI_ENABLED=false`, y también cuando requiere reautorización. No hay reintentos automáticos. La UI valida respuestas antes de renderizar y usa `textContent` para datos del usuario.
+- Añadidas traducciones EN/ES/FR/IT/DE y contrato estático `tests/google-calendar-recovery-ui-contract.spec.cjs`, incorporado a GitHub Actions. CI pendiente.
+- Sin cambios en gates server-side, OAuth, llamadas Google, deploy ni migraciones remotas. Coste 0 €.
