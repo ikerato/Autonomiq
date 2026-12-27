@@ -209,3 +209,9 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Static checks incluyen Playwright/i18n, contrato Settings, `deno check` y suites Deno OAuth start/callback, state one-time, provider denial, expiry/replay, credential encryption, token revocation, disconnect, token refresh, events, sync y status. PostgreSQL efímero valida migraciones locales y pgTAP; no se ejecutó migración remota.
 - Revisión SQL: RLS activa en state/credential vault/limiter; anon y authenticated sin lectura de vault; consume-state, delete-after-revocation y rate-limit RPC solo service_role. El callback es público a nivel gateway solo para recibir Google GET, pero el handler restringe POST de inicio a JWT y el callback a state hash, expiración y consumo atómico.
 - Sin credenciales OAuth, sin cuenta Google vinculada, sin llamadas a Google, sin deploys y sin migraciones remotas. Gates permanecen OFF. Coste 0 €.
+
+### Kill switch server-side para desconexión
+
+- Se detectó que el endpoint de desconexión tenía JWT, validación de owner/tenant y revocación previa al borrado, pero no un kill switch propio. Se añade `GOOGLE_CALENDAR_DISCONNECT_ENABLED`, que debe ser exactamente `true`; ausente, false o valor distinto bloquea con 403 antes de crear clientes o leer la bóveda.
+- Los tests Deno cubren los tres estados cerrados y conservan los escenarios de owner, cross-tenant, rechazo/timeout Google, credencial reemplazada y borrado condicional. El frontend ya mantiene los botones deshabilitados.
+- No se configura la variable ni se habilita el endpoint. Coste 0 €.
