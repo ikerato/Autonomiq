@@ -100,7 +100,6 @@ export function createGoogleCalendarDisconnectHandler(deps: GoogleCalendarDiscon
           !["connected", "reauthorization_required", "disconnecting"].includes(credential.connection_status)) {
         return respond({ error: "Google Calendar credential is invalid" }, 503);
       }
-      const admin = deps.createAdmin(url, serviceKey);
       disconnectAdmin = admin;
       disconnectContext = { companyId: body.company_id, ownerId, credentialId: credential.id };
       const { data: disconnectStarted, error: disconnectStartError } = await admin.rpc(
