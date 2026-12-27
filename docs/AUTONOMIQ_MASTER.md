@@ -13520,3 +13520,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Se amplía tests/whatsapp-settings-ui-contract.spec.cjs para verificar el bloqueo por defecto, confirmación, invocación del endpoint y traducciones en cinco idiomas.
 - CI del código UI y del test actualizado run 52045155197 está en cola/en ejecución; todavía no declarar esta capa validada. La suite integral previa run 52044866077 quedó completamente en success para el endpoint/handler/migraciones.
 - No se ha desplegado función ni migración remota, no se ha configurado ninguna variable ni contactado Meta. Sin mensajes enviados, sin cambios de producción. Coste 0 €.
+
+
+## 214.72. Auditoría adicional y endurecimiento del endpoint WABA (27-12-2026)
+
+- CI run 52045265252 sobre commit 51ca86fa2ecb19ca5228443c962b783c608157c2 finalizó con los tres jobs en success: static-checks, deployed-test-smoke y resend-postgres-isolated. La nueva interfaz de Settings y el contrato de cinco idiomas quedaron validados.
+- Revisión estática posterior detectó dos casos fail-open/robustez en el handler: un `expires_at` no nulo pero malformado podía superar la comparación por producir `NaN`; y una excepción inesperada del proveedor Supabase Auth podía escapar del handler.
+- Corregido en `whatsapp_meta_waba_subscription_handler.ts`: cualquier expiración no nula inválida o vencida se rechaza antes de descifrar/contactar Meta; excepciones de creación/validación del cliente Auth devuelven error genérico 503 sin auditoría ni llamadas externas.
+- Añadidas pruebas Deno para expiración malformada y excepción del proveedor Auth. CI run 52088605670 para el HEAD 83f7f644cf2d53ff3bee593a9b31556f127a3db8: smoke AUTONOMIQ-TEST success; static-checks y PostgreSQL aislado siguen en ejecución al registrar este bloque. No declarar aún la revisión reforzada validada integralmente.
+- Límite pendiente identificado en revisión: no hay limitador explícito de frecuencia ni idempotency key en el endpoint; el POST de suscripción se mantiene detrás de confirmación de propietario y dos interruptores apagados. Evaluar protección de repetición/concurrencia antes de habilitar en cualquier entorno.
+- Sin despliegue, sin migración remota, sin secretos nuevos, sin llamadas a Meta, sin mensajes enviados ni cambios en producción. Coste 0 €.
