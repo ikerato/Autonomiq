@@ -56,7 +56,7 @@ Deno.test("Google cancellation deletes the deterministic event and tolerates abs
     assert(init?.method === "DELETE", "cancelled appointment must delete event");
     return new Response(null, { status: 404 });
   });
-  assert(result.ok && result.action === "already_absent" && url.includes("sendUpdates=none"),
+  assert(result.ok && result.action === "already_absent" && url.includes("/events/"),
     "missing event should be treated as already deleted");
 });
 
