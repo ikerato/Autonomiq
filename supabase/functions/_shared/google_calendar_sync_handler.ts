@@ -53,6 +53,8 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
     let leaseAdmin: Client | null = null;
     let leaseToken: string | null = null;
     let leaseAppointmentId: string | null = null;
+    let remoteAttempted = false;
+    let recoveryContext: { companyId: string; ownerId: string; appointmentId: string; calendarId: string; eventId: string } | null = null;
     const origins = parseRequiredAllowedOrigins(deps.env("APP_ALLOWED_ORIGINS"));
     const cors = buildCorsHeaders(request, origins);
     const respond = (body: unknown, status = 200) =>
@@ -176,6 +178,9 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
         return respond({ error: "Google Calendar could not authorize synchronization" }, 502);
       }
       const sync = deps.syncEvent || syncGoogleCalendarEvent;
+      recoveryContext = { companyId: body.company_id, ownerId, appointmentId: appointment.id,
+        calendarId: credential.calendar_id, eventId };
+      remoteAttempted = true;
       const result = await sync({
         calendarId: credential.calendar_id,
         appointmentId: appointment.id,
@@ -200,7 +205,8 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
         await admin.rpc("record_google_calendar_event_sync", {
           p_appointment_id: appointment.id, p_company_id: body.company_id, p_owner_id: ownerId,
           p_calendar_id: credential.calendar_id, p_google_event_id: eventId,
-          p_sync_status: result.error === "unauthorized" ? "reauthorization_required" : "error",
+          p_sync_status: result.error === "unauthorized" ? "reauthorization_required" :
+            result.error === "provider_unavailable" ? "reconciliation_required" : "error",
           p_error_code: code,
         });
         return respond({ error: "Google Calendar synchronization failed" }, 502);
@@ -211,6 +217,11 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
         .select("id,company_id,title,description,appointment_date,duration_minutes,status")
         .eq("id", appointment.id).eq("company_id", body.company_id).maybeSingle();
       if (latestAppointmentError || !latestAppointment) {
+        await admin.rpc("record_google_calendar_event_sync", {
+          p_appointment_id: appointment.id, p_company_id: body.company_id, p_owner_id: ownerId,
+          p_calendar_id: credential.calendar_id, p_google_event_id: eventId,
+          p_sync_status: "reconciliation_required", p_error_code: "provider_unavailable",
+        });
         return respond({ error: "Google event may be out of date; local status needs reconciliation" }, 503);
       }
       const appointmentChanged = latestAppointment.title !== appointment.title ||
@@ -225,6 +236,11 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
           p_sync_status: "stale", p_error_code: null,
         });
         if (staleError || staleRecorded !== true) {
+          await admin.rpc("record_google_calendar_event_sync", {
+            p_appointment_id: appointment.id, p_company_id: body.company_id, p_owner_id: ownerId,
+            p_calendar_id: credential.calendar_id, p_google_event_id: eventId,
+            p_sync_status: "reconciliation_required", p_error_code: "provider_unavailable",
+          });
           return respond({ error: "Appointment changed during sync; local status needs reconciliation" }, 503);
         }
         return respond({ error: "Appointment changed during synchronization; retry to sync the latest version",
@@ -239,6 +255,21 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       if (recordError || recorded !== true) return respond({ error: "Google event synced but local status needs reconciliation" }, 503);
       return respond({ status: result.action, appointment_id: appointment.id });
     } catch {
+      if (remoteAttempted && leaseAdmin && recoveryContext) {
+        try {
+          await leaseAdmin.rpc("record_google_calendar_event_sync", {
+            p_appointment_id: recoveryContext.appointmentId,
+            p_company_id: recoveryContext.companyId,
+            p_owner_id: recoveryContext.ownerId,
+            p_calendar_id: recoveryContext.calendarId,
+            p_google_event_id: recoveryContext.eventId,
+            p_sync_status: "reconciliation_required",
+            p_error_code: "provider_unavailable",
+          });
+        } catch {
+          // A later idempotent manual sync can reconcile an outcome that could not be recorded.
+        }
+      }
       return respond({ error: "Google Calendar synchronization is temporarily unavailable" }, 503);
     } finally {
       if (leaseAdmin && leaseToken) {
