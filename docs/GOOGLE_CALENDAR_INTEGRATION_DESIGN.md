@@ -120,3 +120,11 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 
 - CI final del limitador run `52091137246`: 3/3 success. El primer intento `52091018166` detectó TS7053 únicamente en el test de entorno; se corrigió tipando el mapa como `Record<string,string>`. El run corregido pasó static-checks/Deno, smoke AUTONOMIQ-TEST y PostgreSQL aislado. La migración con limitador se aplicó solo en base efímera y todas las suites finalizaron en success.
 - Resultado: el inicio OAuth queda protegido por máximo 5 intentos por empresa cada 15 minutos, además del state one-time y único pendiente. El límite es server-side y cerrado a roles browser.
+
+### Pruebas adicionales y preparación de revocación (27-12-2026)
+
+- Se amplían tests del callback: state ausente/expirado se rechaza antes de consumir o contactar con Google; una denegación del usuario/proveedor consume el state one-time y no intenta intercambiar code.
+- Se añade helper independiente `google_calendar_token_revocation.ts`: revocación server-side por HTTPS, timeout de 10 s, sin reintentos, sin devolver ni registrar token; distingue revocación correcta, token ya inválido y errores de proveedor/red. Solo permite borrar la credencial local cuando Google confirma revocación o `invalid_token`.
+- Tests cubren POST HTTPS, token solo en body, éxito, token inválido y fallos del proveedor/red. El workflow CI incluye type-check y Deno tests del helper.
+- CI del callback run `52091564818`: 3/3 success. CI actual de revocación run `52091698273`: static-checks y smoke success; PostgreSQL aislado sigue ejecutándose al registrar esta nota. Pendiente resultado final del job aislado.
+- El helper aún no está conectado a una Edge Function de desconexión; la desconexión SQL actual solo elimina credenciales locales y no debe presentarse como revocación Google. No se ha llamado a Google ni desplegado nada.
