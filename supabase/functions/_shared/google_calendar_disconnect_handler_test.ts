@@ -44,7 +44,7 @@ function dependencies(options: {
       createAdmin: () => ({
         from: (table: string) => ({
           select() { calls.push("select:" + table); return this; }, eq() { return this; },
-          maybeSingle: async () => ({ data: options.credentialError ? null : options.credential ?? {
+          maybeSingle: async () => ({ data: options.credentialError ? null : Object.prototype.hasOwnProperty.call(options, "credential") ? options.credential : {
             id: credentialId, owner_id: ownerId, encryption_algorithm: "A256GCM",
             key_version: "v1", nonce_base64: "AAAAAAAAAAAAAAAA",
             ciphertext_base64: "A".repeat(60),
