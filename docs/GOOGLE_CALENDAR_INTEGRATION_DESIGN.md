@@ -226,3 +226,8 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Run `52140206687` (commit de test `f5a48e6`) completado 3/3 success: `static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`.
 - El test Deno verifica que el endpoint de desconexión bloquea por defecto si `GOOGLE_CALENDAR_DISCONNECT_ENABLED` falta, es `false` o usa valor distinto de `true`; ningún cliente ni bóveda se consulta. Los casos existentes de revocación y borrado condicional también pasan.
 - PostgreSQL aislado aplicó migraciones únicamente a su instancia efímera y completó pruebas de concurrencia Stripe/WhatsApp y suites Resend. No hubo migraciones remotas.
+
+### Cobertura adicional de seguridad en el endpoint sync
+
+- Nuevos tests cubren kill switch ausente/false/malformado, método HTTP, CORS/origen, límite de 4 KiB y JSON malformado. Se mantienen los tests de tenant, rate limit, refresh, reauthorization y ledger.
+- Los tests se incorporan a la suite Deno ya referenciada por el workflow; falta que CI ejecute el commit.
