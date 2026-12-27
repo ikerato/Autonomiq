@@ -44,11 +44,17 @@ export function createWhatsAppMetaWabaSubscriptionHandler(deps: WhatsAppMetaWaba
     const service = deps.env("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !anon || !service) return respond({ error: "Server configuration unavailable" }, 503);
 
-    const userClient = deps.createUserClient(url, anon, authorization);
-    const { data: userData, error: authError } = await userClient.auth.getUser();
-    const ownerId = userData.user?.id;
-    if (authError || typeof ownerId !== "string" || !UUID.test(ownerId)) {
-      return respond({ error: "Invalid session" }, 401);
+    let userClient: Client;
+    let ownerId: string | undefined;
+    try {
+      userClient = deps.createUserClient(url, anon, authorization);
+      const { data: userData, error: authError } = await userClient.auth.getUser();
+      ownerId = userData.user?.id;
+      if (authError || typeof ownerId !== "string" || !UUID.test(ownerId)) {
+        return respond({ error: "Invalid session" }, 401);
+      }
+    } catch {
+      return respond({ error: "Authentication unavailable" }, 503);
     }
 
     let body: Record<string, unknown>;
@@ -113,8 +119,11 @@ export function createWhatsAppMetaWabaSubscriptionHandler(deps: WhatsAppMetaWaba
       credential.phone_number_id !== number.phone_number_id) {
       return respond({ error: "WhatsApp Meta credential not found" }, 409);
     }
-    if (credential.expires_at && Date.parse(credential.expires_at) <= (deps.now?.() ?? Date.now())) {
-      return respond({ error: "WhatsApp Meta credential has expired" }, 409);
+    if (credential.expires_at !== null && credential.expires_at !== undefined) {
+      const expiresAt = Date.parse(credential.expires_at);
+      if (!Number.isFinite(expiresAt) || expiresAt <= (deps.now?.() ?? Date.now())) {
+        return respond({ error: "WhatsApp Meta credential has expired or has an invalid expiry" }, 409);
+      }
     }
 
     const key = deps.env("WHATSAPP_META_CREDENTIAL_ENCRYPTION_KEY");
