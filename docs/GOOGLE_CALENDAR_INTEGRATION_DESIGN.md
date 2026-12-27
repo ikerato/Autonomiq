@@ -236,3 +236,9 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 
 - Run `52141162998` terminó 3/3 success. Static checks (Deno, pruebas de Google Calendar, Playwright/i18n), smoke AUTONOMIQ-TEST y PostgreSQL aislado completados correctamente.
 - Deploy workflows omitidos. No se conectó Google ni se llamó a sus APIs; no se desplegó ni migró remotamente. Gates OFF, coste 0 €.
+
+### Exclusión mutua por cita en sincronización
+
+- Las operaciones simultáneas sobre una misma cita se serializan mediante un lease de base de datos de 2 minutos. La adquisición es atómica; la liberación requiere el token de esa ejecución; un lease abandonado expira automáticamente.
+- El endpoint toma el lease después de la cuota y antes de consultar la bóveda, manteniendo la exclusión durante refresh y Calendar API. Una operación solapada recibe 409 y puede reintentarse más tarde.
+- Se añaden tests Deno y pgTAP para orden, bloqueo, liberación y permisos; CI pendiente.
