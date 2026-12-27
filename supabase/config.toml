@@ -42,3 +42,7 @@ verify_jwt = true
 # Appointment synchronization is authenticated and remains fail-closed until explicitly enabled.
 [functions.google-calendar-sync]
 verify_jwt = true
+
+# Read-only Google Calendar status requires a valid Supabase JWT and remains feature-flagged.
+[functions.google-calendar-status]
+verify_jwt = true
