@@ -93,7 +93,7 @@ function callbackAdmin(pendingOwner: string | null, consumed: any[], rpcCalls: A
     rpc: async (name: string, args: any) => {
       rpcCalls.push({ name, args });
       if (name === "consume_google_calendar_oauth_state") return { data: consumed, error: null };
-      return { data: "credential-id", error: null };
+      return { data: "33333333-3333-4333-8333-333333333333", error: null };
     },
   };
 }
@@ -136,6 +136,42 @@ Deno.test("Google Calendar callback consumes state once and stores only an encry
   assert(stored.p_company_id === companyId && stored.p_owner_id === ownerId, "credential must retain tenant ownership");
   assert(stored.p_ciphertext_base64 !== "test-google-refresh-token-value" &&
     !JSON.stringify(stored).includes("test-google-refresh-token-value"), "refresh token must be encrypted before persistence");
+});
+
+
+Deno.test("Google Calendar callback does not report connected when disconnect lock prevents credential replacement", async () => {
+  const pkce = generateGoogleCalendarOAuthPkce();
+  const envelope = await encryptGoogleCalendarSecret(pkce.codeVerifier, companyId, ownerId,
+    encryptionKey, "v1", "pkce_verifier");
+  const rpcCalls: Array<{ name: string; args: any }> = [];
+  const consumed = [{
+    company_id: companyId, owner_id: ownerId, verifier_key_version: envelope.keyVersion,
+    verifier_nonce_base64: envelope.nonceBase64, verifier_ciphertext_base64: envelope.ciphertextBase64,
+  }];
+  const handler = createGoogleCalendarOAuthHandler({
+    env: name => oauthEnv[name],
+    createUserClient: () => { throw new Error("callback must not use a browser user client"); },
+    createAdmin: () => {
+      const admin = callbackAdmin(ownerId, consumed, rpcCalls) as any;
+      admin.rpc = async (name: string, args: any) => {
+        rpcCalls.push({ name, args });
+        if (name === "consume_google_calendar_oauth_state") return { data: consumed, error: null };
+        if (name === "store_google_calendar_credential") return { data: null, error: null };
+        return { data: null, error: null };
+      };
+      return admin;
+    },
+    fetchGoogle: async () => Response.json({
+      access_token: "test-google-access-token-value", refresh_token: "test-google-refresh-token-value",
+      token_type: "Bearer", expires_in: 3600, scope: GOOGLE_CALENDAR_SCOPE,
+    }),
+  });
+  const response = await handler(new Request(
+    "https://project.supabase.co/functions/v1/google-calendar-oauth/callback?state=" +
+    encodeURIComponent(pkce.state) + "&code=one-time-code",
+  ));
+  assert(new URL(response.headers.get("Location") || "").searchParams.get("google_calendar") === "error",
+    "callback must not report connected when credential storage was blocked by disconnect");
 });
 
 Deno.test("Google Calendar callback rejects a replayed state without contacting Google", async () => {
