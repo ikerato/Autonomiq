@@ -13590,3 +13590,6 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Limitaciones documentadas: desconexión elimina localmente credenciales de una empresa pero aún no revoca grant en Google. Antes de activación quedan expiración/error provider tests, rate limiting, UI/consentimiento, revocación remota, configuración OAuth autorizada y despliegue autorizado. Flag OFF, no OAuth real, 0 €.
 
 - Se añade limitación de frecuencia al inicio OAuth Google Calendar: máximo 5 intentos por empresa cada 15 minutos, reserva atómica server-side, verificación company/owner y permisos exclusivos service_role. El handler responde 429 antes de generar/persistir state si se supera el límite. Tests Deno y pgTAP añadidos; CI del último commit pendiente.
+
+- CI del limitador OAuth run `52091137246` completado 3/3 success. Se corrigió previamente un TS7053 en el test (solo tipado del objeto de entorno); el run corregido pasó static-checks/Deno, smoke AUTONOMIQ-TEST y PostgreSQL aislado, incluida aplicación local de la migración y suites de integración. No deploy ni migración remota.
+- Rate limit activo en código (todavía no desplegado): 5 inicios OAuth por empresa cada 15 minutos, RPC atómica service_role-only; Deno test verifica HTTP 429 antes de crear state. No se ha configurado feature flag, claves ni OAuth client. Sin llamada a Google, coste 0 €.
