@@ -167,3 +167,12 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - CI final del bloque Google Calendar sync run `52131284896` (commit `7c0dce232deefb86ee72acfd91e36c74c951d332`) terminó 3/3 success: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. En static pasan type-check de OAuth/disconnect/refresh/sync endpoints, tests Deno, contratos de UI y Playwright/i18n. En PostgreSQL efímero pasan migraciones locales, Stripe/WhatsApp concurrency, Stripe recovery, Resend PostgreSQL/Auth/RLS y pgTAP del ledger Google Calendar.
 - La compatibilidad con el backend remoto sin migrar está protegida: flags UI/API OFF, el selector de duración deshabilitado y el frontend no selecciona ni inserta la columna nueva. La migración 006 solo se aplicó en Supabase local efímero del CI.
 - Pendiente antes de habilitar: rate limiting específico de sincronización, prueba de OAuth real con credenciales TEST autorizadas, revisar consentimiento/copy, aplicar migración solo con autorización y desplegar endpoints solo con autorización. No hay llamadas Google ni despliegues.
+
+### Límite de frecuencia para sincronización manual
+
+- Se añade migración `202612270007_google_calendar_sync_rate_limit.sql` con tabla server-only `google_calendar_sync_limits` y RPC `reserve_google_calendar_sync`. Máximo 30 sincronizaciones por empresa en ventana móvil de 1 minuto; el upsert es atómico y comprueba owner/company/appointment. No se expone el contador a roles browser.
+- El handler reserva cuota después de validar sesión y cita, pero antes de consultar la bóveda de credenciales. Si excede límite responde 429; si falla la RPC responde 503 y no llama a Google.
+- Tests Deno verifican que el rechazo de cuota ocurre antes de leer la bóveda. pgTAP comprueba RLS y privilegios mínimos del limitador.
+- CI run `52131895120` terminó 3/3 success: static-checks (incluye type-check, tests Deno y Playwright/i18n), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migración 007, 13 checks pgTAP del ledger/limitador y suites de Stripe/WhatsApp/Resend).
+- Primer intento del test del limitador detectó un mock de test que llamaba con argumentos a una factoría sin argumentos; corregido en `83a78e4`. La prueba de cuota, los type-checks y CI completo pasan en run `52131895120`.
+- El rate limit reduce el riesgo de cuota, pero no sustituye un límite de gasto/cuota configurado en Google Cloud. No hay OAuth real ni llamadas a Google. Flag de sync OFF.
