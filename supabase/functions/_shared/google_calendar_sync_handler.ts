@@ -111,6 +111,7 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       // Acquire the per-appointment lease before consuming the company quota.
       // Duplicate requests must not spend quota while another sync owns this appointment.
       leaseToken = crypto.randomUUID();
+      leaseAppointmentId = appointment.id;
       const { data: leaseAcquired, error: leaseError } = await admin.rpc("acquire_google_calendar_sync_lease", {
         p_company_id: body.company_id, p_owner_id: ownerId,
         p_appointment_id: appointment.id, p_lease_token: leaseToken,
@@ -118,9 +119,9 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       if (leaseError) return respond({ error: "Google Calendar synchronization is temporarily unavailable" }, 503);
       if (leaseAcquired !== true) {
         leaseToken = null;
+        leaseAppointmentId = null;
         return respond({ error: "This appointment is already being synchronized; retry shortly" }, 409);
       }
-      leaseAppointmentId = appointment.id;
       const { data: syncAllowed, error: syncLimitError } = await admin.rpc("reserve_google_calendar_sync", {
         p_company_id: body.company_id, p_owner_id: ownerId, p_appointment_id: appointment.id,
       });
