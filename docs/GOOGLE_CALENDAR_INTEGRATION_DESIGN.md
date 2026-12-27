@@ -242,3 +242,8 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Las operaciones simultáneas sobre una misma cita se serializan mediante un lease de base de datos de 2 minutos. La adquisición es atómica; la liberación requiere el token de esa ejecución; un lease abandonado expira automáticamente.
 - El endpoint toma el lease después de la cuota y antes de consultar la bóveda, manteniendo la exclusión durante refresh y Calendar API. Una operación solapada recibe 409 y puede reintentarse más tarde.
 - Se añaden tests Deno y pgTAP para orden, bloqueo, liberación y permisos; CI pendiente.
+
+### Resultado CI del lease de sincronización
+
+- Run `52142247815` completado 3/3 success. Static checks (Deno, pruebas de sincronización/lease y Playwright/i18n), smoke AUTONOMIQ-TEST y PostgreSQL aislado completados.
+- El PostgreSQL efímero aplicó la migración `202612270008_google_calendar_sync_lease.sql` y pasó las pruebas de base de datos. No hubo migración remota, deploy ni llamadas a Google. Gates OFF, coste 0 €.
