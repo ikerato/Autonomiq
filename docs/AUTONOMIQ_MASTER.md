@@ -13511,3 +13511,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - PostgreSQL aislado: Supabase local inició, todas las migraciones locales se aplicaron, Stripe webhook concurrency PASS, WhatsApp inbound concurrency PASS, Stripe webhook recovery database tests PASS y Resend PostgreSQL/Auth/RLS integration tests PASS. La prueba pgTAP de whatsapp_meta_subscription_audit queda validada dentro de la suite PostgreSQL.
 - Smoke de AUTONOMIQ-TEST PASS. Ninguna migración se aplicó al proyecto remoto. La nueva Edge Function no está desplegada; kill switch no configurado ni habilitado; no se ha contactado Meta ni ejecutado la suscripción. Sin cambios en producción. Coste 0 €.
 - Resultado: el bloque de código y pruebas queda validado en CI para la rama feature/auth-recovery-test. Próxima fase segura: revisar y preparar integración de la acción en Settings/UI y un procedimiento de activación controlada, manteniendo el kill switch apagado y sin llamadas a Meta hasta autorización expresa.
+
+
+## 214.71. Integración de Settings para suscripción WABA (27-12-2026)
+
+- Se añade en cada tarjeta de número WhatsApp el control de suscripción a webhooks Meta, con confirmación explícita, invocación autenticada de whatsapp-meta-waba-subscription, bloqueo por número pausado o ID ausente, y mensajes de estado/resultado. Se añaden textos en EN/ES/FR/IT/DE.
+- Seguridad por capas: WHATSAPP_META_SUBSCRIPTION_UI_ENABLED permanece hardcodeado en false; el botón queda deshabilitado. En servidor, WHATSAPP_META_WABA_SUBSCRIPTION_ENABLED sigue siendo fail-closed y no está configurado. No se puede activar desde la interfaz actual.
+- Se amplía tests/whatsapp-settings-ui-contract.spec.cjs para verificar el bloqueo por defecto, confirmación, invocación del endpoint y traducciones en cinco idiomas.
+- CI del código UI y del test actualizado run 52045155197 está en cola/en ejecución; todavía no declarar esta capa validada. La suite integral previa run 52044866077 quedó completamente en success para el endpoint/handler/migraciones.
+- No se ha desplegado función ni migración remota, no se ha configurado ninguna variable ni contactado Meta. Sin mensajes enviados, sin cambios de producción. Coste 0 €.
