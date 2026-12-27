@@ -288,3 +288,9 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - La desconexión adquiere el bloqueo antes de descifrar/revocar. Rechazo definitivo de Google restaura el estado previo; resultado de red ambiguo conserva el bloqueo y permite repetir la revocación. El borrado local solo se permite tras revocación confirmada y estado `disconnecting`.
 - UI Settings muestra desconexión en curso y evita iniciar conexión/desconexión concurrente. Tests Deno, pgTAP y contrato UI pasan.
 - CI run `52146787797`: 3/3 success. Migración aplicada solo en PostgreSQL local efímero. Sin migración remota, deploy ni llamadas Google.
+
+### Semántica de sincronización y aviso al propietario
+
+- La sincronización es estrictamente unidireccional AUTONOMIQ → Google. AUTONOMIQ es fuente de verdad para título, descripción, inicio y fin. El siguiente sync sobrescribe cambios externos en esos campos; si un evento se borró en Google, se recrea con ID determinista; si la cita local se cancela, se elimina el evento remoto. No se importan cambios Google→AUTONOMIQ ni se añaden invitados/invitaciones.
+- Settings presenta esta advertencia antes de permitir conexión, en EN/ES/FR/IT/DE. La prueba de contrato verifica la divulgación y Deno verifica los campos canónicos enviados en PATCH.
+- CI run `52147374760` completado 3/3 success, incluyendo static/browser checks, smoke AUTONOMIQ-TEST y PostgreSQL aislado. Sin llamadas Google ni despliegue.
