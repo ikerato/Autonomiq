@@ -29,11 +29,11 @@ Deno.test("Google refresh rejects malformed provider response", async () => {
   assert(!result.ok && result.error === "invalid_provider_response", "malformed response must fail closed");
 });
 
-Deno.test("Google refresh handles provider rejection and network failure", async () => {
+Deno.test("Google refresh handles server failure and network failure", async () => {
   const rejected = await refreshGoogleCalendarAccessToken(refreshToken, config,
     async () => Response.json({ error: "temporarily_unavailable" }, { status: 503 }));
   const offline = await refreshGoogleCalendarAccessToken(refreshToken, config, async () => { throw new Error("offline"); });
-  assert(!rejected.ok && rejected.error === "provider_rejected", "provider rejection must be classified");
+  assert(!rejected.ok && rejected.error === "provider_unavailable", "server failure must be classified as temporary");
   assert(!offline.ok && offline.error === "provider_unavailable", "network failure must be classified");
 });
 
