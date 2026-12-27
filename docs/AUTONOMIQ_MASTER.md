@@ -13655,3 +13655,6 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - El gate no se configura; UI continúa disabled. Sin llamadas a Google, sin deploy ni migración remota. Coste 0 €.
 
 - CI inicial del kill switch run `52140113911` encontró únicamente dos errores TypeScript en el test añadido (argumento obligatorio y tipo de env mock); corregidos en commit `f5a48e6`. CI de corrección `52140206687`: smoke AUTONOMIQ-TEST success; static-checks y PostgreSQL aislado siguen ejecutándose. Pendiente completar 3/3 antes de declarar validado.
+
+- CI final del hardening run `52140206687` (commit de test `f5a48e6`) completado 3/3 success: static-checks, smoke AUTONOMIQ-TEST y PostgreSQL aislado. Pasa el test del kill switch de desconexión (ausente/false/valor no exacto bloquean antes de acceder a clientes o bóveda) junto con los tests de revocación y borrado condicional.
+- Migraciones solo en Supabase local efímero del CI; sin cambios remotos, deploy, Google OAuth real ni gastos. Coste 0 €.
