@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(17);
+select plan(18);
 
 select has_table('public','google_calendar_oauth_states','OAuth state table exists');
 select has_table('public','google_calendar_credentials','credential vault exists');
@@ -19,6 +19,8 @@ select ok(has_table_privilege('service_role','public.google_calendar_oauth_start
 select ok(not has_table_privilege('authenticated','public.google_calendar_oauth_start_limits','select'),'authenticated cannot inspect OAuth start limits');
 select ok(has_function_privilege('service_role','public.reserve_google_calendar_oauth_start(uuid,uuid)','execute'),'service role can reserve OAuth start');
 select ok(not has_function_privilege('authenticated','public.reserve_google_calendar_oauth_start(uuid,uuid)','execute'),'authenticated cannot reserve OAuth start');
+
+select ok((select pg_get_functiondef('public.store_google_calendar_credential(uuid,uuid,text,text,text,text,text[])'::regprocedure) like '%connection_status%' and pg_get_functiondef('public.store_google_calendar_credential(uuid,uuid,text,text,text,text,text[])'::regprocedure) like '%disconnecting%'),'OAuth credential upsert cannot overwrite a disconnecting connection');
 
 select * from finish();
 rollback;
