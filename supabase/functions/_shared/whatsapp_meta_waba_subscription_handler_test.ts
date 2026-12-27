@@ -27,7 +27,7 @@ function setup(options: {
   company?: any;
   number?: any;
   credential?: any;
-  now?: number;
+  now?: () => number;
   fetchMeta?: typeof fetch;
 } = {}) {
   const env = { ...envBase, ...options.env };
