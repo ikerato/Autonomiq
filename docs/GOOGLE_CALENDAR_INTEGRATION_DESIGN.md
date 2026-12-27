@@ -315,3 +315,12 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Renovación: 408/425/429/5xx son temporales; `invalid_grant` requiere reconexión; otros rechazos 4xx son permanentes hasta corregir configuración. Sin reintentos automáticos.
 - Tests OAuth y token refresh pasan. CI runs `52149945912` y `52150639995` completados 3/3 success, incluyendo static/browser, smoke AUTONOMIQ-TEST y PostgreSQL aislado.
 - OAuth y sincronización permanecen desactivados hasta autorización explícita.
+
+### Cuotas, leases e idempotencia: auditoría de implementación
+
+- El lease por cita se adquiere antes de consumir cuota por empresa. Una solicitud duplicada sobre una cita ya sincronizándose devuelve conflicto sin gastar cuota.
+- El handler conserva `appointment_id` y `lease_token` antes de esperar la RPC de adquisición. Si la respuesta de red es ambigua, intenta liberar solo el lease que lleve ese token. Si el lease no se adquirió, no se intenta liberar otro proceso.
+- Se corrigió una omisión en `leaseAppointmentId` que impedía liberar la lease exacta en el bloque `finally`; ahora se prueba que la liberación usa el ID correcto y ocurre también si la cuota se agota.
+- Las respuestas HTTP 408/425/429/5xx de Calendar API son temporales; no hay retry automático, el usuario puede reintentar tras recuperarse el proveedor.
+- Tests Deno de orden, cuota, duplicados, limpieza y clasificación temporal. CI `52152909275`: 3/3 jobs success, incluyendo migraciones PostgreSQL locales, tests de concurrencia, browser y smoke AUTONOMIQ-TEST.
+- Sigue sin habilitarse Google OAuth/sync real; sin deploy ni migraciones remotas.
