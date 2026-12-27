@@ -13758,3 +13758,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - pgTAP: `google_calendar_event_sync.test.sql` plan 37 verifica privilegios y definición de locks/estado; `google_calendar_oauth_vault.test.sql` plan 18 verifica que el upsert no sobrescriba `disconnecting`.
 - CI run `52148729367` completado 3/3 success: static checks (Deno/type-check, contratos UI y browser/Playwright), smoke AUTONOMIQ-TEST y PostgreSQL aislado. Supabase local efímero aplicó todas las migraciones; pasaron pgTAP, Stripe/WhatsApp concurrency, Stripe recovery y Resend PostgreSQL/Auth/RLS.
 - Sin deploy, migraciones remotas, OAuth real, llamadas a Google ni secretos nuevos. Gates OFF, coste 0 €.
+
+### Clasificación de errores temporales en renovación OAuth (27-12-2026)
+
+- Auditoría del ciclo OAuth/sync confirmó que `invalid_grant` activa reautorización, y que errores de red se registran como fallo temporal sin invalidar la conexión. Se detectó que las respuestas HTTP 408, 425, 429 y 5xx del endpoint de token se clasificaban incorrectamente como rechazo permanente.
+- `google_calendar_token_refresh.ts` ahora clasifica 408/425/429/5xx como `provider_unavailable`; `invalid_grant` continúa como `invalid_grant` y los rechazos 4xx no transitorios (p.ej. 401 invalid_client) como `provider_rejected`. No se añade retry automático: el usuario podrá reintentar manualmente una vez recuperado el proveedor.
+- Tests Deno amplían cobertura a 408, 425, 429, 500, 502, 503, 504 y 401 permanente.
+- CI run `52149945912` completado 3/3 success: static checks (incluye 268+ tests Deno y browser validation), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migraciones locales, concurrencia Stripe/WhatsApp, Stripe recovery y Resend PostgreSQL/Auth/RLS).
+- Sin OAuth real, llamadas Google, nuevos secretos, despliegues ni migraciones remotas. Kill switches OFF, coste 0 €.
