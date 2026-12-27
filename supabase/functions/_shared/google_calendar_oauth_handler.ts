@@ -189,6 +189,14 @@ export function createGoogleCalendarOAuthHandler(deps: GoogleCalendarOAuthHandle
         .select("id").eq("id", body.company_id).eq("owner_id", ownerId).maybeSingle();
       if (companyError || !company) return respond({ error: "Company not found or access denied" }, 404);
 
+      const admin = deps.createAdmin(supabaseUrl, serviceKey);
+      const { data: rateLimitAllowed, error: rateLimitError } = await admin.rpc(
+        "reserve_google_calendar_oauth_start",
+        { p_company_id: body.company_id, p_owner_id: ownerId },
+      );
+      if (rateLimitError) return respond({ error: "Google authorization is temporarily unavailable" }, 503);
+      if (rateLimitAllowed !== true) return respond({ error: "Google authorization rate limit reached" }, 429);
+
       const pkce = generateGoogleCalendarOAuthPkce();
       const authorizationRequest = await buildGoogleCalendarAuthorizationRequest(
         oauthConfig, pkce.state, pkce.codeVerifier,
@@ -197,7 +205,6 @@ export function createGoogleCalendarOAuthHandler(deps: GoogleCalendarOAuthHandle
       const encryptedVerifier = await encryptGoogleCalendarSecret(
         pkce.codeVerifier, body.company_id, ownerId, encryptionKey, keyVersion, "pkce_verifier",
       );
-      const admin = deps.createAdmin(supabaseUrl, serviceKey);
       const now = deps.now?.() ?? Date.now();
       await admin.from("google_calendar_oauth_states").delete()
         .eq("company_id", body.company_id).is("consumed_at", null);
