@@ -252,7 +252,14 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
         p_sync_status: result.action === "deleted" || result.action === "already_absent" ? "deleted" : "synced",
         p_error_code: null,
       });
-      if (recordError || recorded !== true) return respond({ error: "Google event synced but local status needs reconciliation" }, 503);
+      if (recordError || recorded !== true) {
+        await admin.rpc("record_google_calendar_event_sync", {
+          p_appointment_id: appointment.id, p_company_id: body.company_id, p_owner_id: ownerId,
+          p_calendar_id: credential.calendar_id, p_google_event_id: eventId,
+          p_sync_status: "reconciliation_required", p_error_code: "provider_unavailable",
+        });
+        return respond({ error: "Google event synced but local status needs reconciliation" }, 503);
+      }
       return respond({ status: result.action, appointment_id: appointment.id });
     } catch {
       if (remoteAttempted && leaseAdmin && recoveryContext) {
