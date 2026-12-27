@@ -122,14 +122,17 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       const access = await refresh(refreshToken, { clientId, clientSecret });
       if (!access.ok) {
         if (access.error === "invalid_grant") {
-          await admin.rpc("mark_google_calendar_reauthorization_required", {
+          const { data: marked, error: markError } = await admin.rpc("mark_google_calendar_reauthorization_required", {
             p_company_id: body.company_id, p_owner_id: ownerId, p_credential_id: credential.id,
           });
-          await admin.rpc("record_google_calendar_event_sync", {
+          const { data: recorded, error: recordError } = await admin.rpc("record_google_calendar_event_sync", {
             p_appointment_id: appointment.id, p_company_id: body.company_id, p_owner_id: ownerId,
             p_calendar_id: credential.calendar_id, p_google_event_id: eventId,
             p_sync_status: "reauthorization_required", p_error_code: null,
           });
+          if (markError || marked !== true || recordError || recorded !== true) {
+            return respond({ error: "Google authorization expired; connection status needs reconciliation" }, 503);
+          }
           return respond({ error: "Google authorization expired; reconnect Google Calendar" }, 409);
         }
         const code = access.error === "provider_unavailable" ? "provider_unavailable" :
@@ -153,9 +156,12 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       }, access.accessToken);
       if (!result.ok) {
         if (result.error === "unauthorized") {
-          await admin.rpc("mark_google_calendar_reauthorization_required", {
+          const { data: marked, error: markError } = await admin.rpc("mark_google_calendar_reauthorization_required", {
             p_company_id: body.company_id, p_owner_id: ownerId, p_credential_id: credential.id,
           });
+          if (markError || marked !== true) {
+            return respond({ error: "Google access was denied; connection status needs reconciliation" }, 503);
+          }
         }
         const code = result.error === "unauthorized" ? "unauthorized" :
           result.error === "provider_unavailable" ? "provider_unavailable" :
