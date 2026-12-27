@@ -107,7 +107,8 @@ Deno.test("creates only a hashed, expiring, owner-bound state", async () => {
   const test = setup();
   const response = await test.handler(test.request({ action: "start", company_id: companyId }));
   const body = await response.json();
-  if (response.status !== 200 || typeof body.state !== "string" || !/^[0-9a-f]{64}$/.test(body.state)) {\n    console.log("start diagnostic", response.status, body);
+  if (response.status !== 200 || typeof body.state !== "string" || !/^[0-9a-f]{64}$/.test(body.state)) {
+    console.log("start diagnostic", response.status, body);
     throw new Error("Secure signup state was not returned");
   }
   if (test.inserts.length !== 1 || test.inserts[0].state_hash !== await sha(body.state) ||
