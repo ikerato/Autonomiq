@@ -13692,3 +13692,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Tras el resultado remoto, vuelve a leer la cita. Si título, descripción, fecha/hora, duración o estado han cambiado durante la llamada a Google, no marca la versión antigua como sincronizada: registra estado `stale` y responde 409 para que el propietario repita la sincronización con la versión actual.
 - Migración local `202612270009_google_calendar_stale_sync_status.sql` amplía el ledger con estado explícito `stale`; no se confunde con error ni con sincronización correcta, y no actualiza `last_synced_at`.
 - Tests Deno cubren cambios durante la llamada remota y rechazo de falso éxito; pgTAP comprueba el nuevo estado del ledger. Pendiente CI. No deploy, migración remota ni llamadas Google. Coste 0 €.
+
+### CI final de reconciliación de citas Google Calendar (27-12-2026)
+
+- Run GitHub Actions `52143159075` completado 3/3 success: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- Static checks incluyen type-check y suite Deno del endpoint; pasan los tests de lectura posterior al lease y detección de cambio durante la llamada remota, junto con Playwright/i18n.
+- Smoke AUTONOMIQ-TEST correcto. PostgreSQL efímero aplicó la migración `202612270009_google_calendar_stale_sync_status.sql` y pasó pgTAP (22 checks del ledger/limitador/lease), concurrencia Stripe/WhatsApp, Stripe recovery y Resend PostgreSQL/Auth/RLS.
+- No se ejecutó migración remota ni deploy. Sin OAuth real ni llamadas a Google. Gates OFF. Coste 0 €.
