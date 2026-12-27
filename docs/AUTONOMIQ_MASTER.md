@@ -13550,3 +13550,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Creado `docs/GOOGLE_CALENDAR_INTEGRATION_DESIGN.md`: OAuth server-side offline, state de un solo uso, PKCE, refresh token cifrado, sync unidireccional idempotente, disponibilidad y controles de privacidad/consentimiento.
 - Decisión: primera versión sin asistentes ni invitaciones; cualquier comunicación externa requiere autorización separada. No bidireccionalidad hasta diseñar conflictos y reconciliación.
 - Próximo paso: helper OAuth puro + tests simulados; luego state/vault con migraciones y RLS. Sin crear OAuth client/proyecto Google, añadir secretos, activar billing, hacer llamadas reales ni desplegar. Presupuesto 0 €.
+
+
+## 214.74. Primer helper OAuth de Google Calendar (27-12-2026)
+
+- Se añade `supabase/functions/_shared/google_calendar_oauth.ts`: generación criptográfica de state + PKCE verifier, challenge S256, URL OAuth Google con `access_type=offline`, `prompt=consent`, redirect HTTPS exacto y scope mínimo `calendar.events.owned`; intercambio server-side de authorization code con timeout y validación estricta de access token, refresh token, tipo, expiración y scope. Los errores del proveedor se reducen a códigos genéricos.
+- Se añade `google_calendar_oauth_test.ts` con pruebas simuladas de PKCE, state, redirect, scope, offline access, token exchange, refresh token ausente, respuesta malformada y fallos de red. Se integra helper y tests en type-check/Deno CI.
+- CI run `52089131875` para commit `f1dd6d24282e3834565f8f04cc4810bd0f6b5e0f`: type-check del helper y suite Deno PASS; smoke AUTONOMIQ-TEST PASS. Browser tests y PostgreSQL aislado siguen en ejecución al registrar esta sección.
+- Aún no hay Edge Function OAuth, migración, bóveda ni UI de conexión. No se ha creado OAuth client/proyecto Google, añadido secreto, iniciado OAuth ni llamado a Google. Sin facturación ni cambios remotos. Coste 0 €.
