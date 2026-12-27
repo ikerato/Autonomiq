@@ -21,7 +21,7 @@ function request() {
   });
 }
 function fixture(options: { flag?: string | null; auth?: boolean; company?: boolean; appointment?: any;
-  credential?: any; refresh?: any; sync?: any; record?: boolean; rateLimit?: boolean; lease?: boolean; afterSyncAppointment?: any } = {}) {
+  credential?: any; refresh?: any; sync?: any; record?: boolean; rateLimit?: boolean; lease?: boolean; leaseError?: boolean; afterSyncAppointment?: any } = {}) {
   const calls: string[] = [];
   const rpcRecords: Array<{ name: string; args: any }> = [];
   let appointmentReads = 0;
@@ -57,7 +57,7 @@ function fixture(options: { flag?: string | null; auth?: boolean; company?: bool
         calls.push(name);
         rpcRecords.push({ name, args });
         if (name === "reserve_google_calendar_sync") return { data: options.rateLimit !== false, error: null };
-        if (name === "acquire_google_calendar_sync_lease") return { data: options.lease !== false, error: null };
+        if (name === "acquire_google_calendar_sync_lease") return { data: options.lease !== false, error: options.leaseError ? new Error("ambiguous lease response") : null };
         if (name === "record_google_calendar_event_sync" && options.record === false) return { data: false, error: null };
         return { data: true, error: null };
       },
@@ -171,6 +171,17 @@ Deno.test("Google sync acquires and releases a per-appointment lease", async () 
   assert(calls.includes("release_google_calendar_sync_lease"), "lease must be released");
   const release = rpcRecords.find((call) => call.name === "release_google_calendar_sync_lease");
   assert(release?.args.p_appointment_id === appointmentId, "release must target the exact appointment lease");
+});
+
+
+Deno.test("Google sync attempts token-scoped lease release when acquisition response is ambiguous", async () => {
+  const { deps, rpcRecords } = fixture({ leaseError: true });
+  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+  const release = rpcRecords.find((call) => call.name === "release_google_calendar_sync_lease");
+  assert(response.status === 503, "ambiguous lease acquisition must fail closed");
+  assert(release?.args.p_appointment_id === appointmentId &&
+    typeof release.args.p_lease_token === "string",
+    "handler must attempt a token-scoped release if lease acquisition may have committed");
 });
 
 Deno.test("Google sync refuses overlapping work while an appointment lease is held", async () => {
