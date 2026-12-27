@@ -66,6 +66,18 @@ Deno.test("Google cancellation deletes the deterministic event and tolerates abs
     "missing event should be treated as already deleted");
 });
 
+
+Deno.test("Google Calendar API classifies timeout, early throttling, rate limits and server errors as temporary", async () => {
+  for (const status of [408, 425, 429, 500, 502, 503, 504]) {
+    const result = await syncGoogleCalendarEvent(input, token, async (_url, init) => {
+      if (init?.method === "PATCH") return new Response(null, { status });
+      throw new Error("Unexpected request after transient failure");
+    });
+    assert(!result.ok && result.error === "provider_unavailable",
+      `HTTP ${status} must be retryable by an owner-initiated sync`);
+  }
+});
+
 Deno.test("Google event sync fails closed on provider and input errors", async () => {
   const bad = await syncGoogleCalendarEvent({ ...input, durationMinutes: 1 }, token);
   const offline = await syncGoogleCalendarEvent(input, token, async () => { throw new Error("offline"); });
