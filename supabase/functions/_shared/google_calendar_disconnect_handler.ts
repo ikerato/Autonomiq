@@ -49,6 +49,9 @@ async function readBody(request: Request): Promise<Record<string, unknown> | nul
 
 export function createGoogleCalendarDisconnectHandler(deps: GoogleCalendarDisconnectDependencies) {
   return async (request: Request): Promise<Response> => {
+    let disconnectAdmin: Client | null = null;
+    let disconnectContext: { companyId: string; ownerId: string; credentialId: string } | null = null;
+    let revocationAttempted = false;
     const origins = parseRequiredAllowedOrigins(deps.env("APP_ALLOWED_ORIGINS"));
     const cors = buildCorsHeaders(request, origins);
     const respond = (body: unknown, status = 200) => response(body, status, cors);
@@ -88,13 +91,25 @@ export function createGoogleCalendarDisconnectHandler(deps: GoogleCalendarDiscon
 
       const admin = deps.createAdmin(url, serviceKey);
       const { data: credential, error: credentialError } = await admin.from("google_calendar_credentials")
-        .select("id, owner_id, encryption_algorithm, key_version, nonce_base64, ciphertext_base64")
+        .select("id, owner_id, connection_status, encryption_algorithm, key_version, nonce_base64, ciphertext_base64")
         .eq("company_id", body.company_id).eq("owner_id", ownerId).maybeSingle();
       if (credentialError) return respond({ error: "Google Calendar disconnection is temporarily unavailable" }, 503);
       if (!credential) return respond({ status: "already_disconnected" });
       if (typeof credential.id !== "string" || !UUID.test(credential.id) ||
-          credential.owner_id !== ownerId || credential.encryption_algorithm !== "A256GCM") {
+          credential.owner_id !== ownerId || credential.encryption_algorithm !== "A256GCM" ||
+          !["connected", "reauthorization_required", "disconnecting"].includes(credential.connection_status)) {
         return respond({ error: "Google Calendar credential is invalid" }, 503);
+      }
+      const admin = deps.createAdmin(url, serviceKey);
+      disconnectAdmin = admin;
+      disconnectContext = { companyId: body.company_id, ownerId, credentialId: credential.id };
+      const { data: disconnectStarted, error: disconnectStartError } = await admin.rpc(
+        "begin_google_calendar_disconnect",
+        { p_company_id: body.company_id, p_owner_id: ownerId, p_credential_id: credential.id },
+      );
+      if (disconnectStartError) return respond({ error: "Google Calendar disconnection is temporarily unavailable" }, 503);
+      if (disconnectStarted !== true) {
+        return respond({ error: "An appointment is still synchronizing or the connection changed; retry shortly" }, 409);
       }
       const decrypt = deps.decrypt || decryptGoogleCalendarSecret;
       const refreshToken = await decrypt({
@@ -104,8 +119,18 @@ export function createGoogleCalendarDisconnectHandler(deps: GoogleCalendarDiscon
         ciphertextBase64: credential.ciphertext_base64,
       }, body.company_id, ownerId, encryptionKey, encryptionVersion, "refresh_token");
       const revoke = deps.revoke || revokeGoogleCalendarRefreshToken;
+      revocationAttempted = true;
       const revocation = await revoke(refreshToken);
       if (!revocation.ok) {
+        if (revocation.error !== "provider_unavailable") {
+          const { data: restored, error: restoreError } = await admin.rpc(
+            "restore_google_calendar_connection_after_failed_disconnect",
+            { p_company_id: body.company_id, p_owner_id: ownerId, p_credential_id: credential.id },
+          );
+          if (restoreError || restored !== true) {
+            return respond({ error: "Google revocation was not confirmed; connection remains locked for safe retry" }, 503);
+          }
+        }
         return respond({
           error: revocation.error === "provider_unavailable"
             ? "Google could not be reached; credentials were kept"
@@ -120,6 +145,17 @@ export function createGoogleCalendarDisconnectHandler(deps: GoogleCalendarDiscon
       if (deleted !== true) return respond({ error: "Connection changed during disconnection; refresh status" }, 409);
       return respond({ status: "disconnected" });
     } catch {
+      if (disconnectAdmin && disconnectContext && !revocationAttempted) {
+        try {
+          await disconnectAdmin.rpc("restore_google_calendar_connection_after_failed_disconnect", {
+            p_company_id: disconnectContext.companyId,
+            p_owner_id: disconnectContext.ownerId,
+            p_credential_id: disconnectContext.credentialId,
+          });
+        } catch {
+          // Keep the connection locked if restoration cannot be confirmed.
+        }
+      }
       return respond({ error: "Google Calendar disconnection is temporarily unavailable" }, 503);
     }
   };
