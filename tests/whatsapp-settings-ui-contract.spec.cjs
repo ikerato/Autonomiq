@@ -27,14 +27,7 @@ for (const item of [
 ]) {
   if (!source.includes(item)) throw new Error('Missing fail-closed Meta webhook Settings integration: ' + item);
 }
-for (const language of ['en', 'es', 'fr', 'it', 'de']) {
-  const marker = 'Object.assign(extendedInterfaceTranslations.' + language + ', {';
-  const start = source.lastIndexOf(marker);
-  const end = source.indexOf('});', start);
-  const block = start >= 0 && end > start ? source.slice(start, end) : '';
-  if (!block.includes('whatsappSubscribeWebhooks') ||
-      !block.includes('whatsappConfirmSubscribe') ||
-      !block.includes('whatsappSubscriptionUnavailable')) {
-    throw new Error('Missing Meta webhook subscription translations for ' + language);
-  }
+for (const key of ['whatsappSubscribeWebhooks', 'whatsappConfirmSubscribe', 'whatsappSubscriptionUnavailable']) {
+  const count = (source.match(new RegExp('\\\\b' + key + '\\\\s*:', 'g')) || []).length;
+  if (count !== 5) throw new Error('Expected five localized Meta webhook strings for ' + key + ', found ' + count);
 }
