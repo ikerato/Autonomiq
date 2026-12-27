@@ -85,7 +85,7 @@ export function createGoogleCalendarStatusHandler(deps: GoogleCalendarStatusDepe
         .eq("owner_id", ownerId).maybeSingle();
       if (credentialError) return respond({ error: "Google Calendar status is temporarily unavailable" }, 503);
       if (!credential) return respond({ status: "not_connected" });
-      if (!["connected", "reauthorization_required"].includes(credential.connection_status) ||
+      if (!["connected", "reauthorization_required", "disconnecting"].includes(credential.connection_status) ||
           typeof credential.connected_at !== "string" ||
           !Number.isFinite(Date.parse(credential.connected_at))) {
         return respond({ error: "Google Calendar connection status is invalid" }, 503);
