@@ -102,6 +102,11 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       const eventId = googleCalendarEventId(appointment.id);
       if (!eventId) return respond({ error: "Appointment identifier is invalid" }, 400);
       const admin = deps.createAdmin(supabaseUrl, serviceKey);
+      const { data: syncAllowed, error: syncLimitError } = await admin.rpc("reserve_google_calendar_sync", {
+        p_company_id: body.company_id, p_owner_id: ownerId, p_appointment_id: appointment.id,
+      });
+      if (syncLimitError) return respond({ error: "Google Calendar synchronization is temporarily unavailable" }, 503);
+      if (syncAllowed !== true) return respond({ error: "Google Calendar synchronization rate limit reached" }, 429);
       const { data: credential, error: credentialError } = await admin.from("google_calendar_credentials")
         .select("id,owner_id,calendar_id,connection_status,encryption_algorithm,key_version,nonce_base64,ciphertext_base64")
         .eq("company_id", body.company_id).eq("owner_id", ownerId).maybeSingle();
