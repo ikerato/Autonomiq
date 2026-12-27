@@ -13699,3 +13699,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Static checks incluyen type-check y suite Deno del endpoint; pasan los tests de lectura posterior al lease y detección de cambio durante la llamada remota, junto con Playwright/i18n.
 - Smoke AUTONOMIQ-TEST correcto. PostgreSQL efímero aplicó la migración `202612270009_google_calendar_stale_sync_status.sql` y pasó pgTAP (22 checks del ledger/limitador/lease), concurrencia Stripe/WhatsApp, Stripe recovery y Resend PostgreSQL/Auth/RLS.
 - No se ejecutó migración remota ni deploy. Sin OAuth real ni llamadas a Google. Gates OFF. Coste 0 €.
+
+### Recuperación segura de sincronizaciones Google Calendar interrumpidas (27-12-2026)
+
+- Se detectó que un timeout/excepción después de iniciar la llamada remota podía dejar el ledger anterior aunque Google quizá hubiera aplicado el cambio. El lease expira, pero eso por sí solo no clasifica el resultado remoto.
+- El handler marca `reconciliation_required` si la llamada a Google lanza una excepción, devuelve resultado ambiguo (`provider_unavailable`), o si la lectura/registro local posterior no permite confirmar el estado. No marca como sincronizado un resultado no confirmado.
+- Nueva migración `202612270010_google_calendar_sync_recovery.sql`: añade estado explícito `reconciliation_required`, conserva `last_synced_at` histórico en estados no exitosos y crea RPC service_role-only `list_google_calendar_sync_recovery`. La RPC está limitada a owner/company y devuelve solo cita, estado y marcas de tiempo; no expone calendar_id ni google_event_id.
+- Nueva Edge Function `google-calendar-sync-recovery`: POST con JWT, CORS allowlist, company ownership, límite 1–100 y kill switch `GOOGLE_CALENDAR_SYNC_RECOVERY_ENABLED` exacto `true`. Devuelve solo elementos stale/error/reauthorization_required/reconciliation_required. El gate no está configurado.
+- La recuperación es manual e idempotente: el propietario puede revisar el estado y, tras verificar la cita, volver a usar la sincronización manual existente. No hay cron, retry automático ni llamada a Google desde este endpoint.
+- Tests Deno añadidos para resultados ambiguos, excepciones tras iniciar llamada remota, gate, auth/tenant, minimización de datos y errores. pgTAP comprueba privilegios service_role-only, ausencia de IDs del proveedor y conservación de last_synced_at. CI pendiente.
+- Sin secretos, OAuth real, llamadas a Google, despliegues ni migraciones remotas. Coste 0 €.
