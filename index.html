@@ -1424,7 +1424,7 @@ async function loadGoogleCalendarStatus() {
       disconnecting: 'googleCalendarStatusDisconnecting'
     };
     status.textContent = tr(labels[data.status], 'Google Calendar connection status updated.');
-    $('connectGoogleCalendar').disabled = !GOOGLE_CALENDAR_UI_ENABLED || data.status === 'connected';
+    $('connectGoogleCalendar').disabled = !GOOGLE_CALENDAR_UI_ENABLED || ['connected', 'disconnecting'].includes(data.status);
     $('disconnectGoogleCalendar').disabled = !GOOGLE_CALENDAR_UI_ENABLED ||
       !['connected', 'reauthorization_required'].includes(data.status);
     return data.status;
