@@ -17,6 +17,7 @@ export type GoogleCalendarDisconnectDependencies = {
   createUserClient(url: string, key: string, authorization: string): Client;
   createAdmin(url: string, key: string): Client;
   revoke?: typeof revokeGoogleCalendarRefreshToken;
+  decrypt?: typeof decryptGoogleCalendarSecret;
 };
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 function response(body: unknown, status: number, headers: Record<string, string>) {
@@ -92,7 +93,8 @@ export function createGoogleCalendarDisconnectHandler(deps: GoogleCalendarDiscon
           credential.owner_id !== ownerId || credential.encryption_algorithm !== "A256GCM") {
         return respond({ error: "Google Calendar credential is invalid" }, 503);
       }
-      const refreshToken = await decryptGoogleCalendarSecret({
+      const decrypt = deps.decrypt || decryptGoogleCalendarSecret;
+      const refreshToken = await decrypt({
         algorithm: "A256GCM",
         keyVersion: credential.key_version,
         nonceBase64: credential.nonce_base64,
