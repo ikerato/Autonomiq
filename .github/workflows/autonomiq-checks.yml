@@ -61,6 +61,8 @@ jobs:
 
       - name: Verify gated Google Calendar Settings UI contract
         run: node tests/google-calendar-settings-ui-contract.spec.cjs
+      - name: Google Calendar recovery UI contract
+        run: node tests/google-calendar-recovery-ui-contract.spec.cjs
       - name: Verify TEST-only Resend draft integration contract
         run: node tests/deployed-resend-drafts-contract.spec.cjs
       - name: Verify guarded Stripe TEST deployment workflow
