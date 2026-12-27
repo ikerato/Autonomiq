@@ -108,11 +108,8 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
       if (!eventId) return respond({ error: "Appointment identifier is invalid" }, 400);
       const admin = deps.createAdmin(supabaseUrl, serviceKey);
       leaseAdmin = admin;
-      const { data: syncAllowed, error: syncLimitError } = await admin.rpc("reserve_google_calendar_sync", {
-        p_company_id: body.company_id, p_owner_id: ownerId, p_appointment_id: appointment.id,
-      });
-      if (syncLimitError) return respond({ error: "Google Calendar synchronization is temporarily unavailable" }, 503);
-      if (syncAllowed !== true) return respond({ error: "Google Calendar synchronization rate limit reached" }, 429);
+      // Acquire the per-appointment lease before consuming the company quota.
+      // Duplicate requests must not spend quota while another sync owns this appointment.
       leaseToken = crypto.randomUUID();
       const { data: leaseAcquired, error: leaseError } = await admin.rpc("acquire_google_calendar_sync_lease", {
         p_company_id: body.company_id, p_owner_id: ownerId,
@@ -123,6 +120,12 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
         leaseToken = null;
         return respond({ error: "This appointment is already being synchronized; retry shortly" }, 409);
       }
+      leaseAppointmentId = appointment.id;
+      const { data: syncAllowed, error: syncLimitError } = await admin.rpc("reserve_google_calendar_sync", {
+        p_company_id: body.company_id, p_owner_id: ownerId, p_appointment_id: appointment.id,
+      });
+      if (syncLimitError) return respond({ error: "Google Calendar synchronization is temporarily unavailable" }, 503);
+      if (syncAllowed !== true) return respond({ error: "Google Calendar synchronization rate limit reached" }, 429);
       // Refresh the snapshot after acquiring the lease so queued requests never
       // start by pushing a version that another completed sync already superseded.
       const currentAppointmentResult = await userClient.from("appointments")
