@@ -193,6 +193,31 @@ export function createGoogleCalendarSyncHandler(deps: GoogleCalendarSyncDependen
         });
         return respond({ error: "Google Calendar synchronization failed" }, 502);
       }
+      // Re-read the authoritative row after the remote write. If it changed while
+      // Google was processing the request, never mark this older snapshot as synced.
+      const { data: latestAppointment, error: latestAppointmentError } = await userClient.from("appointments")
+        .select("id,company_id,title,description,appointment_date,duration_minutes,status")
+        .eq("id", appointment.id).eq("company_id", body.company_id).maybeSingle();
+      if (latestAppointmentError || !latestAppointment) {
+        return respond({ error: "Google event may be out of date; local status needs reconciliation" }, 503);
+      }
+      const appointmentChanged = latestAppointment.title !== appointment.title ||
+        (latestAppointment.description ?? null) !== (appointment.description ?? null) ||
+        latestAppointment.appointment_date !== appointment.appointment_date ||
+        latestAppointment.duration_minutes !== appointment.duration_minutes ||
+        latestAppointment.status !== appointment.status;
+      if (appointmentChanged) {
+        const { data: staleRecorded, error: staleError } = await admin.rpc("record_google_calendar_event_sync", {
+          p_appointment_id: appointment.id, p_company_id: body.company_id, p_owner_id: ownerId,
+          p_calendar_id: credential.calendar_id, p_google_event_id: eventId,
+          p_sync_status: "stale", p_error_code: null,
+        });
+        if (staleError || staleRecorded !== true) {
+          return respond({ error: "Appointment changed during sync; local status needs reconciliation" }, 503);
+        }
+        return respond({ error: "Appointment changed during synchronization; retry to sync the latest version",
+          status: "stale", appointment_id: appointment.id }, 409);
+      }
       const { data: recorded, error: recordError } = await admin.rpc("record_google_calendar_event_sync", {
         p_appointment_id: appointment.id, p_company_id: body.company_id, p_owner_id: ownerId,
         p_calendar_id: credential.calendar_id, p_google_event_id: eventId,
