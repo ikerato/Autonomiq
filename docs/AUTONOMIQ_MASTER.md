@@ -13724,3 +13724,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - La acción de revisión solicita confirmación y reutiliza la sincronización manual existente; permanece desactivada mientras `GOOGLE_CALENDAR_SYNC_UI_ENABLED=false`, y también cuando requiere reautorización. No hay reintentos automáticos. La UI valida respuestas antes de renderizar y usa `textContent` para datos del usuario.
 - Añadidas traducciones EN/ES/FR/IT/DE y contrato estático `tests/google-calendar-recovery-ui-contract.spec.cjs`, incorporado a GitHub Actions. CI pendiente.
 - Sin cambios en gates server-side, OAuth, llamadas Google, deploy ni migraciones remotas. Coste 0 €.
+
+### CI final de interfaz de recuperación Google Calendar (27-12-2026)
+
+- Run `52145285908` completado 3/3 success: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- Static checks validan contrato de UI recovery, estructura HTML, sintaxis JS, Deno/type-check, tests Edge y Playwright/browser validation. El test nuevo `tests/google-calendar-recovery-ui-contract.spec.cjs` pasó y verifica traducciones EN/ES/FR/IT/DE, gates cerrados, revisión manual y ausencia de retry automático.
+- Smoke AUTONOMIQ-TEST correcto. PostgreSQL efímero pasó migraciones y pruebas Stripe concurrency/recovery, WhatsApp inbound concurrency y Resend PostgreSQL/Auth/RLS.
+- Sin cambios en gates, despliegues, migraciones remotas, OAuth real ni llamadas Google. Coste 0 €.
