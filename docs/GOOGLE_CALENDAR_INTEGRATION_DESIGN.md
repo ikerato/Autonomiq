@@ -265,3 +265,8 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - RPC `list_google_calendar_sync_recovery` (service_role-only) devuelve como máximo 100 citas pendientes por owner/company, sin Google event ID, calendar ID ni tokens. La Edge Function `google-calendar-sync-recovery` exige JWT, CORS, owner/company y gate propio apagado por defecto.
 - La cola es de consulta y revisión; no dispara reintentos ni llamadas a Google. La recuperación posterior se hace mediante acción manual existente, que usa event IDs deterministas y operaciones idempotentes.
 - Deno y pgTAP añadidos; pendiente CI. Sin OAuth real, llamadas Google, deploy ni migración remota.
+
+### Resultado CI de recuperación
+
+- Run `52144363241` completado 3/3 success. Static checks (Deno y pruebas del handler sync/recovery), smoke AUTONOMIQ-TEST y PostgreSQL aislado completados.
+- La migración `202612270010_google_calendar_sync_recovery.sql` se aplicó únicamente en PostgreSQL efímero; pgTAP y suites Stripe/WhatsApp/Resend pasaron. Sin migración remota, deploy ni llamadas a Google. Feature gates OFF.
