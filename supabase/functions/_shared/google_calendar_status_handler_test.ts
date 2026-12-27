@@ -84,6 +84,15 @@ Deno.test("Google Calendar status returns reauthorization_required without expos
   const body = await response.json();
   assert(response.status === 200 && body.status === "reauthorization_required", "revoked grant should be visible");
 });
+Deno.test("Google Calendar status reports a disconnect in progress without exposing secrets", async () => {
+  const f = fixture({ credential: { connection_status: "disconnecting", connected_at: "2026-12-27T12:00:00.000Z" } });
+  const response = await createGoogleCalendarStatusHandler(f.deps as any)(req());
+  const body = await response.json();
+  assert(response.status === 200 && body.status === "disconnecting",
+    "disconnecting state must be visible while sync is safely blocked");
+  assert(Object.keys(body).sort().join(",") === "connected_at,status",
+    "disconnect status must not expose credential metadata");
+});
 Deno.test("Google Calendar status fails closed on malformed state and database errors", async () => {
   const invalid = fixture({ credential: { connection_status: "unknown", connected_at: "not-a-date" } });
   const invalidResponse = await createGoogleCalendarStatusHandler(invalid.deps as any)(req());
