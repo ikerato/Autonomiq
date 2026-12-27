@@ -20,11 +20,11 @@ function request() {
     body: JSON.stringify({ company_id: companyId, appointment_id: appointmentId }),
   });
 }
-function fixture(options: { flag?: string; auth?: boolean; company?: boolean; appointment?: any;
+function fixture(options: { flag?: string | null; auth?: boolean; company?: boolean; appointment?: any;
   credential?: any; refresh?: any; sync?: any; record?: boolean; rateLimit?: boolean } = {}) {
   const calls: string[] = [];
   const deps = {
-    env: (name: string) => name === "GOOGLE_CALENDAR_SYNC_ENABLED" && options.flag !== undefined ? options.flag : env[name],
+     env: (name: string) => name === "GOOGLE_CALENDAR_SYNC_ENABLED" && Object.prototype.hasOwnProperty.call(options, "flag") ? (options.flag ?? undefined) : env[name],
     createUserClient: () => ({
       auth: { getUser: async () => ({ data: { user: options.auth === false ? null : { id: ownerId } }, error: null }) },
       from: (table: string) => ({
@@ -55,10 +55,49 @@ function fixture(options: { flag?: string; auth?: boolean; company?: boolean; ap
   return { deps, calls };
 }
 
-Deno.test("Google sync remains disabled unless the exact feature flag is true", async () => {
-  const { deps, calls } = fixture({ flag: "TRUE" });
-  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
-  assert(response.status === 403 && calls.length === 0, "sync must fail closed");
+Deno.test("Google sync remains disabled when its server flag is absent, false, or malformed", async () => {
+  for (const flag of [null, "false", "TRUE"]) {
+    const { deps, calls } = fixture({ flag });
+    const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+    assert(response.status === 403 && calls.length === 0, "sync must fail closed before rate-limit or vault access");
+  }
+});
+
+
+Deno.test("Google sync rejects non-POST methods and untrusted origins", async () => {
+  const methodFixture = fixture();
+  const methodResponse = await createGoogleCalendarSyncHandler(methodFixture.deps as any)(
+    new Request("https://project.supabase.co/functions/v1/google-calendar-sync", { method: "GET" }),
+  );
+  const originFixture = fixture();
+  const originResponse = await createGoogleCalendarSyncHandler(originFixture.deps as any)(
+    new Request("https://project.supabase.co/functions/v1/google-calendar-sync", {
+      method: "POST", headers: { Authorization: "Bearer valid-jwt", Origin: "https://attacker.example",
+        "Content-Type": "application/json" },
+      body: JSON.stringify({ company_id: companyId, appointment_id: appointmentId }),
+    }),
+  );
+  assert(methodResponse.status === 405, "only POST is supported");
+  assert(originResponse.status === 403, "untrusted browser origins must be rejected");
+});
+
+Deno.test("Google sync rejects oversized and malformed JSON bodies", async () => {
+  const oversized = fixture();
+  const oversizedResponse = await createGoogleCalendarSyncHandler(oversized.deps as any)(
+    new Request("https://project.supabase.co/functions/v1/google-calendar-sync", {
+      method: "POST", headers: { Authorization: "Bearer valid-jwt", Origin: "https://app.example.test",
+        "Content-Type": "application/json", "Content-Length": "4097" }, body: "{}",
+    }),
+  );
+  const malformed = fixture();
+  const malformedResponse = await createGoogleCalendarSyncHandler(malformed.deps as any)(
+    new Request("https://project.supabase.co/functions/v1/google-calendar-sync", {
+      method: "POST", headers: { Authorization: "Bearer valid-jwt", Origin: "https://app.example.test",
+        "Content-Type": "application/json" }, body: "{invalid",
+    }),
+  );
+  assert(oversizedResponse.status === 400, "oversized request must be rejected");
+  assert(malformedResponse.status === 400, "malformed JSON must be rejected");
 });
 
 Deno.test("Google sync requires authentication and company ownership", async () => {
