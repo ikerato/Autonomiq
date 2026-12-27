@@ -975,6 +975,14 @@ footer{color:#8b97a9}
       </form>
     </div>
 
+    <div class="card" id="googleCalendarRecoveryPanel">
+      <h3 data-i18n="googleCalendarRecoveryTitle">Google Calendar sync needing attention</h3>
+      <p class="sub" data-i18n="googleCalendarRecoverySubtitle">Review appointments whose remote result could not be confirmed. No automatic retries are performed.</p>
+      <button id="refreshGoogleCalendarRecovery" type="button" data-i18n="googleCalendarRecoveryRefresh">Refresh recovery list</button>
+      <p id="googleCalendarRecoveryMessage" class="sub" aria-live="polite"></p>
+      <div id="googleCalendarRecoveryList" aria-live="polite"></div>
+    </div>
+
     <div class="card">
       <h3 data-i18n="upcomingAppointments">Upcoming appointments</h3>
       <div id="appointmentsList" class="sub">
@@ -1195,6 +1203,10 @@ const googleCalendarStatusRefresh = document.getElementById('refreshGoogleCalend
 if (googleCalendarStatusRefresh) googleCalendarStatusRefresh.disabled = !GOOGLE_CALENDAR_STATUS_UI_ENABLED;
 // Explicit appointment-to-Google sync remains disabled until the server endpoint is deployed and authorized.
 const GOOGLE_CALENDAR_SYNC_UI_ENABLED = false;
+// Recovery queue UI stays hidden behind a separate server-side feature gate until deployment is authorized.
+const GOOGLE_CALENDAR_SYNC_RECOVERY_UI_ENABLED = false;
+const googleCalendarRecoveryRefresh = document.getElementById("refreshGoogleCalendarRecovery");
+if (googleCalendarRecoveryRefresh) googleCalendarRecoveryRefresh.disabled = !GOOGLE_CALENDAR_SYNC_RECOVERY_UI_ENABLED;
 const appointmentDurationControl = document.getElementById('appointmentDuration');
 if (appointmentDurationControl) appointmentDurationControl.disabled = !GOOGLE_CALENDAR_SYNC_UI_ENABLED;
 if (!GOOGLE_CALENDAR_UI_ENABLED) {
@@ -1865,6 +1877,91 @@ Object.assign(extendedInterfaceTranslations.de, {
   googleCalendarOAuthCallbackUnverified:"Google hat die Autorisierung zurückgegeben, aber AUTONOMIQ kann die Verbindung in dieser Umgebung noch nicht überprüfen.",
   googleCalendarOAuthCallbackVerified:"Die Google-Calendar-Autorisierung wurde abgeschlossen und die Verbindung ist bestätigt.",
   googleCalendarOAuthCallbackNotConnected:"Google hat die Autorisierung zurückgegeben, aber AUTONOMIQ konnte keine gespeicherte Verbindung bestätigen."
+});
+
+Object.assign(extendedInterfaceTranslations.en, {
+  googleCalendarRecoveryTitle:"Google Calendar sync needing attention",
+  googleCalendarRecoverySubtitle:"Review appointments whose remote result could not be confirmed. No automatic retries are performed.",
+  googleCalendarRecoveryRefresh:"Refresh recovery list",
+  googleCalendarRecoveryLoading:"Loading appointments needing review...",
+  googleCalendarRecoveryEmpty:"No appointments need recovery.",
+  googleCalendarRecoveryUnavailable:"The recovery queue is not enabled in this environment.",
+  googleCalendarRecoveryFailed:"Could not load the recovery queue.",
+  googleCalendarRecoveryRetry:"Review and sync again",
+  googleCalendarRecoveryStatusStale:"Appointment changed during synchronization",
+  googleCalendarRecoveryStatusError:"Synchronization error",
+  googleCalendarRecoveryStatusReauthorization:"Google authorization needs attention",
+  googleCalendarRecoveryStatusRequired:"Remote result needs verification",
+  googleCalendarRecoveryLastSync:"Last confirmed synchronization: ",
+  googleCalendarRecoveryUpdated:"Recovery record updated: "
+});
+
+Object.assign(extendedInterfaceTranslations.es, {
+  googleCalendarRecoveryTitle:"Sincronizaciones de Google Calendar que requieren atención",
+  googleCalendarRecoverySubtitle:"Revisa las citas cuyo resultado remoto no se ha podido confirmar. No se realizan reintentos automáticos.",
+  googleCalendarRecoveryRefresh:"Actualizar lista de recuperación",
+  googleCalendarRecoveryLoading:"Cargando citas pendientes de revisión...",
+  googleCalendarRecoveryEmpty:"No hay citas que necesiten recuperación.",
+  googleCalendarRecoveryUnavailable:"La cola de recuperación no está habilitada en este entorno.",
+  googleCalendarRecoveryFailed:"No se ha podido cargar la cola de recuperación.",
+  googleCalendarRecoveryRetry:"Revisar y volver a sincronizar",
+  googleCalendarRecoveryStatusStale:"La cita cambió durante la sincronización",
+  googleCalendarRecoveryStatusError:"Error de sincronización",
+  googleCalendarRecoveryStatusReauthorization:"La autorización de Google requiere atención",
+  googleCalendarRecoveryStatusRequired:"Hay que verificar el resultado remoto",
+  googleCalendarRecoveryLastSync:"Última sincronización confirmada: ",
+  googleCalendarRecoveryUpdated:"Registro de recuperación actualizado: "
+});
+
+Object.assign(extendedInterfaceTranslations.fr, {
+  googleCalendarRecoveryTitle:"Synchronisations Google Calendar nécessitant une attention",
+  googleCalendarRecoverySubtitle:"Vérifiez les rendez-vous dont le résultat distant n’a pas pu être confirmé. Aucun nouvel essai automatique.",
+  googleCalendarRecoveryRefresh:"Actualiser la liste de récupération",
+  googleCalendarRecoveryLoading:"Chargement des rendez-vous à vérifier...",
+  googleCalendarRecoveryEmpty:"Aucun rendez-vous ne nécessite de récupération.",
+  googleCalendarRecoveryUnavailable:"La file de récupération n’est pas activée dans cet environnement.",
+  googleCalendarRecoveryFailed:"Impossible de charger la file de récupération.",
+  googleCalendarRecoveryRetry:"Vérifier et synchroniser à nouveau",
+  googleCalendarRecoveryStatusStale:"Le rendez-vous a changé pendant la synchronisation",
+  googleCalendarRecoveryStatusError:"Erreur de synchronisation",
+  googleCalendarRecoveryStatusReauthorization:"L’autorisation Google nécessite une intervention",
+  googleCalendarRecoveryStatusRequired:"Le résultat distant doit être vérifié",
+  googleCalendarRecoveryLastSync:"Dernière synchronisation confirmée : ",
+  googleCalendarRecoveryUpdated:"Enregistrement de récupération mis à jour : "
+});
+
+Object.assign(extendedInterfaceTranslations.it, {
+  googleCalendarRecoveryTitle:"Sincronizzazioni Google Calendar da verificare",
+  googleCalendarRecoverySubtitle:"Controlla gli appuntamenti il cui risultato remoto non è stato confermato. Nessun nuovo tentativo automatico.",
+  googleCalendarRecoveryRefresh:"Aggiorna elenco di recupero",
+  googleCalendarRecoveryLoading:"Caricamento appuntamenti da verificare...",
+  googleCalendarRecoveryEmpty:"Nessun appuntamento richiede il recupero.",
+  googleCalendarRecoveryUnavailable:"La coda di recupero non è abilitata in questo ambiente.",
+  googleCalendarRecoveryFailed:"Impossibile caricare la coda di recupero.",
+  googleCalendarRecoveryRetry:"Verifica e sincronizza di nuovo",
+  googleCalendarRecoveryStatusStale:"L’appuntamento è cambiato durante la sincronizzazione",
+  googleCalendarRecoveryStatusError:"Errore di sincronizzazione",
+  googleCalendarRecoveryStatusReauthorization:"L’autorizzazione Google richiede attenzione",
+  googleCalendarRecoveryStatusRequired:"Il risultato remoto deve essere verificato",
+  googleCalendarRecoveryLastSync:"Ultima sincronizzazione confermata: ",
+  googleCalendarRecoveryUpdated:"Record di recupero aggiornato: "
+});
+
+Object.assign(extendedInterfaceTranslations.de, {
+  googleCalendarRecoveryTitle:"Google-Calendar-Synchronisierungen mit Handlungsbedarf",
+  googleCalendarRecoverySubtitle:"Prüfe Termine, deren Remote-Ergebnis nicht bestätigt werden konnte. Es erfolgen keine automatischen Wiederholungen.",
+  googleCalendarRecoveryRefresh:"Wiederherstellungsliste aktualisieren",
+  googleCalendarRecoveryLoading:"Termine zur Überprüfung werden geladen...",
+  googleCalendarRecoveryEmpty:"Keine Termine müssen wiederhergestellt werden.",
+  googleCalendarRecoveryUnavailable:"Die Wiederherstellungswarteschlange ist in dieser Umgebung nicht aktiviert.",
+  googleCalendarRecoveryFailed:"Die Wiederherstellungswarteschlange konnte nicht geladen werden.",
+  googleCalendarRecoveryRetry:"Prüfen und erneut synchronisieren",
+  googleCalendarRecoveryStatusStale:"Termin wurde während der Synchronisierung geändert",
+  googleCalendarRecoveryStatusError:"Synchronisierungsfehler",
+  googleCalendarRecoveryStatusReauthorization:"Google-Autorisierung erfordert Aufmerksamkeit",
+  googleCalendarRecoveryStatusRequired:"Remote-Ergebnis muss überprüft werden",
+  googleCalendarRecoveryLastSync:"Letzte bestätigte Synchronisierung: ",
+  googleCalendarRecoveryUpdated:"Wiederherstellungseintrag aktualisiert: "
 });
 
 Object.assign(extendedInterfaceTranslations.en, {
@@ -3173,6 +3270,75 @@ async function loadFollowUps() {
   }
   message('appointmentMessage', tr('googleCalendarSyncSucceeded', 'Appointment synchronized with Google Calendar.'));
 }
+  function recoveryStatusLabel(status) {
+  const keys = {
+    stale: "googleCalendarRecoveryStatusStale",
+    error: "googleCalendarRecoveryStatusError",
+    reauthorization_required: "googleCalendarRecoveryStatusReauthorization",
+    reconciliation_required: "googleCalendarRecoveryStatusRequired"
+  };
+  return keys[status] ? tr(keys[status], status) : status;
+}
+
+async function loadGoogleCalendarRecovery() {
+  const list = $("googleCalendarRecoveryList");
+  const status = $("googleCalendarRecoveryMessage");
+  if (!list || !status) return;
+  list.replaceChildren();
+  if (!GOOGLE_CALENDAR_SYNC_RECOVERY_UI_ENABLED || !currentCompany) {
+    status.textContent = tr("googleCalendarRecoveryUnavailable", "The recovery queue is not enabled in this environment.");
+    return;
+  }
+  status.textContent = tr("googleCalendarRecoveryLoading", "Loading appointments needing review...");
+  try {
+    const { data, error } = await supabase.functions.invoke("google-calendar-sync-recovery", {
+      body: { company_id: currentCompany.id, limit: 50 }
+    });
+    if (error || !data || !Array.isArray(data.items) || data.items.length > 100) throw new Error("Invalid recovery response");
+    const allowed = new Set(["stale", "error", "reauthorization_required", "reconciliation_required"]);
+    for (const entry of data.items) {
+      if (!entry || typeof entry.appointment_id !== "string" ||
+          typeof entry.appointment_title !== "string" || entry.appointment_title.length > 500 ||
+          !allowed.has(entry.status) || typeof entry.appointment_date !== "string" ||
+          !Number.isFinite(Date.parse(entry.appointment_date)) ||
+          (entry.last_synced_at !== null && (typeof entry.last_synced_at !== "string" || !Number.isFinite(Date.parse(entry.last_synced_at)))) ||
+          typeof entry.updated_at !== "string" || !Number.isFinite(Date.parse(entry.updated_at))) {
+        throw new Error("Malformed recovery entry");
+      }
+      const card = document.createElement("article");
+      card.className = "card";
+      const title = document.createElement("h4");
+      title.textContent = entry.appointment_title;
+      const reason = document.createElement("p");
+      reason.textContent = recoveryStatusLabel(entry.status);
+      const date = document.createElement("p");
+      date.textContent = tr("datePrefix", "Date: ") + new Date(entry.appointment_date).toLocaleString();
+      const updated = document.createElement("p");
+      updated.textContent = tr("googleCalendarRecoveryUpdated", "Recovery record updated: ") + new Date(entry.updated_at).toLocaleString();
+      card.append(title, reason, date, updated);
+      if (entry.last_synced_at) {
+        const lastSync = document.createElement("p");
+        lastSync.textContent = tr("googleCalendarRecoveryLastSync", "Last confirmed synchronization: ") + new Date(entry.last_synced_at).toLocaleString();
+        card.appendChild(lastSync);
+      }
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = tr("googleCalendarRecoveryRetry", "Review and sync again");
+      retry.disabled = !GOOGLE_CALENDAR_SYNC_UI_ENABLED || entry.status === "reauthorization_required";
+      retry.addEventListener("click", async () => {
+        if (!confirm(tr("googleCalendarRecoveryRetry", "Review and sync again") + "?")) return;
+        await syncAppointmentToGoogle(entry.appointment_id);
+        await loadGoogleCalendarRecovery();
+      });
+      card.appendChild(retry);
+      list.appendChild(card);
+    }
+    status.textContent = data.items.length ? "" : tr("googleCalendarRecoveryEmpty", "No appointments need recovery.");
+  } catch {
+    status.textContent = tr("googleCalendarRecoveryFailed", "Could not load the recovery queue.");
+  }
+}
+
   async function loadAppointments() {
   if (!currentCompany) return;
 
@@ -3560,6 +3726,7 @@ if (view === 'aiManagerView') {
     if (view === 'calendarView') {
   await loadAppointmentCustomers();
   await loadAppointments();
+  await loadGoogleCalendarRecovery();
 }
   if (view === 'analyticsView') {
   await loadAnalytics();
@@ -3572,7 +3739,14 @@ if (view === 'aiManagerView') {
 }
   });
 }); 
-  $('refreshGoogleCalendarStatus').addEventListener('click', async () => {
+  $('refreshGoogleCalendarRecovery').addEventListener('click', async () => {
+  const button = $('refreshGoogleCalendarRecovery');
+  button.disabled = true;
+  await loadGoogleCalendarRecovery();
+  button.disabled = !GOOGLE_CALENDAR_SYNC_RECOVERY_UI_ENABLED;
+});
+
+$('refreshGoogleCalendarStatus').addEventListener('click', async () => {
   await loadGoogleCalendarStatus();
 });
 
