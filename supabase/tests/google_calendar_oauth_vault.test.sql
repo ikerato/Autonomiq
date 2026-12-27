@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(15);
+select plan(16);
 
 select has_table('public','google_calendar_oauth_states','OAuth state table exists');
 select has_table('public','google_calendar_credentials','credential vault exists');
