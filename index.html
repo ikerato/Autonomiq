@@ -1190,6 +1190,8 @@ const WHATSAPP_META_SUBSCRIPTION_UI_ENABLED = false;
 const GOOGLE_CALENDAR_UI_ENABLED = false;
 // Explicit appointment-to-Google sync remains disabled until the server endpoint is deployed and authorized.
 const GOOGLE_CALENDAR_SYNC_UI_ENABLED = false;
+const appointmentDurationControl = document.getElementById('appointmentDuration');
+if (appointmentDurationControl) appointmentDurationControl.disabled = !GOOGLE_CALENDAR_SYNC_UI_ENABLED;
 if (!GOOGLE_CALENDAR_UI_ENABLED) {
   ['connectGoogleCalendar', 'disconnectGoogleCalendar'].forEach(id => {
     const control = document.getElementById(id);
@@ -2923,7 +2925,9 @@ async function loadFollowUps() {
 
   const { data, error } = await supabase
     .from('appointments')
-    .select('id, title, description, appointment_date, duration_minutes, status, customers(name)')
+    .select(GOOGLE_CALENDAR_SYNC_UI_ENABLED
+      ? 'id, title, description, appointment_date, duration_minutes, status, customers(name)'
+      : 'id, title, description, appointment_date, status, customers(name)')
     .eq('company_id', currentCompany.id)
     .order('appointment_date', { ascending: true });
 
@@ -2958,8 +2962,11 @@ async function loadFollowUps() {
     const description = document.createElement('p');
     description.textContent = appointment.description || tr('noDescription', 'No description');
 
-    const duration = document.createElement('p');
-    duration.textContent = tr('appointmentDurationPrefix', 'Duration: ') + appointment.duration_minutes + ' min';
+    if (GOOGLE_CALENDAR_SYNC_UI_ENABLED) {
+      const duration = document.createElement('p');
+      duration.textContent = tr('appointmentDurationPrefix', 'Duration: ') + appointment.duration_minutes + ' min';
+      item.appendChild(duration);
+    }
 
     const status = document.createElement('p');
 status.textContent = tr('statusPrefix', 'Status: ') + translateStatus(appointment.status);
@@ -2972,7 +2979,7 @@ syncButton.textContent = tr('googleCalendarSyncAppointment', 'Sync with Google C
 syncButton.disabled = !GOOGLE_CALENDAR_SYNC_UI_ENABLED;
 syncButton.setAttribute('aria-disabled', String(syncButton.disabled));
 syncButton.addEventListener('click', async () => { await syncAppointmentToGoogle(appointment.id); });
-item.append(duration, syncButton);
+item.append(syncButton);
 
 if (appointment.status === 'scheduled') {
   const completeButton = document.createElement('button');
@@ -3371,7 +3378,7 @@ if (view === 'aiManagerView') {
       title: title,
       description: description || null,
       appointment_date: new Date(appointmentDate).toISOString(),
-      duration_minutes: Number($('appointmentDuration').value)
+      ...(GOOGLE_CALENDAR_SYNC_UI_ENABLED ? { duration_minutes: Number($('appointmentDuration').value) } : {})
     });
 
   if (error) {
