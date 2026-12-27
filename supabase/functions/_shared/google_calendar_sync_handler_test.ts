@@ -82,7 +82,7 @@ Deno.test("Google sync enforces the per-company quota before reading the credent
   let credentialReads = 0;
   const original = deps.createAdmin;
   deps.createAdmin = ((url: string, key: string) => {
-    const client: any = original(url, key);
+    const client: any = original();
     const from = client.from;
     client.from = (table: string) => { credentialReads++; return from(table); };
     return client;
