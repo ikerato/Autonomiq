@@ -231,3 +231,8 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 
 - Nuevos tests cubren kill switch ausente/false/malformado, método HTTP, CORS/origen, límite de 4 KiB y JSON malformado. Se mantienen los tests de tenant, rate limit, refresh, reauthorization y ledger.
 - Los tests se incorporan a la suite Deno ya referenciada por el workflow; falta que CI ejecute el commit.
+
+### Resultado de validación CI del endpoint sync
+
+- Run `52141162998` terminó 3/3 success. Static checks (Deno, pruebas de Google Calendar, Playwright/i18n), smoke AUTONOMIQ-TEST y PostgreSQL aislado completados correctamente.
+- Deploy workflows omitidos. No se conectó Google ni se llamó a sus APIs; no se desplegó ni migró remotamente. Gates OFF, coste 0 €.
