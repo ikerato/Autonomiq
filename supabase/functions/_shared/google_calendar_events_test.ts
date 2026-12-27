@@ -32,6 +32,11 @@ Deno.test("Google event sync patches an existing event without inserting duplica
   const result = await syncGoogleCalendarEvent(input, token, async (_url, init) => {
     calls++;
     assert(init?.method === "PATCH", "existing event must be patched");
+    const payload = JSON.parse(String(init?.body));
+    assert(payload.summary === input.title && payload.description === input.description &&
+      payload.start.dateTime === input.appointmentDate &&
+      payload.end.dateTime === "2026-12-28T10:30:00.000Z",
+      "next AUTONOMIQ sync must overwrite managed Google event fields with the canonical appointment");
     return Response.json({ id: googleCalendarEventId(appointmentId) });
   });
   assert(result.ok && result.action === "updated" && calls === 1, "existing event should update once");
