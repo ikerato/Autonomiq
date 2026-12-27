@@ -28,10 +28,13 @@ for (const item of [
   if (!source.includes(item)) throw new Error('Missing fail-closed Meta webhook Settings integration: ' + item);
 }
 for (const language of ['en', 'es', 'fr', 'it', 'de']) {
-  const block = source.match(new RegExp('Object\\.assign\\(extendedInterfaceTranslations\\.' + language + ', \\{[\\s\\S]*?\\}\\);'));
-  if (!block || !block[0].includes('whatsappSubscribeWebhooks') ||
-      !block[0].includes('whatsappConfirmSubscribe') ||
-      !block[0].includes('whatsappSubscriptionUnavailable')) {
+  const marker = 'Object.assign(extendedInterfaceTranslations.' + language + ', {';
+  const start = source.lastIndexOf(marker);
+  const end = source.indexOf('});', start);
+  const block = start >= 0 && end > start ? source.slice(start, end) : '';
+  if (!block.includes('whatsappSubscribeWebhooks') ||
+      !block.includes('whatsappConfirmSubscribe') ||
+      !block.includes('whatsappSubscriptionUnavailable')) {
     throw new Error('Missing Meta webhook subscription translations for ' + language);
   }
 }
