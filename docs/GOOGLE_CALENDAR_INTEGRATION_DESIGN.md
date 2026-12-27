@@ -253,3 +253,8 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - La función vuelve a consultar la cita después de adquirir el lease y antes de acceder a la bóveda, evitando iniciar con una instantánea antigua mientras esperaba el bloqueo.
 - Tras la operación remota realiza read-after-write local. Si cambió título, descripción, fecha/hora, duración o estado, escribe `stale` en el ledger sin actualizar `last_synced_at` y devuelve 409; el propietario puede reintentar para enviar la versión actual.
 - La migración `202612270009_google_calendar_stale_sync_status.sql` añade el estado `stale`. Tests Deno y pgTAP incluidos; pendiente CI.
+
+### Resultado CI de reconciliación de cambios concurrentes
+
+- Run `52143159075` completado 3/3 success. Static checks (Deno y pruebas stale sync), smoke AUTONOMIQ-TEST y PostgreSQL aislado completados.
+- La migración `202612270009_google_calendar_stale_sync_status.sql` se aplicó únicamente en la base efímera; pgTAP y suites de concurrencia/Resend/Stripe/WhatsApp pasaron. Sin migración remota, deploy ni llamadas Google. Gates OFF, coste 0 €.
