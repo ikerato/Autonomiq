@@ -14,7 +14,6 @@ type Query = PromiseLike<{ error: any }> & {
   delete: () => Query;
   insert: (value: Record<string, unknown>) => PromiseLike<{ error: any }>;
   maybeSingle: () => PromiseLike<{ data: any; error: any }>;
-  then?: PromiseLike<{ error: any }>["then"];
 };
 type Client = {
   auth: { getUser: () => PromiseLike<{ data: { user: any }; error: any }> };
