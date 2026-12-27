@@ -301,3 +301,10 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - El upsert de credenciales OAuth rechaza reemplazar una fila `disconnecting`. Si el callback tardío pierde la carrera, el RPC devuelve NULL y el handler no presenta la cuenta como conectada. El estado OAuth sigue siendo one-time.
 - Migraciones `202612270012_google_calendar_sync_disconnect_serialization.sql` y `202612270013_google_calendar_oauth_disconnect_guard.sql`; pruebas pgTAP 37 (sync/disconnect) y 18 (OAuth vault), más Deno callback.
 - CI run `52148729367` completado 3/3 success, incluyendo migraciones locales, tests PostgreSQL y smoke AUTONOMIQ-TEST. Sin migración remota, deploy ni llamadas Google.
+
+### Renovación de tokens: errores temporales frente a revocación
+
+- `invalid_grant` indica refresh token revocado/caducado y requiere reautorización; no se intenta repetir automáticamente.
+- Errores HTTP 408, 425, 429 y 5xx del token endpoint se clasifican como `provider_unavailable` para preservar la conexión y permitir un reintento manual posterior. Rechazos 4xx no transitorios (p.ej. `invalid_client`) permanecen como `provider_rejected`.
+- Tests Deno cubren 408/425/429/500/502/503/504 y 401. CI run `52149945912` completado 3/3 success, incluyendo tests Deno, smoke AUTONOMIQ-TEST y PostgreSQL aislado.
+- No se han habilitado reintentos automáticos ni llamadas Google.
