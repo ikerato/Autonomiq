@@ -117,3 +117,6 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Se añade tabla server-only `google_calendar_oauth_start_limits` y RPC `reserve_google_calendar_oauth_start`, con máximo de 5 inicios por empresa en ventana de 15 minutos. La RPC comprueba que el propietario coincide con la empresa, actualiza el contador de forma atómica y solo service_role puede ejecutarla.
 - El handler consulta el limitador antes de generar state/PKCE; ante exceso responde HTTP 429 y no inserta state ni inicia comunicación externa.
 - pgTAP comprueba RLS y privilegios mínimos; Deno test comprueba el rechazo 429 antes de crear state. CI run pendiente tras los últimos commits.
+
+- CI final del limitador run `52091137246`: 3/3 success. El primer intento `52091018166` detectó TS7053 únicamente en el test de entorno; se corrigió tipando el mapa como `Record<string,string>`. El run corregido pasó static-checks/Deno, smoke AUTONOMIQ-TEST y PostgreSQL aislado. La migración con limitador se aplicó solo en base efímera y todas las suites finalizaron en success.
+- Resultado: el inicio OAuth queda protegido por máximo 5 intentos por empresa cada 15 minutos, además del state one-time y único pendiente. El límite es server-side y cerrado a roles browser.
