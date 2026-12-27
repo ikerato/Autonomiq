@@ -159,7 +159,7 @@ Deno.test("Google Calendar callback rejects a replayed state without contacting 
 });
 
 Deno.test("Google Calendar OAuth start enforces the company rate limit before creating state", async () => {
-  const values = {
+  const values: Record<string, string> = {
     ...oauthEnv,
     SUPABASE_ANON_KEY: "test-anon-key",
   };
