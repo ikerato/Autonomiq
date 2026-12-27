@@ -82,7 +82,7 @@ export function createGoogleCalendarRecoveryHandler(deps: GoogleCalendarRecovery
       if (error || !Array.isArray(data) || data.length > 100) {
         return respond({ error: "Google Calendar recovery is temporarily unavailable" }, 503);
       }
-      const items = [];
+      const items: Array<Record<string, unknown>> = [];
       for (const row of data) {
         if (!row || typeof row.appointment_id !== "string" || !UUID.test(row.appointment_id) ||
             typeof row.appointment_title !== "string" || row.appointment_title.length > 500 ||
