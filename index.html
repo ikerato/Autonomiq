@@ -1052,6 +1052,7 @@ footer{color:#8b97a9}
       <h3 data-i18n="googleCalendarSettingsTitle">Google Calendar</h3>
       <p class="sub" data-i18n="googleCalendarSettingsSubtitle">Connect your calendar to synchronize AUTONOMIQ appointments.</p>
       <p id="googleCalendarSettingsStatus" class="sub" role="status" aria-live="polite" data-i18n="googleCalendarUnavailable">Google Calendar connection is not enabled in this environment.</p>
+      <button id="refreshGoogleCalendarStatus" type="button" class="secondary" disabled aria-disabled="true" data-i18n="googleCalendarRefreshStatus">Refresh connection status</button>
       <div class="form-actions">
         <button id="connectGoogleCalendar" type="button" disabled aria-disabled="true" data-i18n="googleCalendarConnect">Connect Google Calendar</button>
         <button id="disconnectGoogleCalendar" type="button" class="secondary" disabled aria-disabled="true" data-i18n="googleCalendarDisconnect">Disconnect Google Calendar</button>
@@ -1188,6 +1189,10 @@ const BILLING_UI_ENABLED = false;
 const WHATSAPP_META_SUBSCRIPTION_UI_ENABLED = false;
 // Google Calendar remains unavailable until OAuth, revocation and sync are deployed and explicitly authorized.
 const GOOGLE_CALENDAR_UI_ENABLED = false;
+// Read-only connection status remains off until the status endpoint is deployed after its migration.
+const GOOGLE_CALENDAR_STATUS_UI_ENABLED = false;
+const googleCalendarStatusRefresh = document.getElementById('refreshGoogleCalendarStatus');
+if (googleCalendarStatusRefresh) googleCalendarStatusRefresh.disabled = !GOOGLE_CALENDAR_STATUS_UI_ENABLED;
 // Explicit appointment-to-Google sync remains disabled until the server endpoint is deployed and authorized.
 const GOOGLE_CALENDAR_SYNC_UI_ENABLED = false;
 const appointmentDurationControl = document.getElementById('appointmentDuration');
@@ -1293,6 +1298,40 @@ function renderWhatsAppBusinessNumbers(numbers) {
     card.append(subscriptionAction, subscriptionHelp);
     container.appendChild(card);
   });
+}
+
+async function loadGoogleCalendarStatus() {
+  const status = $('googleCalendarSettingsStatus');
+  const refresh = $('refreshGoogleCalendarStatus');
+  if (!status || !refresh) return;
+  if (!GOOGLE_CALENDAR_STATUS_UI_ENABLED || !currentCompany) {
+    status.textContent = tr('googleCalendarStatusUnavailable', 'Google Calendar connection status is not enabled in this environment.');
+    refresh.disabled = true;
+    refresh.setAttribute('aria-disabled', 'true');
+    return;
+  }
+  refresh.disabled = true;
+  status.textContent = tr('googleCalendarStatusLoading', 'Checking Google Calendar connection...');
+  try {
+    const { data, error } = await supabase.functions.invoke('google-calendar-status', {
+      body: { company_id: currentCompany.id }
+    });
+    if (error || !data || !['connected', 'not_connected', 'reauthorization_required'].includes(data.status)) {
+      throw error || new Error('Invalid Google Calendar status response');
+    }
+    const labels = {
+      connected: 'googleCalendarStatusConnected',
+      not_connected: 'googleCalendarStatusNotConnected',
+      reauthorization_required: 'googleCalendarStatusReauthorization'
+    };
+    status.textContent = tr(labels[data.status], 'Google Calendar connection status updated.');
+  } catch (error) {
+    status.textContent = tr('googleCalendarStatusFailed', 'Google Calendar connection status is unavailable.');
+    console.warn('Google Calendar status could not be loaded:', error?.status || error?.code || 'request_failed');
+  } finally {
+    refresh.disabled = false;
+    refresh.setAttribute('aria-disabled', 'false');
+  }
 }
 
 async function loadWhatsAppSettings() {
@@ -1613,6 +1652,53 @@ Object.assign(extendedInterfaceTranslations.de, {
   googleCalendarSafetyHelp:"Die Steuerelemente bleiben deaktiviert, bis OAuth-Konfiguration, Widerruf und Synchronisierung vollständig geprüft und ausdrücklich freigegeben sind."
 });
 
+
+
+Object.assign(extendedInterfaceTranslations.en, {
+  googleCalendarRefreshStatus:"Refresh connection status",
+  googleCalendarStatusUnavailable:"Google Calendar connection status is not enabled in this environment.",
+  googleCalendarStatusLoading:"Checking Google Calendar connection...",
+  googleCalendarStatusConnected:"Google Calendar is connected.",
+  googleCalendarStatusNotConnected:"Google Calendar is not connected.",
+  googleCalendarStatusReauthorization:"Google Calendar needs to be reconnected.",
+  googleCalendarStatusFailed:"Google Calendar connection status is unavailable."
+});
+Object.assign(extendedInterfaceTranslations.es, {
+  googleCalendarRefreshStatus:"Actualizar estado de conexión",
+  googleCalendarStatusUnavailable:"El estado de conexión de Google Calendar no está habilitado en este entorno.",
+  googleCalendarStatusLoading:"Comprobando la conexión con Google Calendar...",
+  googleCalendarStatusConnected:"Google Calendar está conectado.",
+  googleCalendarStatusNotConnected:"Google Calendar no está conectado.",
+  googleCalendarStatusReauthorization:"Es necesario volver a conectar Google Calendar.",
+  googleCalendarStatusFailed:"No se ha podido consultar el estado de Google Calendar."
+});
+Object.assign(extendedInterfaceTranslations.fr, {
+  googleCalendarRefreshStatus:"Actualiser l’état de connexion",
+  googleCalendarStatusUnavailable:"L’état de connexion Google Calendar n’est pas activé dans cet environnement.",
+  googleCalendarStatusLoading:"Vérification de la connexion Google Calendar...",
+  googleCalendarStatusConnected:"Google Calendar est connecté.",
+  googleCalendarStatusNotConnected:"Google Calendar n’est pas connecté.",
+  googleCalendarStatusReauthorization:"Google Calendar doit être reconnecté.",
+  googleCalendarStatusFailed:"L’état de connexion Google Calendar est indisponible."
+});
+Object.assign(extendedInterfaceTranslations.it, {
+  googleCalendarRefreshStatus:"Aggiorna stato connessione",
+  googleCalendarStatusUnavailable:"Lo stato della connessione Google Calendar non è abilitato in questo ambiente.",
+  googleCalendarStatusLoading:"Verifica della connessione Google Calendar...",
+  googleCalendarStatusConnected:"Google Calendar è connesso.",
+  googleCalendarStatusNotConnected:"Google Calendar non è connesso.",
+  googleCalendarStatusReauthorization:"È necessario riconnettere Google Calendar.",
+  googleCalendarStatusFailed:"Lo stato della connessione Google Calendar non è disponibile."
+});
+Object.assign(extendedInterfaceTranslations.de, {
+  googleCalendarRefreshStatus:"Verbindungsstatus aktualisieren",
+  googleCalendarStatusUnavailable:"Der Google-Calendar-Verbindungsstatus ist in dieser Umgebung nicht aktiviert.",
+  googleCalendarStatusLoading:"Google-Calendar-Verbindung wird geprüft...",
+  googleCalendarStatusConnected:"Google Calendar ist verbunden.",
+  googleCalendarStatusNotConnected:"Google Calendar ist nicht verbunden.",
+  googleCalendarStatusReauthorization:"Google Calendar muss erneut verbunden werden.",
+  googleCalendarStatusFailed:"Der Google-Calendar-Verbindungsstatus ist nicht verfügbar."
+});
 
 Object.assign(extendedInterfaceTranslations.en, {
   appointmentDurationLabel:"Duration",
@@ -3314,11 +3400,16 @@ if (view === 'aiManagerView') {
     if (view === 'settingsView') {
   $('settingsCompanyName').value = currentCompany.name;
   await loadBillingSettings();
+  await loadGoogleCalendarStatus();
   await loadWhatsAppSettings();
 }
   });
 }); 
-  $('refreshAiManager').addEventListener('click', async () => {
+  $('refreshGoogleCalendarStatus').addEventListener('click', async () => {
+  await loadGoogleCalendarStatus();
+});
+
+$('refreshAiManager').addEventListener('click', async () => {
   const button = $('refreshAiManager');
   button.disabled = true;
   button.textContent = tr('refreshing', 'Refreshing...');
