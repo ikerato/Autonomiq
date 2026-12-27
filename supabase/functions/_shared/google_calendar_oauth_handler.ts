@@ -6,7 +6,7 @@ import {
   generateGoogleCalendarOAuthPkce,
 } from "./google_calendar_oauth.ts";
 
-type Query = {
+type Query = PromiseLike<{ error: any }> & {
   select: (columns: string) => Query;
   eq: (column: string, value: unknown) => Query;
   is: (column: string, value: unknown) => Query;
