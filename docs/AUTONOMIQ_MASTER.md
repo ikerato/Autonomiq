@@ -13633,3 +13633,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Los botones permanecen disabled hasta habilitar simultáneamente `GOOGLE_CALENDAR_UI_ENABLED` y `GOOGLE_CALENDAR_STATUS_UI_ENABLED`; ambos siguen false. Estado de conexión también permanece gated.
 - CI run `52138135523` completado 3/3 success: static-checks (type-check, Deno, contratos UI, Playwright/i18n), smoke AUTONOMIQ-TEST y PostgreSQL aislado.
 - Sin OAuth client, secretos nuevos, llamadas Google, migraciones remotas ni deploy. Coste 0 €.
+
+### Retorno OAuth de Google Calendar en Settings (27-12-2026)
+
+- Settings consume `google_calendar=connected|error` una sola vez, limpia el parámetro mediante `history.replaceState` y conserva otros parámetros/hash. Valores desconocidos o duplicados fallan de forma genérica.
+- No se confía en el parámetro de retorno como prueba de conexión: para confirmar se consulta el endpoint de estado y solo se muestra éxito si la bóveda confirma `connected`. Con el gate apagado, se informa que el retorno no puede verificarse todavía.
+- Traducciones EN/ES/FR/IT/DE. La UI y endpoints siguen gated OFF; no se ha conectado ninguna cuenta Google.
+- Revisión de configuración: `google-calendar-oauth` mantiene `verify_jwt=false` porque el callback GET de Google no incluye JWT. El POST de inicio valida JWT en el handler; el callback valida state aleatorio de un solo uso, hash, expiración y consumo atómico. Disconnect/status/sync mantienen `verify_jwt=true`.
