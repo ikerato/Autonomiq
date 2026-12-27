@@ -21,6 +21,9 @@ for (const item of [
   "const GOOGLE_CALENDAR_UI_ENABLED = false;",
   'id="refreshGoogleCalendarStatus"',
   'const GOOGLE_CALENDAR_STATUS_UI_ENABLED = false;',
+  "'connected', 'not_connected', 'reauthorization_required', 'disconnecting'",
+  "disconnecting: 'googleCalendarStatusDisconnecting'",
+  "['connected', 'disconnecting'].includes(data.status)",
   "supabase.functions.invoke('google-calendar-status'",
   'id="appointmentDuration"',
   'syncButton.textContent = tr(\'googleCalendarSyncAppointment\', \'Sync with Google Calendar\')',
@@ -31,7 +34,7 @@ for (const item of [
 ]) {
   if (!source.includes(item)) throw new Error('Missing gated Google Calendar UI requirement: ' + item);
 }
-for (const key of ['googleCalendarSettingsTitle','googleCalendarSettingsSubtitle','googleCalendarUnavailable','googleCalendarConnect','googleCalendarDisconnect','googleCalendarSafetyHelp','appointmentDurationLabel','appointmentDurationPrefix','googleCalendarSyncAppointment','googleCalendarSyncing','googleCalendarSyncSucceeded','googleCalendarSyncFailed','duration30Minutes','duration45Minutes','duration60Minutes','duration90Minutes','duration120Minutes','googleCalendarRefreshStatus','googleCalendarStatusUnavailable','googleCalendarStatusLoading','googleCalendarStatusConnected','googleCalendarStatusNotConnected','googleCalendarStatusReauthorization','googleCalendarStatusFailed','googleCalendarStarting','googleCalendarConnectFailed','googleCalendarDisconnectConfirm','googleCalendarDisconnecting','googleCalendarDisconnected','googleCalendarDisconnectFailed','googleCalendarOAuthCallbackError','googleCalendarOAuthCallbackUnverified','googleCalendarOAuthCallbackVerified','googleCalendarOAuthCallbackNotConnected']) {
+for (const key of ['googleCalendarSettingsTitle','googleCalendarSettingsSubtitle','googleCalendarUnavailable','googleCalendarConnect','googleCalendarDisconnect','googleCalendarSafetyHelp','appointmentDurationLabel','appointmentDurationPrefix','googleCalendarSyncAppointment','googleCalendarSyncing','googleCalendarSyncSucceeded','googleCalendarSyncFailed','duration30Minutes','duration45Minutes','duration60Minutes','duration90Minutes','duration120Minutes','googleCalendarRefreshStatus','googleCalendarStatusUnavailable','googleCalendarStatusLoading','googleCalendarStatusConnected','googleCalendarStatusNotConnected','googleCalendarStatusReauthorization','googleCalendarStatusDisconnecting','googleCalendarStatusFailed','googleCalendarStarting','googleCalendarConnectFailed','googleCalendarDisconnectConfirm','googleCalendarDisconnecting','googleCalendarDisconnected','googleCalendarDisconnectFailed','googleCalendarOAuthCallbackError','googleCalendarOAuthCallbackUnverified','googleCalendarOAuthCallbackVerified','googleCalendarOAuthCallbackNotConnected']) {
   const count = (source.match(new RegExp('\\b' + key + '\\s*:', 'g')) || []).length;
   if (count !== 5) throw new Error('Expected five localized Google Calendar strings for ' + key + ', found ' + count);
 }
