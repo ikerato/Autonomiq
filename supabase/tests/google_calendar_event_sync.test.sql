@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(25);
+select plan(26);
 select has_table('public','google_calendar_event_sync','Google event sync ledger exists');
 select ok((select relrowsecurity from pg_class where oid='public.google_calendar_event_sync'::regclass),'Google sync ledger RLS enabled');
 select ok(not has_table_privilege('anon','public.google_calendar_event_sync','select'),'anon cannot read Google sync ledger');
@@ -27,5 +27,6 @@ select ok((select pg_get_constraintdef(oid) like '%stale%' from pg_constraint wh
 select ok(has_function_privilege('service_role','public.list_google_calendar_sync_recovery(uuid,uuid,integer)','execute'),'service role can list owner-scoped recovery rows');
 select ok(not has_function_privilege('authenticated','public.list_google_calendar_sync_recovery(uuid,uuid,integer)','execute'),'authenticated cannot query recovery RPC directly');
 select ok((select pg_get_function_result('public.list_google_calendar_sync_recovery(uuid,uuid,integer)'::regprocedure) not like '%google_event_id%' and pg_get_function_result('public.list_google_calendar_sync_recovery(uuid,uuid,integer)'::regprocedure) not like '%calendar_id%'),'recovery RPC does not expose provider event or calendar IDs');
+select ok((select pg_get_functiondef('public.record_google_calendar_event_sync(uuid,uuid,uuid,text,text,text,text)'::regprocedure) like '%else public.google_calendar_event_sync.last_synced_at end%'),'non-success ledger states preserve the previous successful sync timestamp');
 select * from finish();
 rollback;
