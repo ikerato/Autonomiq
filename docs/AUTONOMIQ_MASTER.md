@@ -13741,3 +13741,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Deno tests ampliados: bloqueo por lease activo, orden lock→revocación→borrado, restauración ante rechazo y bloqueo ante ambigüedad. pgTAP plan 34 comprueba estado, permisos service_role-only y guardas de RPC. Contrato UI verifica el estado traducido EN/ES/FR/IT/DE.
 - CI run `52146787797` completado 3/3 success: static checks (type-check, Deno, JS/UI contract y browser validation), smoke AUTONOMIQ-TEST y PostgreSQL aislado (migraciones locales, concurrencia Stripe/WhatsApp, pruebas DB y Resend).
 - Sin deploy, migración remota, OAuth real, llamadas a Google ni secretos nuevos. Coste 0 €.
+
+### Consentimiento informado para sincronización unidireccional (27-12-2026)
+
+- La auditoría confirma que el helper de eventos aplica PATCH a los campos gestionados de un evento existente; si el evento ya no existe, lo recrea con ID determinista; si la cita local está cancelada, elimina el evento remoto. No hay importación de cambios desde Google.
+- Se añade aviso visible en Settings, traducido EN/ES/FR/IT/DE: AUTONOMIQ es la fuente de verdad; los siguientes syncs sobrescriben cambios externos en campos gestionados y recrean eventos borrados desde Google; no se importan cambios y no se añaden invitados ni invitaciones.
+- El contrato UI exige la divulgación en los cinco idiomas. Test Deno verifica que PATCH envía título, descripción, inicio y fin canónicos de la cita AUTONOMIQ.
+- CI run `52147374760` completado 3/3 success: static checks, browser validation, smoke AUTONOMIQ-TEST y PostgreSQL aislado (incluye migración de lock desconexión, pgTAP plan 34, concurrencia Stripe/WhatsApp y suites DB).
+- Sin llamadas a Google, conexión OAuth, despliegue ni migración remota. Gates OFF, coste 0 €.
