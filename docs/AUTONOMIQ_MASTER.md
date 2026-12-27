@@ -13560,3 +13560,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Aún no hay Edge Function OAuth, migración, bóveda ni UI de conexión. No se ha creado OAuth client/proyecto Google, añadido secreto, iniciado OAuth ni llamado a Google. Sin facturación ni cambios remotos. Coste 0 €.
 
 - Estado actualizado del CI de Google OAuth helper: run `52089131875` para commit `f1dd6d24282e3834565f8f04cc4810bd0f6b5e0f`: `static-checks` success y `deployed-test-smoke` success. El job PostgreSQL aislado sigue en `Start isolated local Supabase`; todavía no ha empezado a aplicar migraciones. Como este bloque no añade migraciones, la validación principal del helper (type-check + Deno tests simulados) ya está en verde; no declarar aún el workflow completo.
+
+
+## 214.75. Bóveda cifrada y estado OAuth de Google Calendar (27-12-2026)
+
+- El CI del helper OAuth previo run `52089131875` ya finalizó con los tres jobs en `success`: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. Queda cerrada la validación del bloque anterior.
+- Añadida migración `202612270004_google_calendar_oauth_vault.sql`: tabla de estados OAuth con hash state, verifier PKCE cifrado y expiración; RPC de consumo atómico one-time; bóveda de refresh tokens cifrados; RPC server-side de persistencia con comprobación owner/company; desconexión local autorizada por propietario.
+- Añadido helper AES-256-GCM independiente para Google Calendar, con AAD ligada a company, owner, key version y propósito. Clave de Google separada de Meta. Incluye tests Deno para round-trip, aislamiento tenant/owner, propósito/versión y configuración inválida.
+- Añadido test pgTAP para RLS y privilegios de tablas/RPC. Workflow CI ampliado para type-check/tests del helper y para ejecutar migración/test en PostgreSQL local aislado.
+- Se detectó y corrigió antes de avanzar que el esquema `companies` solo tenía PK `id`; la migración añade índice único compuesto `(id, owner_id)` requerido por la FK tenant-owner de la bóveda.
+- Pendiente validar el CI del nuevo bloque antes de declarar los cambios probados. No se han creado endpoints OAuth, no se han configurado secretos/keys ni proyecto Google, no se ha iniciado OAuth ni llamado a Google. No deploy, no migración remota, no cambios en producción. Coste 0 €.
