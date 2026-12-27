@@ -186,3 +186,12 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Tests cubren gate OFF, falta de JWT, tenant isolation, connected, not_connected, reauthorization_required, salida sin secretos, estado malformado y errores DB.
 - CI inicial run `52137676733` detectó TS7053 solo en el tipo de un objeto de entorno del test; corregido tipando el fixture como `Record<string,string>`. CI de corrección run `52137781599`: smoke AUTONOMIQ-TEST success; static-checks y PostgreSQL aislado seguían en ejecución al registrar este apunte. No declarar aún validado hasta completar 3/3.
 - No se ha aplicado ninguna migración remota, desplegado el endpoint, configurado el gate ni conectado Google. Coste 0 €.
+
+### Flujo de conexión/desconexión en Settings
+
+- Se conectan los controles de Settings con los endpoints existentes: OAuth start `google-calendar-oauth` y revocación/desconexión `google-calendar-disconnect`.
+- El frontend valida que la URL OAuth sea exactamente `https://accounts.google.com/o/oauth2/v2/auth`, que use response_type=code y que incluya state y PKCE challenge antes de redirigir.
+- La desconexión requiere confirmación explícita del usuario. Si Google no confirma revocación, la UI informa que el acceso podría seguir activo; no afirma desconexión.
+- Los botones solo se habilitarían cuando ambos gates UI estén activados y el endpoint de estado devuelva el estado correspondiente. Actualmente `GOOGLE_CALENDAR_UI_ENABLED=false` y `GOOGLE_CALENDAR_STATUS_UI_ENABLED=false`; botones disabled.
+- CI run `52138135523` para el wiring de Settings completado 3/3 success: static-checks (type-check, Deno, contratos UI, Playwright/i18n), smoke AUTONOMIQ-TEST y PostgreSQL aislado. La prueba de UI verifica gates, validación de URL, confirmación de desconexión y traducciones.
+- No OAuth client, secretos, llamadas a Google, migraciones remotas ni despliegues. Coste 0 €.
