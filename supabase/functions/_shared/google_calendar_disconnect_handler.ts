@@ -60,6 +60,9 @@ export function createGoogleCalendarDisconnectHandler(deps: GoogleCalendarDiscon
     if (!authorization?.startsWith("Bearer ") || authorization.length <= 7) {
       return respond({ error: "Authentication required" }, 401);
     }
+    if (deps.env("GOOGLE_CALENDAR_DISCONNECT_ENABLED") !== "true") {
+      return respond({ error: "Google Calendar disconnection is disabled" }, 403);
+    }
     const body = await readBody(request);
     if (!body || typeof body.company_id !== "string" || !UUID.test(body.company_id)) {
       return respond({ error: "Valid company ID is required" }, 400);
