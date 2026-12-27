@@ -23,6 +23,7 @@ function request() {
 function fixture(options: { flag?: string | null; auth?: boolean; company?: boolean; appointment?: any;
   credential?: any; refresh?: any; sync?: any; record?: boolean; rateLimit?: boolean; lease?: boolean; afterSyncAppointment?: any } = {}) {
   const calls: string[] = [];
+  const rpcRecords: Array<{ name: string; args: any }> = [];
   let appointmentReads = 0;
   const deps = {
      env: (name: string) => name === "GOOGLE_CALENDAR_SYNC_ENABLED" && Object.prototype.hasOwnProperty.call(options, "flag") ? (options.flag ?? undefined) : env[name],
@@ -54,6 +55,7 @@ function fixture(options: { flag?: string | null; auth?: boolean; company?: bool
       }),
       rpc: async (name: string, args: any) => {
         calls.push(name);
+        rpcRecords.push({ name, args });
         if (name === "reserve_google_calendar_sync") return { data: options.rateLimit !== false, error: null };
         if (name === "acquire_google_calendar_sync_lease") return { data: options.lease !== false, error: null };
         if (name === "record_google_calendar_event_sync" && options.record === false) return { data: false, error: null };
@@ -64,7 +66,7 @@ function fixture(options: { flag?: string | null; auth?: boolean; company?: bool
     refresh: options.refresh || (async () => ({ ok: true, accessToken: "test-google-access-token-value", expiresIn: 3600 })),
     syncEvent: options.sync || (async () => ({ ok: true, action: "created", eventId: "autonomiq33333333444443338333" })),
   };
-  return { deps, calls };
+  return { deps, calls, rpcRecords };
 }
 
 Deno.test("Google sync remains disabled when its server flag is absent, false, or malformed", async () => {
@@ -181,6 +183,22 @@ Deno.test("Google sync refreshes token and records successful event sync", async
   const body = await response.json();
   assert(response.status === 200 && body.status === "created", "sync should return created");
   assert(calls.includes("record_google_calendar_event_sync"), "sync ledger must be recorded");
+});
+
+Deno.test("Google sync records uncertain provider outcomes for reconciliation", async () => {
+  const { deps, rpcRecords } = fixture({ sync: async () => ({ ok: false, error: "provider_unavailable" }) });
+  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+  const record = rpcRecords.find((call) => call.name === "record_google_calendar_event_sync");
+  assert(response.status === 502, "uncertain provider result should not be reported as success");
+  assert(record?.args.p_sync_status === "reconciliation_required", "ambiguous provider outcome must be queued for reconciliation");
+});
+
+Deno.test("Google sync records reconciliation state when the provider call throws after starting", async () => {
+  const { deps, rpcRecords } = fixture({ sync: async () => { throw new Error("network response lost"); } });
+  const response = await createGoogleCalendarSyncHandler(deps as any)(request());
+  const record = rpcRecords.find((call) => call.name === "record_google_calendar_event_sync");
+  assert(response.status === 503, "unexpected provider exception must return a safe unavailable response");
+  assert(record?.args.p_sync_status === "reconciliation_required", "ambiguous thrown provider call must be recorded for recovery");
 });
 
 Deno.test("Google sync marks the ledger stale when an appointment changes during the remote write", async () => {
