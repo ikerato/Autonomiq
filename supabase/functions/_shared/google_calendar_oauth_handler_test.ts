@@ -81,11 +81,11 @@ async function stateHash(value: string): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
   return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
 }
-function callbackAdmin(pendingOwner: string, consumed: any[], rpcCalls: Array<{ name: string; args: any }>) {
+function callbackAdmin(pendingOwner: string | null, consumed: any[], rpcCalls: Array<{ name: string; args: any }>) {
   const query: any = {
     select() { return this; }, eq() { return this; }, is() { return this; }, gt() { return this; },
     delete() { return this; }, insert() { return Promise.resolve({ error: null }); },
-    maybeSingle() { return Promise.resolve({ data: { owner_id: pendingOwner }, error: null }); },
+    maybeSingle() { return Promise.resolve({ data: pendingOwner ? { owner_id: pendingOwner } : null, error: null }); },
     then(resolve: (value: any) => unknown) { return Promise.resolve({ error: null }).then(resolve); },
   };
   return {
@@ -195,4 +195,49 @@ Deno.test("Google Calendar OAuth start enforces the company rate limit before cr
     body: JSON.stringify({ company_id: companyId }),
   }));
   assert(response.status === 429 && reserved, "rate-limited owner should receive HTTP 429");
+});
+
+Deno.test("Google Calendar callback rejects an expired or missing state before consuming or contacting Google", async () => {
+  const rpcCalls: Array<{ name: string; args: any }> = [];
+  let googleCalls = 0;
+  const handler = createGoogleCalendarOAuthHandler({
+    env: name => oauthEnv[name],
+    createUserClient: () => { throw new Error("callback must not use a browser user client"); },
+    createAdmin: () => callbackAdmin(null, [], rpcCalls) as any,
+    fetchGoogle: async () => { googleCalls++; return Response.json({}); },
+  });
+  const response = await handler(new Request(
+    "https://project.supabase.co/functions/v1/google-calendar-oauth/callback?state=" +
+    "A".repeat(43) + "&code=one-time-code",
+  ));
+  assert(response.status === 303, "expired state should receive a generic redirect");
+  assert(new URL(response.headers.get("Location") || "").searchParams.get("google_calendar") === "error",
+    "expired state must not be reported as connected");
+  assert(rpcCalls.length === 0 && googleCalls === 0,
+    "missing or expired state must not be consumed, exchanged or persisted");
+});
+
+Deno.test("Google Calendar callback consumes provider-denied state and never exchanges an authorization code", async () => {
+  const pkce = generateGoogleCalendarOAuthPkce();
+  const rpcCalls: Array<{ name: string; args: any }> = [];
+  const consumed = [{
+    company_id: companyId, owner_id: ownerId, verifier_key_version: "v1",
+    verifier_nonce_base64: "AAAAAAAAAAAAAAAA", verifier_ciphertext_base64: "A".repeat(60),
+  }];
+  let googleCalls = 0;
+  const handler = createGoogleCalendarOAuthHandler({
+    env: name => oauthEnv[name],
+    createUserClient: () => { throw new Error("callback must not use a browser user client"); },
+    createAdmin: () => callbackAdmin(ownerId, consumed, rpcCalls) as any,
+    fetchGoogle: async () => { googleCalls++; return Response.json({}); },
+  });
+  const response = await handler(new Request(
+    "https://project.supabase.co/functions/v1/google-calendar-oauth/callback?state=" +
+    encodeURIComponent(pkce.state) + "&error=access_denied",
+  ));
+  assert(new URL(response.headers.get("Location") || "").searchParams.get("google_calendar") === "error",
+    "provider denial must return generic failure");
+  assert(rpcCalls.length === 1 && rpcCalls[0].name === "consume_google_calendar_oauth_state",
+    "provider denial must consume the one-time state");
+  assert(googleCalls === 0, "provider denial must not exchange a code");
 });
