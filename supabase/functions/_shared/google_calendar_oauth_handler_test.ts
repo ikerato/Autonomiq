@@ -44,6 +44,21 @@ Deno.test("Google Calendar OAuth start requires an authenticated bearer", async 
   assert(fixture.calls() === 0, "unauthenticated request must not access storage");
 });
 
+
+Deno.test("Google Calendar OAuth callback rejects a return URL outside the configured application origins", async () => {
+  const fixture = dependencies({
+    APP_OAUTH_RETURN_URL: "https://attacker.example.test/settings",
+  });
+  const handler = createGoogleCalendarOAuthHandler(fixture.deps);
+  const response = await handler(new Request(
+    "https://project.supabase.co/functions/v1/google-calendar-oauth/callback?state=" +
+    "A".repeat(43) + "&code=private-authorization-code",
+  ));
+  assert(response.status === 503, "callback must fail closed instead of redirecting off-origin");
+  assert(!response.headers.has("Location"), "untrusted return URL must never receive a redirect");
+  assert(fixture.calls() === 0, "invalid return URL must be rejected before storage or Google access");
+});
+
 Deno.test("Google Calendar callback is fail-closed and redirects without exposing OAuth parameters", async () => {
   const fixture = dependencies();
   const handler = createGoogleCalendarOAuthHandler(fixture.deps);
