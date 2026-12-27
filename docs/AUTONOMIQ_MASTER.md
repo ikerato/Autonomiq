@@ -13749,3 +13749,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - El contrato UI exige la divulgación en los cinco idiomas. Test Deno verifica que PATCH envía título, descripción, inicio y fin canónicos de la cita AUTONOMIQ.
 - CI run `52147374760` completado 3/3 success: static checks, browser validation, smoke AUTONOMIQ-TEST y PostgreSQL aislado (incluye migración de lock desconexión, pgTAP plan 34, concurrencia Stripe/WhatsApp y suites DB).
 - Sin llamadas a Google, conexión OAuth, despliegue ni migración remota. Gates OFF, coste 0 €.
+
+### Serialización completa entre sync, disconnect y callback OAuth (27-12-2026)
+
+- Auditoría adicional detectó dos carreras de concurrencia: el lease de sync podía adquirirse después de que disconnect comprobara que no había leases; y un callback OAuth tardío podía reemplazar una credencial mientras estaba en estado `disconnecting`.
+- Migración `202612270012_google_calendar_sync_disconnect_serialization.sql`: `acquire_google_calendar_sync_lease` bloquea primero la misma fila de `google_calendar_credentials` que `begin_google_calendar_disconnect`, exige `connection_status='connected'` y solo después crea el lease. Esto serializa ambos caminos: sync primero implica que disconnect verá el lease; disconnect primero implica que sync verá el estado no conectado.
+- Migración `202612270013_google_calendar_oauth_disconnect_guard.sql`: `store_google_calendar_credential` no actualiza una fila en estado `disconnecting`; devuelve NULL si el upsert fue bloqueado. El callback OAuth ahora exige UUID de credencial devuelto antes de redirigir como conectado. Test Deno cubre el callback tardío bloqueado.
+- pgTAP: `google_calendar_event_sync.test.sql` plan 37 verifica privilegios y definición de locks/estado; `google_calendar_oauth_vault.test.sql` plan 18 verifica que el upsert no sobrescriba `disconnecting`.
+- CI run `52148729367` completado 3/3 success: static checks (Deno/type-check, contratos UI y browser/Playwright), smoke AUTONOMIQ-TEST y PostgreSQL aislado. Supabase local efímero aplicó todas las migraciones; pasaron pgTAP, Stripe/WhatsApp concurrency, Stripe recovery y Resend PostgreSQL/Auth/RLS.
+- Sin deploy, migraciones remotas, OAuth real, llamadas a Google ni secretos nuevos. Gates OFF, coste 0 €.
