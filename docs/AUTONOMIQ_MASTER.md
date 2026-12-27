@@ -13494,3 +13494,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - CI run 52043986520 valida la migración con FK compuesta: static-checks y smoke PASS; el job PostgreSQL aislado sigue en Start isolated local Supabase y aún no ha llegado a ejecutar reset/test db.
 - HEAD actual incluye además la prueba SQL nueva: run 52044072446. Type-check y Deno tests PASS; Chromium y PostgreSQL aislado siguen en curso. No afirmar todavía que la prueba pgTAP del audit pasó.
 - No se ha aplicado migración remota, desplegado función ni activado el kill switch. No se ha contactado Meta. Coste 0 €.
+
+
+## 214.69. Corrección de prueba pgTAP de auditoría WABA (27-12-2026)
+
+- Run 52044072446 llegó a ejecutar el reset local completo y aplicar las tres migraciones WABA, incluida 202612270003. Las pruebas SQL de Resend, Stripe billing, WhatsApp event ledger, inbound processing, worker queue, Meta credential vault y signup state pasaron.
+- Las pruebas de concurrencia Stripe y WhatsApp pasaron. El único fallo fue la aserción throws_ok de whatsapp_meta_subscription_audit.test.sql: el tercer argumento se estaba usando como mensaje esperado de PostgreSQL, no como descripción. La FK compuesta funcionó y rechazó el cruce de company_id; el test esperaba incorrectamente la descripción como mensaje.
+- Corregida la aserción con el mensaje real de violación de la FK y una descripción separada, commit 4d05227. Pendiente el CI completo del nuevo commit para confirmar que el conjunto PostgreSQL termina correctamente.
+- El run 52044072446 tuvo static-checks y smoke en success, pero PostgreSQL falló solo por esa aserción. No desplegado, sin migración remota, sin llamada Meta, sin activación, coste 0 €.
