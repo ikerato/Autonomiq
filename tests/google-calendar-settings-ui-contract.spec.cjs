@@ -11,7 +11,9 @@ for (const item of [
   'id="appointmentDuration"',
   'syncButton.textContent = tr(\'googleCalendarSyncAppointment\', \'Sync with Google Calendar\')',
   'const GOOGLE_CALENDAR_SYNC_UI_ENABLED = false;',
-  'syncButton.disabled = !GOOGLE_CALENDAR_SYNC_UI_ENABLED'
+  'syncButton.disabled = !GOOGLE_CALENDAR_SYNC_UI_ENABLED',
+  "appointmentDurationControl.disabled = !GOOGLE_CALENDAR_SYNC_UI_ENABLED",
+  "...(GOOGLE_CALENDAR_SYNC_UI_ENABLED ? { duration_minutes: Number($('appointmentDuration').value) } : {})"
 ]) {
   if (!source.includes(item)) throw new Error('Missing gated Google Calendar UI requirement: ' + item);
 }
