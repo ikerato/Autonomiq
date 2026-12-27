@@ -138,7 +138,7 @@ export function createGoogleCalendarOAuthHandler(deps: GoogleCalendarOAuthHandle
           token.refreshToken, stateRow.company_id, stateRow.owner_id,
           encryptionKey, keyVersion, "refresh_token",
         );
-        const { error: saveError } = await admin.rpc("store_google_calendar_credential", {
+        const { data: savedCredentialId, error: saveError } = await admin.rpc("store_google_calendar_credential", {
           p_company_id: stateRow.company_id,
           p_owner_id: stateRow.owner_id,
           p_calendar_id: "primary",
@@ -147,7 +147,8 @@ export function createGoogleCalendarOAuthHandler(deps: GoogleCalendarOAuthHandle
           p_ciphertext_base64: encrypted.ciphertextBase64,
           p_scopes: token.scope.split(/\s+/).filter(Boolean),
         });
-        return redirectTo(returnUrl, saveError ? "error" : "connected");
+        return redirectTo(returnUrl, saveError || typeof savedCredentialId !== "string" || !UUID.test(savedCredentialId)
+          ? "error" : "connected");
       } catch {
         return redirectTo(returnUrl, "error");
       }
