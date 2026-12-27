@@ -22,7 +22,7 @@ function req(company = companyId, auth = true) {
   });
 }
 function fixture(options: { enabled?: boolean; user?: boolean; company?: boolean; credential?: any; dbError?: boolean } = {}) {
-  const values = { ...baseEnv, ...(options.enabled === false ? { GOOGLE_CALENDAR_STATUS_ENABLED: "false" } : {}) };
+  const values: Record<string, string> = { ...baseEnv, ...(options.enabled === false ? { GOOGLE_CALENDAR_STATUS_ENABLED: "false" } : {}) };
   const calls: string[] = [];
   return {
     calls,
