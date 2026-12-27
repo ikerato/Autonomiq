@@ -294,3 +294,10 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - La sincronización es estrictamente unidireccional AUTONOMIQ → Google. AUTONOMIQ es fuente de verdad para título, descripción, inicio y fin. El siguiente sync sobrescribe cambios externos en esos campos; si un evento se borró en Google, se recrea con ID determinista; si la cita local se cancela, se elimina el evento remoto. No se importan cambios Google→AUTONOMIQ ni se añaden invitados/invitaciones.
 - Settings presenta esta advertencia antes de permitir conexión, en EN/ES/FR/IT/DE. La prueba de contrato verifica la divulgación y Deno verifica los campos canónicos enviados en PATCH.
 - CI run `52147374760` completado 3/3 success, incluyendo static/browser checks, smoke AUTONOMIQ-TEST y PostgreSQL aislado. Sin llamadas Google ni despliegue.
+
+### Exclusión mutua entre sincronización, desconexión y callback OAuth
+
+- La adquisición de lease de sync bloquea primero la fila de credenciales y exige estado `connected`; el inicio de desconexión actualiza/bloquea esa misma fila y comprueba leases activos. Ambos caminos quedan serializados en PostgreSQL, evitando que un sync se cuele después de iniciar disconnect.
+- El upsert de credenciales OAuth rechaza reemplazar una fila `disconnecting`. Si el callback tardío pierde la carrera, el RPC devuelve NULL y el handler no presenta la cuenta como conectada. El estado OAuth sigue siendo one-time.
+- Migraciones `202612270012_google_calendar_sync_disconnect_serialization.sql` y `202612270013_google_calendar_oauth_disconnect_guard.sql`; pruebas pgTAP 37 (sync/disconnect) y 18 (OAuth vault), más Deno callback.
+- CI run `52148729367` completado 3/3 success, incluyendo migraciones locales, tests PostgreSQL y smoke AUTONOMIQ-TEST. Sin migración remota, deploy ni llamadas Google.
