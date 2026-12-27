@@ -276,3 +276,8 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Calendar muestra una lista de estados `stale`, `error`, `reauthorization_required` y `reconciliation_required`, con fecha y último éxito confirmado, sin exponer IDs internos de Google.
 - La cola y su botón de refresco están detrás del gate UI `GOOGLE_CALENDAR_SYNC_RECOVERY_UI_ENABLED=false`. El reintento requiere confirmación del propietario y usa la sincronización manual existente; permanece deshabilitado hasta que el gate de sincronización también se habilite. No hay retry automático.
 - Traducciones EN/ES/FR/IT/DE y contrato CI añadidos. Pendiente resultado CI; sin llamadas Google ni despliegue.
+
+### Resultado CI de la interfaz de recuperación
+
+- Run `52145285908` completado 3/3 success. Static checks (contrato UI recovery, sintaxis HTML/JS, Deno y browser validation), smoke AUTONOMIQ-TEST y PostgreSQL aislado completados.
+- El contrato UI confirma traducciones en cinco idiomas, gates apagados, reintento solo manual y ausencia de reintentos automáticos. Sin deploy, migración remota ni llamadas Google.
