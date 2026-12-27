@@ -195,3 +195,10 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Los botones solo se habilitarían cuando ambos gates UI estén activados y el endpoint de estado devuelva el estado correspondiente. Actualmente `GOOGLE_CALENDAR_UI_ENABLED=false` y `GOOGLE_CALENDAR_STATUS_UI_ENABLED=false`; botones disabled.
 - CI run `52138135523` para el wiring de Settings completado 3/3 success: static-checks (type-check, Deno, contratos UI, Playwright/i18n), smoke AUTONOMIQ-TEST y PostgreSQL aislado. La prueba de UI verifica gates, validación de URL, confirmación de desconexión y traducciones.
 - No OAuth client, secretos, llamadas a Google, migraciones remotas ni despliegues. Coste 0 €.
+
+### Retorno OAuth en la interfaz (27-12-2026)
+
+- Settings procesa el parámetro `google_calendar` de retorno (`connected` o `error`) exactamente una vez, elimina el parámetro de la URL con `history.replaceState` y conserva los demás parámetros/hash.
+- Un retorno `connected` nunca se presenta como conexión verificada por sí solo: consulta el endpoint de estado y solo confirma éxito si la bóveda responde `connected`. Si el gate de estado sigue apagado, muestra explícitamente que no se puede verificar; no afirma que la cuenta esté conectada.
+- Un retorno `error`, valor desconocido o parámetros duplicados muestran mensaje genérico sin filtrar código OAuth ni state. Mensajes traducidos EN/ES/FR/IT/DE.
+- El retorno OAuth y el callback server-side se mantienen separados de la sesión del navegador: `google-calendar-oauth` tiene `verify_jwt=false` para permitir GET del proveedor; el handler exige JWT para POST de inicio y el callback exige state aleatorio one-time con hash, expiry y consumo atómico antes del intercambio.
