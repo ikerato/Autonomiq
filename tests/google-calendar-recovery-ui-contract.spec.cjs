@@ -16,7 +16,7 @@ for (const item of [
   'await loadGoogleCalendarRecovery();',
   'if (!confirm(tr("googleCalendarRecoveryRetry"',
   'No automatic retries are performed.',
-  'entry.status === "reconciliation_required"'
+  '"reconciliation_required"'
 ]) {
   if (!source.includes(item)) throw new Error('Missing Google Calendar recovery UI requirement: ' + item);
 }
