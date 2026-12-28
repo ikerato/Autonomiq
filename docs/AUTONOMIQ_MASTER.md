@@ -14126,3 +14126,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Verificación de CI: no se encontró aún una ejecución de Actions asociada al commit que añade el paso del runner; combined status no devuelve checks. Por tanto, test y cambio de workflow quedan **pendientes de CI** y no se declaran validados. No se ha ejecutado localmente en este entorno.
 - Sin llamadas a modelos, credenciales, cuenta/Worker/binding Cloudflare, consumo de cuota, facturación, despliegues, migraciones remotas o cambios en producción. Cola y runner autónomo continúan desactivados; este runner es únicamente un evaluador offline de fixtures.
 - Siguiente paso: obtener una ejecución CI verificable del nuevo test. Después, solo si CI pasa, preparar el conector de inferencia detrás de un opt-in explícito y un guard de cuota/free-plan; no realizar llamadas hasta autorización expresa.
+
+
+### Revalidación del runner offline — run #945 en curso (28-12-2026)
+
+- La primera ejecución #940 encontró dos problemas de test/diseño: clasificación de una ruta fuera de allowlist como hard gate y colisión de ID que hacía que el caso negativo se clasificara como duplicado. Se corrigió el contador y se ajustó el fixture para usar un segundo caso sintético único.
+- En el run #945 (52387030741, commit 4de5c309), los pasos Verify provider-neutral development agent response adapter y Verify offline development agent benchmark runner terminaron **success**. deployed-test-smoke también terminó success. Los jobs static-checks y resend-postgres-isolated aún figuraban en curso en la última consulta; por tanto, el CI global todavía no se declara 3/3.
+- Los workflows de despliegue de email y webhook Resend aparecieron como skipped; no se desplegó ninguna función.
+- Mantener esta nota como estado parcial hasta consultar la conclusión final del run. Sin llamadas a modelos, consumo de cuota, secretos, facturación, despliegues, migraciones remotas o cambios en producción.
