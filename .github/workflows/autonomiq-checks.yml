@@ -50,6 +50,9 @@ jobs:
       - name: Verify synthetic development agent benchmark cases
         run: node tests/development-agent-benchmark-cases.spec.cjs
 
+      - name: Verify development agent benchmark scoring rubric
+        run: node tests/development-agent-benchmark-rubric.spec.cjs
+
       - name: Verify Resend webhook migration contract
         run: node tests/resend-webhook-migration-contract.spec.cjs
 
