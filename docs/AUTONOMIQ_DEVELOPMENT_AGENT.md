@@ -157,3 +157,9 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - CI incorpora los nuevos contratos de selector y benchmark en static-checks. Resultado del nuevo CI pendiente de consultar.
 - Esto es una evaluación offline de formato/seguridad, no un benchmark de calidad real de GLM/Gemma; no se ha hecho ninguna inferencia, creado credencial o llamado a Cloudflare/Gemini.
 - Sin workflow nuevo, sin nuevos secretos, sin permisos de escritura, sin deploy, sin migraciones remotas y sin gasto.
+
+### Resultado de validación del evaluador offline (28-12-2026)
+
+- CI run `52352242169`, commit de código `1a951d13`: **3/3 jobs success** (static-checks, deployed-test-smoke, resend-postgres-isolated). El job static-checks ejecutó los contratos de cola, bootstrap y benchmark offline.
+- El run validado corresponde al commit de código con las pruebas nuevas. Después solo se actualizaron documentos; HEAD actual de la rama: `a3d57d00d1d551cf775ebc8dd06d079772726a6a`.
+- El test no ejecuta modelo, no aplica diffs y no habilita la cola. Resultado: contrato de seguridad/formato validado; comparación real de calidad entre modelos sigue pendiente.
