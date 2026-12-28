@@ -14241,3 +14241,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Importante: se detectó una posible condición TOCTOU si se pretendiera usar el preflight como permiso de escritura. Esta función no concede por sí misma autorización segura para escribir; un futuro writer necesita operaciones relativas a un descriptor de directorio seguro/no-follow o sandbox del SO y revalidación inmediata. No se implementa ningún writer en esta fase.
 - El agente sigue inactivo: cola `enabled: false`, `DEVAGENT-001` `blocked`, bootstrap de solo lectura, workflow CI `contents: read`. Sin inferencia, secretos, permisos de escritura, deploy, migraciones remotas, servicios de pago ni cambios en producción.
 - Validación pendiente: ejecutar el test actualizado localmente y comprobar CI completo antes de declarar el preflight validado.
+
+### Correcciones del primer CI del preflight de rutas (2026-12-29)
+
+- El primer CI del preflight falló antes de ejecutar el test por una expresión regular que llegó escapada incorrectamente al archivo JavaScript (`SyntaxError: Invalid regular expression flags`). Se reemplazó por una eliminación condicional de la barra final mediante `endsWith`/`slice`.
+- La revisión posterior detectó que el guard de separadores Windows heredado comprobaba dos barras consecutivas en lugar de una; se corrigió para rechazar una barra invertida literal.
+- El fixture inicial contenía dos barras invertidas en tiempo de ejecución y no habría probado el caso real. Se sustituyó por `String.fromCharCode(92)` para formar exactamente una barra invertida sin ambigüedad de escape.
+- Commits correctivos adicionales: `abebb5cabd31b92bddcff5ebfb9d0faa2fb21ea8` (regex), `b1f8a9a60a5579e007827feaade37d3434f874c8` (guard), `155f74439cc4e949cb269515ac332bea64cbb4d2`, `28349e1c140eb72c124842be8edc8b5b8d07b781` y `a04c0fe84c1a43488e6c8218b059891e4f07d8cb` (fixture/test), todos en la rama feature.
+- Estado: el preflight permanece pendiente de validación local y CI. La primera ejecución #? falló por sintaxis; no considerar exitosas las pruebas de symlink hasta que el último commit complete el job estático y la suite de CI.
+- La cola sigue deshabilitada y el runner no tiene escritura ni ejecución de tareas. No hubo deploy, migraciones remotas, inferencias, gasto ni cambios en producción.
