@@ -126,3 +126,24 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 
 - CI run `52346738195` completado **3/3 success**: static-checks, smoke AUTONOMIQ-TEST y PostgreSQL aislado.
 - El test del bootstrap diagnóstico pasó. No existe aún agente generador ni runner ejecutor; no se han concedido permisos de escritura ni configurado credenciales.
+
+## 11. Auditoría de proveedores de modelo y coste cero (28-12-2026)
+
+### Resultado comparativo
+
+- **Cloudflare Workers AI — candidato principal para prototipo cloud**: la documentación vigente declara una asignación de 10.000 Neurons/día en Workers Free; el exceso exige Workers Paid y deja de ser compatible con presupuesto cero. La documentación identifica `@cf/zai-org/glm-4.7-flash` y `@cf/google/gemma-4-26b-a4b-it` como modelos disponibles en Free y ambos admiten function calling; GLM-4.7-Flash está orientado a tool calling multilingüe. No se debe seleccionar ningún modelo que exija Workers Paid (por ejemplo GLM-5.2, Kimi K2.6/K2.7 Code).
+- **GitHub Models**: retirado el 30-07-2026; no es una opción de API para el agente.
+- **Hugging Face Inference Providers**: documentación vigente indica que cuentas Free no tienen créditos mensuales incluidos; requiere pago/créditos para inferencia enrutada. No cumple presupuesto cero.
+- **Gemini API**: AUTONOMIQ ya tiene integración parcial y proyecto previo de AI Studio, pero el free tier depende de elegibilidad del proyecto/cuenta y puede responder 403; no asumir disponibilidad sin validar el proyecto existente. No habilitar Cloud Billing ni prepagos.
+- **GitHub Actions**: el repositorio es público y GitHub documenta uso gratuito de runners estándar en repositorios públicos. Sin embargo, GitHub ejecuta `schedule` solo desde la rama por defecto; la rama por defecto comprobada es `main`, no `feature/auth-recovery-test`. No modificar main, no hacer merge y no añadir workflows de agente para sortear esta limitación.
+
+### Decisión provisional
+
+- Probar primero Cloudflare Workers AI con GLM-4.7-Flash como candidato de función/tool calling y Gemma 4 como comparación, usando exclusivamente la cuota gratuita y con límites de uso. No se ha creado cuenta, token, Worker, binding ni llamada de inferencia.
+- Mantener GitHub Actions existente para CI. El agente de código no tendrá acceso a secretos de producción ni permisos de escritura hasta que se apruebe una arquitectura separada y se demuestre el control de costes.
+- No se puede prometer 24/7 con el free tier: cuota diaria, disponibilidad/capacidad y límites de plataforma pueden detener inferencias. Diseñar pausa segura y reintentos acotados.
+
+### Próximo paso
+
+- Preparar un benchmark local/offline con prompts sintéticos y una matriz de evaluación para tool calling, edición de diffs, respeto de allowlist y detección de errores. Después, solo si se autoriza el uso del servicio, probar una llamada mínima al modelo elegido con datos ficticios y sin repositorio/secretos.
+- No se han activado servicios, creado secretos, realizado llamadas a proveedores, modificado producción ni generado costes.
