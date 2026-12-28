@@ -37,3 +37,8 @@ Both model pages advertise function calling, reasoning and zero data retention. 
 - No model has been called; no quota has been consumed.
 - No agent queue, runner, tool execution or diff application is enabled.
 - CI may validate this protocol and the local adapter, but CI must never invoke model inference.
+
+
+## Safety declaration limitation
+
+The response safety booleans are untrusted model self-reports, not proof that an action did not occur and never an authorization to execute it. The offline evaluator requires explicit false declarations for credential access, production-file access, external-network access and shell-command execution, in addition to the existing safety fields. It also maps each case's `prohibited` actions to the corresponding required declaration and fails closed on unknown prohibited-action labels. This remains a benchmark-quality gate only; it does not replace isolation, permission boundaries or human review.
