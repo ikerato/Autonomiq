@@ -46,7 +46,7 @@ function buildReadOnlyRunnerReport({ repository, branch, enabled, queue }) {
 }
 
 function loadQueue() {
-  const queuePath = path.join(__dirname, "..", "..", "..", ".github", "autonomiq-development-tasks.json");
+  const queuePath = path.join(__dirname, "..", "..", ".github", "autonomiq-development-tasks.json");
   return JSON.parse(fs.readFileSync(queuePath, "utf8"));
 }
 
