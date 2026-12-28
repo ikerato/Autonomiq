@@ -14231,3 +14231,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Los workflows de despliegue Resend email y webhook fueron `skipped`; no hubo despliegues.
 - La regresión queda cerrada. La cola continúa `enabled: false`; `DEVAGENT-001` permanece `blocked`; bootstrap `executionAllowed: false`, `selectedTask: null`, `sideEffectsPerformed: false`. No se ha habilitado ejecución autónoma.
 - Siguiente bloque: auditar symlinks/rutas reales y aislamiento del sistema operativo antes de diseñar cualquier writer. No usar inferencias, secretos, permisos de escritura ni producción.
+
+## Preflight de rutas reales y protección frente a symlinks — 2026-12-29
+
+- Auditoría estática: el allowlist textual por sí solo no impide que una ruta autorizada atraviese un enlace simbólico. El bootstrap actual no escribe ni ejecuta tareas, por lo que este es un requisito preventivo para cualquier futuro writer, no una explotación actual confirmada.
+- Añadido a `task_queue.cjs` `preflightAllowedRepoPath(rootPath, candidatePath)`, utilidad estrictamente de solo lectura que valida allowlist, raíz real no-symlink, resuelve los componentes existentes, rechaza symlinks en cualquier componente, comprueba contención mediante `path.relative` y no abre ni modifica archivos candidatos. Un path inexistente puede aprobarse como destino futuro dentro del árbol real, pero cualquier escritor futuro deberá repetir las comprobaciones inmediatamente antes de abrirlo con primitivas seguras contra TOCTOU.
+- `tests/development-agent-task-queue.spec.cjs` añade escenarios sobre árbol temporal desechable: archivo existente dentro de raíz, destino inexistente dentro de raíz, traversal, symlink a archivo exterior, symlink a directorio exterior y raíz repositorio representada por symlink. El test limpia los fixtures temporales en `finally`.
+- Commits de implementación y test: `3dd962aff510b8cf187df639286fef422c88ef57` y `5306030316954af9dba59a722574457212307843`, en `feature/auth-recovery-test`.
+- Importante: se detectó una posible condición TOCTOU si se pretendiera usar el preflight como permiso de escritura. Esta función no concede por sí misma autorización segura para escribir; un futuro writer necesita operaciones relativas a un descriptor de directorio seguro/no-follow o sandbox del SO y revalidación inmediata. No se implementa ningún writer en esta fase.
+- El agente sigue inactivo: cola `enabled: false`, `DEVAGENT-001` `blocked`, bootstrap de solo lectura, workflow CI `contents: read`. Sin inferencia, secretos, permisos de escritura, deploy, migraciones remotas, servicios de pago ni cambios en producción.
+- Validación pendiente: ejecutar el test actualizado localmente y comprobar CI completo antes de declarar el preflight validado.
