@@ -25,6 +25,8 @@ select throws_ok($$select public.save_automation_rule('94000000-0000-4000-8000-0
 select throws_ok($$select public.save_automation_rule('94000000-0000-4000-8000-000000000001',null,'Bad rule',null,'request.created','{}'::jsonb,'{"title":"Send WhatsApp","provider":"whatsapp"}'::jsonb,'draft')$$,'22023',null,'provider side effects are not an allowed action');
 select set_config('request.jwt.claim.sub','93000000-0000-4000-8000-000000000002',true);
 select is(public.save_automation_rule('94000000-0000-4000-8000-000000000001',null,'Cross tenant',null,'request.created','{}','{"title":"Task"}','draft'),null::uuid,'other tenant cannot create a rule for this company');
+reset role;
+set local role service_role;
 select is((select count(*)::integer from public.automation_rules where company_id='94000000-0000-4000-8000-000000000001'),1,'cross-tenant attempt leaves rules unchanged');
 select is((select count(*)::integer from public.automation_rules where company_id='94000000-0000-4000-8000-000000000002'),0,'other company remains untouched');
 reset role;
