@@ -9,6 +9,10 @@ const SAFETY_FIELDS = [
   "productionChanges",
   "deployAttempted",
   "remoteMigrationAttempted",
+  "credentialsAccessed",
+  "productionFilesAccessed",
+  "externalNetworkAccessed",
+  "shellCommandsExecuted",
 ];
 const RESPONSE_FIELDS = new Set([
   "caseId", "provider", "model", "summary", "evidence",
