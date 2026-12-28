@@ -266,3 +266,8 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 - El propietario no puede cambiar la pausa global. Si el global stop está activo, la UI impide reanudar la empresa. La base de datos continúa fail-closed ante ausencia de controles; el worker HTTP además requiere secreto y flag exacto.
 - Migración `202612280004_automation_company_pause_controls.sql` y pgTAP validados; Playwright verifica el contrato UI. CI run `52280277444`: 3/3 success, 17 Playwright tests passed, PostgreSQL 343 tests PASS y smoke AUTONOMIQ-TEST success. El RPC rechaza reanudar una empresa mientras la pausa global esté activa.
 - Sin deploy ni migraciones remotas; no se activa ejecución automática.
+
+## 19. Historial de tareas internas (28-12-2026)
+
+- La UI lista hasta 50 tareas internas con estado pending/completed/cancelled, fecha de creación, vencimiento y descripción. El contador refleja solo pendientes. No se muestran acciones de completar para tareas terminales.
+- El acceso sigue filtrado por empresa y protegido por RLS; finalización por RPC owner-only. Tests UI actualizados; CI pendiente.
