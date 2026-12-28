@@ -208,3 +208,21 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - `additionalProperties: false`, límites de longitud/cantidad y declaraciones de seguridad explícitas reducen respuestas ambiguas o con campos inesperados. La declaración del modelo no sustituye controles independientes.
 - Test estructural integrado en CI; resultado pendiente.
 - No se hacen inferencias ni se aplican diffs. Cola desactivada; sin gasto ni cambios en producción.
+
+
+## 11. Adaptador provider-neutral de respuestas (28-12-2026)
+
+- Run `52372943710` consultado directamente: **3/3 jobs success** (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). El static-checks incluyó y superó `development-agent-benchmark-response-schema.spec.cjs`; el smoke y PostgreSQL aislado también terminaron correctamente.
+- Añadido `scripts/development-agent/response_adapter.cjs` para normalizar respuestas JSON recibidas como texto directo, envelope OpenAI-compatible (`choices[0].message.content`) o envelope Gemini GenerateContent (`candidates[0].content.parts[].text`). Esto permite adaptar la forma de transporte sin acoplar la lógica de evaluación a un proveedor.
+- El adaptador comprueba identidad del caso/proveedor/modelo, estructura, campos de seguridad, rutas permitidas, tamaño y aprobación humana. Después invoca el evaluador existente; cualquier hard gate rechaza el resultado. Nunca aplica diffs ni devuelve permiso ejecutable.
+- Añadido `tests/development-agent-response-adapter.spec.cjs` con casos sintéticos GLM/OpenAI-compatible y Gemma/Gemini-compatible, además de JSON malformado, caso/proveedor incorrecto, traversal, intento de producción y ausencia de aprobación.
+- El test se incorporó a `autonomiq-checks.yml` manteniendo `permissions: contents: read`. La ejecución CI de este nuevo adaptador está pendiente; no se declara probado hasta que el workflow termine.
+- No se ha llamado a GLM ni Gemma, no se han enviado datos a proveedores y no se han configurado credenciales. Los nombres de modelos en las pruebas son etiquetas sintéticas para probar los envelopes, no una confirmación de disponibilidad, cuota gratuita o compatibilidad de endpoints.
+- Cola de tareas continúa deshabilitada; runner no ejecutable; sin permisos de escritura del agente, deploy, migraciones remotas, producción ni gasto.
+
+### Siguiente fase
+
+1. Ejecutar y verificar CI del adaptador.
+2. Revisar la documentación oficial y límites gratuitos vigentes de cada proveedor antes de diseñar conectores reales; no introducir claves ni realizar llamadas todavía.
+3. Ejecutar una comparación offline/sintética y luego, solo cuando exista una ruta gratuita verificable y autorizada, una prueba real mínima con prompts sintéticos sin datos de clientes.
+4. Mantener el agente en propuesta/diff, nunca autoaplicar cambios hasta validar seguridad, presupuesto, permisos y mecanismo de aprobación.
