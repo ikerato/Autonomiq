@@ -23,7 +23,11 @@ const probe = [
   "assert.throws(() => fs.writeFileSync('/root/autonomiq-sandbox-denied', 'no'), 'root home must not be writable');",
   "assert.equal(fs.existsSync('/var/run/docker.sock'), false, 'Docker socket must not be mounted');",
   "assert.equal(fs.existsSync('/run/secrets'), false, 'secret mount must not exist');",
-  "console.log(JSON.stringify({uid: process.getuid(), workspaceWrite: true, rootfsWriteDenied: true, dockerSocketAbsent: true, secretMountAbsent: true}));"
+  "const status = fs.readFileSync('/proc/self/status', 'utf8');",
+  "assert.match(status, /^CapEff:\\s*0+$/m, 'all Linux capabilities must be dropped');",
+  "assert.match(status, /^NoNewPrivs:\\s*1$/m, 'no-new-privileges must be active');",
+  "assert.equal(Object.keys(process.env).some((key) => /(TOKEN|SECRET|API_KEY|PASSWORD)/i.test(key)), false, 'no credential-like environment variables may be present');",
+  "console.log(JSON.stringify({uid: process.getuid(), workspaceWrite: true, rootfsWriteDenied: true, dockerSocketAbsent: true, secretMountAbsent: true, capabilitiesDropped: true, noNewPrivileges: true, credentialEnvAbsent: true}));"
 ].join("\n");
 
 function run(args, options = {}) {
@@ -61,6 +65,9 @@ try {
   assert.match(output, /"rootfsWriteDenied":true/);
   assert.match(output, /"dockerSocketAbsent":true/);
   assert.match(output, /"secretMountAbsent":true/);
+  assert.match(output, /"capabilitiesDropped":true/);
+  assert.match(output, /"noNewPrivileges":true/);
+  assert.match(output, /"credentialEnvAbsent":true/);
   assert.equal(fs.readFileSync(marker, "utf8"), "workspace-write-ok");
 
   const inspect = run(["image", "inspect", "--format", "{{.Id}}", imageId]);
