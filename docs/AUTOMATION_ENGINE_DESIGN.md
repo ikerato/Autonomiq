@@ -225,3 +225,14 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 - Primera pasada de migración detectó que las FK compuestas de aprobaciones/auditoría necesitaban clave única `(id,company_id)` en runs; añadida antes de volver a probar.
 - Primera pasada pgTAP detectó que el test intentaba consultar directamente la tabla de controles de empresa sin permiso SELECT; se cambió por una comprobación de privilegios, manteniendo el control server-only.
 - Reejecución completa en CI: migraciones aplicadas a Supabase local efímero; 298 tests PostgreSQL PASS, tests de concurrencia Stripe y WhatsApp PASS, static checks PASS y smoke AUTONOMIQ-TEST PASS. No se conectó a producción ni se aplicó migración remota.
+
+## 15. Worker SQL y tareas internas — primera implementación (28-12-2026)
+
+- Migración `supabase/migrations/202612280002_automation_worker_execution.sql` añade contexto de evento limitado a 8 KiB, clave compuesta de solicitud/empresa y `automation_follow_up_tasks` con RLS tenant-scoped.
+- RPC `claim_automation_run`: reclama como máximo un trabajo por llamada usando `FOR UPDATE SKIP LOCKED`; lease configurable 15–300 segundos (60 por defecto), token aleatorio de fencing, contador de intentos y recuperación de leases vencidos. Máximo 3 intentos; trabajos agotados pasan a `permanent_error`.
+- RPC `complete_automation_run`: exige run en estado running, lease vigente/token correcto, controles global/empresa activos y regla activa. Obtiene `service_request_id` del contexto reservado (no del navegador), verifica que pertenece a la misma empresa y crea una única tarea interna por `source_run_id` en la misma transacción que marca el run succeeded y registra auditoría.
+- RPC `fail_automation_run`: token vigente, códigos de error acotados, reintentos transitorios a 1 y 5 minutos y máximo 3 intentos. No reintenta errores permanentes.
+- Las RPC quedan solo para `service_role`; los propietarios solo pueden leer tareas de su empresa. No pueden insertar tareas ni ejecutar/claim runs directamente.
+- Prueba pgTAP `supabase/tests/automation_worker_execution.test.sql` (26 assertions) añadida para RLS, privilegios, pausa, claim, fencing, tarea idempotente y retry. CI pendiente.
+- Alcance actual: primitivas SQL del worker, todavía no hay Edge Function/cron/scheduler que las invoque; no se ejecuta en segundo plano. No se envían correos/WhatsApp ni se realizan efectos externos.
+- Sin migraciones remotas, deploy, secretos ni gasto.
