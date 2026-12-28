@@ -14386,3 +14386,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Comprueba que el SHA tiene formato completo, que el checkout exportado no contiene `.git` y que no hay symlinks ni hardlinks antes de usarlo como fixture. La exportación es de solo lectura y no altera el checkout original.
 - Este paso valida la mecánica de exportación aislada en CI; el futuro despachador todavía tendrá que comprobar explícitamente repositorio, rama permitida y SHA de la tarea antes de exportar. No se monta el checkout efímero en el contenedor actual ni se ejecuta código de él.
 - Commit harness: `9bed50e385bf38e0ee53e6fd44ef011438cd29ee`. Validación CI pendiente.
+
+
+### Corrección del checkout efímero: hardlinks internos de Git archive — 2026-12-29
+
+- La primera ejecución del nuevo checkout efímero falló en el preflight de hardlinks: `git archive`/`tar` materializó algunos blobs idénticos como hardlinks internos (nlink=3). No eran enlaces a rutas externas, pero el preflight estricto los rechazó correctamente.
+- Se ha añadido una normalización previa en el directorio temporal exportado: primero rechaza symlinks, después reemplaza cada archivo regular con `nlink > 1` por una copia independiente creada en el mismo directorio y finalmente exige `nlink=1` en todo el árbol. No se toca el checkout original.
+- La nueva versión del harness está pendiente de CI. No declarar el checkout efímero validado hasta que pase.
