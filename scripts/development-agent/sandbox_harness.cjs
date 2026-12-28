@@ -41,11 +41,11 @@ function breakInternalHardlinks(directory) {
     assert.equal(stat.isSymbolicLink(), false, "checkout must not contain symlinks");
     if (stat.isDirectory()) {
       breakInternalHardlinks(target);
-    } else if (stat.isFile() && stat.nlink > 1) {
-      // Git archive may encode duplicate tracked blobs as tar hardlinks.
-      // Replace each occurrence with an independent file before validating/mounting.
+    } else if (stat.isFile()) {
+      // Re-materialize every regular file as a fresh inode. This deterministically
+      // breaks all hardlink groups, including links shared by three or more paths.
       const bytes = fs.readFileSync(target);
-      const replacement = path.join(directory, `.autonomiq-copy-${process.pid}-${Math.random().toString(16).slice(2)}`);
+      const replacement = `${target}.autonomiq-independent-copy`;
       fs.writeFileSync(replacement, bytes, { flag: "wx", mode: stat.mode & 0o777 });
       fs.renameSync(replacement, target);
     }
