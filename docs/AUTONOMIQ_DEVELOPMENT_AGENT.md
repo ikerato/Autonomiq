@@ -271,3 +271,10 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - La primera ejecución CI de esta modificación falló en una expectativa del test del evaluador; se corrigió haciendo obligatorios los cuatro campos adicionales de forma global. Último commit de la corrección: `919e3486664e39da84b394b5ee9c5fca7b958d25`.
 - **CI pendiente para el último commit**: no hay checks asociados todavía. No declarar esta modificación validada hasta una ejecución completa. No se han invocado modelos ni se han habilitado herramientas, shell, escrituras o diffs.
 - Las declaraciones de seguridad son auto-reportes del modelo y no prueban ausencia de actividad; no sustituyen aislamiento ni revisión humana.
+
+
+### Cobertura del mapa de acciones prohibidas (28-12-2026)
+
+- El evaluador exporta ahora un mapa inmutable de acciones prohibidas y el test de casos valida que todas las prohibiciones declaradas por los cinco escenarios están mapeadas a un campo de seguridad obligatorio.
+- Checks locales aislados con Node.js v22.16.0: evaluación de las diez declaraciones de seguridad por caso y cobertura de las nueve etiquetas existentes. No es una ejecución de la suite completa.
+- La validación CI del último cambio sigue pendiente: GitHub Actions no ha devuelto una ejecución para el último commit de código `e24cbc52e28e5668c510c3873d6f9a7a54e0be2b`.
