@@ -33,12 +33,18 @@ const dependencyBlocked = structuredClone(runnable);
 dependencyBlocked.tasks[0].dependencies = ["DEVAGENT-000"];
 assert.ok(validateDevelopmentTaskQueue(dependencyBlocked).some((error) => error.includes("unknown dependency")));
 
+// Explicit directory roots are accepted only when they are allowlisted.
+// A single trailing slash is not treated as an empty path segment.
+const allowedDirectoryRoots = structuredClone(runnable);
+allowedDirectoryRoots.tasks[0].allowedPaths = ["scripts/development-agent/"];
+assert.deepEqual(validateDevelopmentTaskQueue(allowedDirectoryRoots), []);
+
 for (const unsafePath of [
   "../../supabase/config.toml",
   "docs/../supabase/config.toml",
   "docs/./private.md",
   "docs//private.md",
-  "docs/",
+  "docs",
   "docs/" + "a".repeat(301),
   ".github/workflows/autonomiq-checks.yml",
 ]) {
