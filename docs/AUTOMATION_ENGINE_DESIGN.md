@@ -251,3 +251,11 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 - El claim y la finalización revalidan `internal.create_follow_up_task` allowlisted. El handler no acepta IDs, empresa, contexto ni acciones del request HTTP.
 - Tests del handler: 10 Deno tests; CI total Deno 277 passed, 0 failed. CI run `52276412905`: 3/3 jobs success; PostgreSQL 324 tests PASS; concurrencia real de workers PASS; smoke AUTONOMIQ-TEST PASS; static checks PASS.
 - No se ha añadido ningún secreto, no se ha activado el worker, no se ha desplegado la función ni aplicado migración remota. Coste 0 €.
+
+## 17. Bandeja de tareas automáticas en Automations (28-12-2026)
+
+- UI lista tareas pendientes de `automation_follow_up_tasks` filtrando empresa y estado, ordenadas por vencimiento y creación. Muestra título, descripción y fecha límite; permite refrescar y completar.
+- La tabla no concede UPDATE a authenticated. La finalización usa RPC SECURITY DEFINER `complete_automation_follow_up_task(uuid)`, con `search_path` fijo, autenticación, verificación de propiedad de `companies.owner_id`, transición única pending→completed y evento `automation.task_completed` en auditoría.
+- Repetición y usuario de otra empresa devuelven false sin alterar la tarea. No se expone el RPC a anon. La UI no invoca funciones de comunicación ni servicios externos.
+- Traducciones añadidas para los cinco idiomas y tests Playwright/pgTAP añadidos. CI en curso; no se declara validado hasta su conclusión.
+- No deploy ni migración remota. El worker permanece bloqueado por secreto y feature flag ausentes.
