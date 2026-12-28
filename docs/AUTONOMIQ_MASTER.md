@@ -13852,4 +13852,4 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 
 - La bandeja de Automations ahora muestra tareas pendientes, completadas y canceladas (últimas 50), con estado, descripción, vencimiento y fecha de creación. El contador solo cuenta tareas pendientes.
 - Solo las tareas pendientes muestran acción de completar; la finalización sigue protegida por RPC owner-only y queda auditada.
-- Playwright actualizado para comprobar consulta multiestado, contador/estados y traducciones en cinco idiomas. CI pendiente.
+- Playwright actualizado para comprobar consulta multiestado, contador/estados y traducciones en cinco idiomas. CI run `52280971332`: 3/3 jobs success; Playwright 17 passed; PostgreSQL `Files=15, Tests=343, Result: PASS`; smoke AUTONOMIQ-TEST success.
