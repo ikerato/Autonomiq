@@ -93,7 +93,7 @@ function validateDevelopmentTaskQueue(queue, branch = ALLOWED_BRANCH) {
 
 function selectNextDevelopmentTask(queue, branch = ALLOWED_BRANCH) {
   const errors = validateDevelopmentTaskQueue(queue, branch);
-  if (errors.length > 0) return { task: null, errors };
+  if (errors.length > 0 || queue.enabled !== true) return { task: null, errors };
   const completed = new Set(queue.tasks.filter((task) => task.status === "done").map((task) => task.id));
   const task = queue.tasks.find((candidate) =>
     candidate.status === "pending" &&
