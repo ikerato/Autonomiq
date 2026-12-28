@@ -13829,3 +13829,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - MVP propuesto sin efectos externos: detectar solicitudes pendientes y crear recordatorios internos. Email, WhatsApp, invitaciones, cobros, cambios de precio, anuncios y otras acciones externas/económicas quedan fuera del primer worker; comunicaciones externas requieren consentimiento y aprobación, acciones económicas nunca son autónomas.
 - No se han creado tablas, migraciones, Edge Functions ni workers; no hay cambios de comportamiento. El diseño queda pendiente de revisión antes de implementarlo. Coste 0 €, sin deploy ni migraciones remotas.
 - Google Calendar sigue preparado en código pero sin conexión OAuth real; requiere proyecto/cliente Google de prueba y autorización para añadir secretos/deploy/activar flags. El motor se diseña en paralelo sin activar ninguna integración externa.
+
+### Interfaz de tareas automáticas y finalización por propietario (28-12-2026)
+
+- Se añadió a Automations una lista de tareas internas pendientes: título, descripción, vencimiento, contador y botón de completar. Se carga al abrir la vista y tiene actualización manual.
+- La consulta se limita a `currentCompany.id` y estado `pending`; la tabla mantiene RLS de lectura solo para el propietario. No se conceden permisos directos de UPDATE a authenticated.
+- Nueva migración local/CI `202612280003_automation_task_owner_completion.sql`: RPC `complete_automation_follow_up_task(uuid)`, SECURITY DEFINER con `search_path` fijo; comprueba `auth.uid()`, propiedad de la empresa y estado pendiente, marca completada y escribe evento de auditoría con actor. Ejecutable solo por authenticated, no por anon.
+- UI utiliza exclusivamente esa RPC. No se envían correos/WhatsApp ni se realizan efectos externos.
+- Añadidos pgTAP `automation_task_owner_completion.test.sql` (8 assertions) y Playwright `automation-tasks.spec.cjs`; las etiquetas están traducidas en EN/ES/FR/IT/DE.
+- CI en curso para validar migración, RLS, auditoría, i18n y UI. Run de validación principal asociado a commit `ce3c3732da5378e3d2d51c503d4bb11288b0a7ef`; commits posteriores contienen cambios de documentación únicamente. No declarar validado hasta el resultado final.
+- Sin migraciones remotas, deploy, worker activado, scheduler, secretos ni gasto. Coste 0 €.
