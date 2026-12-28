@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "enabled": false,
+  "branch": "feature/auth-recovery-test",
+  "maxTasksPerRun": 1,
+  "tasks": [
+    {
+      "id": "DEVAGENT-001",
+      "title": "Build a read-only runner bootstrap after provider and entrypoint validation",
+      "status": "blocked",
+      "validationProfile": "node-contract-only",
+      "allowedPaths": [
+        ".github/",
+        "docs/AUTONOMIQ_DEVELOPMENT_AGENT.md",
+        "scripts/development-agent/"
+      ],
+      "acceptanceCriteria": [
+        "Runner starts only from an explicitly authorized entrypoint.",
+        "Runner has no write token and cannot create commits.",
+        "Runner executes one bounded task and exits.",
+        "All logs are sanitized and the kill switch defaults to disabled."
+      ],
+      "dependencies": []
+    }
+  ]
+}
