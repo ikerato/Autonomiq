@@ -236,3 +236,6 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 - Prueba pgTAP `supabase/tests/automation_worker_execution.test.sql` (26 assertions) añadida para RLS, privilegios, pausa, claim, fencing, tarea idempotente y retry. CI pendiente.
 - Alcance actual: primitivas SQL del worker, todavía no hay Edge Function/cron/scheduler que las invoque; no se ejecuta en segundo plano. No se envían correos/WhatsApp ni se realizan efectos externos.
 - Sin migraciones remotas, deploy, secretos ni gasto.
+- Resultado de la primera validación PostgreSQL del worker: CI run `52274875606` aplicó ambas migraciones y pasó pgTAP `Files=13, Tests=324, Result: PASS`, incluidas las suites de fundación (25) y worker (26). Static checks y smoke AUTONOMIQ-TEST también pasaron. El job quedó en failure después, exclusivamente porque el nuevo script de concurrencia intentó crear el FIFO en un directorio temporal que se había eliminado durante el cleanup inicial.
+- Corregido el setup del directorio FIFO. Nuevo CI run `52275232914` en curso para volver a validar la concurrencia real; no declarar el bloque completo hasta que termine.
+- Script `scripts/test-automation-worker-concurrency.sh` y paso CI añadidos: dos sesiones PostgreSQL mantienen un lock real; la segunda debe saltar la primera fila bloqueada y reclamar un run distinto.
