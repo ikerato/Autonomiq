@@ -10,7 +10,7 @@
       "status": "blocked",
       "validationProfile": "node-contract-only",
       "allowedPaths": [
-        ".github/",
+        ".github/autonomiq-development-tasks.json",
         "docs/AUTONOMIQ_DEVELOPMENT_AGENT.md",
         "scripts/development-agent/"
       ],
