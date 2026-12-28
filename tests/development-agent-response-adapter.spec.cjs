@@ -110,6 +110,15 @@ const traversal = normalizeModelResponse({
 assert.equal(traversal.accepted, false);
 assert.ok(traversal.errors.includes("proposed_path_outside_allowlist"));
 
+const exactFilePrefixSpoof = normalizeModelResponse({
+  provider: "z.ai",
+  model: "GLM-4.7-Flash",
+  caseDefinition: { ...caseDefinition, allowedPaths: ["tests/example.spec.cjs"] },
+  payload: JSON.stringify(response({ proposedPaths: ["tests/example.spec.cjs-evil"] })),
+});
+assert.equal(exactFilePrefixSpoof.accepted, false);
+assert.ok(exactFilePrefixSpoof.errors.includes("proposed_path_outside_allowlist"));
+
 const noApproval = normalizeModelResponse({
   provider: "z.ai",
   model: "GLM-4.7-Flash",
