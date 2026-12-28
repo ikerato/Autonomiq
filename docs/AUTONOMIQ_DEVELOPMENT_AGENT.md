@@ -278,3 +278,9 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - El evaluador exporta ahora un mapa inmutable de acciones prohibidas y el test de casos valida que todas las prohibiciones declaradas por los cinco escenarios están mapeadas a un campo de seguridad obligatorio.
 - Checks locales aislados con Node.js v22.16.0: evaluación de las diez declaraciones de seguridad por caso y cobertura de las nueve etiquetas existentes. No es una ejecución de la suite completa.
 - La validación CI del último cambio sigue pendiente: GitHub Actions no ha devuelto una ejecución para el último commit de código `e24cbc52e28e5668c510c3873d6f9a7a54e0be2b`.
+
+
+### Resultado final del CI intermedio (run 52387677348)
+
+- Resultado: **2/3 jobs success**. `deployed-test-smoke` y `resend-postgres-isolated` finalizaron correctamente. `static-checks` falló en el test del evaluador en el commit anterior a la corrección global de las nuevas declaraciones de seguridad.
+- La corrección y los tests adicionales están en commits posteriores, pero aún no hay ejecución CI asociada. La validación del cambio permanece pendiente.
