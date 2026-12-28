@@ -47,6 +47,28 @@ test('every translation key is present in all five supported languages', async (
 });
 
 
+test('Google Calendar settings explain one-way sync and disconnect effects in all five locales', async () => {
+  const start = source.indexOf('const interfaceTranslations =');
+  const end = source.indexOf('function tr(', start);
+  const dictionariesSource = source.slice(start, end) + '\n' +
+    'globalThis.__i18nDictionaries = { interfaceTranslations, extendedInterfaceTranslations, finalViewTranslations };';
+  const sandbox = {};
+  vm.runInNewContext(dictionariesSource, sandbox);
+  const dictionaries = sandbox.__i18nDictionaries;
+  for (const language of ['en', 'es', 'fr', 'it', 'de']) {
+    const merged = Object.assign({}, dictionaries.interfaceTranslations[language],
+      dictionaries.extendedInterfaceTranslations[language],
+      dictionaries.finalViewTranslations[language]);
+    expect(merged.googleCalendarSyncDirectionWarning, 'Missing Google sync direction warning in ' + language).toBeTruthy();
+    expect(merged.googleCalendarDisconnectEffects, 'Missing Google disconnect effects in ' + language).toBeTruthy();
+    expect(merged.googleCalendarDisconnectConfirm, 'Missing Google disconnect confirmation in ' + language).toMatch(/Google Calendar/);
+  }
+  expect(source).toContain('id="googleCalendarSettingsCard"');
+  expect(source).toContain('id="connectGoogleCalendar" type="button" disabled aria-disabled="true"');
+  expect(source).toContain('const GOOGLE_CALENDAR_UI_ENABLED = false;');
+  expect(source).toContain('const GOOGLE_CALENDAR_STATUS_UI_ENABLED = false;');
+});
+
 test('request status controls use localized labels in all five locales', async () => {
   const start = source.indexOf('const interfaceTranslations =');
   const end = source.indexOf('function tr(', start);
