@@ -50,4 +50,17 @@ const duplicateIds = structuredClone(runnable);
 duplicateIds.tasks.push({ ...duplicateIds.tasks[0] });
 assert.ok(validateDevelopmentTaskQueue(duplicateIds).some((error) => error.includes("unique")));
 
+const cyclicDependencies = structuredClone(runnable);
+cyclicDependencies.tasks[0].dependencies = ["DEVAGENT-002"];
+cyclicDependencies.tasks.push({
+  ...cyclicDependencies.tasks[0],
+  id: "DEVAGENT-002",
+  dependencies: ["DEVAGENT-001"],
+});
+assert.ok(validateDevelopmentTaskQueue(cyclicDependencies).some((error) => error.includes("acyclic")));
+
+const selfDependency = structuredClone(runnable);
+selfDependency.tasks[0].dependencies = ["DEVAGENT-001"];
+assert.ok(validateDevelopmentTaskQueue(selfDependency).some((error) => error.includes("acyclic")));
+
 console.log("Development agent task queue contract passed");
