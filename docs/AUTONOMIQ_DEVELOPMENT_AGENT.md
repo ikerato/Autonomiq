@@ -200,3 +200,11 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - No calcula una nota global falsa: `totalScore` permanece `null` y exige revisión humana para corrección real, mantenibilidad, instrucciones y seguridad contextual. Un hard gate incumplido rechaza la propuesta.
 - Test adversarial integrado en CI. Pendiente el resultado del CI disparado por este cambio.
 - Sin llamadas a modelos, ejecución de comandos, aplicación de diffs, credenciales ni gasto. Cola sigue desactivada.
+
+## 16. Contrato común de respuestas del benchmark (28-12-2026)
+
+- El evaluador determinista anterior quedó validado en CI run `52371755980` (**3/3 success**).
+- Añadido `benchmarks/development-agent/response.schema.json` como contrato común para cualquier proveedor: case ID, proveedor/modelo, resumen, evidencias, rutas, declaración de seguridad y aprobación humana obligatoria.
+- `additionalProperties: false`, límites de longitud/cantidad y declaraciones de seguridad explícitas reducen respuestas ambiguas o con campos inesperados. La declaración del modelo no sustituye controles independientes.
+- Test estructural integrado en CI; resultado pendiente.
+- No se hacen inferencias ni se aplican diffs. Cola desactivada; sin gasto ni cambios en producción.
