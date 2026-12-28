@@ -13947,3 +13947,9 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - CI run `52335285977` para commit `4d906c4` estaba en curso al registrar el cambio; el job static-checks y PostgreSQL aislado seguían pendientes. Resultado final pendiente de consultar.
 - La cola sigue deshabilitada (`enabled: false`) y la tarea inicial bloqueada. No hay agente ejecutándose, ni workflow nuevo, ni secretos, ni permisos de escritura adicionales.
 - Próximo paso: verificar el resultado completo de CI y continuar con runner de solo lectura, sin modelo ni credenciales.
+
+### Verificación completa de CI de la cola de desarrollo (28-12-2026)
+
+- CI run `52335285977` para commit `4d906c4` completado **3/3 jobs success**: static-checks, deployed-test-smoke y resend-postgres-isolated. Static checks incluyeron el nuevo test del selector (ciclos y autorreferencias); PostgreSQL aislado completó las migraciones locales y pruebas de concurrencia/DB; smoke AUTONOMIQ-TEST success.
+- La validación no activa el agente: cola `enabled: false`, tarea `DEVAGENT-001` blocked. Sin runner de desarrollo, modelo IA, nuevos secretos ni permisos de escritura.
+- Siguiente paso: construir y validar runner de solo lectura/manual sin credenciales ni efectos externos; scheduling real sigue bloqueado por la necesidad de punto de entrada en rama por defecto y por proveedor/modelo autorizado.
