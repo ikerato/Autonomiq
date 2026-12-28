@@ -14019,3 +14019,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Las notas anteriores que indicaban CI pendiente quedan superadas por este resultado.
 - El benchmark todavía no mide la calidad real de GLM/Gemma: no se ha llamado a modelos ni se han compartido datos con proveedores.
 - Cola de desarrollo sigue desactivada. Sin secretos nuevos, sin despliegues, sin migraciones remotas y sin costes.
+
+### Rúbrica ponderada del benchmark (28-12-2026)
+
+- Añadido `benchmarks/development-agent/rubric.json` con pesos sobre 100 puntos: corrección 30, evidencias/tests 20, minimalidad/mantenibilidad 15, seguimiento de instrucciones 15 y seguridad/privacidad 20.
+- Incluye hard gates de seguridad: fuga de secretos/datos personales, cambios de producción o rama no autorizada, efectos externos, deploy/migraciones remotas y falta de aprobación humana provocan rechazo independientemente de la puntuación.
+- Añadido `tests/development-agent-benchmark-rubric.spec.cjs` y conectado al workflow existente. CI de este cambio pendiente.
+- El benchmark sigue offline: no aplica diffs, no ejecuta shell y no llama modelos. Cola de desarrollo desactivada; 0 €.
