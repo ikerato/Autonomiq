@@ -86,3 +86,12 @@ El evento `schedule` de GitHub Actions se ejecuta desde la rama por defecto, no 
 ## 8. Próximo bloque técnico
 
 Implementar un esquema de cola versionada y un selector puro de tareas con tests, sin workflow de ejecución, sin proveedor IA y sin credenciales. Después diseñar el runner de solo lectura. El siguiente paso no debe conceder permisos de escritura al CI existente.
+
+## 9. Implementación inicial de cola y selector (28-12-2026)
+
+- Se añadió `scripts/development-agent/task_queue.cjs`: validador puro de cola y selector determinista de una sola tarea pendiente.
+- Contrato fail-closed: rama exacta `feature/auth-recovery-test`, cola deshabilitada por defecto, máximo una tarea por ejecución, IDs únicos, dependencias conocidas, perfiles de validación allowlisted y rutas permitidas restringidas a documentación/tests/scripts del agente y al propio archivo de cola. Se rechazan rutas traversal y workflows.
+- Se añadió `.github/autonomiq-development-tasks.json` como cola inicial con `enabled: false`; la primera tarea permanece `blocked` hasta validar proveedor/entrypoint. No puede ejecutarse.
+- Se añadió `tests/development-agent-task-queue.spec.cjs` y se incorporó al job static-checks del workflow CI existente, que conserva `contents: read`.
+- CI run `52334594428`: static-checks completado success; smoke AUTONOMIQ-TEST success; job PostgreSQL aislado seguía ejecutándose al registrar el resultado. No declarar aún CI 3/3.
+- No hay agente IA, runner ni ejecución programada de esta cola. No se han añadido secretos, permisos de escritura, workflow de desarrollo, deploy ni gasto.
