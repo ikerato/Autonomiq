@@ -14344,3 +14344,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - También han pasado los contratos de cola, bootstrap, política de aislamiento y benchmark offline/casos/rúbrica. `deployed-test-smoke` está `success`.
 - Los jobs `static-checks` (incluyendo validación de navegador posterior) y `resend-postgres-isolated` siguen en ejecución al registrar este punto; no declarar aún CI global completo.
 - Los workflows de despliegue Resend/email para AUTONOMIQ-TEST aparecen `skipped`; no se ha desplegado nada.
+
+
+### Preflight de symlinks y hardlinks antes del montaje — 2026-12-29
+
+- El harness incorpora un escáner recursivo del checkout temporal que rechaza enlaces simbólicos y archivos con `nlink > 1` antes de montar el directorio en el contenedor.
+- Añade fixtures controlados: crea un symlink y un hardlink hacia un sentinel fuera del workspace, comprueba que el preflight los detecta y elimina ambos antes de iniciar Docker. Después verifica que el sentinel del host sigue intacto.
+- Esta prueba demuestra la detección del fixture en el harness; el futuro despachador deberá aplicar el mismo control al checkout real y usar una copia limpia, no confiar en archivos recibidos de terceros.
+- Commit del harness: `c7bc7068f83bb18014562080a1298d597138fc6a`. Validación CI pendiente.
