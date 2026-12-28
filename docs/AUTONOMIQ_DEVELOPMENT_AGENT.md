@@ -95,3 +95,9 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Se añadió `tests/development-agent-task-queue.spec.cjs` y se incorporó al job static-checks del workflow CI existente, que conserva `contents: read`.
 - CI run `52334594428`: static-checks completado success; smoke AUTONOMIQ-TEST success; job PostgreSQL aislado seguía ejecutándose al registrar el resultado. No declarar aún CI 3/3.
 - No hay agente IA, runner ni ejecución programada de esta cola. No se han añadido secretos, permisos de escritura, workflow de desarrollo, deploy ni gasto.
+
+### Endurecimiento del grafo de dependencias (28-12-2026)
+
+- El validador ahora detecta dependencias desconocidas y ciclos (incluidas autorreferencias), para que la cola no acepte planes imposibles de ejecutar.
+- Tests añadidos para ciclos y dependencias a sí misma. CI run `52335285977` estaba en curso al registrar este cambio; static checks y PostgreSQL aislado pendientes de finalización. No declarar aún la validación.
+- La cola permanece `enabled: false`; la tarea inicial sigue bloqueada. No se ejecuta código de agente ni hay runner activo.
