@@ -17,12 +17,20 @@ function isPlainObject(value) {
 
 function isSafeRepoPath(value) {
   if (typeof value !== "string" || value.length === 0 || value.length > 300 ||
-      value.startsWith("/") || value.includes("\\") ||
-      value.split("/").some((part) => part === "" || part === "." || part === "..")) {
+      value.startsWith("/") || value.includes("\\\\")) {
     return false;
   }
+
+  // A single trailing slash is valid only as part of an explicitly allowed
+  // directory prefix. Empty segments elsewhere remain invalid.
+  const pathWithoutTrailingSlash = value.endsWith("/") ? value.slice(0, -1) : value;
+  if (pathWithoutTrailingSlash.length === 0 ||
+      pathWithoutTrailingSlash.split("/").some((part) => part === "" || part === "." || part === "..")) {
+    return false;
+  }
+
   return ALLOWED_PATH_PREFIXES.some((prefix) =>
-    prefix.endsWith("/") ? value.startsWith(prefix) : value === prefix
+    prefix.endsWith("/") ? (value === prefix || value.startsWith(prefix)) : value === prefix
   );
 }
 
