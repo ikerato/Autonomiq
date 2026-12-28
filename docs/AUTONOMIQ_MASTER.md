@@ -14052,3 +14052,14 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Comparación consultada: `feature/auth-recovery-test` está divergida respecto a `main` (1526 ahead, 1 behind según GitHub Compare). No fusionar ni actualizar la rama base sin revisión; no se ha tocado `main`.
 - Sin llamadas a modelos, cambios de secretos, despliegues efectivos, migraciones remotas, producción ni gasto.
 - Siguiente paso: conseguir una ejecución verificable de `autonomiq-checks` para el commit actual; después continuar con el runner de desarrollo de solo lectura, manteniendo la cola deshabilitada hasta resolver proveedor, entrada autorizada y permisos.
+
+
+### CI del contrato común y adaptador de respuestas del agente (28-12-2026)
+
+- Verificación retrospectiva de GitHub Actions run `52372943710`: los tres jobs terminaron **success**: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. En static-checks pasó `development-agent-benchmark-response-schema.spec.cjs`; PostgreSQL aislado pasó las comprobaciones de concurrencia Stripe, WhatsApp y automation worker y las pruebas de integración locales. Smoke AUTONOMIQ-TEST pasó; pruebas autenticadas opcionales permanecieron skipped.
+- Se añadió `scripts/development-agent/response_adapter.cjs`, adaptador provider-neutral para texto JSON directo, envelope OpenAI-compatible y envelope Gemini GenerateContent. Valida contrato, identidad de caso/proveedor/modelo, seguridad, rutas permitidas y aprobación; delega evaluación en el evaluador existente. Nunca aplica diffs y siempre devuelve `executable: false`.
+- Se añadió `tests/development-agent-response-adapter.spec.cjs` para envelopes sintéticos GLM/Gemma y entradas malformadas o inseguras. Integrado en `autonomiq-checks.yml`; el workflow conserva `permissions: contents: read`.
+- El CI de run `52372943710` es anterior al adaptador y **no valida** el test nuevo. La ejecución CI del commit `4571ad93` no se ha podido confirmar todavía; adaptador pendiente de CI.
+- GLM-4.7-Flash y Gemma 4 siguen siendo candidatos de evaluación, no proveedores conectados: no se ha comprobado ni autorizado cuota gratuita/endpoints, no hay credenciales añadidas y no se han realizado llamadas reales.
+- Cola del agente desactivada, runner no ejecutable, sin permisos de escritura del agente, sin efectos externos, despliegues, migraciones remotas, cambios en producción ni gasto.
+- Siguiente paso: obtener CI verde del adaptador; después revisar disponibilidad/cuotas gratuitas y documentación oficial antes de implementar conectores de inferencia. Solo se usarán datos sintéticos y una prueba pequeña autorizada; la salida seguirá siendo propuesta para revisión humana.
