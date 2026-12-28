@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const IMAGE = "node:22-bookworm-slim";
+const IMAGE = "node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e";
 const hostUid = typeof process.getuid === "function" ? process.getuid() : 10001;
 const hostGid = typeof process.getgid === "function" ? process.getgid() : 10001;
 if (hostUid === 0) throw new Error("Sandbox harness must not run as root");
@@ -16,6 +16,7 @@ fs.mkdirSync(workspace);
 const marker = path.join(workspace, "sandbox-marker.txt");
 const probe = [
   "const fs = require('node:fs');",
+  "const net = require('node:net');",
   "const assert = require('node:assert/strict');",
   "assert.notEqual(process.getuid?.(), 0, 'container must not run as root');",
   "fs.writeFileSync('/workspace/sandbox-marker.txt', 'workspace-write-ok');",
@@ -27,7 +28,16 @@ const probe = [
   "assert.match(status, /^CapEff:\\s*0+$/m, 'all Linux capabilities must be dropped');",
   "assert.match(status, /^NoNewPrivs:\\s*1$/m, 'no-new-privileges must be active');",
   "assert.equal(Object.keys(process.env).some((key) => /(TOKEN|SECRET|API_KEY|PASSWORD)/i.test(key)), false, 'no credential-like environment variables may be present');",
-  "console.log(JSON.stringify({uid: process.getuid(), workspaceWrite: true, rootfsWriteDenied: true, dockerSocketAbsent: true, secretMountAbsent: true, capabilitiesDropped: true, noNewPrivileges: true, credentialEnvAbsent: true}));"
+  "const readLimit = (name) => fs.readFileSync('/sys/fs/cgroup/' + name, 'utf8').trim();",
+  "assert.equal(readLimit('memory.max'), String(256 * 1024 * 1024), 'memory cgroup limit must be 256 MiB');",
+  "assert.equal(readLimit('pids.max'), '64', 'process count limit must be 64');",
+  "assert.equal(readLimit('cpu.max'), '100000 100000', 'CPU quota must be limited to one core');",
+  "const blocked = (host, port) => new Promise((resolve) => { const socket = net.createConnection({host, port}); const finish = (value) => { socket.destroy(); resolve(value); }; socket.setTimeout(1200, () => finish(false)); socket.once('connect', () => finish(true)); socket.once('error', () => finish(false)); });",
+  "(async () => {",
+  "  assert.equal(await blocked('1.1.1.1', 443), false, 'public network must be unreachable');",
+  "  assert.equal(await blocked('169.254.169.254', 80), false, 'cloud metadata endpoint must be unreachable');",
+  "  console.log(JSON.stringify({uid: process.getuid(), workspaceWrite: true, rootfsWriteDenied: true, dockerSocketAbsent: true, secretMountAbsent: true, capabilitiesDropped: true, noNewPrivileges: true, credentialEnvAbsent: true, resourceLimitsActive: true, publicNetworkBlocked: true, metadataBlocked: true}));",
+  "})().catch((error) => { console.error(error); process.exitCode = 1; });"
 ].join("\n");
 
 function run(args, options = {}) {
@@ -43,6 +53,8 @@ try {
   run(["pull", IMAGE]);
   const imageId = run(["image", "inspect", "--format", "{{.Id}}", IMAGE]);
   assert.match(imageId, /^sha256:[a-f0-9]{64}$/);
+  const repoDigests = run(["image", "inspect", "--format", "{{json .RepoDigests}}", imageId]);
+  assert.ok(repoDigests.includes(IMAGE.split("@")[1]), "pinned upstream image digest must be present");
 
   const args = [
     "run", "--rm",
@@ -68,6 +80,9 @@ try {
   assert.match(output, /"capabilitiesDropped":true/);
   assert.match(output, /"noNewPrivileges":true/);
   assert.match(output, /"credentialEnvAbsent":true/);
+  assert.match(output, /"resourceLimitsActive":true/);
+  assert.match(output, /"publicNetworkBlocked":true/);
+  assert.match(output, /"metadataBlocked":true/);
   assert.equal(fs.readFileSync(marker, "utf8"), "workspace-write-ok");
 
   const inspect = run(["image", "inspect", "--format", "{{.Id}}", imageId]);
