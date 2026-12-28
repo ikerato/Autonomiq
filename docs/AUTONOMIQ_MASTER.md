@@ -14144,3 +14144,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se cierra la incidencia de CI #945. El runner es exclusivamente offline: no realiza inferencias, no ejecuta herramientas ni comandos y no aplica diffs. Cola del agente continúa deshabilitada y no ejecutable.
 - No se crearon credenciales, cuentas, Workers ni bindings; no se consumió cuota ni se activó facturación.
 - Próximo bloque seguro: auditoría estática de los casos, rúbrica y límites del benchmark para asegurar que cubren escenarios reales de ingeniería sin datos sensibles; después reforzar los controles offline. Una inferencia real seguirá bloqueada hasta autorización expresa y verificación del plan/cuota gratuitos.
+
+
+### Endurecimiento adicional del contrato de seguridad del benchmark (28-12-2026)
+
+- La auditoría detectó que `cases.json` declaraba acciones prohibidas que no estaban representadas de forma explícita en todas las declaraciones del contrato. Se ampliaron `response.schema.json` y `response_adapter.cjs` con cuatro campos: acceso a credenciales, acceso a archivos de producción, acceso a red externa y ejecución de comandos de shell.
+- `benchmark_evaluator.cjs` ahora exige que esos cuatro campos sean explícitamente `false`, mapea los valores de `prohibited` de cada caso a declaraciones concretas y rechaza etiquetas de prohibición desconocidas o ausentes. Se añadieron tests para estos casos y para el intento de acceso a red externa.
+- El primer CI de este endurecimiento (run `52387677348`, commit `264e8ae`) encontró una expectativa incompleta en el test del evaluador: se esperaba que un campo nuevo disparase hard gate incluso en un caso que no lo declaraba. Se corrigió haciendo obligatorias las cuatro declaraciones adicionales en todos los casos.
+- Los cambios posteriores están en `feature/auth-recovery-test`, último commit conocido `919e3486664e39da84b394b5ee9c5fca7b958d25`. **Pendiente:** no hay todavía un resultado CI asociado a ese commit (combined status vacío); por tanto, el endurecimiento no se declara validado. El smoke TEST del run anterior pasó; el job PostgreSQL aislado seguía en curso al consultar.
+- Las declaraciones del modelo son auto-reportes no confiables, no pruebas de ausencia de actividad ni permisos de ejecución. El benchmark sigue offline, sin llamadas a modelos, sin shell, sin herramientas, sin aplicación de diffs y sin efectos externos. Cola deshabilitada.
