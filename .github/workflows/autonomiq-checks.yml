@@ -62,6 +62,9 @@ jobs:
       - name: Verify provider-neutral development agent response adapter
         run: node tests/development-agent-response-adapter.spec.cjs
 
+      - name: Verify offline development agent benchmark runner
+        run: node tests/development-agent-benchmark-runner.spec.cjs
+
       - name: Verify Resend webhook migration contract
         run: node tests/resend-webhook-migration-contract.spec.cjs
 
