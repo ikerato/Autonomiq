@@ -913,6 +913,13 @@ footer{color:#8b97a9}
         <span data-i18n="loadingFollowUps">Loading follow-up requests...</span>
       </div>
       <div class="card">
+      <div class="card" id="automationTasksCard">
+        <h3 data-i18n="automationTasksTitle">Automated follow-up tasks</h3>
+        <p class="sub" data-i18n="automationTasksHelp">Internal tasks created by approved automation rules. Nothing is sent to customers.</p>
+        <div class="stats"><div class="stat"><span data-i18n="automationTasksPending">Pending internal tasks</span><h2 id="automationTaskCount">0</h2></div></div>
+        <button id="refreshAutomationTasks" type="button"><span data-i18n="refreshAutomationTasks">Refresh tasks</span></button>
+        <div id="automationTaskList" class="sub" aria-live="polite"><span data-i18n="loadingAutomationTasks">Loading automated tasks...</span></div>
+      </div>
   <h3 data-i18n="customerResponseReminders">Customer response reminders</h3>
   <p class="sub">
     <span data-i18n="waitingCustomerHelp">Requests currently waiting for a customer response.</span>
@@ -2045,6 +2052,12 @@ Object.assign(extendedInterfaceTranslations.fr, {"googleCalendarSyncDirectionWar
 Object.assign(extendedInterfaceTranslations.it, {"googleCalendarSyncDirectionWarning":"Sincronizzazione unidirezionale: AUTONOMIQ è la fonte attendibile. La sincronizzazione successiva sovrascrive i campi gestiti degli eventi Google e ricrea gli eventi eliminati in Google. Le modifiche apportate in Google non vengono importate. Non vengono aggiunti ospiti né inviti.","googleCalendarDisconnectEffects":"La disconnessione revoca l'accesso di AUTONOMIQ e rimuove le credenziali salvate. Non elimina gli eventi già creati in Google Calendar né gli appuntamenti salvati in AUTONOMIQ."});
 
 Object.assign(extendedInterfaceTranslations.de, {"googleCalendarSyncDirectionWarning":"Einweg-Synchronisierung: AUTONOMIQ ist die maßgebliche Datenquelle. Die nächste Synchronisierung überschreibt verwaltete Google-Ereignisfelder und erstellt in Google gelöschte Ereignisse erneut. Änderungen in Google werden nicht importiert. Es werden keine Gäste oder Einladungen hinzugefügt.","googleCalendarDisconnectEffects":"Beim Trennen wird der Zugriff von AUTONOMIQ widerrufen und der gespeicherte Zugangsschlüssel entfernt. Bereits in Google Calendar erstellte Ereignisse und in AUTONOMIQ gespeicherte Termine werden nicht gelöscht."});
+
+Object.assign(finalViewTranslations.en, {"automationTasksTitle":"Automated follow-up tasks","automationTasksHelp":"Internal tasks created by approved automation rules. Nothing is sent to customers.","automationTasksPending":"Pending internal tasks","refreshAutomationTasks":"Refresh tasks","loadingAutomationTasks":"Loading automated tasks...","automationTasksLoadFailed":"Could not load automated tasks.","noAutomationTasks":"No pending automated tasks.","automationTaskDue":"Due: ","automationTaskNoDueDate":"No due date","completeAutomationTask":"Mark task as completed","automationTaskCompleteFailed":"Could not complete this task. Refresh and try again."});
+Object.assign(finalViewTranslations.es, {"automationTasksTitle":"Tareas de seguimiento automáticas","automationTasksHelp":"Tareas internas creadas por reglas de automatización aprobadas. No se envía nada a los clientes.","automationTasksPending":"Tareas internas pendientes","refreshAutomationTasks":"Actualizar tareas","loadingAutomationTasks":"Cargando tareas automáticas...","automationTasksLoadFailed":"No se han podido cargar las tareas automáticas.","noAutomationTasks":"No hay tareas automáticas pendientes.","automationTaskDue":"Vence: ","automationTaskNoDueDate":"Sin fecha límite","completeAutomationTask":"Marcar tarea como completada","automationTaskCompleteFailed":"No se ha podido completar la tarea. Actualiza e inténtalo de nuevo."});
+Object.assign(finalViewTranslations.fr, {"automationTasksTitle":"Tâches de suivi automatisées","automationTasksHelp":"Tâches internes créées par des règles d’automatisation approuvées. Aucun message n’est envoyé aux clients.","automationTasksPending":"Tâches internes en attente","refreshAutomationTasks":"Actualiser les tâches","loadingAutomationTasks":"Chargement des tâches automatisées...","automationTasksLoadFailed":"Impossible de charger les tâches automatisées.","noAutomationTasks":"Aucune tâche automatisée en attente.","automationTaskDue":"Échéance : ","automationTaskNoDueDate":"Aucune échéance","completeAutomationTask":"Marquer la tâche comme terminée","automationTaskCompleteFailed":"Impossible de terminer cette tâche. Actualisez et réessayez."});
+Object.assign(finalViewTranslations.it, {"automationTasksTitle":"Attività di follow-up automatiche","automationTasksHelp":"Attività interne create da regole di automazione approvate. Non viene inviato nulla ai clienti.","automationTasksPending":"Attività interne in sospeso","refreshAutomationTasks":"Aggiorna attività","loadingAutomationTasks":"Caricamento delle attività automatiche...","automationTasksLoadFailed":"Impossibile caricare le attività automatiche.","noAutomationTasks":"Nessuna attività automatica in sospeso.","automationTaskDue":"Scadenza: ","automationTaskNoDueDate":"Nessuna scadenza","completeAutomationTask":"Segna l’attività come completata","automationTaskCompleteFailed":"Impossibile completare questa attività. Aggiorna e riprova."});
+Object.assign(finalViewTranslations.de, {"automationTasksTitle":"Automatische Nachfassaufgaben","automationTasksHelp":"Interne Aufgaben aus freigegebenen Automatisierungsregeln. Es werden keine Nachrichten an Kunden gesendet.","automationTasksPending":"Ausstehende interne Aufgaben","refreshAutomationTasks":"Aufgaben aktualisieren","loadingAutomationTasks":"Automatische Aufgaben werden geladen...","automationTasksLoadFailed":"Automatische Aufgaben konnten nicht geladen werden.","noAutomationTasks":"Keine ausstehenden automatischen Aufgaben.","automationTaskDue":"Fällig: ","automationTaskNoDueDate":"Kein Fälligkeitsdatum","completeAutomationTask":"Aufgabe als erledigt markieren","automationTaskCompleteFailed":"Diese Aufgabe konnte nicht abgeschlossen werden. Bitte aktualisieren und erneut versuchen."});
 
 function tr(key, fallback) { return interfaceTranslations[currentInterfaceLanguage]?.[key] || extendedInterfaceTranslations[currentInterfaceLanguage]?.[key] || finalViewTranslations[currentInterfaceLanguage]?.[key] || fallback; }
 const savedInterfaceLanguage=localStorage.getItem('autonomiq-interface-language');
@@ -3233,6 +3246,32 @@ async function loadFollowUps() {
     listElement.appendChild(item);
   });
 }
+async function loadAutomationTasks() {
+  if (!currentCompany) return;
+  const countElement=$('automationTaskCount'), listElement=$('automationTaskList');
+  const {data,error}=await supabase.from('automation_follow_up_tasks').select('id,title,description,due_at,status,created_at')
+    .eq('company_id',currentCompany.id).eq('status','pending')
+    .order('due_at',{ascending:true,nullsFirst:false}).order('created_at',{ascending:true});
+  if(error){countElement.textContent='—';listElement.textContent=tr('automationTasksLoadFailed','Could not load automated tasks.');return;}
+  const tasks=data||[];countElement.textContent=String(tasks.length);listElement.replaceChildren();
+  if(!tasks.length){listElement.textContent=tr('noAutomationTasks','No pending automated tasks.');return;}
+  tasks.forEach(task=>{
+    const item=document.createElement('div');item.className='card';
+    const title=document.createElement('h3');title.textContent=task.title;
+    const description=document.createElement('p');description.textContent=task.description||tr('noDescription','No description');
+    const due=document.createElement('p');due.className='sub';
+    due.textContent=task.due_at?tr('automationTaskDue','Due: ')+new Date(task.due_at).toLocaleString():tr('automationTaskNoDueDate','No due date');
+    const complete=document.createElement('button');complete.type='button';complete.textContent=tr('completeAutomationTask','Mark task as completed');
+    complete.addEventListener('click',async()=>{
+      complete.disabled=true;complete.textContent=tr('saving','Saving...');
+      const {data:completed,error:completionError}=await supabase.rpc('complete_automation_follow_up_task',{p_task_id:task.id});
+      if(completionError||completed!==true){alert(tr('automationTaskCompleteFailed','Could not complete this task. Refresh and try again.'));complete.disabled=false;complete.textContent=tr('completeAutomationTask','Mark task as completed');return;}
+      await loadAutomationTasks();
+    });
+    item.append(title,description,due,complete);listElement.appendChild(item);
+  });
+}
+
   async function loadAppointmentCustomers() {
   if (!currentCompany) return;
 
@@ -3741,6 +3780,7 @@ if (view === 'aiManagerView') {
     if (view === 'automationsView') {
   await loadFollowUps();
   await loadCustomerResponses();
+  await loadAutomationTasks();
 }
     if (view === 'calendarView') {
   await loadAppointmentCustomers();
@@ -3796,6 +3836,10 @@ $('refreshAiManager').addEventListener('click', async () => {
 
   button.disabled = false;
   button.textContent = tr('refreshFollowUps', 'Refresh follow-ups');
+});
+  $('refreshAutomationTasks').addEventListener('click', async () => {
+  const button=$('refreshAutomationTasks');button.disabled=true;button.textContent=tr('refreshing','Refreshing...');
+  await loadAutomationTasks();button.disabled=false;button.textContent=tr('refreshAutomationTasks','Refresh tasks');
 });
   $('refreshCustomerResponses').addEventListener('click', async () => {
   const button = $('refreshCustomerResponses');
