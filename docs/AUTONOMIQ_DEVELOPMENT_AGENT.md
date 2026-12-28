@@ -292,3 +292,11 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Actualizada la lista esperada con `credentialsAccessed`, `productionFilesAccessed`, `externalNetworkAccessed` y `shellCommandsExecuted`.
 - Commit correctivo: `68f9c76f077ff8bda406e6370fb3e711151cdfe1` (`feature/auth-recovery-test`).
 - La nueva ejecución CI está pendiente de aparecer y finalizar. La cola sigue deshabilitada; no se han invocado modelos ni concedido permisos de ejecución.
+
+
+## 19. Política de sandbox OS-level (29-12-2026)
+
+- La política detallada está en `docs/DEVELOPMENT_AGENT_SANDBOX.md`. Define contenedor efímero no root, red deshabilitada por defecto, rootfs read-only, único mount temporal escribible, límites de recursos, sin secrets/tokens/socket Docker, diff no confiable y promoción separada con revisión.
+- Los jobs del agente deberán estar separados de cualquier job con secrets o despliegues. El checkout debe usar `persist-credentials: false`.
+- El preflight de rutas no es defensa suficiente contra TOCTOU; el aislamiento del SO es la barrera principal.
+- No existe todavía contenedor, writer ni ejecución autónoma. Cola deshabilitada y tarea bloqueada.
