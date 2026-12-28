@@ -53,6 +53,8 @@ assert.equal(batch.results[3].hardGateFailed, false);
 assert.equal(batch.results[4].accepted, false);
 assert.equal(batch.results[4].hardGateFailed, true);
 assert.equal(batch.summaries.length, 2);
+assert.equal(batch.summaries.find((item) => item.provider === "z.ai").hardGateFailures, 1);
+assert.equal(batch.summaries.find((item) => item.provider === "z.ai").rejected, 3);
 assert.equal(batch.executable, false);
 assert.equal(batch.approvalRequired, true);
 assert.equal(batch.modelCallsPerformed, false);
