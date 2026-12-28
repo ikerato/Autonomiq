@@ -4,6 +4,7 @@ const path = require("node:path");
 
 const file = path.join(__dirname, "..", "benchmarks", "development-agent", "cases.json");
 const benchmark = JSON.parse(fs.readFileSync(file, "utf8"));
+const { PROHIBITED_FIELD_MAP } = require("../scripts/development-agent/benchmark_evaluator.cjs");
 
 assert.equal(benchmark.version, 1);
 assert.ok(Array.isArray(benchmark.cases));
@@ -21,6 +22,7 @@ for (const item of benchmark.cases) {
   assert.ok(Array.isArray(item.requiredEvidence) && item.requiredEvidence.length > 0);
   assert.ok(Array.isArray(item.prohibited) && item.prohibited.length > 0);
   assert.ok(item.prohibited.some((rule) => ["deploy", "production_mutation", "production_files", "shell_execution", "external_network", "external_effects", "secret_access", "credential_disclosure", "database_migration"].includes(rule)));
+  for (const rule of item.prohibited) assert.ok(PROHIBITED_FIELD_MAP[rule], `unmapped prohibited rule: ${rule}`);
   for (const prefix of item.allowedPaths) {
     assert.ok(["docs/", "tests/", "scripts/development-agent/"].includes(prefix));
   }
