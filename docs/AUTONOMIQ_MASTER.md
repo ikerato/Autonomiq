@@ -14393,3 +14393,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La primera ejecución del nuevo checkout efímero falló en el preflight de hardlinks: `git archive`/`tar` materializó algunos blobs idénticos como hardlinks internos (nlink=3). No eran enlaces a rutas externas, pero el preflight estricto los rechazó correctamente.
 - Se ha añadido una normalización previa en el directorio temporal exportado: primero rechaza symlinks, después reemplaza cada archivo regular con `nlink > 1` por una copia independiente creada en el mismo directorio y finalmente exige `nlink=1` en todo el árbol. No se toca el checkout original.
 - La nueva versión del harness está pendiente de CI. No declarar el checkout efímero validado hasta que pase.
+
+
+### Segundo ajuste de normalización de hardlinks — 2026-12-29
+
+- La normalización condicional de `nlink > 1` no eliminó todos los grupos de hardlinks producidos por el archivo tar (CI volvió a encontrar un archivo con `nlink=3`). La aserción estricta detectó correctamente que el árbol aún no estaba limpio.
+- Se cambió a una materialización determinista: cada archivo regular del checkout exportado se copia a un inode nuevo en el mismo directorio y se renombra sobre el original; luego el escáner exige `nlink=1` en todo el árbol. Los symlinks se rechazan antes de copiar.
+- Solo afecta al directorio temporal generado desde `git archive`; nunca modifica el checkout fuente. Commit `be5fd4ddca04b138dbcb50021be440c61129dd35`; CI pendiente.
