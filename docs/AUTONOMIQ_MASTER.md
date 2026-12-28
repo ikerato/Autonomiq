@@ -14197,3 +14197,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - GitHub confirma que el commit `e4496ef7d223858ea19fefe37e4fffdaa73693b7` está en la rama de trabajo. No hay checks de CI asociados ni status checks reportados para ese commit: los workflows de deploy Resend/email aparecen como `skipped`; el workflow de comprobaciones no se dispara por commits exclusivamente bajo `docs/**`.
 - Estado de control confirmado en la rama: cola `enabled: false`, tarea `DEVAGENT-001` en `blocked`; bootstrap con `executionAllowed: false`, `selectedTask: null`, `sideEffectsPerformed: false`.
 - No ejecutar inferencias, no habilitar runner, no modificar producción, no desplegar ni realizar migraciones remotas.
+
+
+### Auditoría de aislamiento del runner — revisión estática y hardening (28-12-2026)
+
+- Revisados `task_queue.cjs`, `runner_bootstrap.cjs`, sus tests, `benchmark_runner.cjs` y `.github/workflows/autonomiq-checks.yml`.
+- El bootstrap solo lee el JSON local de la cola y emite un informe. No contiene escritura de archivos, `child_process`, ejecución de shell, llamadas de red, selección de tarea ni aplicación de diffs. El informe fija `executionAllowed: false`, `selectedTask: null` y `sideEffectsPerformed: false`.
+- La cola mantiene `enabled: false`; `DEVAGENT-001` permanece `blocked`. El validador rechaza `enabled: true`, por lo que la selección de tareas permanece intencionadamente inalcanzable en el estado actual.
+- El workflow de CI declara `permissions: contents: read`. El job de integración live usa secretos de AUTONOMIQ-TEST y smoke tests, pero no se ha disparado manualmente ni se han ejecutado tests live en esta auditoría. Los jobs de deploy no se han autorizado ni ejecutado.
+- Hallazgo corregido: el validador de rutas de la cola rechazaba `..` y rutas absolutas, pero aceptaba segmentos ambiguos como `.` y segmentos vacíos. Ahora limita la longitud, rechaza segmentos vacíos, `.`, `..`, barras invertidas y rutas absolutas; mantiene el allowlist de directorios y archivo exacto.
+- Añadidos tests para `docs/./private.md`, `docs//private.md`, segmentos de traversal, rutas excesivas y rutas fuera del allowlist. Commits: `04866b3e7755af9577d5fc468e33ccd2a4e35fce` y `c2afc1e8261513e7347a4c7f4ee91a29a43fc1c4`.
+- Riesgo pendiente antes de permitir cualquier escritura futura: un allowlist textual no evita escapes mediante enlaces simbólicos. Cualquier futuro escritor deberá resolver rutas reales dentro de una raíz de trabajo aislada, rechazar symlinks, limitar permisos del sistema operativo y operar sin token de escritura/credenciales de producción. No existe aún ese escritor y no debe implementarse/activarse como parte de esta fase.
+- Estado de validación: el endurecimiento de rutas de la cola está committed pero aún pendiente de ejecución local y CI. La auditoría estática no equivale a una prueba de seguridad dinámica.
+- Sin cambios en producción, despliegues, migraciones remotas, inferencias, secretos ni efectos externos.
