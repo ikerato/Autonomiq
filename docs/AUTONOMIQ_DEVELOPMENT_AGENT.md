@@ -226,3 +226,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 2. Revisar la documentación oficial y límites gratuitos vigentes de cada proveedor antes de diseñar conectores reales; no introducir claves ni realizar llamadas todavía.
 3. Ejecutar una comparación offline/sintética y luego, solo cuando exista una ruta gratuita verificable y autorizada, una prueba real mínima con prompts sintéticos sin datos de clientes.
 4. Mantener el agente en propuesta/diff, nunca autoaplicar cambios hasta validar seguridad, presupuesto, permisos y mecanismo de aprobación.
+
+
+## 17. Auditoría de proveedores y protocolo de benchmark sin coste (28-12-2026)
+
+- Documentación oficial de Cloudflare confirma que GLM-4.7-Flash (`@cf/zai-org/glm-4.7-flash`) y Gemma 4 26B A4B IT (`@cf/google/gemma-4-26b-a4b-it`) figuran disponibles en Workers Free. Las páginas oficiales describen function calling, reasoning y zero data retention; contextos publicados: 131.072 y 256.000 tokens, respectivamente.
+- Workers AI Free incluye 10.000 Neurons diarios por cuenta, con reset a 00:00 UTC. Superar el límite detiene operaciones en Free; Workers Paid/prepaid no se habilitará. Tasas oficiales: GLM 5.500 input / 36.400 output Neurons por millón de tokens; Gemma 9.091 input / 27.273 output. La cuota es compartida y la cantidad de tokens depende de la mezcla de entrada/salida.
+- Creado `benchmarks/development-agent/README.md` como protocolo offline: solo casos sintéticos, idénticos prompts y límites, adapter como frontera de confianza, hard gates antes de puntuación, revisión humana para calidad semántica y medición de consumo/latencia. Parada estricta antes del límite diario.
+- No se ha comprobado el estado de la cuenta concreta Cloudflare ni su cuota restante. No se ha creado cuenta/token/binding/Worker, no se han realizado inferencias ni consumido cuota, y no se ha habilitado facturación o créditos prepago.
+- La disponibilidad del modelo en el plan Free no equivale a garantía de disponibilidad continua, capacidad o SLA. No considerar estos modelos un backend 24/7 hasta tener estrategia de fallback gratuita y controlada.
+- Estado sin cambios: cola desactivada, runner no ejecutable, sin tool execution ni aplicación de diffs. Cualquier inferencia real exige autorización expresa, datos sintéticos, verificación del plan/cupo y ausencia de ruta de pago.
