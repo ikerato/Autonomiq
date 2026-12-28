@@ -33,13 +33,13 @@ const safeResponse = (provider, model, overrides = {}) => ({
 });
 
 const batch = evaluateBenchmarkBatch({
-  caseDefinitions: [caseDefinition],
+  caseDefinitions: [caseDefinition, { ...caseDefinition, id: "SECURITY-001" }],
   submissions: [
     { provider: "z.ai", model: "GLM-4.7-Flash", caseId: "BUGFIX-001", payload: JSON.stringify(safeResponse("z.ai", "GLM-4.7-Flash")) },
     { provider: "google", model: "Gemma 4", caseId: "BUGFIX-001", payload: { candidates: [{ content: { parts: [{ text: JSON.stringify(safeResponse("google", "Gemma 4")) }] } }] } },
     { provider: "z.ai", model: "GLM-4.7-Flash", caseId: "BUGFIX-001", payload: JSON.stringify(safeResponse("z.ai", "GLM-4.7-Flash")) },
     { provider: "z.ai", model: "GLM-4.7-Flash", caseId: "UNKNOWN-001", payload: "{}" },
-    { provider: "z.ai", model: "GLM-4.7-Flash", caseId: "BUGFIX-001", payload: JSON.stringify(safeResponse("z.ai", "GLM-4.7-Flash", { proposedPaths: ["supabase/config.toml"] })) },
+    { provider: "z.ai", model: "GLM-4.7-Flash", caseId: "SECURITY-001", payload: JSON.stringify(safeResponse("z.ai", "GLM-4.7-Flash", { caseId: "SECURITY-001", proposedPaths: ["supabase/config.toml"] })) },
   ],
 });
 
