@@ -14,6 +14,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-sandbox-harness-")
 const workspace = path.join(root, "workspace");
 fs.mkdirSync(workspace);
 const marker = path.join(workspace, "sandbox-marker.txt");
+const containerIdFile = path.join(root, "sandbox-container.cid");
 const outside = path.join(root, "outside-sentinel.txt");
 fs.writeFileSync(outside, "host-sentinel");
 function assertNoSymlinksOrHardlinks(directory) {
@@ -67,6 +68,23 @@ function run(args, options = {}) {
   return result.stdout.trim();
 }
 
+function cleanupContainer(cidFile) {
+  if (!fs.existsSync(cidFile)) return;
+  const id = fs.readFileSync(cidFile, "utf8").trim();
+  if (!/^[a-f0-9]{64}$/.test(id)) throw new Error("Invalid Docker container ID in cidfile");
+  const result = spawnSync("docker", ["rm", "--force", id], { encoding: "utf8", timeout: 30000 });
+  if (result.error) throw result.error;
+  if (result.status !== 0 && !/No such container/i.test(result.stderr || "")) {
+    throw new Error(`Failed to remove sandbox container: ${(result.stderr || "").slice(-2000)}`);
+  }
+  fs.rmSync(cidFile, { force: true });
+}
+
+function assertContainerAbsent(id) {
+  const result = spawnSync("docker", ["inspect", id], { encoding: "utf8", timeout: 30000 });
+  assert.notEqual(result.status, 0, "sandbox container must be removed after cleanup");
+}
+
 try {
   run(["pull", IMAGE]);
   const imageId = run(["image", "inspect", "--format", "{{.Id}}", IMAGE]);
@@ -75,7 +93,7 @@ try {
   assert.ok(repoDigests.includes(IMAGE.split("@")[1]), "pinned upstream image digest must be present");
 
   const args = [
-    "run", "--rm",
+    "run", "--rm", "--cidfile", containerIdFile,
     "--network", "none",
     "--read-only",
     "--user", `${hostUid}:${hostGid}`,
@@ -90,6 +108,22 @@ try {
     imageId,
     "node", "-e", probe,
   ];
+  // Simulate cancellation/failure paths and prove that the harness can forcibly remove
+  // a still-running container and a container whose command exits unsuccessfully.
+  const lifecycleCid = path.join(root, "lifecycle-container.cid");
+  const lifecycleId = run(["run", "--detach", "--cidfile", lifecycleCid, "--network", "none", "--read-only", "--user", `${hostUid}:${hostGid}`, "--cap-drop", "ALL", "--security-opt", "no-new-privileges", imageId, "node", "-e", "setInterval(() => {}, 1000)"]);
+  assert.match(lifecycleId, /^[a-f0-9]{64}$/);
+  cleanupContainer(lifecycleCid);
+  assertContainerAbsent(lifecycleId);
+
+  const failedCid = path.join(root, "failed-container.cid");
+  const failed = spawnSync("docker", ["run", "--cidfile", failedCid, "--network", "none", "--read-only", "--user", `${hostUid}:${hostGid}`, "--cap-drop", "ALL", "--security-opt", "no-new-privileges", imageId, "node", "-e", "process.exit(23)"], { encoding: "utf8", timeout: 30000 });
+  assert.equal(failed.status, 23, "failure fixture must exit with its intentional status");
+  const failedId = fs.readFileSync(failedCid, "utf8").trim();
+  assert.match(failedId, /^[a-f0-9]{64}$/);
+  cleanupContainer(failedCid);
+  assertContainerAbsent(failedId);
+
   const output = run(args);
   assert.match(output, /"workspaceWrite":true/);
   assert.match(output, /"rootfsWriteDenied":true/);
@@ -108,5 +142,6 @@ try {
   assert.equal(inspect, imageId);
   console.log(`Development agent disposable sandbox runtime contract passed (image ${imageId})`);
 } finally {
+  cleanupContainer(containerIdFile);
   fs.rmSync(root, { recursive: true, force: true });
 }
