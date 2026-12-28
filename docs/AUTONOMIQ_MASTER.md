@@ -14116,3 +14116,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Añadido `benchmarks/development-agent/README.md` con protocolo de comparación: cinco casos sintéticos, mismas instrucciones/parámetros, adaptador común, hard gates, evaluación humana separada, medición de latencia/uso y parada antes del límite gratuito. CI no debe invocar modelos.
 - **No** se ha creado cuenta, token, binding, Worker o conector; no se ha llamado a modelos ni consumido cuota. No se ha configurado facturación, no se ha hecho deploy ni se ha tocado producción. Cola y runner siguen desactivados.
 - Próximo paso: revisión estática del protocolo/adapter y añadir tests locales de contrato del protocolo si procede; después preparar una ruta de inferencia explícitamente desactivada. La prueba real con prompts sintéticos requiere autorización expresa y comprobar primero el estado de cuenta Workers Free y el bloqueo efectivo de cualquier ruta de pago.
+
+
+### Runner offline de comparación — implementación en rama (28-12-2026)
+
+- Añadido `scripts/development-agent/benchmark_runner.cjs`: recibe submissions sintéticas/guardadas, las empareja con los cinco casos, normaliza mediante el adaptador y agrega resultados por proveedor/modelo. Rechaza casos desconocidos y submissions duplicadas; distingue errores de formato de hard-gate violations.
+- Añadido `tests/development-agent-benchmark-runner.spec.cjs` con fixtures sintéticos para envelopes GLM/OpenAI-compatible y Gemma/Gemini-compatible, duplicados, IDs desconocidos y rutas no permitidas. El runner declara siempre `modelCallsPerformed: false`, `diffsApplied: false`, `executable: false` y `approvalRequired: true`.
+- Incorporado el test al job `static-checks` de `autonomiq-checks.yml`. Los cambios están en `feature/auth-recovery-test`.
+- Verificación de CI: no se encontró aún una ejecución de Actions asociada al commit que añade el paso del runner; combined status no devuelve checks. Por tanto, test y cambio de workflow quedan **pendientes de CI** y no se declaran validados. No se ha ejecutado localmente en este entorno.
+- Sin llamadas a modelos, credenciales, cuenta/Worker/binding Cloudflare, consumo de cuota, facturación, despliegues, migraciones remotas o cambios en producción. Cola y runner autónomo continúan desactivados; este runner es únicamente un evaluador offline de fixtures.
+- Siguiente paso: obtener una ejecución CI verificable del nuevo test. Después, solo si CI pasa, preparar el conector de inferencia detrás de un opt-in explícito y un guard de cuota/free-plan; no realizar llamadas hasta autorización expresa.
