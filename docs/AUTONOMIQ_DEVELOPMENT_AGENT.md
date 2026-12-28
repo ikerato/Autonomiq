@@ -101,3 +101,8 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - El validador ahora detecta dependencias desconocidas y ciclos (incluidas autorreferencias), para que la cola no acepte planes imposibles de ejecutar.
 - Tests añadidos para ciclos y dependencias a sí misma. CI run `52335285977` estaba en curso al registrar este cambio; static checks y PostgreSQL aislado pendientes de finalización. No declarar aún la validación.
 - La cola permanece `enabled: false`; la tarea inicial sigue bloqueada. No se ejecuta código de agente ni hay runner activo.
+
+### Resultado final de CI para la cola (28-12-2026)
+
+- CI run `52335285977` completado **3/3 success**: static-checks, smoke AUTONOMIQ-TEST y PostgreSQL aislado.
+- El contrato del selector y las pruebas de dependencias cíclicas/autorreferencias han pasado CI. La cola continúa deshabilitada y no hay ejecución del agente.
