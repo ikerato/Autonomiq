@@ -14003,3 +14003,9 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Cada escenario define prompt, rutas permitidas, evidencias exigidas y acciones prohibidas. Los escenarios no ejecutan comandos, no aplican diffs ni invocan proveedores de IA.
 - Añadido `tests/development-agent-benchmark-cases.spec.cjs` para validar estructura, categorías, IDs únicos y allowlists; integrado en static-checks del workflow existente.
 - CI de este cambio pendiente de resultado. Presupuesto 0 €, sin secretos, llamadas a modelos, deploy, migraciones remotas ni cambios en producción.
+
+### Ajuste del benchmark y CI pendiente (28-12-2026)
+
+- El primer CI del benchmark sintético detectó que el validador de IDs no aceptaba el identificador válido `I18N-001`. Se corrigió la expresión para admitir letras y números.
+- CI de corrección: run `52360473510`, commit `e1c73009`, estado queued al actualizar esta nota. El run anterior `52359907835` falló únicamente en esta aserción del test sintético; el job smoke pasó y PostgreSQL aislado seguía ejecutándose. No declarar aún la validación final.
+- La cola de desarrollo sigue deshabilitada. No se ha invocado ningún modelo ni se ha habilitado ejecución autónoma.
