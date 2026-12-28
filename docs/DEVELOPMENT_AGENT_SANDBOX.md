@@ -71,3 +71,16 @@ Estos flags son requisitos de diseño, no una afirmación de que exista ya una s
 - Bootstrap solo lectura: `executionAllowed: false`, `selectedTask: null`, `sideEffectsPerformed: false`.
 - No hay sandbox contenedorizada ni writer implementado.
 - No se han añadido secretos, permisos de escritura, llamadas de modelo, despliegues, migraciones remotas ni cambios en producción.
+
+
+## Estado de las pruebas de ciclo de vida — 2026-12-29
+
+El harness `scripts/development-agent/sandbox_harness.cjs` añade ahora pruebas automatizadas de cleanup:
+
+- Usa `--cidfile` para conservar el ID exacto del contenedor que debe eliminarse.
+- Simula interrupción con un contenedor persistente y comprueba que `docker rm --force` lo elimina.
+- Simula fallo con un proceso que sale intencionadamente con código 23 y comprueba que el contenedor detenido también se elimina.
+- Verifica después con `docker inspect` que ambos IDs ya no existen.
+- El contenedor principal conserva `--rm` y el `finally` intenta limpiar cualquier contenedor registrado antes de borrar el fixture temporal.
+
+La validación CI está pendiente. La cancelación abrupta de todo el runner depende además del aislamiento efímero del runner/daemon; no se afirma que `finally` pueda ejecutarse tras una terminación forzada del host.
