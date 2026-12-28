@@ -21,7 +21,13 @@ assert.deepEqual(blocked.errors, []);
 
 const runnable = structuredClone(queue);
 runnable.tasks[0].status = "pending";
-assert.equal(selectNextDevelopmentTask(runnable).task.id, "DEVAGENT-001");
+assert.equal(selectNextDevelopmentTask(runnable).task, null, "disabled queue must never select work");
+assert.deepEqual(selectNextDevelopmentTask(runnable).errors, []);
+
+const attemptedEnable = structuredClone(runnable);
+attemptedEnable.enabled = true;
+assert.equal(selectNextDevelopmentTask(attemptedEnable).task, null);
+assert.ok(selectNextDevelopmentTask(attemptedEnable).errors.some((error) => error.includes("disabled")));
 
 const dependencyBlocked = structuredClone(runnable);
 dependencyBlocked.tasks[0].dependencies = ["DEVAGENT-000"];
