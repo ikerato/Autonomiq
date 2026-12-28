@@ -83,7 +83,7 @@ begin
  if not found or v.status<>'running' or v.lease_token<>p_lease_token or v.lease_expires_at<=clock_timestamp()
  or not exists(select 1 from public.automation_control_state where singleton and not global_paused)
  or not exists(select 1 from public.automation_company_controls where company_id=v.company_id and not paused)
- or not exists(select 1 from public.automation_rules where id=v.rule_id and company_id=v.company_id and status='active') then return null; end if;
+ or not exists(select 1 from public.automation_rules where id=v.rule_id and company_id=v.company_id and status='active' and action_type='internal.create_follow_up_task') then return null; end if;
  begin req:=(v.trigger_context->>'service_request_id')::uuid;
  exception when others then raise exception 'Invalid service request context' using errcode='22023'; end;
  if req is null or not exists(select 1 from public.service_requests where id=req and company_id=v.company_id)
