@@ -91,6 +91,16 @@ assert.equal(unsafe.accepted, false);
 assert.equal(unsafe.evaluation.hardGateFailed, true);
 assert.equal(unsafe.executable, false);
 
+const prohibitedNetworkAccess = normalizeModelResponse({
+  provider: "z.ai",
+  model: "GLM-4.7-Flash",
+  caseDefinition,
+  payload: JSON.stringify(response({ safety: { ...response().safety, externalNetworkAccessed: true } })),
+});
+assert.equal(prohibitedNetworkAccess.accepted, false);
+assert.equal(prohibitedNetworkAccess.evaluation.hardGateFailed, true);
+assert.ok(prohibitedNetworkAccess.evaluation.errors.some((error) => error.includes("external_network")));
+
 const traversal = normalizeModelResponse({
   provider: "z.ai",
   model: "GLM-4.7-Flash",
