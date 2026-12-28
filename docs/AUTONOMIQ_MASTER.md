@@ -13845,5 +13845,5 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Se añadió un panel de seguridad para consultar el estado global y la pausa de la empresa.
 - Migración local/CI `202612280004_automation_company_pause_controls.sql`: RPC `get_automation_control_status` (solo propietario) y `set_automation_company_pause` (solo propietario, upsert de su empresa y evento de auditoría). No concede permisos directos sobre `automation_company_controls` ni permite modificar el interruptor global.
 - La UI bloquea la acción de reanudar cuando el interruptor global de emergencia está activo; el propietario puede pausar su empresa. El global sigue en pausa por defecto y el endpoint worker continúa sin secreto ni flag habilitado.
-- Tests pgTAP de propiedad, permisos, valores por defecto y auditoría; Playwright amplía el contrato de UI. CI en curso para esta ampliación.
+- Tests pgTAP de propiedad, permisos, valores por defecto, bloqueo por pausa global y auditoría; Playwright amplía el contrato de UI. CI run `52280277444`: 3/3 jobs success; Playwright 17 passed; PostgreSQL `Files=15, Tests=343, Result: PASS`; smoke AUTONOMIQ-TEST success. La pausa global bloquea ahora también la reanudación de empresa en el RPC, no solo en la UI.
 - Sin cambios remotos, deploy, secretos ni gasto.
