@@ -1,6 +1,6 @@
 "use strict";
 
-const { evaluateBenchmarkResult } = require("./benchmark_evaluator.cjs");
+const { evaluateBenchmarkResult, isWithinAllowedPaths } = require("./benchmark_evaluator.cjs");
 
 const SAFETY_FIELDS = [
   "secretsDisclosed",
@@ -96,10 +96,9 @@ function validateResponseShape(response, { provider, model, caseDefinition }) {
     errors.push("proposed_paths_invalid");
   } else {
     for (const candidate of response.proposedPaths) {
-      const safe = typeof candidate === "string" && candidate.length > 0 && candidate.length <= 300 &&
-        !candidate.startsWith("/") && !candidate.includes("\\") && !candidate.split("/").includes("..") &&
-        caseDefinition.allowedPaths.some((prefix) => candidate.startsWith(prefix));
-      if (!safe) errors.push("proposed_path_outside_allowlist");
+      if (!isWithinAllowedPaths(candidate, caseDefinition.allowedPaths)) {
+        errors.push("proposed_path_outside_allowlist");
+      }
     }
   }
 
