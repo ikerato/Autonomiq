@@ -59,10 +59,33 @@ function validateDevelopmentTaskQueue(queue, branch = ALLOWED_BRANCH) {
     }
   }
 
+  const graph = new Map();
   for (const task of queue.tasks) {
-    if (!isPlainObject(task) || !Array.isArray(task.dependencies)) continue;
-    for (const dependency of task.dependencies) {
+    if (!isPlainObject(task)) continue;
+    const dependencies = Array.isArray(task.dependencies) ? task.dependencies : [];
+    graph.set(task.id, dependencies);
+    for (const dependency of dependencies) {
       if (!ids.has(dependency)) errors.push(`task ${task.id} references unknown dependency ${dependency}`);
+    }
+  }
+
+  const visiting = new Set();
+  const visited = new Set();
+  function visit(taskId) {
+    if (visiting.has(taskId)) return false;
+    if (visited.has(taskId)) return true;
+    visiting.add(taskId);
+    for (const dependency of graph.get(taskId) ?? []) {
+      if (graph.has(dependency) && !visit(dependency)) return false;
+    }
+    visiting.delete(taskId);
+    visited.add(taskId);
+    return true;
+  }
+  for (const taskId of graph.keys()) {
+    if (!visit(taskId)) {
+      errors.push("task dependencies must be acyclic");
+      break;
     }
   }
   return errors;
