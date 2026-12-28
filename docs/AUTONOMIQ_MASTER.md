@@ -13853,3 +13853,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - La bandeja de Automations ahora muestra tareas pendientes, completadas y canceladas (últimas 50), con estado, descripción, vencimiento y fecha de creación. El contador solo cuenta tareas pendientes.
 - Solo las tareas pendientes muestran acción de completar; la finalización sigue protegida por RPC owner-only y queda auditada.
 - Playwright actualizado para comprobar consulta multiestado, contador/estados y traducciones en cinco idiomas. CI run `52280971332`: 3/3 jobs success; Playwright 17 passed; PostgreSQL `Files=15, Tests=343, Result: PASS`; smoke AUTONOMIQ-TEST success.
+
+### Editor de reglas de automatización (28-12-2026)
+
+- Nueva migración local/CI `202612280005_automation_rule_management.sql`: revoca INSERT/UPDATE/DELETE directos a authenticated en `automation_rules`; mantiene lectura RLS y añade RPC `save_automation_rule` owner-only.
+- RPC valida nombre/descripción, trigger allowlist (`request.created`, `request.updated`), condiciones JSON con `status_in` (pending/in_progress/completed/cancelled) y `priority_in` (low/medium/high), y acción única `internal.create_follow_up_task` con título/descripción. No admite providers, mensajes, pagos ni acciones externas. Cada creación/edición registra auditoría; las ediciones incrementan rule_version.
+- UI Automations añade crear/editar reglas, filtros simples, borrador/activo/pausado, archivar, lista y refresco. Traducciones EN/ES/FR/IT/DE y tests Playwright añadidos.
+- Limitación importante: el despachador de eventos todavía no está conectado; el estado active se guarda pero no dispara ejecuciones. No se debe presentar como automatización operativa todavía. Worker sigue sin secreto/flag y pausa global sigue activa.
+- pgTAP nuevo: `automation_rule_management.test.sql` (13 assertions previstos). CI pendiente.
+- Sin deploy, migraciones remotas, secretos ni gasto.
