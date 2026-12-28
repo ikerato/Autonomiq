@@ -14174,3 +14174,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - `deployed-test-smoke` y `resend-postgres-isolated` finalizaron correctamente. Los workflows de despliegue de email/webhook quedaron `skipped`; no hubo despliegue.
 - Corregida la expectativa del test para incluir `credentialsAccessed`, `productionFilesAccessed`, `externalNetworkAccessed` y `shellCommandsExecuted`. Commit: `68f9c76f077ff8bda406e6370fb3e711151cdfe1` en `feature/auth-recovery-test`.
 - **Pendiente:** GitHub aún no devuelve una ejecución asociada al commit correctivo; no declarar validación CI hasta comprobar una nueva ejecución completa. No se han ejecutado modelos ni habilitado la cola del agente.
+
+
+### Auditoría de rutas del agente de desarrollo — endurecimiento (28-12-2026)
+
+- Revisión estática de `task_queue.cjs`, `runner_bootstrap.cjs`, `benchmark_evaluator.cjs`, `response_adapter.cjs` y sus tests. La cola permanece deshabilitada y el bootstrap declara siempre `executionAllowed: false`, `selectedTask: null` y `sideEffectsPerformed: false`.
+- Se detectó una validación de allowlist basada en `startsWith` que, si se usaba una ruta de archivo exacta en vez de un prefijo de directorio, podía aceptar nombres con sufijos no autorizados. También el evaluador directo convertía una lista de rutas ausente/malformada en una lista vacía, sin marcar por sí sola un hard gate.
+- Endurecido `isWithinAllowedPaths`: los prefijos de directorio deben terminar en `/`; las rutas autorizadas como archivo se comparan por igualdad exacta. Se rechazan segmentos vacíos, `.`, `..`, rutas absolutas, barras invertidas y rutas excesivamente largas.
+- El adaptador reutiliza la misma función del evaluador para evitar divergencias. El evaluador rechaza rutas propuestas ausentes o malformadas. Añadidos tests para suplantación por sufijo, segmentos ambiguos y tipo de dato incorrecto.
+- Commits de código/tests: `397e80c5e8f17dabe0083b3d5587bf581cd24e9b`, `b1f12b2e9d89b16f192d654178b72b3b3428dd09`, `8c9053e682cdbd1142d6d4ad8f71a86b02b24b52`, `7fdfee11a764506f605c8c46fed280375a35511d` en `feature/auth-recovery-test`.
+- Estado de validación: las nueve pruebas offline anteriores pasaron antes de este cambio. **Los nuevos tests aún no se han ejecutado localmente ni validado por CI**; GitHub no devuelve todavía ejecuciones asociadas a estos commits. No declarar este endurecimiento validado hasta ejecutar ambos tests y revisar el CI.
+- Sin inferencias, acceso a secretos, shell del agente, cambios de producción, despliegues ni migraciones remotas. Cola deshabilitada y runner no ejecutable.
