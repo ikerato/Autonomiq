@@ -14370,3 +14370,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El contenedor principal también usa `--cidfile` y `--rm`; el bloque `finally` intenta eliminarlo si sigue existiendo antes de borrar el directorio temporal.
 - Límite: si el runner se termina abruptamente y no ejecuta `finally`, la garantía final depende de la destrucción del runner efímero y su daemon Docker. `--rm` cubre la salida normal del contenedor; no se presenta el test como garantía ante pérdida total del host.
 - Commit harness: `4a7115703a66151aa8a2329cad9c7594850802c2`. CI pendiente.
+
+
+### Resultado del harness de limpieza de contenedores — 2026-12-29
+
+- La ejecución CI `52412543380` ya ha superado `Verify disposable development agent container sandbox` con los nuevos fixtures de cleanup por fallo/interrupción simulada: el contenedor persistente se elimina y el contenedor con salida intencionada 23 también queda ausente tras `docker inspect`.
+- `static-checks` continúa con Playwright; `deployed-test-smoke` y `resend-postgres-isolated` siguen en ejecución al registrar esta actualización. No declarar aún CI global completo.
+- Los workflows de despliegue de email y webhook Resend están `skipped`. No se ha desplegado nada ni se han utilizado secretos nuevos.
+- El harness no ejecuta tareas del agente; cola deshabilitada y `DEVAGENT-001` bloqueada.
