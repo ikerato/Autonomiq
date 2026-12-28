@@ -245,3 +245,10 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Test añadido en `tests/development-agent-benchmark-runner.spec.cjs` y conectado al job `static-checks` del workflow existente.
 - El CI del nuevo test no aparece todavía asociado al commit del workflow; no se ha ejecutado localmente en este entorno. Estado: **pendiente de CI**, no validado.
 - No se han invocado modelos ni consumido cuota. Cola de tareas y runner autónomo siguen desactivados.
+
+
+### Actualización de CI del runner offline (28-12-2026)
+
+- La ejecución inicial encontró un error de clasificación y una colisión del fixture; ambos se corrigieron. El caso de ruta no permitida ahora usa un ID de caso sintético independiente y se clasifica como hard gate.
+- Run #945 (52387030741): los tests del adaptador y del runner offline pasaron; smoke TEST pasó. static-checks y resend-postgres-isolated seguían en curso en la última consulta. No declarar CI global verde hasta que finalicen.
+- Deploy workflows Resend: skipped. Sin despliegues ni inferencias reales.
