@@ -14063,3 +14063,6 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - GLM-4.7-Flash y Gemma 4 siguen siendo candidatos de evaluación, no proveedores conectados: no se ha comprobado ni autorizado cuota gratuita/endpoints, no hay credenciales añadidas y no se han realizado llamadas reales.
 - Cola del agente desactivada, runner no ejecutable, sin permisos de escritura del agente, sin efectos externos, despliegues, migraciones remotas, cambios en producción ni gasto.
 - Siguiente paso: obtener CI verde del adaptador; después revisar disponibilidad/cuotas gratuitas y documentación oficial antes de implementar conectores de inferencia. Solo se usarán datos sintéticos y una prueba pequeña autorizada; la salida seguirá siendo propuesta para revisión humana.
+
+
+- Actualización CI: run `52385721205` (#934) se inició automáticamente tras incorporar el adaptador. El step `Verify provider-neutral development agent response adapter` terminó **success** dentro de `static-checks`; en la última consulta, el job static-checks seguía ejecutándose con 37/44 pasos completados y los jobs smoke y PostgreSQL aislado también estaban en curso. El resultado global 3/3 sigue pendiente.
