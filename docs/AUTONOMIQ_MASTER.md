@@ -14105,3 +14105,14 @@ El bot/agente de desarrollo es un subsistema de esta autonomía interna, no el p
 - La definición detallada y construcción de la consola Owner Control Plane se planificará como bloque propio cuando la base de agentes, permisos y observabilidad esté suficientemente validada; no se debe confundir con una pantalla ya existente.
 
 Sin despliegues, migraciones remotas, cambios en producción, credenciales nuevas ni gasto en este bloque documental.
+
+
+### Auditoría oficial de Cloudflare Workers AI y protocolo comparativo (28-12-2026)
+
+- Consultada la documentación oficial vigente de Cloudflare Workers AI. El catálogo y el changelog identifican ambos candidatos como disponibles en Workers Free: `@cf/zai-org/glm-4.7-flash` y `@cf/google/gemma-4-26b-a4b-it`. Esto confirma disponibilidad pública del modelo en el plan gratuito, no el estado de la cuenta concreta ni una cuota ilimitada.
+- La asignación gratuita publicada es **10.000 Neurons por cuenta y día**, reinicia a las 00:00 UTC. Si se supera en Workers Free, las operaciones fallan; para continuar por encima del límite habría que pasar a Workers Paid. No activar Paid ni créditos prepago.
+- Precios unitarios publicados: GLM 5.500 Neurons/M tokens de entrada y 36.400/M de salida; Gemma 4 9.091/M entrada y 27.273/M salida. La asignación diaria es compartida y el volumen real depende de la proporción input/output. El uso gratuito tiene límites de disponibilidad/capacidad; no garantiza servicio 24/7.
+- Ambos modelos anuncian function calling, reasoning y zero data retention. Ventana de contexto: GLM 131.072 tokens; Gemma 4 256.000. Son capacidades declaradas por proveedor, no controles de seguridad suficientes por sí solos.
+- Añadido `benchmarks/development-agent/README.md` con protocolo de comparación: cinco casos sintéticos, mismas instrucciones/parámetros, adaptador común, hard gates, evaluación humana separada, medición de latencia/uso y parada antes del límite gratuito. CI no debe invocar modelos.
+- **No** se ha creado cuenta, token, binding, Worker o conector; no se ha llamado a modelos ni consumido cuota. No se ha configurado facturación, no se ha hecho deploy ni se ha tocado producción. Cola y runner siguen desactivados.
+- Próximo paso: revisión estática del protocolo/adapter y añadir tests locales de contrato del protocolo si procede; después preparar una ruta de inferencia explícitamente desactivada. La prueba real con prompts sintéticos requiere autorización expresa y comprobar primero el estado de cuenta Workers Free y el bloqueo efectivo de cualquier ruta de pago.
