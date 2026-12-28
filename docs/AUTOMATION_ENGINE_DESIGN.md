@@ -241,3 +241,13 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 - Resultado de la primera validación PostgreSQL del worker: CI run `52274875606` aplicó ambas migraciones y pasó pgTAP `Files=13, Tests=324, Result: PASS`, incluidas las suites de fundación (25) y worker (26). Static checks y smoke AUTONOMIQ-TEST también pasaron. El job quedó en failure después, exclusivamente porque el nuevo script de concurrencia intentó crear el FIFO en un directorio temporal que se había eliminado durante el cleanup inicial.
 - Corregido el setup del directorio FIFO. Nuevo CI run `52275232914` en curso para volver a validar la concurrencia real; no declarar el bloque completo hasta que termine.
 - Script `scripts/test-automation-worker-concurrency.sh` y paso CI añadidos: dos sesiones PostgreSQL mantienen un lock real; la segunda debe saltar la primera fila bloqueada y reclamar un run distinto.
+
+## 16. Edge Function de worker — endpoint protegido (28-12-2026)
+
+- Añadidos `supabase/functions/_shared/automation_worker.ts`, tests y entrypoint `supabase/functions/automation-worker/index.ts`.
+- Endpoint exclusivamente POST, sin CORS/browser flow, sin body; exige secreto dedicado `AUTOMATION_WORKER_SECRET` de al menos 32 caracteres y flag `AUTOMATION_WORKER_ENABLED === "true"`. Comparación del bearer en tiempo constante. `verify_jwt=false` en Supabase gateway porque la autenticación del endpoint es el secreto interno dedicado; no se utiliza la service-role key como bearer.
+- El secreto y flag no se han configurado. Si falta cualquiera, el endpoint queda inoperativo. La función no se ha desplegado y no hay scheduler/cron conectado.
+- Una invocación reclama como máximo un run (lease 60 s), valida la forma de la respuesta y el action config, y solo llama a `complete_automation_run` para crear una tarea interna. Errores de validación son permanentes; fallos transitorios se reintentan con el límite SQL existente. No hay email, WhatsApp, pagos, invitaciones ni llamadas a proveedores.
+- El claim y la finalización revalidan `internal.create_follow_up_task` allowlisted. El handler no acepta IDs, empresa, contexto ni acciones del request HTTP.
+- Tests del handler: 10 Deno tests; CI total Deno 277 passed, 0 failed. CI run `52276412905`: 3/3 jobs success; PostgreSQL 324 tests PASS; concurrencia real de workers PASS; smoke AUTONOMIQ-TEST PASS; static checks PASS.
+- No se ha añadido ningún secreto, no se ha activado el worker, no se ha desplegado la función ni aplicado migración remota. Coste 0 €.
