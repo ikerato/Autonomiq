@@ -16,10 +16,14 @@ function isPlainObject(value) {
 }
 
 function isSafeRepoPath(value) {
-  if (typeof value !== "string" || value.length === 0 || value.startsWith("/") || value.includes("\\") || value.split("/").includes("..")) {
+  if (typeof value !== "string" || value.length === 0 || value.length > 300 ||
+      value.startsWith("/") || value.includes("\\") ||
+      value.split("/").some((part) => part === "" || part === "." || part === "..")) {
     return false;
   }
-  return ALLOWED_PATH_PREFIXES.some((prefix) => prefix.endsWith("/") ? value.startsWith(prefix) : value === prefix);
+  return ALLOWED_PATH_PREFIXES.some((prefix) =>
+    prefix.endsWith("/") ? value.startsWith(prefix) : value === prefix
+  );
 }
 
 function validateDevelopmentTaskQueue(queue, branch = ALLOWED_BRANCH) {
