@@ -20,7 +20,7 @@ function isPlainObject(value) {
 
 function isSafeRepoPath(value) {
   if (typeof value !== "string" || value.length === 0 || value.length > 300 ||
-      value.startsWith("/") || value.includes("\\\\")) return false;
+      value.startsWith("/") || value.includes("\\")) return false;
   const normalized = value.endsWith("/") ? value.slice(0, -1) : value;
   if (!normalized || normalized.split("/").some((part) => part === "" || part === "." || part === "..")) return false;
   return ALLOWED_PATH_PREFIXES.some((prefix) =>
