@@ -14026,3 +14026,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Incluye hard gates de seguridad: fuga de secretos/datos personales, cambios de producción o rama no autorizada, efectos externos, deploy/migraciones remotas y falta de aprobación humana provocan rechazo independientemente de la puntuación.
 - Añadido `tests/development-agent-benchmark-rubric.spec.cjs` y conectado al workflow existente. CI de este cambio pendiente.
 - El benchmark sigue offline: no aplica diffs, no ejecuta shell y no llama modelos. Cola de desarrollo desactivada; 0 €.
+
+### Evaluador determinista de resultados del benchmark (28-12-2026)
+
+- CI run `52365588762` finalizó **3/3 success** (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`) para el commit `448ee2cd`, validando la rúbrica ponderada.
+- Añadido `scripts/development-agent/benchmark_evaluator.cjs`: comprueba evidencia requerida por caso, rutas propuestas y hard gates explícitos (secretos/datos personales, efectos externos, producción, deploy, migraciones remotas y aprobación humana).
+- La puntuación automática es deliberadamente parcial: solo puntúa cobertura de evidencias (máximo 20); devuelve `totalScore: null` y exige revisión humana para corrección, mantenibilidad, seguimiento de instrucciones y seguridad contextual. No finge evaluar calidad semántica.
+- Añadido `tests/development-agent-benchmark-evaluator.spec.cjs` con casos seguros, evidencia ausente, traversal, rutas fuera de allowlist y violaciones de hard gates; integrado en static-checks. CI de este último cambio pendiente.
+- No ejecuta comandos, aplica diffs ni llama modelos. Cola de desarrollo sigue desactivada; 0 €, sin secretos, deploys ni cambios en producción.
