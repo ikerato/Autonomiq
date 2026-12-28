@@ -14210,3 +14210,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Riesgo pendiente antes de permitir cualquier escritura futura: un allowlist textual no evita escapes mediante enlaces simbólicos. Cualquier futuro escritor deberá resolver rutas reales dentro de una raíz de trabajo aislada, rechazar symlinks, limitar permisos del sistema operativo y operar sin token de escritura/credenciales de producción. No existe aún ese escritor y no debe implementarse/activarse como parte de esta fase.
 - Estado de validación: el endurecimiento de rutas de la cola está committed pero aún pendiente de ejecución local y CI. La auditoría estática no equivale a una prueba de seguridad dinámica.
 - Sin cambios en producción, despliegues, migraciones remotas, inferencias, secretos ni efectos externos.
+
+## Corrección de validación de rutas del agente — 2026-12-28
+
+- El usuario ejecutó los tests de cola y bootstrap sobre el commit `1212827` y compartió ambos fallos. La cola fue rechazada porque `isSafeRepoPath` dividía la ruta por `/` y trataba el segmento final vacío de un prefijo de directorio permitido (por ejemplo, `scripts/development-agent/`) como ruta inválida.
+- El bootstrap devolvió `blocked` en lugar de `paused` como consecuencia de la cola inválida; no era un fallo independiente de su lógica de estado.
+- Corrección aplicada en `scripts/development-agent/task_queue.cjs`: se admite una única barra final cuando la ruta coincide exactamente con un prefijo de directorio expresamente autorizado; se siguen rechazando segmentos vacíos internos, `.`, `..`, rutas absolutas, barras invertidas y rutas excesivamente largas. Los archivos autorizados continúan requiriendo igualdad exacta.
+- Actualizado `tests/development-agent-task-queue.spec.cjs`: comprueba que la raíz explícita `scripts/development-agent/` es válida y mantiene casos negativos para traversal, segmentos ambiguos, rutas excesivas y rutas fuera de allowlist.
+- Commits de corrección: `7030b7b25762111fc28acc8dcfeeae0aae1f41d8` (validador) y `d00c54c713b4d54db7b6cb19aa0c97dd6052b14b` (tests), ambos en `feature/auth-recovery-test`.
+- Estado de pruebas: la corrección está comprometida en GitHub, pero **todavía no se ha ejecutado localmente ni validado por CI**. El test de bootstrap no requiere cambio de lógica: debe volver a `paused` cuando la cola válida permanece deshabilitada. No declarar éxito hasta que el usuario ejecute ambos tests o CI los valide.
+- Cola sigue con `enabled: false`; `DEVAGENT-001` sigue `blocked`; el runner sigue siendo de solo lectura y no ejecuta tareas ni aplica diffs. No se han realizado inferencias, usado secretos, desplegado, migrado ni tocado producción.
+- Próximo paso: ejecutar los dos tests de cola y bootstrap sobre el último pull; si pasan, continuar la revisión de symlinks y aislamiento del sistema operativo antes de diseñar cualquier writer.
