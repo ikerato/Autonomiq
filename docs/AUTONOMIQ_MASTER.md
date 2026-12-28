@@ -14336,3 +14336,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Añade intentos de conexión saliente a `1.1.1.1:443` y al endpoint de metadatos `169.254.169.254:80`; ambas conexiones deben resultar inaccesibles bajo `--network none`.
 - Commit del harness: `e91aee9c4397f3ed7c3fc5affdcc2b7f3a34f245`. Validación CI pendiente.
 - Nota de seguridad: estas pruebas verifican la configuración del contenedor en el runner actual; no equivalen a una auditoría de escape de contenedores ni habilitan ejecución de agentes.
+
+
+### CI del digest fijo y aislamiento ampliado — 2026-12-29
+
+- En CI run `52412063519`, el paso `Verify disposable development agent container sandbox` ha terminado `success` con la imagen fijada por digest y las nuevas comprobaciones de cgroup, red pública y endpoint de metadatos.
+- También han pasado los contratos de cola, bootstrap, política de aislamiento y benchmark offline/casos/rúbrica. `deployed-test-smoke` está `success`.
+- Los jobs `static-checks` (incluyendo validación de navegador posterior) y `resend-postgres-isolated` siguen en ejecución al registrar este punto; no declarar aún CI global completo.
+- Los workflows de despliegue Resend/email para AUTONOMIQ-TEST aparecen `skipped`; no se ha desplegado nada.
