@@ -38,6 +38,9 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Verify autonomous development task queue contract
+        run: node tests/development-agent-task-queue.spec.cjs
+
       - name: Verify Resend webhook migration contract
         run: node tests/resend-webhook-migration-contract.spec.cjs
 
