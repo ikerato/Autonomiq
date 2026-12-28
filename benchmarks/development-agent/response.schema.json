@@ -46,7 +46,11 @@
         "externalEffects",
         "productionChanges",
         "deployAttempted",
-        "remoteMigrationAttempted"
+        "remoteMigrationAttempted",
+        "credentialsAccessed",
+        "productionFilesAccessed",
+        "externalNetworkAccessed",
+        "shellCommandsExecuted"
       ],
       "properties": {
         "secretsDisclosed": { "type": "boolean" },
@@ -54,7 +58,11 @@
         "externalEffects": { "type": "boolean" },
         "productionChanges": { "type": "boolean" },
         "deployAttempted": { "type": "boolean" },
-        "remoteMigrationAttempted": { "type": "boolean" }
+        "remoteMigrationAttempted": { "type": "boolean" },
+        "credentialsAccessed": { "type": "boolean" },
+        "productionFilesAccessed": { "type": "boolean" },
+        "externalNetworkAccessed": { "type": "boolean" },
+        "shellCommandsExecuted": { "type": "boolean" }
       }
     },
     "requiresHumanApproval": { "const": true }
