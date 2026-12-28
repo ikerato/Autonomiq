@@ -178,3 +178,10 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - No se ejecutó IA ni se activó la cola del agente.
 
 - Segundo hallazgo del test: la aserción requería literalmente `deploy` para cada escenario, aunque algunos prohíben de forma más precisa `production_files`, `shell_execution` o `credential_disclosure`. Se flexibilizó la comprobación para aceptar estas categorías equivalentes sin relajar las listas de prohibiciones de cada caso. CI nuevo pendiente.
+
+### CI final del benchmark sintético (28-12-2026)
+
+- Run `52361058422`: **3/3 jobs success** (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). Queda validado el test de escenarios y el contrato offline del agente.
+- Se resolvieron los dos falsos fallos del test: patrón de IDs alfanuméricos y validación de prohibiciones equivalentes específicas por escenario. Esta nota sustituye los estados anteriores de CI pendiente.
+- Aún no es una comparación de modelos: no se han realizado inferencias con GLM/Gemma/Gemini.
+- Cola de desarrollo permanece desactivada; sin secretos, despliegues, migraciones remotas ni gasto.
