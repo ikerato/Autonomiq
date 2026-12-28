@@ -106,3 +106,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 
 - CI run `52335285977` completado **3/3 success**: static-checks, smoke AUTONOMIQ-TEST y PostgreSQL aislado.
 - El contrato del selector y las pruebas de dependencias cíclicas/autorreferencias han pasado CI. La cola continúa deshabilitada y no hay ejecución del agente.
+
+## 10. Bootstrap de runner en solo lectura (28-12-2026)
+
+- Se añadió `scripts/development-agent/runner_bootstrap.cjs`, que solo inspecciona el contexto GitHub (repositorio/rama), la cola y la variable opt-in `AUTONOMIQ_DEV_AGENT_ENABLED`; genera un informe JSON sanitizado.
+- El bootstrap no selecciona tareas, no ejecuta comandos de usuario, no modifica archivos, no crea commits y declara siempre `executionAllowed: false`. Si repositorio/rama no coinciden o la cola no pasa validación, bloquea el estado.
+- La cola permanece `enabled: false`; la primera tarea sigue `blocked`. El informe es únicamente diagnóstico, no es un runner de agente ni ejecución 24/7.
+- Se añadió `tests/development-agent-runner-bootstrap.spec.cjs` y se incorporó al job static-checks del CI existente, conservando `contents: read`.
+- El test cubre contexto correcto, repositorio/rama no permitidos, cola malformada y apagado de la cola. CI disparado por los cambios; resultado pendiente de consultar.
+- No se ha creado workflow nuevo ni añadido secretos/permisos; sin modelo IA, sin escrituras automáticas, sin deploy, sin migraciones remotas y sin gasto.
