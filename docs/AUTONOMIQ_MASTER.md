@@ -13981,3 +13981,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Repositorio GitHub comprobado público; GitHub indica runners estándar gratuitos en repos públicos. La rama por defecto es `main`; `schedule` corre desde la rama por defecto, por lo que no se añadirá scheduling de agente ni se cambiará main sin autorización.
 - Decisión provisional: benchmark Cloudflare GLM-4.7-Flash y Gemma 4 con datos sintéticos; no cuenta, token, Worker, binding ni llamada de inferencia creada. La cuota gratuita no garantiza servicio 24/7 y debe existir pausa ante límites.
 - Próximo bloque: diseñar y ejecutar evaluación offline de prompts/herramientas y contrato de diff seguro. Cualquier prueba real con Cloudflare requerirá autorización y validación de elegibilidad/controles, sin facturación.
+
+### Evaluador offline y cierre del selector deshabilitado (28-12-2026)
+
+- Añadido `scripts/development-agent/benchmark_contract.cjs`: valida propuestas estructuradas sin invocar modelos. Permite únicamente acciones declarativas inspect/read/test/propose_diff y rutas de documentación/tests/scripts del agente; bloquea deploy, traversal, archivos de producción, patrones de secretos y efectos externos. Requiere aprobación explícita y nunca ejecuta propuestas (`executable: false`).
+- Añadido `tests/development-agent-benchmark-contract.spec.cjs` con pruebas positivas y adversariales; incorporado al CI static-checks.
+- Corregido el selector: con cola `enabled: false` no devuelve ninguna tarea, aunque su estado sea pending. Se añadió test de regresión; la cola permanece deshabilitada y la tarea DEVAGENT-001 bloqueada.
+- El evaluador es solo un contrato offline de seguridad/formato; todavía no mide calidad de generación de código ni compara modelos reales. No se han consumido cuotas ni llamado a proveedores.
+- CI disparado por los cambios; pendiente resultado final. Sin workflow nuevo, secretos, permisos de escritura, deploy, migraciones remotas, cambios de producción ni gasto.
