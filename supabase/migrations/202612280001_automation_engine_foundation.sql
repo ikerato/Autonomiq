@@ -40,7 +40,7 @@ create table public.automation_runs (
   updated_at timestamptz not null default now(),
   constraint automation_runs_rule_company_fkey foreign key (rule_id,company_id)
     references public.automation_rules(id,company_id) on delete cascade,
-  constraint automation_runs_company_idempotency_unique unique (company_id,idempotency_key),
+  constraint automation_runs_company_rule_idempotency_unique unique (company_id,rule_id,idempotency_key),
   constraint automation_runs_lease_pair_check check ((lease_token is null) = (lease_expires_at is null))
 );
 create index automation_runs_queue_idx on public.automation_runs(status,next_attempt_at,created_at)
@@ -84,9 +84,9 @@ create table public.automation_audit_events (
   correlation_id uuid,
   created_at timestamptz not null default now(),
   constraint automation_audit_rule_company_fkey foreign key (rule_id,company_id)
-    references public.automation_rules(id,company_id) on delete set null,
+    references public.automation_rules(id,company_id) on delete restrict,
   constraint automation_audit_run_company_fkey foreign key (run_id,company_id)
-    references public.automation_runs(id,company_id) on delete set null
+    references public.automation_runs(id,company_id) on delete restrict
 );
 create index automation_audit_company_created_idx on public.automation_audit_events(company_id,created_at desc);
 
@@ -184,7 +184,7 @@ begin
   ) values (
     p_company_id,p_rule_id,p_rule_version,btrim(p_trigger_event_key),btrim(p_idempotency_key),'queued'
   )
-  on conflict (company_id,idempotency_key) do nothing
+  on conflict (company_id,rule_id,idempotency_key) do nothing
   returning id into v_run_id;
 
   if v_run_id is not null then
@@ -198,7 +198,7 @@ begin
   end if;
 
   select id into v_run_id from public.automation_runs
-    where company_id=p_company_id and idempotency_key=btrim(p_idempotency_key);
+    where company_id=p_company_id and rule_id=p_rule_id and idempotency_key=btrim(p_idempotency_key);
   return v_run_id;
 end;
 $function$;
