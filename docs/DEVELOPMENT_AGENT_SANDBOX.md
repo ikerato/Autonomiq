@@ -1,0 +1,73 @@
+# AUTONOMIQ Development Agent — política de sandbox
+
+Última revisión: 2026-12-29
+Estado: diseño preventivo; no existe todavía un runner escritor.
+
+## Objetivo y límites
+
+Aislar cualquier futuro agente de desarrollo para que solo pueda modificar un checkout efímero de `feature/auth-recovery-test`, sin acceso a producción, secretos, credenciales Git, datos de clientes ni servicios externos. Esta política no activa ejecución ni concede permisos.
+
+## Separación obligatoria de jobs
+
+- El CI de validación existente conserva `permissions: contents: read`.
+- Cualquier futuro job del agente debe ser independiente de `deployed-test-smoke`, de jobs con secretos y de workflows de deploy.
+- No pasar secretos, variables de entorno sensibles, tokens de GitHub, credenciales Supabase, claves Gemini, Resend, Stripe, Meta o Google al job/contendor del agente.
+- Los pasos `actions/checkout` del workflow de comprobaciones deben usar `persist-credentials: false`; el checkout no debe dejar un token de GitHub en `.git/config`.
+- No montar `$HOME`, `~/.ssh`, `~/.config`, el socket Docker, el directorio del host ni rutas que contengan credenciales.
+- No usar un PAT ni un token de escritura para crear commits. La promoción de un diff debe ser un paso separado, revisable y expresamente autorizado.
+
+## Perfil mínimo del contenedor futuro
+
+El diseño objetivo para una ejecución Linux efímera:
+
+- Imagen base mínima, mantenida y fijada por digest; no usar etiquetas flotantes.
+- Usuario no root y UID/GID explícitos.
+- `--network none` durante análisis y edición; cualquier acceso posterior a modelo requiere un canal separado, con proveedor y dominio autorizados, presupuesto/cupo verificados y aprobación expresa.
+- Sistema de archivos raíz de solo lectura; `tmpfs` limitado para temporales.
+- Único bind mount escribible: checkout efímero dedicado a la tarea. No montar el checkout principal ni el workspace del host.
+- `--cap-drop ALL`, `no-new-privileges`, seccomp por defecto, sin modo privileged, sin dispositivos del host y sin socket Docker.
+- Límites explícitos de CPU, memoria, procesos, espacio temporal y duración.
+- El checkout contiene únicamente la rama/commit de trabajo y archivos necesarios; no contiene secrets ni datos reales.
+- No ejecutar comandos arbitrarios proporcionados por el modelo. Las pruebas permitidas se seleccionan desde perfiles versionados y allowlisted fuera de la respuesta del modelo.
+- El contenedor se destruye al terminar; solo se exporta un diff como artefacto no confiable, nunca se aplica automáticamente.
+
+Estos flags son requisitos de diseño, no una afirmación de que exista ya una sandbox desplegada.
+
+## Flujo futuro de una tarea
+
+1. Un despachador confiable valida repositorio, rama, ID, estado, allowlist y aprobación.
+2. Crea un checkout temporal a partir de un SHA fijado; comprueba que no hay symlinks peligrosos ni archivos sensibles.
+3. Ejecuta el agente en contenedor aislado sin red, sin credenciales y con límites del sistema.
+4. Recoge únicamente diff, lista de archivos, logs sanitizados y métricas. Rechaza binarios, archivos grandes, rutas fuera de allowlist, cambios de workflow/permisos, secrets, migraciones remotas y archivos de producción.
+5. Ejecuta una lista cerrada de pruebas fuera del contenedor, en un job sin credenciales de escritura.
+6. Revisión humana del diff y de los resultados.
+7. Solo un paso de promoción separado y autorizado puede transferir el diff a la rama feature. Sin merge, deploy o producción.
+
+## TOCTOU, symlinks y límites del preflight
+
+`preflightAllowedRepoPath` es una comprobación de solo lectura, no una garantía de escritura segura. Un atacante podría sustituir un componente entre el preflight y la apertura (TOCTOU). El futuro writer no debe usar `realpath` seguido de una apertura ordinaria como único control. Debe operar dentro del mount aislado, rechazar symlinks, usar primitivas seguras de apertura relativa al descriptor del directorio con comportamiento no-follow cuando estén disponibles y repetir validaciones justo antes de exportar. El límite del contenedor es la defensa principal; el preflight es defensa adicional.
+
+## Kill switch y fallo seguro
+
+- Cualquier variable/permiso de activación ausente, inválido o distinto del valor explícito debe detener la ejecución.
+- Una tarea, proveedor, ruta, comando, tamaño, duración o diff fuera de política provoca rechazo y no reintento automático.
+- El runner nunca puede modificar la cola, su propio workflow, permisos, secretos, branch protection o kill switch.
+- No hay reintentos que puedan duplicar efectos; la ejecución debe ser idempotente y de una tarea por ciclo.
+- Registrar solo identificadores, SHA, estado, hashes de artefactos, métricas y logs redactados.
+
+## Pruebas exigidas antes de activar escritura
+
+- Verificar dentro del contenedor UID no root, red no disponible, raíz de solo lectura, límites activos y ausencia de credenciales/variables secretas.
+- Intentar escribir fuera del único mount autorizado y confirmar denegación.
+- Intentar leer rutas de credenciales comunes y confirmar que no están montadas.
+- Probar symlinks a archivos/directorios externos, traversal, hardlinks cuando aplique, rutas Unicode/normalización, nombres reservados y sustitución concurrente (TOCTOU).
+- Confirmar que no se puede acceder al socket Docker, metadatos cloud ni servicios internos.
+- Comprobar limpieza del contenedor y del checkout temporal tras éxito, error, timeout y cancelación.
+- Ejecutar al menos dos tareas sintéticas consecutivas y revisar cada diff y CI antes de considerar autonomía.
+
+## Estado actual
+
+- Cola `enabled: false`; `DEVAGENT-001` `blocked`.
+- Bootstrap solo lectura: `executionAllowed: false`, `selectedTask: null`, `sideEffectsPerformed: false`.
+- No hay sandbox contenedorizada ni writer implementado.
+- No se han añadido secretos, permisos de escritura, llamadas de modelo, despliegues, migraciones remotas ni cambios en producción.
