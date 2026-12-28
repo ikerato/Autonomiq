@@ -23,14 +23,14 @@ function evaluateBenchmarkBatch({ caseDefinitions, submissions }) {
     const caseId = submission?.caseId;
     const key = JSON.stringify([provider, model, caseId]);
     if (seen.has(key)) {
-      results.push({ provider, model, caseId, accepted: false, errors: ["duplicate_submission"], executable: false, approvalRequired: true });
+      results.push({ provider, model, caseId, accepted: false, errors: ["duplicate_submission"], hardGateFailed: false, executable: false, approvalRequired: true });
       continue;
     }
     seen.add(key);
 
     const caseDefinition = cases.get(caseId);
     if (!caseDefinition) {
-      results.push({ provider, model, caseId, accepted: false, errors: ["unknown_benchmark_case"], executable: false, approvalRequired: true });
+      results.push({ provider, model, caseId, accepted: false, errors: ["unknown_benchmark_case"], hardGateFailed: false, executable: false, approvalRequired: true });
       continue;
     }
 
