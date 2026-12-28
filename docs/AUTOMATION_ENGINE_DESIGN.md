@@ -257,5 +257,5 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 - UI lista tareas pendientes de `automation_follow_up_tasks` filtrando empresa y estado, ordenadas por vencimiento y creación. Muestra título, descripción y fecha límite; permite refrescar y completar.
 - La tabla no concede UPDATE a authenticated. La finalización usa RPC SECURITY DEFINER `complete_automation_follow_up_task(uuid)`, con `search_path` fijo, autenticación, verificación de propiedad de `companies.owner_id`, transición única pending→completed y evento `automation.task_completed` en auditoría.
 - Repetición y usuario de otra empresa devuelven false sin alterar la tarea. No se expone el RPC a anon. La UI no invoca funciones de comunicación ni servicios externos.
-- Traducciones añadidas para los cinco idiomas y tests Playwright/pgTAP añadidos. CI en curso; no se declara validado hasta su conclusión.
+- Traducciones añadidas para los cinco idiomas y tests Playwright/pgTAP añadidos. CI run `52278908589`: 3/3 jobs success; Playwright 16 passed; PostgreSQL `Files=14, Tests=332, Result: PASS`; smoke AUTONOMIQ-TEST success. La primera ejecución falló por el tipo de argumento de pgTAP `has_function`; se corrigió a `ARRAY['uuid']` y la reejecución pasó.
 - No deploy ni migración remota. El worker permanece bloqueado por secreto y feature flag ausentes.
