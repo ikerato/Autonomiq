@@ -14262,3 +14262,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Alcance y limitación: `preflightAllowedRepoPath` es una comprobación de solo lectura y **no** constituye una primitiva segura de escritura. Persiste el riesgo TOCTOU si se comprobara una ruta y se abriera después; un futuro writer requiere sandbox/aislamiento del SO, descriptor de directorio seguro o mecanismo equivalente con no-follow, permisos mínimos, checkout efímero y sin secretos/credenciales de producción. No se añade ni activa writer en este bloque.
 - Sin inferencias/model calls, consumo de cuota, secretos nuevos, permisos de escritura, cambios de producción, migraciones remotas, deploys o gasto.
 - Siguiente paso: especificar y probar el modelo de aislamiento OS-level antes de crear cualquier ejecutor; mantener la cola deshabilitada.
+
+
+## Diseño de aislamiento del agente y endurecimiento de checkout — 2026-12-29
+
+- Se ha creado `docs/DEVELOPMENT_AGENT_SANDBOX.md` como política normativa del sandbox futuro: contenedor Linux efímero no root, sin red por defecto, rootfs read-only, único mount escribible para checkout temporal, límites de recursos, sin secretos/credenciales/socket Docker, sin comandos arbitrarios y exportación de diff para revisión.
+- Se endurecieron los tres pasos `actions/checkout@v4` del workflow `autonomiq-checks.yml` con `persist-credentials: false`, evitando persistir el token de checkout en `.git/config`. El permiso global del workflow sigue siendo `contents: read`; no se concede escritura.
+- Los futuros jobs de agente deberán estar separados del smoke de AUTONOMIQ-TEST y de cualquier job que reciba secretos. El sandbox todavía no existe: esta fase solo fija política y endurece checkout.
+- La política documenta expresamente que `preflightAllowedRepoPath` no elimina TOCTOU y no puede autorizar por sí sola escrituras.
+- Commit de endurecimiento checkout: `552cb95d053de913fe9c803e58263691f080c614`. El documento de política se añade en un commit posterior.
+- Estado: cola `enabled: false`, `DEVAGENT-001` `blocked`, bootstrap de solo lectura. Sin tokens nuevos, llamadas de modelo, secretos, permisos de escritura, despliegues, migraciones remotas, pagos o producción.
+- Próximo paso: añadir una prueba de contrato CI que compruebe `persist-credentials: false`, permisos mínimos y separación de jobs; después diseñar un harness de sandbox desechable sin activar el agente.
