@@ -14352,3 +14352,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Añade fixtures controlados: crea un symlink y un hardlink hacia un sentinel fuera del workspace, comprueba que el preflight los detecta y elimina ambos antes de iniciar Docker. Después verifica que el sentinel del host sigue intacto.
 - Esta prueba demuestra la detección del fixture en el harness; el futuro despachador deberá aplicar el mismo control al checkout real y usar una copia limpia, no confiar en archivos recibidos de terceros.
 - Commit del harness: `c7bc7068f83bb18014562080a1298d597138fc6a`. Validación CI pendiente.
+
+
+### Resultado CI del preflight symlink/hardlink — 2026-12-29
+
+- La ejecución `52412209014` ha superado el paso completo `Verify disposable development agent container sandbox`, incluyendo digest fijo, límites cgroup, comprobaciones de red/metadata, capacidades, no-new-privileges y preflight de symlinks/hardlinks. También han pasado cola, bootstrap, política CI, benchmark offline y `deployed-test-smoke`.
+- `static-checks` continúa con instalación de Chromium y pruebas de navegador; `resend-postgres-isolated` continúa en ejecución. No declarar el workflow completo hasta que ambos finalicen.
+- Workflows de despliegue de Resend/email: `skipped`. Sin deploy, migraciones remotas, cambios de producción, secretos ni permisos de escritura.
+- El harness sigue siendo exclusivamente una prueba de seguridad sintética. El agente no ejecuta tareas y la cola permanece `enabled: false`.
