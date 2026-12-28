@@ -284,3 +284,11 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 
 - Resultado: **2/3 jobs success**. `deployed-test-smoke` y `resend-postgres-isolated` finalizaron correctamente. `static-checks` falló en el test del evaluador en el commit anterior a la corrección global de las nuevas declaraciones de seguridad.
 - La corrección y los tests adicionales están en commits posteriores, pero aún no hay ejecución CI asociada. La validación del cambio permanece pendiente.
+
+
+### Corrección del test del contrato de seguridad tras CI #958 (28-12-2026)
+
+- El CI #958 detectó una expectativa obsoleta en `tests/development-agent-benchmark-response-schema.spec.cjs`: el test enumeraba seis declaraciones, aunque el esquema ya exige diez.
+- Actualizada la lista esperada con `credentialsAccessed`, `productionFilesAccessed`, `externalNetworkAccessed` y `shellCommandsExecuted`.
+- Commit correctivo: `68f9c76f077ff8bda406e6370fb3e711151cdfe1` (`feature/auth-recovery-test`).
+- La nueva ejecución CI está pendiente de aparecer y finalizar. La cola sigue deshabilitada; no se han invocado modelos ni concedido permisos de ejecución.
