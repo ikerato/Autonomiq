@@ -13953,3 +13953,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - CI run `52335285977` para commit `4d906c4` completado **3/3 jobs success**: static-checks, deployed-test-smoke y resend-postgres-isolated. Static checks incluyeron el nuevo test del selector (ciclos y autorreferencias); PostgreSQL aislado completó las migraciones locales y pruebas de concurrencia/DB; smoke AUTONOMIQ-TEST success.
 - La validación no activa el agente: cola `enabled: false`, tarea `DEVAGENT-001` blocked. Sin runner de desarrollo, modelo IA, nuevos secretos ni permisos de escritura.
 - Siguiente paso: construir y validar runner de solo lectura/manual sin credenciales ni efectos externos; scheduling real sigue bloqueado por la necesidad de punto de entrada en rama por defecto y por proveedor/modelo autorizado.
+
+### Bootstrap diagnóstico del agente de desarrollo (28-12-2026)
+
+- Añadido `scripts/development-agent/runner_bootstrap.cjs`: inspecciona repositorio, rama, cola y flag de habilitación, y emite un informe JSON sanitizado. No ejecuta tareas ni tiene efectos secundarios; `executionAllowed` permanece siempre en false.
+- Añadido `tests/development-agent-runner-bootstrap.spec.cjs` con casos de contexto válido, repositorio/rama incorrectos y cola inválida. El test está integrado en static-checks de `autonomiq-checks.yml`, que mantiene `permissions: contents: read`.
+- La cola sigue deshabilitada y la tarea inicial bloqueada. Esto valida únicamente el bootstrap diagnóstico; no hay runner ejecutor, modelo IA ni automatización continua de desarrollo.
+- CI se ha disparado con los cambios; pendiente comprobar el resultado final antes de declarar el bloque validado.
+- Sin workflow nuevo, sin nuevos secretos, sin permisos de escritura, sin deploy, sin migraciones remotas, sin cambios de producción y sin gasto.
