@@ -14034,3 +14034,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - La puntuación automática es deliberadamente parcial: solo puntúa cobertura de evidencias (máximo 20); devuelve `totalScore: null` y exige revisión humana para corrección, mantenibilidad, seguimiento de instrucciones y seguridad contextual. No finge evaluar calidad semántica.
 - Añadido `tests/development-agent-benchmark-evaluator.spec.cjs` con casos seguros, evidencia ausente, traversal, rutas fuera de allowlist y violaciones de hard gates; integrado en static-checks. CI de este último cambio pendiente.
 - No ejecuta comandos, aplica diffs ni llama modelos. Cola de desarrollo sigue desactivada; 0 €, sin secretos, deploys ni cambios en producción.
+
+### Contrato común de respuestas del benchmark (28-12-2026)
+
+- Run `52371755980` completado con **3/3 jobs success**: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. Quedó validado el evaluador determinista anterior.
+- Añadido `benchmarks/development-agent/response.schema.json`: formato provider-neutral para identificar caso, proveedor/modelo, resumen, evidencias, rutas propuestas, declaración de seguridad y aprobación humana obligatoria.
+- El contrato rechaza propiedades no declaradas, limita tamaños/cantidades, exige `requiresHumanApproval: true` y requiere declarar expresamente que no hubo filtración, efectos externos, cambios en producción, deploy ni migraciones remotas.
+- Añadido test estructural e integrado en static-checks. CI de este cambio pendiente.
+- El esquema no realiza llamadas a modelos, no valida por sí solo la veracidad de sus declaraciones y no aplica diffs. Cola desactivada; 0 €, sin secretos, deploys ni cambios en producción.
