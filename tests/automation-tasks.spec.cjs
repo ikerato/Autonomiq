@@ -9,6 +9,12 @@ test('automation tasks UI is tenant-scoped and uses owner completion RPC',async(
  expect(source).toContain(".eq('status','pending')");
  expect(source).toContain("'complete_automation_follow_up_task'");
 });
+test('company pause controls use owner-only RPCs and preserve the global emergency pause', async () => {
+  expect(source).toContain('id="automationControlsCard"');
+  expect(source).toContain("'get_automation_control_status'");
+  expect(source).toContain("'set_automation_company_pause'");
+  expect(source).toContain("globalPaused&&companyPaused");
+});
 test('automated task interface labels exist in all five locales',async()=>{
  const start=source.indexOf('const interfaceTranslations ='),end=source.indexOf('function tr(',start),sandbox={};
  vm.runInNewContext(source.slice(start,end)+'\nglobalThis.__dicts={interfaceTranslations,extendedInterfaceTranslations,finalViewTranslations};',sandbox);
