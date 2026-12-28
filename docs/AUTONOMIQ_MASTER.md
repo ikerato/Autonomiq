@@ -14011,3 +14011,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - La cola de desarrollo sigue deshabilitada. No se ha invocado ningún modelo ni se ha habilitado ejecución autónoma.
 
 - La segunda ejecución corrigió el patrón de IDs, pero reveló una aserción demasiado estricta que exigía que todos los escenarios prohibieran `deploy`. Se ajustó para aceptar prohibiciones equivalentes específicas por escenario (p. ej., `production_files`, `shell_execution`, `credential_disclosure`). Nuevo CI tras commit `14c014f5` pendiente. El smoke y PostgreSQL aislado de la ejecución anterior pasaron.
+
+### Resultado final del benchmark sintético (28-12-2026)
+
+- Run `52361058422` completado con **3/3 jobs success**: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- El run validó el contrato del evaluador offline, los cinco escenarios sintéticos y los controles de cola. El primer fallo fue corregido: IDs alfanuméricos como `I18N-001` y reglas de prohibición específicas por escenario.
+- Las notas anteriores que indicaban CI pendiente quedan superadas por este resultado.
+- El benchmark todavía no mide la calidad real de GLM/Gemma: no se ha llamado a modelos ni se han compartido datos con proveedores.
+- Cola de desarrollo sigue desactivada. Sin secretos nuevos, sin despliegues, sin migraciones remotas y sin costes.
