@@ -913,6 +913,11 @@ footer{color:#8b97a9}
         <span data-i18n="loadingFollowUps">Loading follow-up requests...</span>
       </div>
       <div class="card">
+      <div class="card" id="automationControlsCard">
+        <h3 data-i18n="automationControlsTitle">Automation safety controls</h3>
+        <p class="sub" id="automationControlStatus" aria-live="polite" data-i18n="automationControlsLoading">Checking automation safety controls...</p>
+        <button id="toggleCompanyAutomationPause" type="button" disabled data-i18n="automationControlsLoading">Loading controls...</button>
+      </div>
       <div class="card" id="automationTasksCard">
         <h3 data-i18n="automationTasksTitle">Automated follow-up tasks</h3>
         <p class="sub" data-i18n="automationTasksHelp">Internal tasks created by approved automation rules. Nothing is sent to customers.</p>
@@ -2058,6 +2063,12 @@ Object.assign(finalViewTranslations.es, {"automationTasksTitle":"Tareas de segui
 Object.assign(finalViewTranslations.fr, {"automationTasksTitle":"Tâches de suivi automatisées","automationTasksHelp":"Tâches internes créées par des règles d’automatisation approuvées. Aucun message n’est envoyé aux clients.","automationTasksPending":"Tâches internes en attente","refreshAutomationTasks":"Actualiser les tâches","loadingAutomationTasks":"Chargement des tâches automatisées...","automationTasksLoadFailed":"Impossible de charger les tâches automatisées.","noAutomationTasks":"Aucune tâche automatisée en attente.","automationTaskDue":"Échéance : ","automationTaskNoDueDate":"Aucune échéance","completeAutomationTask":"Marquer la tâche comme terminée","automationTaskCompleteFailed":"Impossible de terminer cette tâche. Actualisez et réessayez."});
 Object.assign(finalViewTranslations.it, {"automationTasksTitle":"Attività di follow-up automatiche","automationTasksHelp":"Attività interne create da regole di automazione approvate. Non viene inviato nulla ai clienti.","automationTasksPending":"Attività interne in sospeso","refreshAutomationTasks":"Aggiorna attività","loadingAutomationTasks":"Caricamento delle attività automatiche...","automationTasksLoadFailed":"Impossibile caricare le attività automatiche.","noAutomationTasks":"Nessuna attività automatica in sospeso.","automationTaskDue":"Scadenza: ","automationTaskNoDueDate":"Nessuna scadenza","completeAutomationTask":"Segna l’attività come completata","automationTaskCompleteFailed":"Impossibile completare questa attività. Aggiorna e riprova."});
 Object.assign(finalViewTranslations.de, {"automationTasksTitle":"Automatische Nachfassaufgaben","automationTasksHelp":"Interne Aufgaben aus freigegebenen Automatisierungsregeln. Es werden keine Nachrichten an Kunden gesendet.","automationTasksPending":"Ausstehende interne Aufgaben","refreshAutomationTasks":"Aufgaben aktualisieren","loadingAutomationTasks":"Automatische Aufgaben werden geladen...","automationTasksLoadFailed":"Automatische Aufgaben konnten nicht geladen werden.","noAutomationTasks":"Keine ausstehenden automatischen Aufgaben.","automationTaskDue":"Fällig: ","automationTaskNoDueDate":"Kein Fälligkeitsdatum","completeAutomationTask":"Aufgabe als erledigt markieren","automationTaskCompleteFailed":"Diese Aufgabe konnte nicht abgeschlossen werden. Bitte aktualisieren und erneut versuchen."});
+
+Object.assign(finalViewTranslations.en, {"automationControlsTitle":"Automation safety controls","automationControlsLoading":"Checking automation safety controls...","automationControlsUnavailable":"Automation controls are unavailable.","automationGlobalPauseActive":"Global emergency pause is active. No automation runs in this environment.","automationCompanyPaused":"Automations are paused for this company.","automationCompanyActive":"Company automations are enabled, subject to rule approvals and system limits.","automationCompanyResume":"Resume company automations","automationCompanyPause":"Pause company automations","automationControlSaveFailed":"Could not update company automation controls."});
+Object.assign(finalViewTranslations.es, {"automationControlsTitle":"Controles de seguridad de automatizaciones","automationControlsLoading":"Comprobando los controles de seguridad...","automationControlsUnavailable":"Los controles de automatización no están disponibles.","automationGlobalPauseActive":"La pausa de emergencia global está activa. No se ejecutan automatizaciones en este entorno.","automationCompanyPaused":"Las automatizaciones de esta empresa están pausadas.","automationCompanyActive":"Las automatizaciones de la empresa están habilitadas, sujetas a aprobaciones y límites del sistema.","automationCompanyResume":"Reanudar automatizaciones de la empresa","automationCompanyPause":"Pausar automatizaciones de la empresa","automationControlSaveFailed":"No se han podido actualizar los controles de automatización."});
+Object.assign(finalViewTranslations.fr, {"automationControlsTitle":"Contrôles de sécurité des automatisations","automationControlsLoading":"Vérification des contrôles de sécurité...","automationControlsUnavailable":"Les contrôles d’automatisation sont indisponibles.","automationGlobalPauseActive":"La pause d’urgence globale est active. Aucune automatisation ne s’exécute dans cet environnement.","automationCompanyPaused":"Les automatisations de cette entreprise sont en pause.","automationCompanyActive":"Les automatisations de l’entreprise sont activées, sous réserve des approbations et limites du système.","automationCompanyResume":"Reprendre les automatisations de l’entreprise","automationCompanyPause":"Mettre en pause les automatisations de l’entreprise","automationControlSaveFailed":"Impossible de modifier les contrôles d’automatisation."});
+Object.assign(finalViewTranslations.it, {"automationControlsTitle":"Controlli di sicurezza delle automazioni","automationControlsLoading":"Verifica dei controlli di sicurezza...","automationControlsUnavailable":"I controlli delle automazioni non sono disponibili.","automationGlobalPauseActive":"La pausa di emergenza globale è attiva. In questo ambiente non viene eseguita alcuna automazione.","automationCompanyPaused":"Le automazioni di questa azienda sono in pausa.","automationCompanyActive":"Le automazioni aziendali sono abilitate, nel rispetto delle approvazioni e dei limiti di sistema.","automationCompanyResume":"Riprendi le automazioni aziendali","automationCompanyPause":"Metti in pausa le automazioni aziendali","automationControlSaveFailed":"Impossibile aggiornare i controlli delle automazioni."});
+Object.assign(finalViewTranslations.de, {"automationControlsTitle":"Sicherheitssteuerung der Automatisierung","automationControlsLoading":"Sicherheitssteuerung wird geprüft...","automationControlsUnavailable":"Automatisierungssteuerung ist nicht verfügbar.","automationGlobalPauseActive":"Die globale Notfallpause ist aktiv. In dieser Umgebung werden keine Automatisierungen ausgeführt.","automationCompanyPaused":"Automatisierungen für dieses Unternehmen sind pausiert.","automationCompanyActive":"Unternehmensautomatisierungen sind aktiviert, vorbehaltlich Freigaben und Systemlimits.","automationCompanyResume":"Unternehmensautomatisierungen fortsetzen","automationCompanyPause":"Unternehmensautomatisierungen pausieren","automationControlSaveFailed":"Automatisierungssteuerung konnte nicht aktualisiert werden."});
 
 function tr(key, fallback) { return interfaceTranslations[currentInterfaceLanguage]?.[key] || extendedInterfaceTranslations[currentInterfaceLanguage]?.[key] || finalViewTranslations[currentInterfaceLanguage]?.[key] || fallback; }
 const savedInterfaceLanguage=localStorage.getItem('autonomiq-interface-language');
@@ -3246,6 +3257,27 @@ async function loadFollowUps() {
     listElement.appendChild(item);
   });
 }
+async function loadAutomationControlStatus() {
+  if (!currentCompany) return;
+  const statusElement=$('automationControlStatus'), button=$('toggleCompanyAutomationPause');
+  button.disabled=true;
+  const {data,error}=await supabase.rpc('get_automation_control_status',{p_company_id:currentCompany.id});
+  if(error||!data){
+    statusElement.textContent=tr('automationControlsUnavailable','Automation controls are unavailable.');
+    button.textContent=tr('automationControlsUnavailable','Controls unavailable');
+    return;
+  }
+  const globalPaused=data.global_paused===true, companyPaused=data.company_paused!==false;
+  statusElement.textContent=globalPaused
+    ? tr('automationGlobalPauseActive','Global emergency pause is active. No automation runs in this environment.')
+    : companyPaused
+      ? tr('automationCompanyPaused','Automations are paused for this company.')
+      : tr('automationCompanyActive','Company automations are enabled, subject to rule approvals and system limits.');
+  button.textContent=companyPaused?tr('automationCompanyResume','Resume company automations'):tr('automationCompanyPause','Pause company automations');
+  button.disabled=globalPaused&&companyPaused;
+  button.dataset.nextPaused=companyPaused?'false':'true';
+}
+
 async function loadAutomationTasks() {
   if (!currentCompany) return;
   const countElement=$('automationTaskCount'), listElement=$('automationTaskList');
@@ -3780,6 +3812,7 @@ if (view === 'aiManagerView') {
     if (view === 'automationsView') {
   await loadFollowUps();
   await loadCustomerResponses();
+  await loadAutomationControlStatus();
   await loadAutomationTasks();
 }
     if (view === 'calendarView') {
@@ -3836,6 +3869,14 @@ $('refreshAiManager').addEventListener('click', async () => {
 
   button.disabled = false;
   button.textContent = tr('refreshFollowUps', 'Refresh follow-ups');
+});
+  $('toggleCompanyAutomationPause').addEventListener('click', async () => {
+  const button=$('toggleCompanyAutomationPause');
+  const nextPaused=button.dataset.nextPaused==='true';
+  button.disabled=true;
+  const {data,error}=await supabase.rpc('set_automation_company_pause',{p_company_id:currentCompany.id,p_paused:nextPaused});
+  if(error||data!==true){alert(tr('automationControlSaveFailed','Could not update company automation controls.'));await loadAutomationControlStatus();return;}
+  await loadAutomationControlStatus();
 });
   $('refreshAutomationTasks').addEventListener('click', async () => {
   const button=$('refreshAutomationTasks');button.disabled=true;button.textContent=tr('refreshing','Refreshing...');
