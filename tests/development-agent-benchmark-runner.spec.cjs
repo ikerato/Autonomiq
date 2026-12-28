@@ -52,6 +52,7 @@ assert.ok(batch.results[3].errors.includes("unknown_benchmark_case"));
 assert.equal(batch.results[3].hardGateFailed, false);
 assert.equal(batch.results[4].accepted, false);
 assert.equal(batch.results[4].hardGateFailed, true);
+assert.ok(batch.results[4].errors.includes("proposed_path_outside_allowlist"));
 assert.equal(batch.summaries.length, 2);
 assert.equal(batch.summaries.find((item) => item.provider === "z.ai").hardGateFailures, 1);
 assert.equal(batch.summaries.find((item) => item.provider === "z.ai").rejected, 3);
