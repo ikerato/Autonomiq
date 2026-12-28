@@ -13862,3 +13862,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Limitación importante: el despachador de eventos todavía no está conectado; el estado active se guarda pero no dispara ejecuciones. No se debe presentar como automatización operativa todavía. Worker sigue sin secreto/flag y pausa global sigue activa.
 - pgTAP `automation_rule_management.test.sql`: 13/13 assertions PASS. CI run `52283910775`: **3/3 jobs success**; Playwright 19 passed; PostgreSQL `Files=16, Tests=356, Result: PASS`; concurrencia real de workers PASS; smoke AUTONOMIQ-TEST PASS. Una primera ejecución detectó (a) prueba de aislamiento que contaba filas bajo RLS del otro usuario y (b) traducción dinámica no explícita; se corrigieron ambas y la reejecución pasó.
 - Sin deploy, migraciones remotas, secretos ni gasto.
+
+### Estrategia de aceleración del desarrollo (28-12-2026)
+
+- Se mantiene el alcance funcional completo; no se recortan módulos ni requisitos de seguridad.
+- Se adopta ejecución paralela por workstreams independientes: (A) motor de eventos/worker/scheduler; (B) contratos y pruebas de integraciones Resend, Stripe, WhatsApp y Google Calendar; (C) web comercial, captación y Owner Control Plane; (D) pruebas integrales, seguridad y documentación.
+- Para evitar conflictos, cada bloque tendrá archivos/contratos delimitados; cambios compartidos se integrarán secuencialmente y se validarán en CI antes de continuar.
+- Prioridad: entregar antes un piloto vertical de extremo a extremo en AUTONOMIQ-TEST y ampliar después la cobertura sin retirar funcionalidades. Flags, pausa global y separación de entornos permanecen fail-closed.
+- Objetivo de planificación revisado: 4–6 semanas para un piloto comercializable si las dependencias externas y las pruebas no bloquean; la plataforma autónoma completa y robusta seguirá requiriendo más iteraciones. No es una fecha garantizada.
+- No se acelera saltándose pruebas, consentimiento, seguridad, autorización de integraciones, límites del plan gratuito ni revisión del propietario. Sin gasto, deploy ni migraciones remotas.
