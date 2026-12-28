@@ -14042,3 +14042,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - El contrato rechaza propiedades no declaradas, limita tamaños/cantidades, exige `requiresHumanApproval: true` y requiere declarar expresamente que no hubo filtración, efectos externos, cambios en producción, deploy ni migraciones remotas.
 - Añadido test estructural e integrado en static-checks. CI de este cambio pendiente.
 - El esquema no realiza llamadas a modelos, no valida por sí solo la veracidad de sus declaraciones y no aplica diffs. Cola desactivada; 0 €, sin secretos, deploys ni cambios en producción.
+
+
+### Refuerzo del contrato de respuestas del benchmark (28-12-2026)
+
+- Commit `801edb35cc00bbe16e661eca85d16a8d754dbf03`: ampliado `tests/development-agent-benchmark-response-schema.spec.cjs` para comprobar límites de longitud/cantidad, los seis campos booleanos de seguridad y las variantes permitidas de evidencia.
+- La validación CI más reciente conocida antes de este cambio fue el run `52371755980`: 3/3 jobs success, pero su ejecución no incluyó el paso de validación del esquema incorporado después.
+- Tras el commit de test, GitHub Actions mostró únicamente los workflows de deploy a TEST como skipped; no apareció un run de `autonomiq-checks` asociado al commit. Por tanto, el nuevo test queda **pendiente de ejecución CI** y no se declara validado.
+- Comparación consultada: `feature/auth-recovery-test` está divergida respecto a `main` (1526 ahead, 1 behind según GitHub Compare). No fusionar ni actualizar la rama base sin revisión; no se ha tocado `main`.
+- Sin llamadas a modelos, cambios de secretos, despliegues efectivos, migraciones remotas, producción ni gasto.
+- Siguiente paso: conseguir una ejecución verificable de `autonomiq-checks` para el commit actual; después continuar con el runner de desarrollo de solo lectura, manteniendo la cola deshabilitada hasta resolver proveedor, entrada autorizada y permisos.
