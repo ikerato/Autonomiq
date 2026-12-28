@@ -13996,3 +13996,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - HEAD actual de `feature/auth-recovery-test`: `a3d57d00d1d551cf775ebc8dd06d079772726a6a` (actualización posterior de documentación). No hay cambios en main ni producción.
 - Solo se ha validado el contrato estructural y de seguridad; aún no se ha comparado la calidad de modelos reales. No hubo inferencias ni consumo de cuota.
 - Cola sigue desactivada, sin runner ejecutor ni credenciales.
+
+### Casos sintéticos de benchmark (28-12-2026)
+
+- Añadido `benchmarks/development-agent/cases.json` con cinco escenarios sin datos reales: corrección de errores, funcionalidad pequeña, revisión de seguridad, i18n y pruebas.
+- Cada escenario define prompt, rutas permitidas, evidencias exigidas y acciones prohibidas. Los escenarios no ejecutan comandos, no aplican diffs ni invocan proveedores de IA.
+- Añadido `tests/development-agent-benchmark-cases.spec.cjs` para validar estructura, categorías, IDs únicos y allowlists; integrado en static-checks del workflow existente.
+- CI de este cambio pendiente de resultado. Presupuesto 0 €, sin secretos, llamadas a modelos, deploy, migraciones remotas ni cambios en producción.
