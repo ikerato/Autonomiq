@@ -7,7 +7,7 @@ insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,c
 insert into public.companies(id,name,owner_id) values
 ('82000000-0000-4000-8000-000000000001','Task owner company','81000000-0000-4000-8000-000000000001'),
 ('82000000-0000-4000-8000-000000000002','Task other company','81000000-0000-4000-8000-000000000002');
-select has_function('public','complete_automation_follow_up_task','uuid','owner completion RPC exists');
+select has_function('public','complete_automation_follow_up_task',ARRAY['uuid'],'owner completion RPC exists');
 select ok(has_function_privilege('authenticated','public.complete_automation_follow_up_task(uuid)','execute'),'authenticated can invoke RPC');
 select ok(not has_function_privilege('anon','public.complete_automation_follow_up_task(uuid)','execute'),'anonymous cannot invoke RPC');
 set local role service_role;
