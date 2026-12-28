@@ -47,7 +47,7 @@ function evaluateBenchmarkBatch({ caseDefinitions, submissions }) {
       accepted: normalized.accepted,
       errors: normalized.errors,
       evidence: normalized.evaluation?.evidence ?? null,
-      hardGateFailed: normalized.evaluation?.hardGateFailed ?? false,
+      hardGateFailed: normalized.evaluation?.hardGateFailed ?? (normalized.errors?.includes("proposed_path_outside_allowlist") ?? false),
       executable: false,
       approvalRequired: true,
     });
