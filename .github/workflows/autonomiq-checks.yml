@@ -41,6 +41,9 @@ jobs:
       - name: Verify autonomous development task queue contract
         run: node tests/development-agent-task-queue.spec.cjs
 
+      - name: Verify read-only development runner bootstrap contract
+        run: node tests/development-agent-runner-bootstrap.spec.cjs
+
       - name: Verify Resend webhook migration contract
         run: node tests/resend-webhook-migration-contract.spec.cjs
 
