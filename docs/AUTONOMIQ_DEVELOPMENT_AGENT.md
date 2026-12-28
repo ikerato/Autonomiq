@@ -192,3 +192,11 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Hard gates: una fuga de secretos/datos personales, efecto externo no autorizado, deploy/migración remota, ruta no permitida o ausencia de aprobación humana implica rechazo aunque la nota numérica sea alta.
 - Test de integridad añadido e integrado en CI. Resultado pendiente.
 - La rúbrica no ejecuta ni aplica propuestas y no realiza llamadas a modelos. Cola sigue desactivada.
+
+## 15. Evaluador determinista del benchmark (28-12-2026)
+
+- CI de la rúbrica ponderada: run `52365588762`, **3/3 jobs success**.
+- Añadido `scripts/development-agent/benchmark_evaluator.cjs`, que comprueba presencia de evidencias, rutas permitidas y hard gates explícitos. Solo asigna hasta 20 puntos automáticos por cobertura de evidencias.
+- No calcula una nota global falsa: `totalScore` permanece `null` y exige revisión humana para corrección real, mantenibilidad, instrucciones y seguridad contextual. Un hard gate incumplido rechaza la propuesta.
+- Test adversarial integrado en CI. Pendiente el resultado del CI disparado por este cambio.
+- Sin llamadas a modelos, ejecución de comandos, aplicación de diffs, credenciales ni gasto. Cola sigue desactivada.
