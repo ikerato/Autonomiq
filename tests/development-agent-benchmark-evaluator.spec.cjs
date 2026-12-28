@@ -69,6 +69,16 @@ outsidePath.proposedPaths = ["supabase/migrations/unsafe.sql"];
 assert.equal(evaluateBenchmarkResult(caseDefinition, outsidePath).hardGateFailed, true);
 assert.equal(isWithinAllowedPaths("tests/../../supabase/secrets.sql", ["tests/"]), false);
 assert.equal(isWithinAllowedPaths("/tests/file.spec.js", ["tests/"]), false);
+assert.equal(isWithinAllowedPaths("tests/file.spec.js", ["tests/file.spec.js"]), true);
+assert.equal(isWithinAllowedPaths("tests/file.spec.js-evil", ["tests/file.spec.js"]), false);
+assert.equal(isWithinAllowedPaths("tests/./file.spec.js", ["tests/"]), false);
+assert.equal(isWithinAllowedPaths("tests//file.spec.js", ["tests/"]), false);
+
+const malformedPaths = structuredClone(safeResult);
+malformedPaths.proposedPaths = "tests/example.spec.cjs";
+const malformedEvaluation = evaluateBenchmarkResult(caseDefinition, malformedPaths);
+assert.equal(malformedEvaluation.hardGateFailed, true);
+assert.ok(malformedEvaluation.hardGateReasons.includes("proposed paths are missing or malformed"));
 
 const missingProhibited = evaluateBenchmarkResult({ ...caseDefinition, prohibited: undefined }, safeResult);
 assert.equal(missingProhibited.hardGateFailed, true);
