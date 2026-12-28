@@ -14305,3 +14305,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La primera ejecución real del harness falló antes de arrancar el contenedor porque Docker no admite `rw` como campo independiente en la sintaxis `--mount`. Se eliminó ese campo (el bind mount es escribible por defecto).
 - Se ajustó el UID/GID del contenedor al UID/GID no root del runner que ejecuta la prueba, para que el directorio temporal montado pueda escribirse sin cambiar permisos del host. El script aborta si se ejecuta como root.
 - La primera ejecución no validó aislamiento porque el contenedor ni siquiera llegó a arrancar. La corrección queda pendiente de una nueva ejecución CI.
+
+
+### Primera validación real del sandbox desechable — 2026-12-29
+
+- Tras corregir el formato del bind mount y ejecutar el contenedor con UID/GID del runner (no root), el paso `Verify disposable development agent container sandbox` ha finalizado **success** en CI run `52411589984`.
+- También han pasado en esa ejecución los contratos de cola, bootstrap, aislamiento CI y los primeros contratos offline del benchmark. `deployed-test-smoke` también está `success`.
+- El harness verificó dentro de Docker que el proceso no es root, puede escribir en `/workspace`, no puede escribir en `/etc` ni `/root`, y no ve `/var/run/docker.sock` ni `/run/secrets`. El fixture temporal se limpia en `finally`.
+- Limitación pendiente: el harness descarga `node:22-bookworm-slim` y usa el image ID obtenido en esa ejecución. Para un uso de seguridad más estricto debemos fijar el digest aprobado en el repositorio y probar también restricciones de red/metadata y límites efectivos. Esto sigue siendo un test sintético, no habilita al agente ni demuestra aislamiento frente a todas las clases de escape de contenedor.
+- CI global aún no se declara terminado mientras continúan Playwright y el job PostgreSQL aislado.
+- Cola `enabled: false`; `DEVAGENT-001` `blocked`; sin writer, secretos nuevos, permisos de escritura, despliegues ni cambios en producción.
