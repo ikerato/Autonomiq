@@ -216,5 +216,12 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 - RPC `reserve_automation_run` solo ejecutable por service_role: valida regla activa, versión, empresa, tipo de acción allowlisted y ambos controles; inserta la ejecución y evento de auditoría en una transacción. La clave idempotente es única por empresa + regla y repetición devuelve el run original.
 - La auditoría conserva referencias y usa FK restrictivas para evitar que borrar reglas/runs elimine el historial. No se almacenan payloads completos ni secretos.
 - Acción ejecutable permitida por ahora: `internal.create_follow_up_task`; no se implementan todavía workers, scheduler, ejecución de tareas, correo, WhatsApp ni integraciones externas.
-- Prueba pgTAP `supabase/tests/automation_engine_foundation.test.sql` añadida (25 assertions): estructura/RLS, privilegios, default fail-closed, reserva con flags, duplicados, auditoría y aislamiento del propietario. Pendiente resultado del workflow CI.
+- Prueba pgTAP `supabase/tests/automation_engine_foundation.test.sql` añadida (25 assertions): estructura/RLS, privilegios, default fail-closed, reserva con flags, duplicados, auditoría y aislamiento del propietario. Validada en CI run `52272317937`: los 3 jobs terminaron success; la suite PostgreSQL completa terminó PASS con 298 tests globales, incluida esta suite.
 - Sin cambios en Supabase remoto, sin deploy, sin datos reales y coste 0 €.
+
+
+### Correcciones encontradas durante la validación
+
+- Primera pasada de migración detectó que las FK compuestas de aprobaciones/auditoría necesitaban clave única `(id,company_id)` en runs; añadida antes de volver a probar.
+- Primera pasada pgTAP detectó que el test intentaba consultar directamente la tabla de controles de empresa sin permiso SELECT; se cambió por una comprobación de privilegios, manteniendo el control server-only.
+- Reejecución completa en CI: migraciones aplicadas a Supabase local efímero; 298 tests PostgreSQL PASS, tests de concurrencia Stripe y WhatsApp PASS, static checks PASS y smoke AUTONOMIQ-TEST PASS. No se conectó a producción ni se aplicó migración remota.
