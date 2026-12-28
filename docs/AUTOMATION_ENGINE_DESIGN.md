@@ -207,3 +207,14 @@ Cada fase debe actualizar `docs/AUTONOMIQ_MASTER.md`. No migrar remoto ni desple
 - [ ] Aprobación expresa antes de desplegar o habilitar cualquier automatización externa.
 
 Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas internas; no añadir servicios de pago.
+
+## 14. Fase 1 implementada — fundación de datos (28-12-2026)
+
+- Migración local/CI `supabase/migrations/202612280001_automation_engine_foundation.sql` crea seis tablas: reglas, ejecuciones, aprobaciones, auditoría, kill switch global y pausa por empresa.
+- RLS activado en las seis tablas. Las reglas son gestionables por el propietario; runs, aprobaciones y auditoría son visibles en lectura solo dentro de la empresa; escrituras de ejecución/auditoría y controles quedan en service_role.
+- El kill switch global se inserta en estado pausado; la ausencia de control por empresa también bloquea. No hay forma de encolar una ejecución desde un cliente autenticado.
+- RPC `reserve_automation_run` solo ejecutable por service_role: valida regla activa, versión, empresa, tipo de acción allowlisted y ambos controles; inserta la ejecución y evento de auditoría en una transacción. La clave idempotente es única por empresa + regla y repetición devuelve el run original.
+- La auditoría conserva referencias y usa FK restrictivas para evitar que borrar reglas/runs elimine el historial. No se almacenan payloads completos ni secretos.
+- Acción ejecutable permitida por ahora: `internal.create_follow_up_task`; no se implementan todavía workers, scheduler, ejecución de tareas, correo, WhatsApp ni integraciones externas.
+- Prueba pgTAP `supabase/tests/automation_engine_foundation.test.sql` añadida (25 assertions): estructura/RLS, privilegios, default fail-closed, reserva con flags, duplicados, auditoría y aislamiento del propietario. Pendiente resultado del workflow CI.
+- Sin cambios en Supabase remoto, sin deploy, sin datos reales y coste 0 €.
