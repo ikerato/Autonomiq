@@ -51,7 +51,7 @@ function preflightAllowedRepoPath(rootPath, candidatePath) {
     return { safe: false, errors: ["repository_root_unavailable"] };
   }
 
-  const segments = candidatePath.replace(/\\/$/, "").split("/");
+  const segments = (candidatePath.endsWith("/") ? candidatePath.slice(0, -1) : candidatePath).split("/");
   let current = rootReal;
   for (let index = 0; index < segments.length; index += 1) {
     current = path.join(current, segments[index]);
