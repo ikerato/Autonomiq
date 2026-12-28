@@ -24,7 +24,7 @@ test('automation rules UI uses the validated owner RPC and allowlisted internal 
 });
 test('automation rule editor labels exist in all five locales',async()=>{
  const start=source.indexOf('const interfaceTranslations ='),end=source.indexOf('function tr(',start),sandbox={};
- vm.runInNewContext(source.slice(start,end)+'\\nglobalThis.__dicts={interfaceTranslations,extendedInterfaceTranslations,finalViewTranslations};',sandbox);
+ vm.runInNewContext(source.slice(start,end)+'\nglobalThis.__dicts={interfaceTranslations,extendedInterfaceTranslations,finalViewTranslations};',sandbox);
  for(const language of ['en','es','fr','it','de']){
   const merged=Object.assign({},sandbox.__dicts.interfaceTranslations[language],sandbox.__dicts.extendedInterfaceTranslations[language],sandbox.__dicts.finalViewTranslations[language]);
   for(const key of ['automationRulesTitle','automationRulesHelp','automationRulesDispatcherNotice','automationRuleName','automationRuleDescription','automationRuleTrigger','automationTriggerCreated','automationTriggerUpdated','automationRuleStatusFilter','automationAnyStatus','automationRulePriorityFilter','automationAnyPriority','automationRuleTaskTitle','automationRuleTaskDescription','automationRuleStatus','automationRuleDraft','automationRuleActive','automationRulePaused','automationRuleSave','automationRuleNew','automationRulesRefresh','automationRulesLoading','automationRulesLoadFailed','automationRulesEmpty','automationRuleEdit','automationRuleActivate','automationRulePauseAction','automationRuleArchive','automationRuleSaveFailed','automationRuleSaved']) expect(merged[key],key+' missing in '+language).toBeTruthy();
