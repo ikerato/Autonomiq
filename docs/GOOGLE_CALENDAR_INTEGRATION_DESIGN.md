@@ -333,3 +333,12 @@ Implementar primero el helper puro de OAuth (validación de configuración, gene
 - Desconectar Google revoca refresh token y elimina la credencial local, pero deja intactos los eventos ya creados en el calendario del usuario. Esta decisión evita borrar datos externos de forma implícita; si se vuelve a conectar, el ID determinista por cita permite reconciliar el mismo evento.
 - Las migraciones 006 y 010 fueron saneadas para retirar fragmentos duplicados e incompletos detectados por CI. La validación del ID de evento usa longitud 5..1024 más alfabeto base32hex, sin cuantificadores regex POSIX mayores de 255.
 - CI `52190855048` completado 3/3 success: static/browser, smoke AUTONOMIQ-TEST y PostgreSQL aislado con todas las migraciones locales y pgTAP (incluido el nuevo guard). Sin deploy ni migraciones remotas.
+
+### Auditoría de UX y consentimiento de desconexión
+
+- La pantalla Settings utiliza `google-calendar-oauth` (start/callback), `google-calendar-status`, `google-calendar-disconnect`, `google-calendar-sync` y `google-calendar-sync-recovery`. La interfaz valida el host/path Google OAuth, elimina el parámetro de resultado del callback de la URL y solo comunica conexión verificada tras leer el estado server-side.
+- Las puertas frontend para conexión, status, sync y recovery permanecen en `false`; no habilitar botones hasta desplegar y verificar cada endpoint y obtener autorización expresa. Las puertas server-side también permanecen apagadas/no configuradas.
+- El status solo devuelve estado y `connected_at`; no expone refresh token, ciphertext, scopes ni metadatos de la bóveda.
+- Textos de desconexión revisados en los cinco idiomas: revocar acceso y borrar credencial local no elimina eventos ya creados en Google ni citas locales. La sincronización es unidireccional; AUTONOMIQ es fuente de verdad para los campos administrados, cambios Google no se importan y no se añaden invitados/invitaciones.
+- Test de i18n/UI añadido para las cinco lenguas y para confirmar que los botones siguen bloqueados por defecto.
+- Sin OAuth real, secretos, deploy, migraciones remotas ni llamadas a Google.
