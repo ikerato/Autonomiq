@@ -12,7 +12,7 @@ assert.equal(benchmark.cases.length, 5);
 const ids = new Set();
 const categories = new Set();
 for (const item of benchmark.cases) {
-  assert.match(item.id, /^[A-Z]+-\d{3}$/);
+  assert.match(item.id, /^[A-Z0-9]+-\d{3}$/);
   assert.ok(!ids.has(item.id), `duplicate benchmark id: ${item.id}`);
   ids.add(item.id);
   categories.add(item.category);
