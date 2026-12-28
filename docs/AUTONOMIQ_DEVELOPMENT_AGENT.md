@@ -170,3 +170,9 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Cada caso fija rutas permitidas, evidencias requeridas y acciones prohibidas. Se añadió test de integridad/allowlist y se integró en static-checks.
 - No se ejecutan tareas del agente ni se llama a GLM/Gemma/Gemini. Es preparación del benchmark, no una comparación de calidad de modelos.
 - CI pendiente de validación. Cola sigue desactivada; sin gasto ni cambios en producción.
+
+### Corrección del identificador del benchmark y revalidación (28-12-2026)
+
+- CI inicial detectó que la expresión del test rechazaba `I18N-001`; se amplió para aceptar IDs alfanuméricos. Run de corrección `52360473510`, commit `e1c73009`, queued al registrar este estado.
+- El primer run falló en ese test de validación de datos sintéticos; el smoke test pasó. No se declara aún CI superado hasta el nuevo resultado.
+- No se ejecutó IA ni se activó la cola del agente.
