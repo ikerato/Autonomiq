@@ -236,3 +236,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - No se ha comprobado el estado de la cuenta concreta Cloudflare ni su cuota restante. No se ha creado cuenta/token/binding/Worker, no se han realizado inferencias ni consumido cuota, y no se ha habilitado facturación o créditos prepago.
 - La disponibilidad del modelo en el plan Free no equivale a garantía de disponibilidad continua, capacidad o SLA. No considerar estos modelos un backend 24/7 hasta tener estrategia de fallback gratuita y controlada.
 - Estado sin cambios: cola desactivada, runner no ejecutable, sin tool execution ni aplicación de diffs. Cualquier inferencia real exige autorización expresa, datos sintéticos, verificación del plan/cupo y ausencia de ruta de pago.
+
+
+## 18. Runner offline de benchmark (28-12-2026)
+
+- Añadido `scripts/development-agent/benchmark_runner.cjs` para evaluar respuestas guardadas/sintéticas por caso y proveedor usando el adaptador común. Produce resultados y agregados, detecta IDs de caso desconocidos y submissions duplicadas, y distingue rechazos estructurales de hard gates.
+- El runner no hace llamadas de red, no ejecuta herramientas ni comandos, no aplica diffs y siempre devuelve flags de no ejecución/aprobación humana.
+- Test añadido en `tests/development-agent-benchmark-runner.spec.cjs` y conectado al job `static-checks` del workflow existente.
+- El CI del nuevo test no aparece todavía asociado al commit del workflow; no se ha ejecutado localmente en este entorno. Estado: **pendiente de CI**, no validado.
+- No se han invocado modelos ni consumido cuota. Cola de tareas y runner autónomo siguen desactivados.
