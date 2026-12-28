@@ -14360,3 +14360,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - `static-checks` continúa con instalación de Chromium y pruebas de navegador; `resend-postgres-isolated` continúa en ejecución. No declarar el workflow completo hasta que ambos finalicen.
 - Workflows de despliegue de Resend/email: `skipped`. Sin deploy, migraciones remotas, cambios de producción, secretos ni permisos de escritura.
 - El harness sigue siendo exclusivamente una prueba de seguridad sintética. El agente no ejecuta tareas y la cola permanece `enabled: false`.
+
+
+### Limpieza de contenedores ante fallo e interrupción — 2026-12-29
+
+- El CI `52412209014` ya terminó completamente: `static-checks=success`, `deployed-test-smoke=success` y `resend-postgres-isolated=success`. Las comprobaciones PostgreSQL aisladas de Stripe, WhatsApp, automation worker y Resend/Auth/RLS también finalizaron correctamente.
+- Se amplió `scripts/development-agent/sandbox_harness.cjs`: registra el ID de contenedor con `--cidfile`, incorpora una rutina de limpieza forzada y verifica la ausencia del contenedor después de retirarlo.
+- Añade dos fixtures de ciclo de vida: un contenedor persistente que se elimina explícitamente (simula cancelación/interrupción) y un contenedor cuyo proceso termina intencionadamente con código 23 (simula fallo); ambos deben quedar eliminados tras el cleanup.
+- El contenedor principal también usa `--cidfile` y `--rm`; el bloque `finally` intenta eliminarlo si sigue existiendo antes de borrar el directorio temporal.
+- Límite: si el runner se termina abruptamente y no ejecuta `finally`, la garantía final depende de la destrucción del runner efímero y su daemon Docker. `--rm` cubre la salida normal del contenedor; no se presenta el test como garantía ante pérdida total del host.
+- Commit harness: `4a7115703a66151aa8a2329cad9c7594850802c2`. CI pendiente.
