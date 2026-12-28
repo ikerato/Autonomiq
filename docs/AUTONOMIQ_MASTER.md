@@ -13989,3 +13989,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Corregido el selector: con cola `enabled: false` no devuelve ninguna tarea, aunque su estado sea pending. Se añadió test de regresión; la cola permanece deshabilitada y la tarea DEVAGENT-001 bloqueada.
 - El evaluador es solo un contrato offline de seguridad/formato; todavía no mide calidad de generación de código ni compara modelos reales. No se han consumido cuotas ni llamado a proveedores.
 - CI disparado por los cambios; pendiente resultado final. Sin workflow nuevo, secretos, permisos de escritura, deploy, migraciones remotas, cambios de producción ni gasto.
+
+### CI del evaluador offline completado (28-12-2026)
+
+- CI run `52352242169` para commit de código `1a951d13`: **3/3 jobs success**. Static checks incluyeron selector fail-closed, bootstrap y evaluador offline; smoke AUTONOMIQ-TEST y PostgreSQL aislado también pasaron.
+- HEAD actual de `feature/auth-recovery-test`: `a3d57d00d1d551cf775ebc8dd06d079772726a6a` (actualización posterior de documentación). No hay cambios en main ni producción.
+- Solo se ha validado el contrato estructural y de seguridad; aún no se ha comparado la calidad de modelos reales. No hubo inferencias ni consumo de cuota.
+- Cola sigue desactivada, sin runner ejecutor ni credenciales.
