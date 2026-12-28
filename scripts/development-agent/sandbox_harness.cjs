@@ -13,6 +13,22 @@ if (hostUid === 0) throw new Error("Sandbox harness must not run as root");
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-sandbox-harness-"));
 const workspace = path.join(root, "workspace");
 fs.mkdirSync(workspace);
+const checkout = path.join(root, "ephemeral-checkout");
+const archive = path.join(root, "source-commit.tar");
+fs.mkdirSync(checkout);
+function runHost(command, args) {
+  const result = spawnSync(command, args, { encoding: "utf8", timeout: 30000 });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`${command} failed: ${(result.stderr || result.stdout || "").slice(-2000)}`);
+  return result.stdout.trim();
+}
+const sourceRoot = runHost("git", ["rev-parse", "--show-toplevel"]);
+const sourceCommit = runHost("git", ["rev-parse", "HEAD"]);
+assert.match(sourceCommit, /^[a-f0-9]{40}$/);
+runHost("git", ["-C", sourceRoot, "archive", "--format=tar", `--output=${archive}`, sourceCommit]);
+runHost("tar", ["-xf", archive, "-C", checkout]);
+assert.equal(fs.existsSync(path.join(checkout, ".git")), false, "ephemeral checkout must not contain Git metadata or credentials");
+assertNoSymlinksOrHardlinks(checkout);
 const marker = path.join(workspace, "sandbox-marker.txt");
 const containerIdFile = path.join(root, "sandbox-container.cid");
 const outside = path.join(root, "outside-sentinel.txt");
