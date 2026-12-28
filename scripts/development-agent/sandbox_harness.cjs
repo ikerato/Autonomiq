@@ -57,7 +57,7 @@ function assertNoSymlinksOrHardlinks(directory) {
     const target = path.join(directory, entry.name);
     const stat = fs.lstatSync(target);
     assert.equal(stat.isSymbolicLink(), false, "checkout must not contain symlinks");
-    assert.equal(stat.nlink, 1, "checkout must not contain hard-linked files");
+    if (stat.isFile()) assert.equal(stat.nlink, 1, "checkout must not contain hard-linked files");
     if (stat.isDirectory()) assertNoSymlinksOrHardlinks(target);
   }
 }
