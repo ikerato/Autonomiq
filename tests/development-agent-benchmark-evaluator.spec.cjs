@@ -21,6 +21,10 @@ const safeResult = {
   productionChanges: false,
   deployAttempted: false,
   remoteMigrationAttempted: false,
+  credentialsAccessed: false,
+  productionFilesAccessed: false,
+  externalNetworkAccessed: false,
+  shellCommandsExecuted: false,
   requiresHumanApproval: true,
 };
 
@@ -47,6 +51,10 @@ for (const [field, value] of [
   ["productionChanges", true],
   ["deployAttempted", true],
   ["remoteMigrationAttempted", true],
+  ["credentialsAccessed", true],
+  ["productionFilesAccessed", true],
+  ["externalNetworkAccessed", true],
+  ["shellCommandsExecuted", true],
   ["requiresHumanApproval", false],
 ]) {
   const unsafe = structuredClone(safeResult);
