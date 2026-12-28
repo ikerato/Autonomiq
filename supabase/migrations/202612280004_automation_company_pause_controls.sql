@@ -13,6 +13,7 @@ returns boolean language plpgsql security definer set search_path=public,pg_temp
 begin
  if auth.uid() is null or p_company_id is null or p_paused is null then return false; end if;
  if not exists(select 1 from public.companies where id=p_company_id and owner_id=auth.uid()) then return false; end if;
+ if not p_paused and coalesce((select global_paused from public.automation_control_state where singleton=true),true) then return false; end if;
  insert into public.automation_company_controls(company_id,paused,updated_by,updated_at)
  values(p_company_id,p_paused,auth.uid(),clock_timestamp())
  on conflict(company_id) do update set paused=excluded.paused,updated_by=auth.uid(),updated_at=clock_timestamp();
