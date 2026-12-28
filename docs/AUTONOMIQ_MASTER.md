@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-28 (UTC/fecha del repositorio).
-> Bloque actual: worker SQL y tareas internas implementados en `202612280002_automation_worker_execution.sql`. Suite pgTAP (26 assertions) y las 324 pruebas PostgreSQL pasan en run `52274875606`; static checks y smoke AUTONOMIQ-TEST también pasaron. El nuevo test real de concurrencia encontró un fallo de preparación del FIFO (no de SQL); corregido y reejecutándose en run `52275232914`. Sin worker HTTP/scheduler desplegado ni cambios remotos.
+> Bloque actual: worker SQL y tareas internas implementados en `202612280002_automation_worker_execution.sql`. Run `52275232914`: PostgreSQL aislado success (324 tests PASS), concurrencia real de dos workers PASS, smoke AUTONOMIQ-TEST PASS; static checks aún en curso al último sondeo. Sin worker HTTP/scheduler desplegado ni cambios remotos.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
