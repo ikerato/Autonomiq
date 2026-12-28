@@ -13973,3 +13973,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - CI run `52346738195` para commit `8bb6a9c` completado **3/3 success**: static-checks, deployed-test-smoke y resend-postgres-isolated. Static checks incluyeron el test del bootstrap; smoke AUTONOMIQ-TEST y pruebas PostgreSQL aisladas/concurrencia también success.
 - El bootstrap permanece estrictamente diagnóstico: no ejecuta tareas ni escribe; `executionAllowed: false`. La cola sigue `enabled: false` y la tarea `DEVAGENT-001` blocked.
 - Siguiente paso: auditar disponibilidad real de proveedor/modelo gratuito y opciones de runner manual de solo lectura. No activar nada ni crear credenciales; resolver antes límites de uso y punto de entrada permitido para scheduling.
+
+### Auditoría de proveedores gratuitos para el agente (28-12-2026)
+
+- Auditoría pública actualizada: Cloudflare Workers AI ofrece 10.000 Neurons diarios en Workers Free. Modelos candidatos compatibles con function calling y listados en Free: `@cf/zai-org/glm-4.7-flash` y `@cf/google/gemma-4-26b-a4b-it`. Modelos de programación más potentes como GLM-5.2 y Kimi K2.x Code requieren plan de pago; descartados por presupuesto 0 €.
+- GitHub Models está retirado desde 30-07-2026. Hugging Face Inference Providers no incluye créditos mensuales a usuarios Free en la documentación vigente. Gemini sigue siendo una opción solo si el proyecto AI Studio existente conserva elegibilidad gratuita; no activar billing.
+- Repositorio GitHub comprobado público; GitHub indica runners estándar gratuitos en repos públicos. La rama por defecto es `main`; `schedule` corre desde la rama por defecto, por lo que no se añadirá scheduling de agente ni se cambiará main sin autorización.
+- Decisión provisional: benchmark Cloudflare GLM-4.7-Flash y Gemma 4 con datos sintéticos; no cuenta, token, Worker, binding ni llamada de inferencia creada. La cuota gratuita no garantiza servicio 24/7 y debe existir pausa ante límites.
+- Próximo bloque: diseñar y ejecutar evaluación offline de prompts/herramientas y contrato de diff seguro. Cualquier prueba real con Cloudflare requerirá autorización y validación de elegibilidad/controles, sin facturación.
