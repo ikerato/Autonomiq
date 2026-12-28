@@ -14280,3 +14280,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se añadió `tests/development-agent-sandbox-policy.spec.cjs` y se conectó a `static-checks`. Comprueba que el token del workflow sigue `contents: read`, no hay permisos de escritura, los tres checkouts deshabilitan persistencia de credenciales, `static-checks` no recibe secrets y el smoke AUTONOMIQ-TEST permanece en job separado.
 - Commits: test `56e25928315ab5378d3b8a5da513b1ef8ec8d423`; workflow `9b8a7859b0217c2112809e8245e993703edb5587`.
 - Validación CI pendiente. El agente permanece inactivo y no existe contenedor ni writer.
+
+
+### Resultado intermedio del contrato de aislamiento CI — 2026-12-29
+
+- La primera ejecución del nuevo test falló por una comprobación excesivamente amplia: buscaba nombres de variables de credenciales en todo el texto del job `static-checks`, donde aparecen como literales de tests de contratos, no como variables de entorno ni secretos inyectados. Se eliminó esa comprobación; se mantiene la comprobación estricta de que no existan expresiones `${{ secrets.* }}` dentro de `static-checks`.
+- La ejecución siguiente (#981, run ID `52411137239`) ya ha superado `Verify development agent CI isolation and checkout credentials`, junto con cola y bootstrap. También ha pasado `deployed-test-smoke`. El job PostgreSQL aislado y el resto de `static-checks` seguían en curso al registrar esta nota; no declarar aún CI global completo.
+- En la ejecución previa (#980, run ID `52410949439`), `deployed-test-smoke` falló por un error de red/solicitud al invocar la Edge Function de AUTONOMIQ-TEST; no fue un despliegue. En #981 el smoke pasó.
+- Se añadió `timeout-minutes: 30` al job `static-checks`; no modifica permisos ni acciones externas.
+- La cola permanece deshabilitada; no existe sandbox ejecutable ni writer. No se concedieron permisos nuevos.
