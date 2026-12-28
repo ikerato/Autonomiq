@@ -235,7 +235,7 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 - Las RPC quedan solo para `service_role`; los propietarios solo pueden leer tareas de su empresa. No pueden insertar tareas ni ejecutar/claim runs directamente.
 - Prueba pgTAP `supabase/tests/automation_worker_execution.test.sql` (26 assertions) validada en run `52275232914`; la suite PostgreSQL completa terminó `Files=13, Tests=324, Result: PASS`.
 - `scripts/test-automation-worker-concurrency.sh` ejecutó dos sesiones PostgreSQL reales: la sesión A mantiene el primer run bloqueado y la sesión B, usando `SKIP LOCKED`, reclama el segundo run con lease distinto. Resultado: PASS en run `52275232914`.
-- En el mismo run, `deployed-test-smoke` terminó success. `static-checks` seguía in progress en la última consulta; no se declara CI global completo hasta su conclusión.
+- En el mismo run, `deployed-test-smoke` y `static-checks` terminaron success; resultado final del workflow: **3/3 jobs success** (run `52275232914`).
 - Alcance actual: primitivas SQL del worker, todavía no hay Edge Function/cron/scheduler que las invoque; no se ejecuta en segundo plano. No se envían correos/WhatsApp ni se realizan efectos externos.
 - Sin migraciones remotas, deploy, secretos ni gasto.
 - Resultado de la primera validación PostgreSQL del worker: CI run `52274875606` aplicó ambas migraciones y pasó pgTAP `Files=13, Tests=324, Result: PASS`, incluidas las suites de fundación (25) y worker (26). Static checks y smoke AUTONOMIQ-TEST también pasaron. El job quedó en failure después, exclusivamente porque el nuevo script de concurrencia intentó crear el FIFO en un directorio temporal que se había eliminado durante el cleanup inicial.
