@@ -1,7 +1,7 @@
 # AUTONOMIQ — Documento maestro de continuidad
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
-> Última actualización: 2026-12-23 (UTC/fecha del repositorio).
+> Última actualización: 2026-12-28 (UTC/fecha del repositorio).
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
 > Entorno de pruebas: `AUTONOMIQ-TEST` (separado de producción).
