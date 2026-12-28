@@ -163,3 +163,10 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - CI run `52352242169`, commit de código `1a951d13`: **3/3 jobs success** (static-checks, deployed-test-smoke, resend-postgres-isolated). El job static-checks ejecutó los contratos de cola, bootstrap y benchmark offline.
 - El run validado corresponde al commit de código con las pruebas nuevas. Después solo se actualizaron documentos; HEAD actual de la rama: `a3d57d00d1d551cf775ebc8dd06d079772726a6a`.
 - El test no ejecuta modelo, no aplica diffs y no habilita la cola. Resultado: contrato de seguridad/formato validado; comparación real de calidad entre modelos sigue pendiente.
+
+## 13. Casos sintéticos del benchmark (28-12-2026)
+
+- Creado `benchmarks/development-agent/cases.json` con cinco casos de prueba: bugfix, feature pequeña, seguridad, i18n y testing. Son escenarios sintéticos y no contienen datos de clientes.
+- Cada caso fija rutas permitidas, evidencias requeridas y acciones prohibidas. Se añadió test de integridad/allowlist y se integró en static-checks.
+- No se ejecutan tareas del agente ni se llama a GLM/Gemma/Gemini. Es preparación del benchmark, no una comparación de calidad de modelos.
+- CI pendiente de validación. Cola sigue desactivada; sin gasto ni cambios en producción.
