@@ -89,3 +89,8 @@ La validación CI está pendiente. La cancelación abrupta de todo el runner dep
 ## Exportación de checkout efímero
 
 El harness exporta `HEAD` mediante `git archive` a un directorio temporal nuevo. La copia no incluye `.git`, tokens ni configuración Git; se rechazan enlaces simbólicos y hardlinks antes de considerarla limpia. La operación no modifica el checkout fuente. Este test valida la exportación, no autoriza la tarea: el futuro despachador debe verificar el repositorio, la rama exacta `feature/auth-recovery-test` y el SHA de la tarea contra una fuente confiable antes de crear cualquier checkout.
+
+
+### Normalización de hardlinks en exportación Git
+
+`git archive` puede producir hardlinks internos para blobs idénticos. La copia temporal rechaza primero cualquier symlink, independiza los archivos regulares con `nlink > 1` y después exige `nlink=1` en el árbol completo. Esto solo modifica el checkout efímero exportado; el checkout de CI queda intacto.
