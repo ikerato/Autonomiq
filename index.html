@@ -1067,6 +1067,7 @@ footer{color:#8b97a9}
       </div>
       <p class="sub" data-i18n="googleCalendarSafetyHelp">Connection controls remain disabled until OAuth configuration, revocation and synchronization are fully validated and explicitly enabled.</p>
       <p class="sub" data-i18n="googleCalendarSyncDirectionWarning">One-way sync: AUTONOMIQ is the source of truth. The next sync overwrites Google-side edits to managed event fields and recreates events deleted in Google. Changes made in Google are not imported. No guests or invitations are added.</p>
+      <p class="sub" data-i18n="googleCalendarDisconnectEffects">Disconnecting revokes AUTONOMIQ's access and removes its saved credential. It does not delete events already created in Google Calendar or appointments stored in AUTONOMIQ.</p>
     </div>
 
     <div id="whatsappSettingsCard" class="card">
@@ -1816,7 +1817,7 @@ Object.assign(extendedInterfaceTranslations.de, {
 Object.assign(extendedInterfaceTranslations.en, {
   googleCalendarStarting:"Starting Google Calendar authorization...",
   googleCalendarConnectFailed:"Google Calendar authorization could not be started.",
-  googleCalendarDisconnectConfirm:"Disconnect Google Calendar? AUTONOMIQ will revoke its access.",
+  googleCalendarDisconnectConfirm:"Disconnect Google Calendar? AUTONOMIQ will revoke its access. Events already created in Google Calendar will remain there; your appointments will remain in AUTONOMIQ.",
   googleCalendarDisconnecting:"Disconnecting Google Calendar...",
   googleCalendarDisconnected:"Google Calendar has been disconnected.",
   googleCalendarDisconnectFailed:"Google Calendar could not be disconnected. Access may still be active."
@@ -1824,7 +1825,7 @@ Object.assign(extendedInterfaceTranslations.en, {
 Object.assign(extendedInterfaceTranslations.es, {
   googleCalendarStarting:"Iniciando la autorización de Google Calendar...",
   googleCalendarConnectFailed:"No se ha podido iniciar la autorización de Google Calendar.",
-  googleCalendarDisconnectConfirm:"¿Desconectar Google Calendar? AUTONOMIQ revocará su acceso.",
+  googleCalendarDisconnectConfirm:"¿Desconectar Google Calendar? AUTONOMIQ revocará su acceso. Los eventos ya creados permanecerán en Google Calendar y las citas seguirán en AUTONOMIQ.",
   googleCalendarDisconnecting:"Desconectando Google Calendar...",
   googleCalendarDisconnected:"Google Calendar se ha desconectado.",
   googleCalendarDisconnectFailed:"No se ha podido desconectar Google Calendar. El acceso podría seguir activo."
@@ -1832,7 +1833,7 @@ Object.assign(extendedInterfaceTranslations.es, {
 Object.assign(extendedInterfaceTranslations.fr, {
   googleCalendarStarting:"Démarrage de l’autorisation Google Calendar...",
   googleCalendarConnectFailed:"Impossible de démarrer l’autorisation Google Calendar.",
-  googleCalendarDisconnectConfirm:"Déconnecter Google Calendar ? AUTONOMIQ révoquera son accès.",
+  googleCalendarDisconnectConfirm:"Déconnecter Google Calendar ? AUTONOMIQ révoquera son accès. Les événements déjà créés resteront dans Google Calendar et les rendez-vous resteront dans AUTONOMIQ.",
   googleCalendarDisconnecting:"Déconnexion de Google Calendar...",
   googleCalendarDisconnected:"Google Calendar a été déconnecté.",
   googleCalendarDisconnectFailed:"Impossible de déconnecter Google Calendar. L’accès peut être toujours actif."
@@ -1840,7 +1841,7 @@ Object.assign(extendedInterfaceTranslations.fr, {
 Object.assign(extendedInterfaceTranslations.it, {
   googleCalendarStarting:"Avvio dell’autorizzazione Google Calendar...",
   googleCalendarConnectFailed:"Impossibile avviare l’autorizzazione Google Calendar.",
-  googleCalendarDisconnectConfirm:"Disconnettere Google Calendar? AUTONOMIQ revocherà il proprio accesso.",
+  googleCalendarDisconnectConfirm:"Disconnettere Google Calendar? AUTONOMIQ revocherà il proprio accesso. Gli eventi già creati resteranno in Google Calendar e gli appuntamenti resteranno in AUTONOMIQ.",
   googleCalendarDisconnecting:"Disconnessione di Google Calendar...",
   googleCalendarDisconnected:"Google Calendar è stato disconnesso.",
   googleCalendarDisconnectFailed:"Impossibile disconnettere Google Calendar. L’accesso potrebbe essere ancora attivo."
@@ -1848,7 +1849,7 @@ Object.assign(extendedInterfaceTranslations.it, {
 Object.assign(extendedInterfaceTranslations.de, {
   googleCalendarStarting:"Google-Calendar-Autorisierung wird gestartet...",
   googleCalendarConnectFailed:"Die Google-Calendar-Autorisierung konnte nicht gestartet werden.",
-  googleCalendarDisconnectConfirm:"Google Calendar trennen? AUTONOMIQ widerruft seinen Zugriff.",
+  googleCalendarDisconnectConfirm:"Google Calendar trennen? AUTONOMIQ widerruft seinen Zugriff. Bereits erstellte Ereignisse bleiben in Google Calendar und Termine bleiben in AUTONOMIQ.",
   googleCalendarDisconnecting:"Google Calendar wird getrennt...",
   googleCalendarDisconnected:"Google Calendar wurde getrennt.",
   googleCalendarDisconnectFailed:"Google Calendar konnte nicht getrennt werden. Der Zugriff ist möglicherweise noch aktiv."
@@ -2033,6 +2034,17 @@ Object.assign(extendedInterfaceTranslations.de, {
   duration30Minutes:"30 Min.", duration45Minutes:"45 Min.", duration60Minutes:"60 Min.",
   duration90Minutes:"90 Min.", duration120Minutes:"120 Min."
 });
+
+
+Object.assign(extendedInterfaceTranslations.en, {"googleCalendarSyncDirectionWarning":"One-way sync: AUTONOMIQ is the source of truth. The next sync overwrites managed Google event fields and recreates events deleted in Google. Google-side changes are not imported. No guests or invitations are added.","googleCalendarDisconnectEffects":"Disconnecting revokes AUTONOMIQ's access and removes its saved credential. It does not delete events already created in Google Calendar or appointments stored in AUTONOMIQ."});
+
+Object.assign(extendedInterfaceTranslations.es, {"googleCalendarSyncDirectionWarning":"Sincronización unidireccional: AUTONOMIQ es la fuente de verdad. La próxima sincronización sobrescribe los campos gestionados del evento en Google y recrea los eventos eliminados allí. Los cambios hechos en Google no se importan. No se añaden invitados ni se envían invitaciones.","googleCalendarDisconnectEffects":"Al desconectar, se revoca el acceso de AUTONOMIQ y se elimina la credencial guardada. No se borran los eventos ya creados en Google Calendar ni las citas guardadas en AUTONOMIQ."});
+
+Object.assign(extendedInterfaceTranslations.fr, {"googleCalendarSyncDirectionWarning":"Synchronisation à sens unique : AUTONOMIQ fait foi. La prochaine synchronisation remplace les champs gérés des événements Google et recrée ceux supprimés dans Google. Les modifications faites dans Google ne sont pas importées. Aucun invité ni aucune invitation ne sont ajoutés.","googleCalendarDisconnectEffects":"La déconnexion révoque l'accès d'AUTONOMIQ et supprime les identifiants enregistrés. Elle ne supprime ni les événements déjà créés dans Google Calendar ni les rendez-vous enregistrés dans AUTONOMIQ."});
+
+Object.assign(extendedInterfaceTranslations.it, {"googleCalendarSyncDirectionWarning":"Sincronizzazione unidirezionale: AUTONOMIQ è la fonte attendibile. La sincronizzazione successiva sovrascrive i campi gestiti degli eventi Google e ricrea gli eventi eliminati in Google. Le modifiche apportate in Google non vengono importate. Non vengono aggiunti ospiti né inviti.","googleCalendarDisconnectEffects":"La disconnessione revoca l'accesso di AUTONOMIQ e rimuove le credenziali salvate. Non elimina gli eventi già creati in Google Calendar né gli appuntamenti salvati in AUTONOMIQ."});
+
+Object.assign(extendedInterfaceTranslations.de, {"googleCalendarSyncDirectionWarning":"Einweg-Synchronisierung: AUTONOMIQ ist die maßgebliche Datenquelle. Die nächste Synchronisierung überschreibt verwaltete Google-Ereignisfelder und erstellt in Google gelöschte Ereignisse erneut. Änderungen in Google werden nicht importiert. Es werden keine Gäste oder Einladungen hinzugefügt.","googleCalendarDisconnectEffects":"Beim Trennen wird der Zugriff von AUTONOMIQ widerrufen und der gespeicherte Zugangsschlüssel entfernt. Bereits in Google Calendar erstellte Ereignisse und in AUTONOMIQ gespeicherte Termine werden nicht gelöscht."});
 
 function tr(key, fallback) { return interfaceTranslations[currentInterfaceLanguage]?.[key] || extendedInterfaceTranslations[currentInterfaceLanguage]?.[key] || finalViewTranslations[currentInterfaceLanguage]?.[key] || fallback; }
 const savedInterfaceLanguage=localStorage.getItem('autonomiq-interface-language');
