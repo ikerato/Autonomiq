@@ -264,5 +264,5 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 
 - Panel Automations muestra la pausa global y la pausa de la empresa. El estado se obtiene mediante RPC owner-only; el propietario puede pausar/reanudar únicamente su empresa mediante RPC auditada.
 - El propietario no puede cambiar la pausa global. Si el global stop está activo, la UI impide reanudar la empresa. La base de datos continúa fail-closed ante ausencia de controles; el worker HTTP además requiere secreto y flag exacto.
-- Migración `202612280004_automation_company_pause_controls.sql` y pgTAP añadidos; Playwright verifica el contrato UI. CI pendiente.
+- Migración `202612280004_automation_company_pause_controls.sql` y pgTAP validados; Playwright verifica el contrato UI. CI run `52280277444`: 3/3 success, 17 Playwright tests passed, PostgreSQL 343 tests PASS y smoke AUTONOMIQ-TEST success. El RPC rechaza reanudar una empresa mientras la pausa global esté activa.
 - Sin deploy ni migraciones remotas; no se activa ejecución automática.
