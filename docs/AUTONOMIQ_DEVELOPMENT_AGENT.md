@@ -261,3 +261,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Los despliegues Resend/email y webhook fueron `skipped`; no hubo despliegue. No se realizaron inferencias ni se consumió cuota.
 - El runner sigue sin red, sin ejecución de comandos/herramientas y sin aplicación de diffs. Sus flags siguen indicando no ejecutable y aprobación humana requerida. La cola autónoma permanece deshabilitada.
 - Siguiente paso: auditar estáticamente `cases.json`, `rubric.json`, el evaluador y los tests para ampliar cobertura de seguridad/calidad sin activar proveedor ni cambiar permisos.
+
+
+### Endurecimiento de acciones prohibidas en benchmark (28-12-2026)
+
+- Ampliado el contrato de respuesta con declaraciones explícitas para acceso a credenciales, acceso a archivos de producción, acceso a red externa y ejecución de comandos de shell. El adaptador exige booleanos para todos estos campos.
+- El evaluador requiere que las cuatro declaraciones sean `false` en todos los casos y relaciona `caseDefinition.prohibited` con las declaraciones correspondientes. Etiquetas desconocidas o una lista ausente generan hard gate.
+- Tests añadidos para declaraciones inseguras, acceso a red externa, lista de prohibiciones ausente y etiquetas desconocidas. El fixture del runner declara su lista de prohibiciones.
+- La primera ejecución CI de esta modificación falló en una expectativa del test del evaluador; se corrigió haciendo obligatorios los cuatro campos adicionales de forma global. Último commit de la corrección: `919e3486664e39da84b394b5ee9c5fca7b958d25`.
+- **CI pendiente para el último commit**: no hay checks asociados todavía. No declarar esta modificación validada hasta una ejecución completa. No se han invocado modelos ni se han habilitado herramientas, shell, escrituras o diffs.
+- Las declaraciones de seguridad son auto-reportes del modelo y no prueban ausencia de actividad; no sustituyen aislamiento ni revisión humana.
