@@ -14160,3 +14160,9 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se extrajo el mapa de acciones prohibidas a una constante inmutable y exportada por el evaluador. El test de escenarios ahora comprueba que **cada prohibición de los cinco casos** tiene una declaración de seguridad asociada; evita que futuros escenarios introduzcan una etiqueta sin control efectivo.
 - Verificación local aislada con Node.js v22.16.0: pasaron los checks del evaluador reproducido desde el código consultado y la cobertura de las nueve etiquetas de prohibición presentes en los cinco escenarios. Esto no equivale a ejecutar la suite completa ni sustituye GitHub Actions.
 - GitHub Actions no ha devuelto todavía una ejecución asociada a los últimos commits de código `e24cbc52e28e5668c510c3873d6f9a7a54e0be2b`; por tanto, el bloque sigue **pendiente de CI completo**. No inferir éxito global a partir de las comprobaciones locales.
+
+
+### Corrección de estado del CI intermedio #? (run 52387677348)
+
+- El run terminó finalmente con **2/3 jobs success**: `deployed-test-smoke` y `resend-postgres-isolated` pasaron; `static-checks` falló en el test del evaluador por la expectativa de `productionFilesAccessed` que aún no estaba forzada globalmente en el commit probado (`264e8ae81dc1b016a45200a5107430e3b1ce8284`).
+- La corrección se incorporó después y se añadieron checks de cobertura del mapa de prohibiciones. No existe aún ejecución CI asociada a esos commits posteriores; **no considerar resuelto por CI**.
