@@ -14134,3 +14134,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - En el run #945 (52387030741, commit 4de5c309), los pasos Verify provider-neutral development agent response adapter y Verify offline development agent benchmark runner terminaron **success**. deployed-test-smoke también terminó success. Los jobs static-checks y resend-postgres-isolated aún figuraban en curso en la última consulta; por tanto, el CI global todavía no se declara 3/3.
 - Los workflows de despliegue de email y webhook Resend aparecieron como skipped; no se desplegó ninguna función.
 - Mantener esta nota como estado parcial hasta consultar la conclusión final del run. Sin llamadas a modelos, consumo de cuota, secretos, facturación, despliegues, migraciones remotas o cambios en producción.
+
+
+### Resultado definitivo de CI — benchmark offline validado (28-12-2026)
+
+- GitHub Actions run #945 (`52387030741`) sobre el commit `4de5c3099346c31c28dd6736b6025dc2030695c1` finalizó con **3/3 jobs success**: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- Dentro de `static-checks` finalizaron correctamente tanto la prueba del adaptador provider-neutral como la del runner offline de benchmark. Quedan validados por CI en esta rama.
+- Los workflows de despliegue Resend/email y webhook permanecieron omitidos (`skipped`); no hubo despliegues. No se hicieron migraciones remotas ni cambios en producción.
+- Se cierra la incidencia de CI #945. El runner es exclusivamente offline: no realiza inferencias, no ejecuta herramientas ni comandos y no aplica diffs. Cola del agente continúa deshabilitada y no ejecutable.
+- No se crearon credenciales, cuentas, Workers ni bindings; no se consumió cuota ni se activó facturación.
+- Próximo bloque seguro: auditoría estática de los casos, rúbrica y límites del benchmark para asegurar que cubren escenarios reales de ingeniería sin datos sensibles; después reforzar los controles offline. Una inferencia real seguirá bloqueada hasta autorización expresa y verificación del plan/cuota gratuitos.
