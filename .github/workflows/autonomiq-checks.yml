@@ -361,6 +361,9 @@ jobs:
       - name: Run WhatsApp inbound processing concurrency checks
         run: bash scripts/test-whatsapp-inbound-concurrency.sh
 
+      - name: Run automation worker concurrency checks
+        run: bash scripts/test-automation-worker-concurrency.sh
+
       - name: Run Stripe webhook recovery database tests
         run: supabase test db --local
 
