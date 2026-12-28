@@ -40,13 +40,8 @@ allowedDirectoryRoots.tasks[0].allowedPaths = ["scripts/development-agent/"];
 assert.deepEqual(validateDevelopmentTaskQueue(allowedDirectoryRoots), []);
 
 for (const unsafePath of [
-  "../../supabase/config.toml",
-  "docs/../supabase/config.toml",
-  "docs/./private.md",
-  "docs//private.md",
-  "docs",
-  "docs/" + "a".repeat(301),
-  ".github/workflows/autonomiq-checks.yml",
+  "../../supabase/config.toml", "docs/../supabase/config.toml", "docs/./private.md",
+  "docs//private.md", "docs", "docs/" + "a".repeat(301), ".github/workflows/autonomiq-checks.yml",
 ]) {
   const candidate = structuredClone(runnable);
   candidate.tasks[0].allowedPaths = [unsafePath];
@@ -70,19 +65,17 @@ assert.ok(validateDevelopmentTaskQueue(duplicateIds).some((error) => error.inclu
 
 const cyclicDependencies = structuredClone(runnable);
 cyclicDependencies.tasks[0].dependencies = ["DEVAGENT-002"];
-cyclicDependencies.tasks.push({
-  ...cyclicDependencies.tasks[0],
-  id: "DEVAGENT-002",
-  dependencies: ["DEVAGENT-001"],
-});
+cyclicDependencies.tasks.push({ ...cyclicDependencies.tasks[0], id: "DEVAGENT-002", dependencies: ["DEVAGENT-001"] });
 assert.ok(validateDevelopmentTaskQueue(cyclicDependencies).some((error) => error.includes("acyclic")));
 
 const selfDependency = structuredClone(runnable);
 selfDependency.tasks[0].dependencies = ["DEVAGENT-001"];
 assert.ok(validateDevelopmentTaskQueue(selfDependency).some((error) => error.includes("acyclic")));
 
-// Filesystem preflight uses a disposable temporary tree; it never opens or mutates repo files.
+// Filesystem preflight uses only a disposable temporary tree; repository files are never mutated.
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-path-preflight-"));
+let outsideDirectory;
+const linkedRoot = path.join(os.tmpdir(), "autonomiq-linked-root-" + process.pid);
 try {
   fs.mkdirSync(path.join(tempRoot, "docs"));
   fs.mkdirSync(path.join(tempRoot, "scripts"));
@@ -97,25 +90,15 @@ try {
   fs.symlinkSync(path.join(tempRoot, "outside.txt"), path.join(tempRoot, "docs", "escape.md"));
   assert.deepEqual(preflightAllowedRepoPath(tempRoot, "docs/escape.md").errors, ["symlink_component_rejected"]);
 
-  const outsideDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-outside-"));
-  try {
-    fs.symlinkSync(outsideDirectory, path.join(tempRoot, "docs", "linked-dir"));
-    assert.deepEqual(
-      preflightAllowedRepoPath(tempRoot, "docs/linked-dir/escape.md").errors,
-      ["symlink_component_rejected"],
-    );
-  } finally {
-    fs.rmSync(outsideDirectory, { recursive: true, force: true });
-  }
+  outsideDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-outside-"));
+  fs.symlinkSync(outsideDirectory, path.join(tempRoot, "docs", "linked-dir"));
+  assert.deepEqual(preflightAllowedRepoPath(tempRoot, "docs/linked-dir/escape.md").errors, ["symlink_component_rejected"]);
 
-  const linkedRoot = path.join(os.tmpdir(), "autonomiq-linked-root-" + process.pid);
   fs.symlinkSync(tempRoot, linkedRoot);
-  try {
-    assert.deepEqual(preflightAllowedRepoPath(linkedRoot, "docs/safe.md").errors, ["repository_root_not_a_real_directory"]);
-  } finally {
-    fs.unlinkSync(linkedRoot);
-  }
+  assert.deepEqual(preflightAllowedRepoPath(linkedRoot, "docs/safe.md").errors, ["repository_root_not_a_real_directory"]);
 } finally {
+  if (fs.existsSync(linkedRoot)) fs.unlinkSync(linkedRoot);
+  if (outsideDirectory) fs.rmSync(outsideDirectory, { recursive: true, force: true });
   fs.rmSync(tempRoot, { recursive: true, force: true });
 }
 
