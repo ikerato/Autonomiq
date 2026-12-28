@@ -14298,3 +14298,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La prueba comprueba escritura permitida solo en `/workspace`, rechazo de escrituras en `/etc` y `/root`, UID distinto de root, ausencia de socket Docker y de `/run/secrets`, y limpieza del fixture al finalizar.
 - El harness se ha conectado al job `static-checks`; pendiente comprobar la ejecución real en GitHub Actions. Usa una imagen upstream descargada durante CI; el contenedor se ejecuta por el image ID obtenido en esa misma ejecución, no por una etiqueta mutable una vez descargada.
 - Es un test sintético de aislamiento, no un runner de agente ni un writer. No modifica checkout del repositorio ni activa tareas. La cola sigue deshabilitada y `DEVAGENT-001` bloqueada.
+
+
+### Corrección inicial del harness Docker — 2026-12-29
+
+- La primera ejecución real del harness falló antes de arrancar el contenedor porque Docker no admite `rw` como campo independiente en la sintaxis `--mount`. Se eliminó ese campo (el bind mount es escribible por defecto).
+- Se ajustó el UID/GID del contenedor al UID/GID no root del runner que ejecuta la prueba, para que el directorio temporal montado pueda escribirse sin cambiar permisos del host. El script aborta si se ejecuta como root.
+- La primera ejecución no validó aislamiento porque el contenedor ni siquiera llegó a arrancar. La corrección queda pendiente de una nueva ejecución CI.
