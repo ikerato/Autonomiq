@@ -33,13 +33,19 @@ const dependencyBlocked = structuredClone(runnable);
 dependencyBlocked.tasks[0].dependencies = ["DEVAGENT-000"];
 assert.ok(validateDevelopmentTaskQueue(dependencyBlocked).some((error) => error.includes("unknown dependency")));
 
-const unsafePath = structuredClone(runnable);
-unsafePath.tasks[0].allowedPaths = ["../../supabase/config.toml"];
-assert.ok(validateDevelopmentTaskQueue(unsafePath).some((error) => error.includes("allowedPaths")));
-
-const workflowPath = structuredClone(runnable);
-workflowPath.tasks[0].allowedPaths = [".github/workflows/autonomiq-checks.yml"];
-assert.ok(validateDevelopmentTaskQueue(workflowPath).some((error) => error.includes("allowedPaths")));
+for (const unsafePath of [
+  "../../supabase/config.toml",
+  "docs/../supabase/config.toml",
+  "docs/./private.md",
+  "docs//private.md",
+  "docs/",
+  "docs/" + "a".repeat(301),
+  ".github/workflows/autonomiq-checks.yml",
+]) {
+  const candidate = structuredClone(runnable);
+  candidate.tasks[0].allowedPaths = [unsafePath];
+  assert.ok(validateDevelopmentTaskQueue(candidate).some((error) => error.includes("allowedPaths")), unsafePath);
+}
 
 const wrongBranch = validateDevelopmentTaskQueue(runnable, "main");
 assert.ok(wrongBranch.some((error) => error.includes("restricted")));
