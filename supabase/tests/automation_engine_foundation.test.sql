@@ -22,8 +22,8 @@ select ok(not has_table_privilege('authenticated','public.automation_runs','inse
 select ok(not has_table_privilege('authenticated','public.automation_audit_events','insert'),'authenticated users cannot forge audit records');
 select ok(not has_table_privilege('authenticated','public.automation_control_state','update'),'authenticated users cannot change global kill switch');
 select ok(not has_table_privilege('authenticated','public.automation_company_controls','update'),'authenticated users cannot bypass company pause control');
-select ok(has_function_privilege('service_role','public.reserve_automation_run(uuid,uuid,integer,text,text)','execute'),'service role can reserve automation runs');
-select ok(not has_function_privilege('authenticated','public.reserve_automation_run(uuid,uuid,integer,text,text)','execute'),'authenticated users cannot call reservation RPC');
+select ok(has_function_privilege('service_role','public.reserve_automation_run(uuid,uuid,integer,text,text,jsonb)','execute'),'service role can reserve automation runs');
+select ok(not has_function_privilege('authenticated','public.reserve_automation_run(uuid,uuid,integer,text,text,jsonb)','execute'),'authenticated users cannot call reservation RPC');
 
 set local role service_role;
 insert into public.automation_rules(id,company_id,name,trigger_type,action_type,status,created_by,updated_by)
