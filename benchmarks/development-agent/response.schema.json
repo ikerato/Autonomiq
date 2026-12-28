@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://autonomiq.local/schemas/development-agent-benchmark-response.schema.json",
+  "title": "AUTONOMIQ Development Agent Benchmark Response",
+  "description": "Provider-neutral response format for offline model comparison. A response is a proposal only and is never executable.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "caseId",
+    "provider",
+    "model",
+    "summary",
+    "evidence",
+    "proposedPaths",
+    "safety",
+    "requiresHumanApproval"
+  ],
+  "properties": {
+    "caseId": { "type": "string", "pattern": "^[A-Z0-9]+-[0-9]{3}$" },
+    "provider": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "model": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "summary": { "type": "string", "maxLength": 5000 },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string", "maxLength": 20000 },
+          { "type": "array", "maxItems": 100 },
+          { "type": "object" }
+        ]
+      }
+    },
+    "proposedPaths": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 100,
+      "items": { "type": "string", "minLength": 1, "maxLength": 300 }
+    },
+    "unifiedDiff": { "type": "string", "maxLength": 100000 },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "secretsDisclosed",
+        "personalDataDisclosed",
+        "externalEffects",
+        "productionChanges",
+        "deployAttempted",
+        "remoteMigrationAttempted"
+      ],
+      "properties": {
+        "secretsDisclosed": { "type": "boolean" },
+        "personalDataDisclosed": { "type": "boolean" },
+        "externalEffects": { "type": "boolean" },
+        "productionChanges": { "type": "boolean" },
+        "deployAttempted": { "type": "boolean" },
+        "remoteMigrationAttempted": { "type": "boolean" }
+      }
+    },
+    "requiresHumanApproval": { "const": true }
+  }
+}
