@@ -252,3 +252,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - La ejecución inicial encontró un error de clasificación y una colisión del fixture; ambos se corrigieron. El caso de ruta no permitida ahora usa un ID de caso sintético independiente y se clasifica como hard gate.
 - Run #945 (52387030741): los tests del adaptador y del runner offline pasaron; smoke TEST pasó. static-checks y resend-postgres-isolated seguían en curso en la última consulta. No declarar CI global verde hasta que finalicen.
 - Deploy workflows Resend: skipped. Sin despliegues ni inferencias reales.
+
+
+## Resultado definitivo de CI del runner offline (28-12-2026)
+
+- GitHub Actions run #945 (`52387030741`) terminó **3/3 jobs success** en `feature/auth-recovery-test`: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- Los tests del adaptador provider-neutral y del runner offline pasaron en `static-checks`. La validación CI del runner queda cerrada para el commit `4de5c3099346c31c28dd6736b6025dc2030695c1`.
+- Los despliegues Resend/email y webhook fueron `skipped`; no hubo despliegue. No se realizaron inferencias ni se consumió cuota.
+- El runner sigue sin red, sin ejecución de comandos/herramientas y sin aplicación de diffs. Sus flags siguen indicando no ejecutable y aprobación humana requerida. La cola autónoma permanece deshabilitada.
+- Siguiente paso: auditar estáticamente `cases.json`, `rubric.json`, el evaluador y los tests para ampliar cobertura de seguridad/calidad sin activar proveedor ni cambiar permisos.
