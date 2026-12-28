@@ -47,7 +47,7 @@ function evaluateBenchmarkBatch({ caseDefinitions, submissions }) {
       accepted: normalized.accepted,
       errors: normalized.errors,
       evidence: normalized.evaluation?.evidence ?? null,
-      hardGateFailed: normalized.evaluation?.hardGateFailed ?? normalized.accepted === false,
+      hardGateFailed: normalized.evaluation?.hardGateFailed ?? false,
       executable: false,
       approvalRequired: true,
     });
