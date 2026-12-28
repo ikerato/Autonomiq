@@ -270,4 +270,4 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 ## 19. Historial de tareas internas (28-12-2026)
 
 - La UI lista hasta 50 tareas internas con estado pending/completed/cancelled, fecha de creación, vencimiento y descripción. El contador refleja solo pendientes. No se muestran acciones de completar para tareas terminales.
-- El acceso sigue filtrado por empresa y protegido por RLS; finalización por RPC owner-only. Tests UI actualizados; CI pendiente.
+- El acceso sigue filtrado por empresa y protegido por RLS; finalización por RPC owner-only. Tests UI actualizados. CI run `52280971332`: 3/3 success, 17 Playwright tests passed y PostgreSQL 343 tests PASS.
