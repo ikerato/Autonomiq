@@ -15,8 +15,8 @@ begin
  end if;
  if p_name is null or char_length(btrim(p_name)) not between 1 and 120
  or (p_description is not null and char_length(p_description)>1000)
- or p_trigger_type not in ('request.created','request.updated')
- or p_status not in ('draft','active','paused','archived')
+ or p_trigger_type is null or p_trigger_type not in ('request.created','request.updated')
+ or p_status is null or p_status not in ('draft','active','paused','archived')
  or p_conditions is null or jsonb_typeof(p_conditions)<>'object' or octet_length(p_conditions::text)>8192
  or p_action_config is null or jsonb_typeof(p_action_config)<>'object' or octet_length(p_action_config::text)>8192
  then raise exception 'Invalid automation rule definition' using errcode='22023'; end if;
@@ -24,20 +24,28 @@ begin
  if (p_conditions - 'status_in' - 'priority_in') <> '{}'::jsonb then
    raise exception 'Unsupported automation condition' using errcode='22023';
  end if;
- if p_conditions ? 'status_in' and (
-   jsonb_typeof(p_conditions->'status_in')<>'array'
-   or jsonb_array_length(p_conditions->'status_in') not between 1 and 4
+ if p_conditions ? 'status_in' then
+   if jsonb_typeof(p_conditions->'status_in') is distinct from 'array' then
+     raise exception 'Invalid request status condition' using errcode='22023';
+   end if;
+   if jsonb_array_length(p_conditions->'status_in') not between 1 and 4
    or exists(select 1 from jsonb_array_elements_text(p_conditions->'status_in') x
-     where x not in ('pending','in_progress','completed','cancelled'))
- ) then raise exception 'Invalid request status condition' using errcode='22023'; end if;
- if p_conditions ? 'priority_in' and (
-   jsonb_typeof(p_conditions->'priority_in')<>'array'
-   or jsonb_array_length(p_conditions->'priority_in') not between 1 and 3
+     where x not in ('pending','in_progress','completed','cancelled')) then
+     raise exception 'Invalid request status condition' using errcode='22023';
+   end if;
+ end if;
+ if p_conditions ? 'priority_in' then
+   if jsonb_typeof(p_conditions->'priority_in') is distinct from 'array' then
+     raise exception 'Invalid request priority condition' using errcode='22023';
+   end if;
+   if jsonb_array_length(p_conditions->'priority_in') not between 1 and 3
    or exists(select 1 from jsonb_array_elements_text(p_conditions->'priority_in') x
-     where x not in ('low','medium','high'))
- ) then raise exception 'Invalid request priority condition' using errcode='22023'; end if;
+     where x not in ('low','medium','high')) then
+     raise exception 'Invalid request priority condition' using errcode='22023';
+   end if;
+ end if;
  if (p_action_config - 'title' - 'description') <> '{}'::jsonb
- or jsonb_typeof(p_action_config->'title')<>'string'
+ or jsonb_typeof(p_action_config->'title') is distinct from 'string'
  or char_length(btrim(p_action_config->>'title')) not between 1 and 160
  or (p_action_config ? 'description' and
    (jsonb_typeof(p_action_config->'description') not in ('string','null')
