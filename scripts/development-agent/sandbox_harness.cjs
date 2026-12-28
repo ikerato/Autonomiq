@@ -7,6 +7,9 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const IMAGE = "node:22-bookworm-slim";
+const hostUid = typeof process.getuid === "function" ? process.getuid() : 10001;
+const hostGid = typeof process.getgid === "function" ? process.getgid() : 10001;
+if (hostUid === 0) throw new Error("Sandbox harness must not run as root");
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-sandbox-harness-"));
 const workspace = path.join(root, "workspace");
 fs.mkdirSync(workspace);
@@ -41,14 +44,14 @@ try {
     "run", "--rm",
     "--network", "none",
     "--read-only",
-    "--user", "10001:10001",
+    "--user", `${hostUid}:${hostGid}`,
     "--cap-drop", "ALL",
     "--security-opt", "no-new-privileges",
     "--pids-limit", "64",
     "--memory", "256m",
     "--cpus", "1",
     "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=16m",
-    "--mount", `type=bind,src=${workspace},dst=/workspace,rw`,
+    "--mount", `type=bind,src=${workspace},dst=/workspace`,
     "--env", "HOME=/tmp",
     imageId,
     "node", "-e", probe,
