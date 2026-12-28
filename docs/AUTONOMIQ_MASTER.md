@@ -14166,3 +14166,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 - El run terminó finalmente con **2/3 jobs success**: `deployed-test-smoke` y `resend-postgres-isolated` pasaron; `static-checks` falló en el test del evaluador por la expectativa de `productionFilesAccessed` que aún no estaba forzada globalmente en el commit probado (`264e8ae81dc1b016a45200a5107430e3b1ce8284`).
 - La corrección se incorporó después y se añadieron checks de cobertura del mapa de prohibiciones. No existe aún ejecución CI asociada a esos commits posteriores; **no considerar resuelto por CI**.
+
+
+### Diagnóstico y corrección del CI #958 (28-12-2026)
+
+- La ejecución `52388472470` (#958), sobre `e24cbc52e28e5668c510c3873d6f9a7a54e0be2b`, falló únicamente en `static-checks`: `tests/development-agent-benchmark-response-schema.spec.cjs` seguía esperando seis campos de seguridad, mientras el esquema ya exigía diez.
+- `deployed-test-smoke` y `resend-postgres-isolated` finalizaron correctamente. Los workflows de despliegue de email/webhook quedaron `skipped`; no hubo despliegue.
+- Corregida la expectativa del test para incluir `credentialsAccessed`, `productionFilesAccessed`, `externalNetworkAccessed` y `shellCommandsExecuted`. Commit: `68f9c76f077ff8bda406e6370fb3e711151cdfe1` en `feature/auth-recovery-test`.
+- **Pendiente:** GitHub aún no devuelve una ejecución asociada al commit correctivo; no declarar validación CI hasta comprobar una nueva ejecución completa. No se han ejecutado modelos ni habilitado la cola del agente.
