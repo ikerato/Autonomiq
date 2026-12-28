@@ -14315,3 +14315,9 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Limitación pendiente: el harness descarga `node:22-bookworm-slim` y usa el image ID obtenido en esa ejecución. Para un uso de seguridad más estricto debemos fijar el digest aprobado en el repositorio y probar también restricciones de red/metadata y límites efectivos. Esto sigue siendo un test sintético, no habilita al agente ni demuestra aislamiento frente a todas las clases de escape de contenedor.
 - CI global aún no se declara terminado mientras continúan Playwright y el job PostgreSQL aislado.
 - Cola `enabled: false`; `DEVAGENT-001` `blocked`; sin writer, secretos nuevos, permisos de escritura, despliegues ni cambios en producción.
+
+
+### Endurecimiento adicional de las aserciones del sandbox — 2026-12-29
+
+- El harness ahora inspecciona `/proc/self/status` para exigir `CapEff` en cero y `NoNewPrivs: 1`; también comprueba que el entorno del proceso no contiene variables con nombres tipo TOKEN, SECRET, API_KEY o PASSWORD.
+- La ampliación aún requiere una nueva ejecución CI. No se asume aprobada hasta que pase el runtime test.
