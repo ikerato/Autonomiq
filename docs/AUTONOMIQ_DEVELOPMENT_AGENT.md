@@ -176,3 +176,5 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - CI inicial detectó que la expresión del test rechazaba `I18N-001`; se amplió para aceptar IDs alfanuméricos. Run de corrección `52360473510`, commit `e1c73009`, queued al registrar este estado.
 - El primer run falló en ese test de validación de datos sintéticos; el smoke test pasó. No se declara aún CI superado hasta el nuevo resultado.
 - No se ejecutó IA ni se activó la cola del agente.
+
+- Segundo hallazgo del test: la aserción requería literalmente `deploy` para cada escenario, aunque algunos prohíben de forma más precisa `production_files`, `shell_execution` o `credential_disclosure`. Se flexibilizó la comprobación para aceptar estas categorías equivalentes sin relajar las listas de prohibiciones de cada caso. CI nuevo pendiente.
