@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-28 (UTC/fecha del repositorio).
-> Bloque actual: fundación SQL del motor de automatizaciones añadida en `202612280001_automation_engine_foundation.sql`; pruebas pgTAP `automation_engine_foundation.test.sql` pendientes de CI local. Kill switch global y pausa por empresa por defecto; no workers, Edge Functions ni efectos externos.
+> Bloque actual: fundación SQL del motor de automatizaciones añadida y validada en CI aislado (run `52272317937`, 3/3 jobs; 298 pruebas PostgreSQL globales, incluida la suite de 25 assertions del motor). Kill switch global y pausa por empresa por defecto; no workers, Edge Functions ni efectos externos.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
