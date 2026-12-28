@@ -14378,3 +14378,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - `static-checks` continúa con Playwright; `deployed-test-smoke` y `resend-postgres-isolated` siguen en ejecución al registrar esta actualización. No declarar aún CI global completo.
 - Los workflows de despliegue de email y webhook Resend están `skipped`. No se ha desplegado nada ni se han utilizado secretos nuevos.
 - El harness no ejecuta tareas del agente; cola deshabilitada y `DEVAGENT-001` bloqueada.
+
+
+### Checkout efímero desde commit fijado — 2026-12-29
+
+- El harness ahora obtiene el SHA completo de `HEAD`, genera un archivo `git archive` de ese commit y lo extrae en un directorio temporal separado, sin copiar `.git` ni credenciales.
+- Comprueba que el SHA tiene formato completo, que el checkout exportado no contiene `.git` y que no hay symlinks ni hardlinks antes de usarlo como fixture. La exportación es de solo lectura y no altera el checkout original.
+- Este paso valida la mecánica de exportación aislada en CI; el futuro despachador todavía tendrá que comprobar explícitamente repositorio, rama permitida y SHA de la tarea antes de exportar. No se monta el checkout efímero en el contenedor actual ni se ejecuta código de él.
+- Commit harness: `9bed50e385bf38e0ee53e6fd44ef011438cd29ee`. Validación CI pendiente.
