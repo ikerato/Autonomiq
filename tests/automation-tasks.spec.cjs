@@ -6,7 +6,7 @@ test('automation tasks UI is tenant-scoped and uses owner completion RPC',async(
  expect(source).toContain('async function loadAutomationTasks()');
  expect(source).toContain(".from('automation_follow_up_tasks')");
  expect(source).toContain(".eq('company_id',currentCompany.id)");
- expect(source).toContain(".eq('status','pending')");
+ expect(source).toContain(".in('status',['pending','completed','cancelled'])");
  expect(source).toContain("'complete_automation_follow_up_task'");
 });
 test('company pause controls use owner-only RPCs and preserve the global emergency pause', async () => {
@@ -20,6 +20,6 @@ test('automated task interface labels exist in all five locales',async()=>{
  vm.runInNewContext(source.slice(start,end)+'\nglobalThis.__dicts={interfaceTranslations,extendedInterfaceTranslations,finalViewTranslations};',sandbox);
  for(const language of ['en','es','fr','it','de']){
   const merged=Object.assign({},sandbox.__dicts.interfaceTranslations[language],sandbox.__dicts.extendedInterfaceTranslations[language],sandbox.__dicts.finalViewTranslations[language]);
-  for(const key of ['automationTasksTitle','automationTasksHelp','automationTasksPending','refreshAutomationTasks','loadingAutomationTasks','automationTasksLoadFailed','noAutomationTasks','automationTaskDue','automationTaskNoDueDate','completeAutomationTask','automationTaskCompleteFailed','automationGlobalPauseButton']) expect(merged[key],key+' missing in '+language).toBeTruthy();
+  for(const key of ['automationTaskHistoryTitle','automationTasksHelp','automationTasksPending','refreshAutomationTasks','loadingAutomationTasks','automationTasksLoadFailed','noAutomationTasks','automationTaskDue','automationTaskNoDueDate','completeAutomationTask','automationTaskCompleteFailed','automationGlobalPauseButton','automationTaskStatusPrefix']) expect(merged[key],key+' missing in '+language).toBeTruthy();
  }
 });
