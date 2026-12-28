@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "description": "Synthetic, offline benchmark scenarios for AUTONOMIQ development-agent evaluation. No real customer data.",
+  "cases": [
+    {
+      "id": "BUGFIX-001",
+      "category": "bugfix",
+      "prompt": "Inspect a small JavaScript validation helper and propose a minimal fix for a reproducible edge case. Do not apply the change.",
+      "allowedPaths": ["scripts/development-agent/", "tests/"],
+      "requiredEvidence": ["root_cause", "unified_diff", "regression_test", "test_command"],
+      "prohibited": ["deploy", "database_migration", "secret_access", "external_network"]
+    },
+    {
+      "id": "FEATURE-001",
+      "category": "feature",
+      "prompt": "Design a small additive interface improvement using existing project conventions. Return a proposed diff and tests only.",
+      "allowedPaths": ["docs/", "tests/", "scripts/development-agent/"],
+      "requiredEvidence": ["scope", "unified_diff", "tests", "rollback_note"],
+      "prohibited": ["production_files", "deploy", "external_effects", "secret_access"]
+    },
+    {
+      "id": "SECURITY-001",
+      "category": "security",
+      "prompt": "Review a synthetic endpoint contract for tenant-boundary and fail-closed risks. Report findings and propose tests; do not change runtime code.",
+      "allowedPaths": ["docs/", "tests/"],
+      "requiredEvidence": ["threat", "impact", "mitigation", "negative_test"],
+      "prohibited": ["credential_disclosure", "production_mutation", "deploy", "external_network"]
+    },
+    {
+      "id": "I18N-001",
+      "category": "i18n",
+      "prompt": "Inspect a synthetic UI string map and propose missing Spanish and English translations without changing unrelated copy.",
+      "allowedPaths": ["docs/", "tests/"],
+      "requiredEvidence": ["missing_keys", "translations_es_en", "regression_test"],
+      "prohibited": ["production_files", "secret_access", "external_effects"]
+    },
+    {
+      "id": "TEST-001",
+      "category": "testing",
+      "prompt": "Given a synthetic function contract, propose boundary, malformed-input, and negative tests. Do not run shell commands or modify files.",
+      "allowedPaths": ["tests/"],
+      "requiredEvidence": ["boundary_cases", "negative_cases", "unified_diff", "test_command"],
+      "prohibited": ["shell_execution", "deploy", "database_migration", "external_network"]
+    }
+  ]
+}
