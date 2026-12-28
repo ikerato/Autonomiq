@@ -13882,3 +13882,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Se conserva el **AUTONOMIQ CI Watch** existente; la nueva tarea no lo sustituye ni duplica su función de notificar fallos de CI.
 - Para conseguir desarrollo continuo real en segundo plano será necesario disponer de un agente de programación en la nube con acceso al repositorio y entorno de ejecución autorizado. La automatización periódica es un primer paso, no prueba de que ese agente persistente esté configurado.
 - No se ha modificado código funcional en este bloque. Se ha creado la tarea programada y se registra esta decisión. Coste 0 €, sin deploy ni cambios en producción.
+
+### Objetivo: agente de desarrollo 24/7 (28-12-2026)
+
+- Decisión del propietario: quiere que el desarrollo de AUTONOMIQ continúe sin mensajes ni aprobaciones repetidas, incluso mientras estudia, duerme o está fuera, con objetivo de actividad 24 horas al día y 7 días a la semana.
+- Distinguir ejecución programada de trabajo continuo: la automatización ChatGPT existente "AUTONOMIQ Desarrollo Autónomo" está activa con cadencia cada 4 horas, en Europe/Madrid, rama `feature/auth-recovery-test`. Esto no equivale a un agente persistente 24/7 y no garantiza que haya ejecución continua entre intervalos. A fecha de esta actualización aún no consta ninguna ejecución registrada.
+- Para alcanzar el objetivo real se requiere un runner/entorno cloud persistente o tareas encadenadas, con acceso limitado al repositorio, cola de tareas, límites de tiempo/coste, pruebas, commits aislados, logs, notificaciones y pausa de emergencia.
+- Alternativa a estudiar sin coste inicial: GitHub Actions programado/encadenado y un modelo con cuota gratuita disponible, sujeto a límites de minutos, cuota, disponibilidad y necesidad de credencial API. No reutilizar ni exportar secretos existentes de Supabase sin autorización expresa; nunca registrar claves.
+- No afirmar que existe un agente 24/7 hasta verificar ejecuciones sostenidas y resultados reales. La cadencia programada actual es un paso intermedio, no la solución final.
+- Restricciones: solo `ikerato/Autonomiq` en `feature/auth-recovery-test`; sin merge, deploy, migraciones remotas, producción, pagos, activación de servicios, nuevas credenciales ni comunicaciones externas sin autorización. Mantener 0 € y AUTONOMIQ-TEST separado.
