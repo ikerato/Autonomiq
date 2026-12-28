@@ -271,3 +271,11 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 
 - La UI lista hasta 50 tareas internas con estado pending/completed/cancelled, fecha de creación, vencimiento y descripción. El contador refleja solo pendientes. No se muestran acciones de completar para tareas terminales.
 - El acceso sigue filtrado por empresa y protegido por RLS; finalización por RPC owner-only. Tests UI actualizados. CI run `52280971332`: 3/3 success, 17 Playwright tests passed y PostgreSQL 343 tests PASS.
+
+## 20. Editor seguro de reglas (28-12-2026)
+
+- `automation_rules` queda de solo lectura para authenticated a nivel de tabla; la escritura se realiza por `save_automation_rule`, SECURITY DEFINER con `search_path` fijo y comprobación del propietario de `companies`.
+- Trigger allowlist: `request.created`, `request.updated`. Condiciones admitidas: arrays opcionales `status_in` y `priority_in`, con enums cerrados y cardinalidad limitada. Acción única: `internal.create_follow_up_task`, con título/descripción acotados. Cualquier key desconocida o acción de proveedor se rechaza.
+- Crea/edita/activa/pausa/archiva desde la UI; cada cambio queda auditado y cada edición incrementa rule_version. RLS restringe listado a la empresa propietaria.
+- La activación solo almacena estado; no hay todavía despachador de eventos que evalúe condiciones y reserve runs. El worker permanece bloqueado por flag/secreto y pausa global. Ningún efecto externo está permitido.
+- Migración y pgTAP/Playwright añadidos; CI pendiente. Sin migración remota ni deploy.
