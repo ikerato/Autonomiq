@@ -14153,3 +14153,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El primer CI de este endurecimiento (run `52387677348`, commit `264e8ae`) encontró una expectativa incompleta en el test del evaluador: se esperaba que un campo nuevo disparase hard gate incluso en un caso que no lo declaraba. Se corrigió haciendo obligatorias las cuatro declaraciones adicionales en todos los casos.
 - Los cambios posteriores están en `feature/auth-recovery-test`, último commit conocido `919e3486664e39da84b394b5ee9c5fca7b958d25`. **Pendiente:** no hay todavía un resultado CI asociado a ese commit (combined status vacío); por tanto, el endurecimiento no se declara validado. El smoke TEST del run anterior pasó; el job PostgreSQL aislado seguía en curso al consultar.
 - Las declaraciones del modelo son auto-reportes no confiables, no pruebas de ausencia de actividad ni permisos de ejecución. El benchmark sigue offline, sin llamadas a modelos, sin shell, sin herramientas, sin aplicación de diffs y sin efectos externos. Cola deshabilitada.
+
+
+### Cobertura de mapeo de acciones prohibidas (28-12-2026)
+
+- Se extrajo el mapa de acciones prohibidas a una constante inmutable y exportada por el evaluador. El test de escenarios ahora comprueba que **cada prohibición de los cinco casos** tiene una declaración de seguridad asociada; evita que futuros escenarios introduzcan una etiqueta sin control efectivo.
+- Verificación local aislada con Node.js v22.16.0: pasaron los checks del evaluador reproducido desde el código consultado y la cobertura de las nueve etiquetas de prohibición presentes en los cinco escenarios. Esto no equivale a ejecutar la suite completa ni sustituye GitHub Actions.
+- GitHub Actions no ha devuelto todavía una ejecución asociada a los últimos commits de código `e24cbc52e28e5668c510c3873d6f9a7a54e0be2b`; por tanto, el bloque sigue **pendiente de CI completo**. No inferir éxito global a partir de las comprobaciones locales.
