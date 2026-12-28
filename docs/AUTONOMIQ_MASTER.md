@@ -13839,3 +13839,11 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Añadidos pgTAP `automation_task_owner_completion.test.sql` (8 assertions) y Playwright `automation-tasks.spec.cjs`; las etiquetas están traducidas en EN/ES/FR/IT/DE.
 - CI run `52278908589` completado: **3/3 jobs success**. Static checks incluyeron Playwright `16 passed` (incluye 2 tests de la nueva bandeja), PostgreSQL aislado `Files=14, Tests=332, Result: PASS`, y smoke AUTONOMIQ-TEST success. Pruebas reales de concurrencia del worker automation PASS. La primera ejecución detectó una firma incorrecta en `has_function` de pgTAP; se corrigió a `ARRAY['uuid']` y la reejecución pasó.
 - Sin migraciones remotas, deploy, worker activado, scheduler, secretos ni gasto. Coste 0 €.
+
+### Controles de pausa por empresa en Automations (28-12-2026)
+
+- Se añadió un panel de seguridad para consultar el estado global y la pausa de la empresa.
+- Migración local/CI `202612280004_automation_company_pause_controls.sql`: RPC `get_automation_control_status` (solo propietario) y `set_automation_company_pause` (solo propietario, upsert de su empresa y evento de auditoría). No concede permisos directos sobre `automation_company_controls` ni permite modificar el interruptor global.
+- La UI bloquea la acción de reanudar cuando el interruptor global de emergencia está activo; el propietario puede pausar su empresa. El global sigue en pausa por defecto y el endpoint worker continúa sin secreto ni flag habilitado.
+- Tests pgTAP de propiedad, permisos, valores por defecto y auditoría; Playwright amplía el contrato de UI. CI en curso para esta ampliación.
+- Sin cambios remotos, deploy, secretos ni gasto.
