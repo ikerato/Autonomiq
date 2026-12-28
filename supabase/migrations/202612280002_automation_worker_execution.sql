@@ -47,7 +47,7 @@ end $$;
 create function public.claim_automation_run(p_lease_seconds integer default 60)
 returns table(run_id uuid,company_id uuid,rule_id uuid,rule_version integer,trigger_context jsonb,action_config jsonb,lease_token uuid,attempt_count integer)
 language plpgsql security definer set search_path=public,pg_temp as $$
-declare v_now timestamptz:=clock_timestamp(); v record; v_action_config jsonb; v_action_config jsonb;
+declare v_now timestamptz:=clock_timestamp(); v record; v_action_config jsonb;
 begin
  if p_lease_seconds is null or p_lease_seconds not between 15 and 300 then raise exception 'Invalid lease duration' using errcode='22023'; end if;
  if not exists(select 1 from public.automation_control_state where singleton and not global_paused) then return; end if;
