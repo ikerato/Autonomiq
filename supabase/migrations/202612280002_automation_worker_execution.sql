@@ -47,7 +47,7 @@ end $$;
 create function public.claim_automation_run(p_lease_seconds integer default 60)
 returns table(run_id uuid,company_id uuid,rule_id uuid,rule_version integer,trigger_context jsonb,action_config jsonb,lease_token uuid,attempt_count integer)
 language plpgsql security definer set search_path=public,pg_temp as $$
-declare v_now timestamptz:=clock_timestamp(); v record;
+declare v_now timestamptz:=clock_timestamp(); v record; v_action_config jsonb;
 begin
  if p_lease_seconds is null or p_lease_seconds not between 15 and 300 then raise exception 'Invalid lease duration' using errcode='22023'; end if;
  if not exists(select 1 from public.automation_control_state where singleton and not global_paused) then return; end if;
@@ -63,9 +63,10 @@ begin
  or (r.status='running' and r.lease_expires_at<=v_now and r.attempt_count<3))
  order by r.next_attempt_at,r.created_at for update of r skip locked limit 1;
  if not found then return; end if;
+ v_action_config:=v.action_config;
  update public.automation_runs r set status='running',attempt_count=r.attempt_count+1,lease_token=gen_random_uuid(),
  lease_expires_at=v_now+make_interval(secs=>p_lease_seconds),started_at=coalesce(r.started_at,v_now),updated_at=v_now,error_code=null
- where r.id=v.id returning r.id,r.company_id,r.rule_id,r.rule_version,r.trigger_context,v.action_config,r.lease_token,r.attempt_count
+ where r.id=v.id returning r.id,r.company_id,r.rule_id,r.rule_version,r.trigger_context,v_action_config,r.lease_token,r.attempt_count
  into run_id,company_id,rule_id,rule_version,trigger_context,action_config,lease_token,attempt_count;
  insert into public.automation_audit_events(company_id,rule_id,run_id,actor_type,event_type,result_code,metadata_redacted)
  values(company_id,rule_id,run_id,'worker','automation.run_claimed','running',jsonb_build_object('attempt_count',attempt_count));
