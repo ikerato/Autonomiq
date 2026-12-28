@@ -1,5 +1,8 @@
 "use strict";
 
+const fs = require("node:fs");
+const path = require("node:path");
+
 const ALLOWED_BRANCH = "feature/auth-recovery-test";
 const MAX_TASKS_PER_RUN = 1;
 const ALLOWED_PATH_PREFIXES = [
@@ -17,21 +20,66 @@ function isPlainObject(value) {
 
 function isSafeRepoPath(value) {
   if (typeof value !== "string" || value.length === 0 || value.length > 300 ||
-      value.startsWith("/") || value.includes("\\\\")) {
-    return false;
-  }
-
-  // A single trailing slash is valid only as part of an explicitly allowed
-  // directory prefix. Empty segments elsewhere remain invalid.
-  const pathWithoutTrailingSlash = value.endsWith("/") ? value.slice(0, -1) : value;
-  if (pathWithoutTrailingSlash.length === 0 ||
-      pathWithoutTrailingSlash.split("/").some((part) => part === "" || part === "." || part === "..")) {
-    return false;
-  }
-
+      value.startsWith("/") || value.includes("\\\\")) return false;
+  const normalized = value.endsWith("/") ? value.slice(0, -1) : value;
+  if (!normalized || normalized.split("/").some((part) => part === "" || part === "." || part === "..")) return false;
   return ALLOWED_PATH_PREFIXES.some((prefix) =>
     prefix.endsWith("/") ? (value === prefix || value.startsWith(prefix)) : value === prefix
   );
+}
+
+function isPathInside(root, candidate) {
+  const relative = path.relative(root, candidate);
+  return relative === "" || (relative !== ".." && !relative.startsWith(".." + path.sep) && !path.isAbsolute(relative));
+}
+
+/**
+ * Read-only filesystem preflight. It resolves real paths and rejects symlinks
+ * in every existing component. It does not open, create, or modify candidate files.
+ */
+function preflightAllowedRepoPath(rootPath, candidatePath) {
+  if (!isSafeRepoPath(candidatePath)) return { safe: false, errors: ["path_not_allowlisted"] };
+
+  let rootReal;
+  try {
+    const rootStat = fs.lstatSync(rootPath);
+    if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
+      return { safe: false, errors: ["repository_root_not_a_real_directory"] };
+    }
+    rootReal = fs.realpathSync.native(rootPath);
+  } catch {
+    return { safe: false, errors: ["repository_root_unavailable"] };
+  }
+
+  const segments = candidatePath.replace(/\\/$/, "").split("/");
+  let current = rootReal;
+  for (let index = 0; index < segments.length; index += 1) {
+    current = path.join(current, segments[index]);
+    let stat;
+    try {
+      stat = fs.lstatSync(current);
+    } catch (error) {
+      if (error && error.code === "ENOENT") {
+        return { safe: true, exists: false, realPath: current, errors: [] };
+      }
+      return { safe: false, errors: ["path_component_unreadable"] };
+    }
+    if (stat.isSymbolicLink()) return { safe: false, errors: ["symlink_component_rejected"] };
+    let componentReal;
+    try {
+      componentReal = fs.realpathSync.native(current);
+    } catch {
+      return { safe: false, errors: ["path_component_unresolvable"] };
+    }
+    if (!isPathInside(rootReal, componentReal)) {
+      return { safe: false, errors: ["path_resolves_outside_repository"] };
+    }
+    if (index < segments.length - 1 && !stat.isDirectory()) {
+      return { safe: false, errors: ["non_directory_parent_component"] };
+    }
+    current = componentReal;
+  }
+  return { safe: true, exists: true, realPath: current, errors: [] };
 }
 
 function validateDevelopmentTaskQueue(queue, branch = ALLOWED_BRANCH) {
@@ -117,6 +165,8 @@ function selectNextDevelopmentTask(queue, branch = ALLOWED_BRANCH) {
 module.exports = {
   ALLOWED_BRANCH,
   MAX_TASKS_PER_RUN,
+  isSafeRepoPath,
+  preflightAllowedRepoPath,
   validateDevelopmentTaskQueue,
   selectNextDevelopmentTask,
 };
