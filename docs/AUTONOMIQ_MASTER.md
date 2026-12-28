@@ -13921,3 +13921,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Hallazgo: la infraestructura actual demuestra scheduling de workflows acotados, no un agente de programación autónomo. Para generar cambios se necesita un ejecutor de agente/modelo disponible, credenciales autorizadas y permisos mínimos de escritura en la rama de trabajo. Ningún secreto de proveedor/modelo ha sido verificado ni se debe asumir que existe.
 - Próximo bloque seguro: especificar un contrato de runner de desarrollo separado de CI/Stripe, con cola versionada de tareas permitidas, un solo trabajo por ejecución, timeout, concurrency group, máximo de ejecuciones/coste, branch allowlist `feature/auth-recovery-test`, pruebas obligatorias, commits aislados, logs sin secretos y kill switch fail-closed. No habilitar ejecución de código generado hasta tener modelo/runner y credenciales autorizadas.
 - No se ha modificado ningún workflow ni se ha iniciado ejecución, despliegue o llamada externa en esta auditoría. Sin gasto, sin cambios de producción, sin nuevos secretos.
+
+### Diseño del agente de desarrollo autónomo (28-12-2026)
+
+- Se creó `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md` con el contrato técnico y de seguridad para desarrollo autónomo encadenado: cola versionada, selector de una tarea por ejecución, runner aislado, validación obligatoria, commits limitados a `feature/auth-recovery-test`, observabilidad y parada fail-closed.
+- Se documentaron las restricciones reales de GitHub Actions: `schedule` solo se ejecuta desde la rama por defecto y puede retrasarse; no se debe activar un cron desde la rama feature ni cambiar la rama por defecto/hacer merge sin autorización.
+- CI existente `autonomiq-checks.yml` permanece con `contents: read`; no se reutiliza como agente ni se amplían sus permisos. El worker Stripe existente tampoco se reutiliza.
+- No se ha verificado un proveedor/modelo de programación con cuota gratuita ni credencial API autorizada. Por tanto, el agente todavía no ejecuta cambios de código en segundo plano.
+- Próximo bloque: implementar el esquema de cola y selector puro con tests, sin workflow activo, sin proveedor IA y sin credenciales; después runner de solo lectura.
+- Sin workflow nuevo, sin secrets, sin deploy, sin migraciones remotas, sin cambios de producción y sin gasto. Diseño en commit `39ad61a9923437cd949abc073d70d6e5740bfe2a`.
