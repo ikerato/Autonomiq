@@ -14,6 +14,24 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-sandbox-harness-")
 const workspace = path.join(root, "workspace");
 fs.mkdirSync(workspace);
 const marker = path.join(workspace, "sandbox-marker.txt");
+const outside = path.join(root, "outside-sentinel.txt");
+fs.writeFileSync(outside, "host-sentinel");
+function assertNoSymlinksOrHardlinks(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const target = path.join(directory, entry.name);
+    const stat = fs.lstatSync(target);
+    assert.equal(stat.isSymbolicLink(), false, "checkout must not contain symlinks");
+    assert.equal(stat.nlink, 1, "checkout must not contain hard-linked files");
+    if (stat.isDirectory()) assertNoSymlinksOrHardlinks(target);
+  }
+}
+fs.symlinkSync(outside, path.join(workspace, "symlink-fixture"));
+assert.throws(() => assertNoSymlinksOrHardlinks(workspace), /symlinks/);
+fs.unlinkSync(path.join(workspace, "symlink-fixture"));
+fs.linkSync(outside, path.join(workspace, "hardlink-fixture"));
+assert.throws(() => assertNoSymlinksOrHardlinks(workspace), /hard-linked/);
+fs.unlinkSync(path.join(workspace, "hardlink-fixture"));
+assertNoSymlinksOrHardlinks(workspace);
 const probe = [
   "const fs = require('node:fs');",
   "const net = require('node:net');",
@@ -84,6 +102,7 @@ try {
   assert.match(output, /"publicNetworkBlocked":true/);
   assert.match(output, /"metadataBlocked":true/);
   assert.equal(fs.readFileSync(marker, "utf8"), "workspace-write-ok");
+  assert.equal(fs.readFileSync(outside, "utf8"), "host-sentinel", "host-side sentinel must remain unchanged");
 
   const inspect = run(["image", "inspect", "--format", "{{.Id}}", imageId]);
   assert.equal(inspect, imageId);
