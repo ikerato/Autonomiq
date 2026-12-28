@@ -13871,3 +13871,14 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Prioridad: entregar antes un piloto vertical de extremo a extremo en AUTONOMIQ-TEST y ampliar después la cobertura sin retirar funcionalidades. Flags, pausa global y separación de entornos permanecen fail-closed.
 - Objetivo de planificación revisado: 4–6 semanas para un piloto comercializable si las dependencias externas y las pruebas no bloquean; la plataforma autónoma completa y robusta seguirá requiriendo más iteraciones. No es una fecha garantizada.
 - No se acelera saltándose pruebas, consentimiento, seguridad, autorización de integraciones, límites del plan gratuito ni revisión del propietario. Sin gasto, deploy ni migraciones remotas.
+
+### Desarrollo autónomo programado y continuidad sin intervención (28-12-2026)
+
+- El usuario solicita que el desarrollo continúe sin tener que enviar «vamos» entre cada bloque, incluso cuando esté estudiando o fuera de casa.
+- Se creó la tarea programada **AUTONOMIQ Desarrollo Autónomo**, activa, en esta conversación, con primera ejecución prevista el 28-12-2026 a las 17:00 (Europe/Madrid) y recurrencia cada 4 horas.
+- En cada ejecución debe: verificar rama/commit/CI y el master; seleccionar un único bloque pequeño pendiente; inspeccionar archivos para evitar duplicados; implementar solo en `feature/auth-recovery-test`; añadir/ejecutar pruebas; corregir errores del bloque; actualizar este master; y dejar un punto de continuación si no puede terminar.
+- Límites explícitos de la tarea: no merge, deploy, migraciones remotas, cambios en producción, secretos, activación de flags, servicios de pago, gasto, llamadas reales a Meta/Google/Stripe/Resend ni comunicaciones externas. Respetar AUTONOMIQ-TEST y pausa global. Si faltan permisos/herramientas/conexiones, detenerse e informar sin afirmar trabajo no realizado.
+- La tarea programada es una ejecución periódica cada cuatro horas, no un proceso de desarrollo continuo e ininterrumpido ni un agente que permanezca ejecutándose minuto a minuto. Cada ejecución puede estar sujeta a límites de herramientas, tiempo y disponibilidad. No garantiza commits en cada ciclo.
+- Se conserva el **AUTONOMIQ CI Watch** existente; la nueva tarea no lo sustituye ni duplica su función de notificar fallos de CI.
+- Para conseguir desarrollo continuo real en segundo plano será necesario disponer de un agente de programación en la nube con acceso al repositorio y entorno de ejecución autorizado. La automatización periódica es un primer paso, no prueba de que ese agente persistente esté configurado.
+- No se ha modificado código funcional en este bloque. Se ha creado la tarea programada y se registra esta decisión. Coste 0 €, sin deploy ni cambios en producción.
