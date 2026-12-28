@@ -14185,3 +14185,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Commits de código/tests: `397e80c5e8f17dabe0083b3d5587bf581cd24e9b`, `b1f12b2e9d89b16f192d654178b72b3b3428dd09`, `8c9053e682cdbd1142d6d4ad8f71a86b02b24b52`, `7fdfee11a764506f605c8c46fed280375a35511d` en `feature/auth-recovery-test`.
 - Estado de validación: las nueve pruebas offline anteriores pasaron antes de este cambio. **Los nuevos tests aún no se han ejecutado localmente ni validado por CI**; GitHub no devuelve todavía ejecuciones asociadas a estos commits. No declarar este endurecimiento validado hasta ejecutar ambos tests y revisar el CI.
 - Sin inferencias, acceso a secretos, shell del agente, cambios de producción, despliegues ni migraciones remotas. Cola deshabilitada y runner no ejecutable.
+
+
+### Verificación local del endurecimiento de rutas (28-12-2026)
+
+- El usuario actualizó su copia local mediante `git pull --ff-only origin feature/auth-recovery-test`; fast-forward desde `c70f1d0` hasta `e4496ef`, sin conflictos.
+- Ejecutó en su Mac y confirmó resultado **success**:
+  - `node tests/development-agent-benchmark-evaluator.spec.cjs`
+  - `node tests/development-agent-response-adapter.spec.cjs`
+- Queda verificada localmente la corrección de allowlist de rutas y sus tests de regresión. Las nueve pruebas anteriores de contrato/benchmark habían pasado previamente antes de este endurecimiento; no se ha repetido aquí la suite completa.
+- GitHub confirma que el commit `e4496ef7d223858ea19fefe37e4fffdaa73693b7` está en la rama de trabajo. No hay checks de CI asociados ni status checks reportados para ese commit: los workflows de deploy Resend/email aparecen como `skipped`; el workflow de comprobaciones no se dispara por commits exclusivamente bajo `docs/**`.
+- Estado de control confirmado en la rama: cola `enabled: false`, tarea `DEVAGENT-001` en `blocked`; bootstrap con `executionAllowed: false`, `selectedTask: null`, `sideEffectsPerformed: false`.
+- No ejecutar inferencias, no habilitar runner, no modificar producción, no desplegar ni realizar migraciones remotas.
