@@ -1,0 +1,209 @@
+# AUTONOMIQ — Diseño del motor de automatizaciones
+
+Estado: diseño técnico; todavía no hay motor ejecutable, workers ni migraciones de automatización. No desplegar ni activar procesos externos sin autorización.
+
+## 1. Auditoría del estado actual
+
+- `index.html` contiene `automationsView`, pero solo presenta dos paneles de consulta: solicitudes pendientes de seguimiento (>48 h) y solicitudes esperando respuesta del cliente.
+- Los paneles se cargan al entrar en la vista y mediante botones de actualización manual.
+- No se encontraron Edge Functions, tablas/migraciones, colas, scheduler ni pruebas de backend específicas para un motor de automatizaciones.
+- Por tanto, no afirmar que actualmente existan reglas ejecutables, ejecución programada o envío automático de mensajes.
+- El motor debe integrarse con los módulos existentes (Requests, Customers, AI Manager, Calendar, Resend y WhatsApp) mediante adaptadores explícitos, no mediante lógica acoplada a la interfaz.
+
+## 2. Objetivo y límites del primer lanzamiento
+
+Construir un motor multiempresa, auditable y fail-closed que evalúe eventos y reglas, programe trabajos, ejecute solo acciones permitidas y permita pausar todo o una automatización concreta.
+
+El MVP técnico debe empezar con acciones internas y no externas:
+1. Detectar solicitudes sin seguimiento tras un umbral configurable.
+2. Crear una tarea/recordatorio interno para el propietario.
+3. Registrar el resultado y evitar duplicados.
+4. Permitir revisar, aprobar, descartar o posponer una acción sugerida.
+
+No enviar correo, WhatsApp, SMS, invitaciones de calendario, pagos ni campañas automáticamente en el primer corte. La ejecución externa será una fase posterior con consentimiento, permisos, límites, configuración de proveedor y autorización de activación.
+
+## 3. Arquitectura lógica
+
+```
+Business event / scheduled tick
+          |
+          v
+Event intake + schema validation
+          |
+          v
+Rule matcher (company + enabled + conditions)
+          |
+          v
+Permission & consent policy
+          |
+          v
+Idempotency reservation
+          |
+          v
+Automation run / action queue
+          |
+          v
+Worker lease + bounded execution
+          |
+          +---- internal action adapter (MVP)
+          |
+          +---- approval queue (external actions later)
+          |
+          v
+Audit ledger + metrics + retry/dead-letter
+```
+
+Componentes:
+- **Event intake:** acepta eventos tipados y validados; no acepta nombres arbitrarios de tablas, SQL ni funciones enviadas por el cliente.
+- **Rule matcher:** carga reglas activas de la empresa y evalúa un DSL limitado.
+- **Policy gate:** comprueba propietario/rol, estado de pausa, consentimiento, permisos por canal, horario, cuotas y clasificación de riesgo.
+- **Queue/ledger:** registra la ejecución y reserva idempotencia en una transacción.
+- **Worker:** reclama trabajos con lease temporal, ejecuta una acción permitida y confirma resultado.
+- **Audit:** conserva quién/qué/por qué/cuándo, resultado y referencia de correlación; nunca tokens, claves, cuerpos sensibles ni datos completos innecesarios.
+- **Control plane:** pausa global, por empresa y por regla; límites por empresa; estado de cola y reintentos.
+
+## 4. Modelo de datos propuesto (no migrado)
+
+### `automation_rules`
+- `id`, `company_id`, `name`, `description`
+- `trigger_type`, `trigger_config` (JSON validado por esquema versionado)
+- `conditions` (DSL allowlisted y acotado)
+- `action_type`, `action_config` (configuración no secreta)
+- `status`: draft / active / paused / archived
+- `requires_approval`, `created_by`, `updated_by`, timestamps
+- `version` para congelar la versión usada por cada ejecución
+
+### `automation_runs`
+- `id`, `company_id`, `rule_id`, `rule_version`
+- `trigger_event_id`, `idempotency_key` unique dentro de la empresa
+- `status`: queued / running / awaiting_approval / succeeded / skipped / retryable_error / permanent_error / cancelled
+- `attempt_count`, `next_attempt_at`, `started_at`, `finished_at`
+- `lease_token`, `lease_expires_at`
+- `error_code` allowlisted, `correlation_id`, timestamps
+
+### `automation_action_approvals`
+- `id`, `company_id`, `run_id`, `action_summary`
+- `status`: pending / approved / rejected / expired
+- `requested_by`, `decided_by`, `decision_at`, `expires_at`
+- La aprobación queda ligada a la versión exacta de la acción; cualquier cambio invalida la aprobación.
+
+### `automation_audit_events`
+- `id`, `company_id`, `rule_id`, `run_id`
+- `actor_type`, `actor_id`, `event_type`, `result_code`
+- `metadata_redacted`, `correlation_id`, `created_at`
+- Solo datos mínimos, sin secretos ni payloads personales completos.
+
+### `automation_control_state`
+- Estado de pausa global (solo administradores de plataforma).
+- Estado de pausa por empresa.
+- Contadores/ventanas de cuota y versión de política.
+- Los estados de control no se pueden modificar desde el navegador sin autorización y comprobación de rol.
+
+## 5. Seguridad multiempresa y permisos
+
+- RLS por `company_id`; el usuario solo ve reglas, ejecuciones, aprobaciones y auditoría de empresas que posee o administra según roles explícitos.
+- Las escrituras de worker usan funciones SQL/RPC acotadas o service role solo en Edge Functions; nunca exponer service role al cliente.
+- Las tablas de auditoría son append-only para roles de aplicación. Correcciones se registran como nuevos eventos, no se reescribe el historial.
+- La regla no puede elegir una empresa, propietario, endpoint, SQL, Edge Function o nombre de herramienta arbitrario.
+- Validar que el objeto afectado pertenece a la misma empresa antes de evaluar y antes de ejecutar.
+- Verificar consentimiento por contacto/canal justo antes del envío futuro, no solo al crear la regla.
+- Las acciones económicas (cobrar, cambiar precios, emitir reembolsos, contratar, gastar en anuncios) quedan prohibidas para ejecución autónoma.
+- Acciones externas de comunicación deben requerir aprobación explícita por defecto, salvo política futura específica y autorización expresa del propietario.
+
+## 6. Condiciones: DSL restringido
+
+No ejecutar JavaScript ni expresiones arbitrarias desde reglas. Usar operadores permitidos y tipados, por ejemplo:
+- `eq`, `neq`, `gt`, `gte`, `lt`, `lte`
+- `is_empty`, `is_not_empty`
+- `and`, `or`, `not`
+- Campos allowlisted como `request.status`, `request.created_at`, `request.last_contact_at`, `request.priority`, `customer.consent.email`.
+
+Límites:
+- Profundidad máxima 5.
+- Máximo 30 nodos por condición.
+- Sin consultas externas, loops, regex no acotadas ni acceso a campos secretos.
+- Validar tipo, operador y campo antes de guardar y de ejecutar.
+
+## 7. Idempotencia, concurrencia y reintentos
+
+- Clave idempotente determinista: empresa + regla + evento/objeto + versión de regla + ventana de ocurrencia.
+- Restricción UNIQUE en base de datos; reserva y creación del run en una única transacción.
+- Lease por run con token aleatorio y expiración; solo el worker que posee el token puede confirmar o liberar.
+- Si el worker cae, el lease vence y otro worker puede reclamar el run.
+- Reintentos solo para errores transitorios allowlisted (timeout, 429, 5xx); nunca para falta de consentimiento, permisos, validación o rechazo definitivo.
+- Backoff exponencial con jitter y límite bajo de intentos; sugerencia inicial: 3 intentos y ventanas 1 min / 5 min / 20 min, ajustables por proveedor.
+- Tras agotar intentos: dead-letter/permanent_error y alerta interna. No reintentar indefinidamente.
+- Antes de repetir una acción externa con resultado ambiguo, reconciliar con el proveedor usando idempotency key o identificador remoto; nunca asumir que el primer intento no tuvo efecto.
+- Respetar Retry-After del proveedor cuando exista y aplicar rate limits por empresa y canal.
+
+## 8. Límites y protección contra abuso
+
+Valores iniciales propuestos para pruebas (no producción):
+- 1 worker concurrente por empresa y 5 globales.
+- Máximo 100 runs nuevos por empresa/hora.
+- Máximo 10 reintentos por empresa/hora.
+- Tamaño máximo de evento 16 KiB; payload de acción validado y mínimo.
+- Ventana de ejecución configurable; zona horaria IANA de la empresa.
+- Presupuesto monetario de acciones externas = 0 por defecto.
+- Cuotas de email/WhatsApp respetan los límites reales del proveedor y consentimiento; nunca saltarse cuotas.
+
+Los límites deben estar en servidor/DB y no depender de controles visuales.
+
+## 9. Pausa de emergencia y controles
+
+Tres niveles independientes:
+1. **Global kill switch:** impide reclamar y ejecutar cualquier run. Solo rol operador de plataforma.
+2. **Pausa de empresa:** bloquea todas las ejecuciones de una empresa.
+3. **Pausa de regla:** bloquea una regla concreta.
+
+La pausa:
+- Se comprueba al recibir el evento, al reclamar el run y justo antes de ejecutar la acción.
+- No borra runs ni historial.
+- Cancela los trabajos queued cuando corresponda; los running se detienen de forma segura si todavía no realizaron el efecto.
+- Si el efecto externo ya se inició, marca el resultado como incierto y exige reconciliación.
+- El estado y actor de cada pausa quedan auditados.
+
+## 10. Clasificación de riesgo y aprobación
+
+- **Nivel 0 — interno reversible:** crear recordatorio/tarea interna. Puede ejecutarse tras habilitar el motor.
+- **Nivel 1 — preparar borrador:** redactar email/WhatsApp/oferta sin enviar. Puede generarse automáticamente, siempre revisable.
+- **Nivel 2 — comunicación externa:** email/WhatsApp/invitación. Requiere consentimiento y aprobación explícita en el MVP.
+- **Nivel 3 — económico/irreversible:** cobros, reembolsos, precios, suscripciones, compras, anuncios o eliminación permanente. Nunca autónomo; autorización expresa separada y confirmación de acción.
+
+Las aprobaciones caducan, son de un solo uso y están vinculadas al contenido exacto, destinatario y canal. Cualquier cambio exige nueva aprobación.
+
+## 11. Observabilidad y privacidad
+
+- Métricas: runs queued/running/succeeded/skipped/error, edad de cola, intentos, expiraciones de lease, duplicados evitados, aprobaciones pendientes.
+- Trazabilidad con `correlation_id` desde evento hasta acción.
+- Códigos de error normalizados; no almacenar respuestas completas de proveedores.
+- Retención de auditoría configurable y documentada; aplicar minimización y borrado conforme a la política de datos.
+- Alertas ante crecimiento de cola, fallos repetidos, reintentos anómalos o pausa activada.
+- Logs sin emails/teléfonos completos, tokens, cuerpos de mensajes ni datos financieros sensibles.
+
+## 12. Secuencia de implementación
+
+1. **Contrato y modelo:** validar eventos, DSL, riesgo y permisos; acordar estados y límites.
+2. **Migraciones/RLS:** tablas, índices únicos, RPCs transaccionales y pgTAP multi-tenant.
+3. **Motor sin efectos externos:** intake, matcher, queue, leases, idempotencia, kill switches y audit.
+4. **Primer worker interno:** recordatorios de seguimiento, sin email ni WhatsApp.
+5. **UI:** reglas draft/active/paused, resumen de runs, aprobaciones y pausa de emergencia.
+6. **Pruebas adversariales:** cross-tenant, replay, concurrencia, crash, lease expiry, duplicate event, rate limit, paused mid-flight, consent revoked, ambiguous provider result.
+7. **Integraciones externas:** solo después de autorización, consentimiento, límites y pruebas separadas por proveedor.
+
+Cada fase debe actualizar `docs/AUTONOMIQ_MASTER.md`. No migrar remoto ni desplegar sin autorización.
+
+## 13. Criterios de aceptación antes de activar
+
+- [ ] RLS y pruebas cross-tenant en todas las tablas.
+- [ ] Idempotencia probada con eventos duplicados concurrentes.
+- [ ] Worker recupera runs tras crash sin duplicar efectos.
+- [ ] Kill switch global/empresa/regla probado en cada punto de ejecución.
+- [ ] Reintentos acotados, errores permanentes y dead-letter probados.
+- [ ] Consentimiento revocado impide el envío justo antes de la acción.
+- [ ] Acciones externas quedan en aprobación por defecto.
+- [ ] Logs no contienen secretos ni payloads personales completos.
+- [ ] Pruebas aisladas AUTONOMIQ-TEST completas.
+- [ ] Aprobación expresa antes de desplegar o habilitar cualquier automatización externa.
+
+Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas internas; no añadir servicios de pago.
