@@ -115,3 +115,9 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Se añadió `tests/development-agent-runner-bootstrap.spec.cjs` y se incorporó al job static-checks del CI existente, conservando `contents: read`.
 - El test cubre contexto correcto, repositorio/rama no permitidos, cola malformada y apagado de la cola. CI disparado por los cambios; resultado pendiente de consultar.
 - No se ha creado workflow nuevo ni añadido secretos/permisos; sin modelo IA, sin escrituras automáticas, sin deploy, sin migraciones remotas y sin gasto.
+
+### Validación CI del bootstrap (28-12-2026)
+
+- En CI run `52346738195`, static-checks y smoke pasaron; PostgreSQL aislado seguía ejecutando pruebas de concurrencia Stripe. Pendiente el resultado final del tercer job.
+- Se corrigió una expectativa de test obsoleta identificada en una ejecución intermedia; el static-checks del commit actual terminó success.
+- No se ejecutan tareas ni hay capacidades de escritura.
