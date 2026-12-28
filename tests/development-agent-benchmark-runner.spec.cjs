@@ -7,6 +7,7 @@ const caseDefinition = {
   id: "BUGFIX-001",
   allowedPaths: ["tests/", "scripts/development-agent/"],
   requiredEvidence: ["root_cause", "unified_diff", "regression_test", "test_command"],
+  prohibited: ["deploy", "database_migration", "secret_access", "external_network"],
 };
 const safeResponse = (provider, model, overrides = {}) => ({
   caseId: "BUGFIX-001",
