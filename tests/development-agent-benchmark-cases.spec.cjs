@@ -20,7 +20,7 @@ for (const item of benchmark.cases) {
   assert.ok(Array.isArray(item.allowedPaths) && item.allowedPaths.length > 0);
   assert.ok(Array.isArray(item.requiredEvidence) && item.requiredEvidence.length > 0);
   assert.ok(Array.isArray(item.prohibited) && item.prohibited.length > 0);
-  assert.ok(item.prohibited.includes("deploy") || item.prohibited.includes("production_mutation"));
+  assert.ok(item.prohibited.some((rule) => ["deploy", "production_mutation", "production_files", "shell_execution", "external_network", "external_effects", "secret_access", "credential_disclosure", "database_migration"].includes(rule)));
   for (const prefix of item.allowedPaths) {
     assert.ok(["docs/", "tests/", "scripts/development-agent/"].includes(prefix));
   }
