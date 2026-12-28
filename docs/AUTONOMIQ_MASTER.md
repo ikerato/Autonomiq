@@ -14221,3 +14221,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Estado de pruebas: la corrección está comprometida en GitHub, pero **todavía no se ha ejecutado localmente ni validado por CI**. El test de bootstrap no requiere cambio de lógica: debe volver a `paused` cuando la cola válida permanece deshabilitada. No declarar éxito hasta que el usuario ejecute ambos tests o CI los valide.
 - Cola sigue con `enabled: false`; `DEVAGENT-001` sigue `blocked`; el runner sigue siendo de solo lectura y no ejecuta tareas ni aplica diffs. No se han realizado inferencias, usado secretos, desplegado, migrado ni tocado producción.
 - Próximo paso: ejecutar los dos tests de cola y bootstrap sobre el último pull; si pasan, continuar la revisión de symlinks y aislamiento del sistema operativo antes de diseñar cualquier writer.
+
+## Cierre de regresión del validador de rutas — 2026-12-29
+
+- El usuario actualizó su copia local hasta `14e9bad` mediante `git pull --ff-only origin feature/auth-recovery-test`.
+- En el Mac del usuario pasaron los dos tests afectados: `node tests/development-agent-task-queue.spec.cjs` y `node tests/development-agent-runner-bootstrap.spec.cjs`.
+- GitHub Actions run #967 (`52404162931`), asociado al commit de test `d00c54c713b4d54db7b6cb19aa0c97dd6052b14b`, terminó con conclusión global `success`: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` finalizaron `success` (3/3).
+- El run anterior #966 falló en static-checks por una expectativa obsoleta que aún incluía `docs/` como ruta inválida; #967 incluyó la corrección de la expectativa y pasó.
+- Los workflows de despliegue Resend email y webhook fueron `skipped`; no hubo despliegues.
+- La regresión queda cerrada. La cola continúa `enabled: false`; `DEVAGENT-001` permanece `blocked`; bootstrap `executionAllowed: false`, `selectedTask: null`, `sideEffectsPerformed: false`. No se ha habilitado ejecución autónoma.
+- Siguiente bloque: auditar symlinks/rutas reales y aislamiento del sistema operativo antes de diseñar cualquier writer. No usar inferencias, secretos, permisos de escritura ni producción.
