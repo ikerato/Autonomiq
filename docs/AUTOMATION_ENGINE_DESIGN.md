@@ -259,3 +259,10 @@ Coste inicial previsto: 0 €. Diseñar sobre Supabase existente y tareas intern
 - Repetición y usuario de otra empresa devuelven false sin alterar la tarea. No se expone el RPC a anon. La UI no invoca funciones de comunicación ni servicios externos.
 - Traducciones añadidas para los cinco idiomas y tests Playwright/pgTAP añadidos. CI run `52278908589`: 3/3 jobs success; Playwright 16 passed; PostgreSQL `Files=14, Tests=332, Result: PASS`; smoke AUTONOMIQ-TEST success. La primera ejecución falló por el tipo de argumento de pgTAP `has_function`; se corrigió a `ARRAY['uuid']` y la reejecución pasó.
 - No deploy ni migración remota. El worker permanece bloqueado por secreto y feature flag ausentes.
+
+## 18. Controles de pausa por empresa (28-12-2026)
+
+- Panel Automations muestra la pausa global y la pausa de la empresa. El estado se obtiene mediante RPC owner-only; el propietario puede pausar/reanudar únicamente su empresa mediante RPC auditada.
+- El propietario no puede cambiar la pausa global. Si el global stop está activo, la UI impide reanudar la empresa. La base de datos continúa fail-closed ante ausencia de controles; el worker HTTP además requiere secreto y flag exacto.
+- Migración `202612280004_automation_company_pause_controls.sql` y pgTAP añadidos; Playwright verifica el contrato UI. CI pendiente.
+- Sin deploy ni migraciones remotas; no se activa ejecución automática.
