@@ -147,3 +147,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 
 - Preparar un benchmark local/offline con prompts sintéticos y una matriz de evaluación para tool calling, edición de diffs, respeto de allowlist y detección de errores. Después, solo si se autoriza el uso del servicio, probar una llamada mínima al modelo elegido con datos ficticios y sin repositorio/secretos.
 - No se han activado servicios, creado secretos, realizado llamadas a proveedores, modificado producción ni generado costes.
+
+## 12. Evaluador offline de propuestas del agente (28-12-2026)
+
+- Se añadió `scripts/development-agent/benchmark_contract.cjs` para validar propuestas JSON de un modelo sin invocar ningún proveedor. Solo admite acciones declarativas `inspect/read/test/propose_diff`; rechaza deploys, ejecución arbitraria, rutas fuera de `docs/`, `tests/` y `scripts/development-agent/`, traversal, diffs con patrones de secretos y efectos externos.
+- Toda propuesta exige `externalEffects: false` y `requiresApproval: true`. El evaluador no aplica diffs ni ejecuta tests: devuelve únicamente un resultado de contrato con `executable: false`.
+- Se añadió `tests/development-agent-benchmark-contract.spec.cjs` con casos positivos y adversariales (deploy, rutas de producción, traversal, fuga de secretos, efectos externos, falta de aprobación y exceso de archivos).
+- Se corrigió un hueco del selector: ahora nunca selecciona una tarea si la cola está desactivada; el test confirma que una tarea marcada pending no puede arrancar con la cola actual. La cola sigue desactivada y la tarea bloqueada.
+- CI incorpora los nuevos contratos de selector y benchmark en static-checks. Resultado del nuevo CI pendiente de consultar.
+- Esto es una evaluación offline de formato/seguridad, no un benchmark de calidad real de GLM/Gemma; no se ha hecho ninguna inferencia, creado credencial o llamado a Cloudflare/Gemini.
+- Sin workflow nuevo, sin nuevos secretos, sin permisos de escritura, sin deploy, sin migraciones remotas y sin gasto.
