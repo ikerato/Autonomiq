@@ -13891,3 +13891,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Alternativa a estudiar sin coste inicial: GitHub Actions programado/encadenado y un modelo con cuota gratuita disponible, sujeto a límites de minutos, cuota, disponibilidad y necesidad de credencial API. No reutilizar ni exportar secretos existentes de Supabase sin autorización expresa; nunca registrar claves.
 - No afirmar que existe un agente 24/7 hasta verificar ejecuciones sostenidas y resultados reales. La cadencia programada actual es un paso intermedio, no la solución final.
 - Restricciones: solo `ikerato/Autonomiq` en `feature/auth-recovery-test`; sin merge, deploy, migraciones remotas, producción, pagos, activación de servicios, nuevas credenciales ni comunicaciones externas sin autorización. Mantener 0 € y AUTONOMIQ-TEST separado.
+
+### Verificación de tarea programada por el propietario (28-12-2026)
+
+- El propietario ha comprobado directamente en ChatGPT > Tareas que "AUTONOMIQ Desarrollo Autónomo" aparece activa. Se registra como confirmación visual del usuario; no equivale a una ejecución técnica completada ni acredita que haya realizado commits.
+- No necesita realizar ninguna acción adicional para mantener la tarea programada activa. Debe dejarla activada; no cambiar frecuencia ni permisos.
+- Próximo trabajo técnico: evaluar un runner cloud basado en GitHub Actions para ejecutar tareas de desarrollo de forma encadenada dentro de límites gratuitos. Antes de crearlo, inspeccionar workflows, permisos de GitHub Actions y controles existentes; evitar duplicar CI Watch o exponer secretos.
+- Primer prototipo recomendado: workflow manual/programado que seleccione una única tarea predefinida de una cola versionada, ejecute comprobaciones en un entorno aislado y produzca un informe/artefacto. La escritura/commit automatizados solo se habilitarán tras validar permisos mínimos, concurrencia, límites y rollback en rama de pruebas.
+- No afirmar trabajo 24/7: GitHub Actions ofrece ejecuciones por eventos y tareas programadas con límites, no garantiza un proceso permanente. El objetivo es encadenar trabajos acotados de forma segura, sujeto a cuotas y disponibilidad.
+- Se mantienen todas las restricciones: 0 €, solo `feature/auth-recovery-test`, sin merge/deploy, migraciones remotas, cambios en producción, nuevos secretos, activación de servicios de pago ni comunicaciones externas sin autorización.
