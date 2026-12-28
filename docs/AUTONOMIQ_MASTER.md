@@ -13847,3 +13847,9 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - La UI bloquea la acción de reanudar cuando el interruptor global de emergencia está activo; el propietario puede pausar su empresa. El global sigue en pausa por defecto y el endpoint worker continúa sin secreto ni flag habilitado.
 - Tests pgTAP de propiedad, permisos, valores por defecto, bloqueo por pausa global y auditoría; Playwright amplía el contrato de UI. CI run `52280277444`: 3/3 jobs success; Playwright 17 passed; PostgreSQL `Files=15, Tests=343, Result: PASS`; smoke AUTONOMIQ-TEST success. La pausa global bloquea ahora también la reanudación de empresa en el RPC, no solo en la UI.
 - Sin cambios remotos, deploy, secretos ni gasto.
+
+### Historial de tareas automáticas (28-12-2026)
+
+- La bandeja de Automations ahora muestra tareas pendientes, completadas y canceladas (últimas 50), con estado, descripción, vencimiento y fecha de creación. El contador solo cuenta tareas pendientes.
+- Solo las tareas pendientes muestran acción de completar; la finalización sigue protegida por RPC owner-only y queda auditada.
+- Playwright actualizado para comprobar consulta multiestado, contador/estados y traducciones en cinco idiomas. CI pendiente.
