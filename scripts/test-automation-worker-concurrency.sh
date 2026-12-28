@@ -68,21 +68,11 @@ select pg_sleep(2);
 commit;
 SQL
 A_PID=$!
-READY=0
-for _ in $(seq 1 100); do
-  ACTIVE="$(psql_local -c "select count(*) from pg_stat_activity where application_name='autonomiq-automation-claim-a' and wait_event='PgSleep';")"
-  if [[ "$ACTIVE" == "1" ]]; then READY=1; break; fi
-  sleep 0.05
-done
-if [[ "$READY" != "1" ]]; then
-  cat "$A_DIR/err" >&2
-  echo "Worker session A did not reach the lock hold." >&2
-  kill "$A_PID" >/dev/null 2>&1 || true; wait "$A_PID" >/dev/null 2>&1 || true; exit 1
-fi
-
+exec 3<"$A_DIR/out"
+IFS= read -r A_RESULT <&3
 B_RESULT="$(psql_named autonomiq-automation-claim-b -c "begin; set local role service_role; select run_id from public.claim_automation_run(60); commit;")"
 wait "$A_PID" || { cat "$A_DIR/err" >&2; exit 1; }
-A_RESULT="$(grep -E '^[0-9a-f]{8}-[0-9a-f-]{27,}$' "$A_DIR/out" | head -n 1 || true)"
+exec 3<&-
 
 if [[ "$A_RESULT" != "$RUN_A" || "$B_RESULT" != "$RUN_B" ]]; then
   echo "SKIP LOCKED claim failed: A='$A_RESULT' expected='$RUN_A'; B='$B_RESULT' expected='$RUN_B'." >&2
