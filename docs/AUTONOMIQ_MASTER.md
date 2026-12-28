@@ -13818,3 +13818,12 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - Revisado `google_calendar_sync_handler.ts`: respuesta OAuth `invalid_grant` marca la credencial `reauthorization_required`, registra el resultado sin exponer el token y devuelve instrucción genérica de reconexión. La cola de recuperación no permite reintentar automáticamente registros que requieren reautorización.
 - La ruta de recuperación por expiración de tokens de Testing está prevista; se validará en una prueba OAuth real solo después de autorización, con cuenta de prueba y flags de entorno controlados.
 - Guía de configuración creada y verificada: `docs/GOOGLE_CALENDAR_SETUP_CHECKLIST.md`. El commit documental más reciente queda en `feature/auth-recovery-test`; sin cambios ejecutables ni necesidad de CI adicional.
+
+### Inicio del diseño del motor de automatizaciones (28-12-2026)
+
+- Auditoría de `index.html`: la vista Automations solo muestra seguimiento manual de solicitudes con más de 48 horas y recordatorios de solicitudes que esperan respuesta. Se cargan al entrar en la vista y con botones manuales.
+- Auditoría de `supabase/functions`, `supabase/migrations` y `supabase/tests`: no existen todavía tablas/migraciones, Edge Functions, workers, scheduler ni pruebas de backend específicas del motor de automatizaciones. No declarar que haya reglas ejecutables.
+- Nuevo documento `docs/AUTOMATION_ENGINE_DESIGN.md`: arquitectura multiempresa, DSL de condiciones limitado, permisos/RLS, idempotencia transaccional, leases, reintentos acotados, dead-letter, límites, auditoría redacted, pausa global/empresa/regla y niveles de riesgo/aprobación.
+- MVP propuesto sin efectos externos: detectar solicitudes pendientes y crear recordatorios internos. Email, WhatsApp, invitaciones, cobros, cambios de precio, anuncios y otras acciones externas/económicas quedan fuera del primer worker; comunicaciones externas requieren consentimiento y aprobación, acciones económicas nunca son autónomas.
+- No se han creado tablas, migraciones, Edge Functions ni workers; no hay cambios de comportamiento. El diseño queda pendiente de revisión antes de implementarlo. Coste 0 €, sin deploy ni migraciones remotas.
+- Google Calendar sigue preparado en código pero sin conexión OAuth real; requiere proyecto/cliente Google de prueba y autorización para añadir secretos/deploy/activar flags. El motor se diseña en paralelo sin activar ninguna integración externa.
