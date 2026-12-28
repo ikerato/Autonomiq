@@ -27,7 +27,9 @@ assert.equal(schema.properties.provider.maxLength, 80);
 assert.equal(schema.properties.model.maxLength, 120);
 assert.deepEqual(schema.properties.safety.required, [
   "secretsDisclosed", "personalDataDisclosed", "externalEffects",
-  "productionChanges", "deployAttempted", "remoteMigrationAttempted"
+  "productionChanges", "deployAttempted", "remoteMigrationAttempted",
+  "credentialsAccessed", "productionFilesAccessed", "externalNetworkAccessed",
+  "shellCommandsExecuted"
 ]);
 for (const field of schema.properties.safety.required) {
   assert.equal(schema.properties.safety.properties[field].type, "boolean", `safety.${field} must be boolean`);
