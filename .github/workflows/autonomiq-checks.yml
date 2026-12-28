@@ -56,6 +56,9 @@ jobs:
       - name: Verify deterministic development agent benchmark evaluator
         run: node tests/development-agent-benchmark-evaluator.spec.cjs
 
+      - name: Verify provider-neutral development agent benchmark response schema
+        run: node tests/development-agent-benchmark-response-schema.spec.cjs
+
       - name: Verify Resend webhook migration contract
         run: node tests/resend-webhook-migration-contract.spec.cjs
 
