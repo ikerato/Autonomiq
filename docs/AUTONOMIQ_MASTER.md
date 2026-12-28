@@ -14066,3 +14066,42 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 
 
 - Actualización CI: run `52385721205` (#934) se inició automáticamente tras incorporar el adaptador. El step `Verify provider-neutral development agent response adapter` terminó **success** dentro de `static-checks`; en la última consulta, el job static-checks seguía ejecutándose con 37/44 pasos completados y los jobs smoke y PostgreSQL aislado también estaban en curso. El resultado global 3/3 sigue pendiente.
+
+
+## 17. Aclaración de arquitectura: autonomía doble y consola privada del propietario (28-12-2026)
+
+### Dos planos de autonomía
+
+1. **AUTONOMIQ como producto SaaS:** automatiza el ciclo comercial y operativo de las empresas clientes (captación, solicitudes, análisis IA, ofertas, seguimiento, citas, pagos/suscripciones e indicadores), con controles de consentimiento y aprobación.
+2. **AUTONOMIQ como empresa:** automatiza progresivamente su propia operación y crecimiento (desarrollo del producto, CI, detección y clasificación de incidencias, planificación de tareas, captación, marketing, ventas, soporte, suscripciones, métricas y mejora continua).
+
+Estos planos comparten infraestructura y capacidades de IA cuando sea seguro, pero deben mantener separación de datos, permisos, identidades y superficies de administración.
+
+### Consola web privada — Owner Control Plane
+
+Se establece explícitamente como objetivo de producto interno una **web privada de administración y supervisión**, separada del panel SaaS de los clientes. Será el centro de mando del propietario/equipo y deberá ofrecer, por fases:
+
+- Overview: salud del servicio, estado operativo, actividad y alertas.
+- AI Agents: agentes, tareas, estado, evidencias, decisiones propuestas y resultados.
+- Development: repositorios/ramas autorizadas, commits, CI, tests, incidencias y propuestas de cambios.
+- Business Operations: captación, clientes, ventas, suscripciones, soporte y métricas de AUTONOMIQ.
+- Automations: flujos, ejecuciones, errores, reintentos, límites e idempotencia.
+- Integrations: estado y configuración no secreta de integraciones.
+- Security & Audit: roles, permisos, registros, aprobaciones y trazabilidad.
+- Emergency Controls: pausa global/por agente, kill switch y modo simulación.
+
+La consola no debe mostrar secretos ni permitir que un agente amplíe sus propios permisos. Las acciones de gasto, contratación, pagos, comunicaciones externas sensibles, cambios de producción, despliegues y migraciones remotas seguirán requiriendo autorización explícita. El acceso será privado, con autenticación fuerte, autorización por roles y separación estricta respecto a las cuentas de clientes.
+
+### Relación con el agente de desarrollo
+
+El bot/agente de desarrollo es un subsistema de esta autonomía interna, no el producto SaaS para clientes. Su evolución prevista es: contratos y evaluación offline → runner de solo lectura → propuestas/diffs aislados → ejecución limitada en rama autorizada → encadenamiento controlado y supervisado. No se considera autónomo hasta superar los criterios de aceptación ya definidos en `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md`.
+
+### Estado real y orden inmediato
+
+- La consola privada está **definida como objetivo**, pero no está implementada ni conectada a agentes.
+- El agente de desarrollo sigue sin proveedor conectado, sin credenciales y con la cola deshabilitada; no ejecuta tareas ni aplica diffs.
+- GitHub Actions run `52385721205` (#934), asociado al commit `4571ad93`, terminó **3/3 jobs success**: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. El test del adaptador provider-neutral pasó dentro de static-checks. Esto valida el adaptador y el CI de ese commit; no valida inferencia real de modelos.
+- Siguiente bloque técnico: revisar documentación oficial, endpoints, disponibilidad y límites gratuitos actuales de Cloudflare Workers AI para GLM-4.7-Flash y Gemma 4, sin crear cuenta/token ni realizar inferencias. Después preparar el benchmark comparativo con datos sintéticos. Cualquier llamada real requerirá comprobar coste/cuota y autorización.
+- La definición detallada y construcción de la consola Owner Control Plane se planificará como bloque propio cuando la base de agentes, permisos y observabilidad esté suficientemente validada; no se debe confundir con una pantalla ya existente.
+
+Sin despliegues, migraciones remotas, cambios en producción, credenciales nuevas ni gasto en este bloque documental.
