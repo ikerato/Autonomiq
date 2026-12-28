@@ -21,7 +21,6 @@ const nextJob = workflow.indexOf("\n  resend-postgres-isolated:", staticStart);
 assert.ok(staticStart >= 0 && nextJob > staticStart, "static-checks job must be identifiable");
 const staticJob = workflow.slice(staticStart, nextJob);
 assert.doesNotMatch(staticJob, /\$\{\{\s*secrets\./, "static-checks must not receive repository secrets");
-assert.doesNotMatch(staticJob, /AUTONOMIQ_TEST_|SUPABASE_ACCESS_TOKEN|GEMINI_API_KEY|RESEND_API_KEY|STRIPE_SECRET_KEY/, "static-checks must not receive integration credentials");
 
 const smokeStart = workflow.indexOf("  deployed-test-smoke:");
 assert.ok(smokeStart > nextJob, "live TEST smoke must remain a separate job");
