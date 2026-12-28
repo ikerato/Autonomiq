@@ -59,7 +59,7 @@ begin
  select r.id,r.company_id,r.rule_id,r.rule_version,r.trigger_context,ar.action_config
  into v from public.automation_runs r join public.automation_rules ar on ar.id=r.rule_id and ar.company_id=r.company_id
  join public.automation_company_controls cc on cc.company_id=r.company_id and not cc.paused
- where ar.status='active' and ((r.status in ('queued','retryable_error') and r.next_attempt_at<=v_now and r.attempt_count<3)
+ where ar.status='active' and ar.action_type='internal.create_follow_up_task' and ((r.status in ('queued','retryable_error') and r.next_attempt_at<=v_now and r.attempt_count<3)
  or (r.status='running' and r.lease_expires_at<=v_now and r.attempt_count<3))
  order by r.next_attempt_at,r.created_at for update of r skip locked limit 1;
  if not found then return; end if;
