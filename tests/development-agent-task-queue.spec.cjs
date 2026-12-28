@@ -1,11 +1,13 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const {
   ALLOWED_BRANCH,
   MAX_TASKS_PER_RUN,
   validateDevelopmentTaskQueue,
   selectNextDevelopmentTask,
+  preflightAllowedRepoPath,
 } = require("../scripts/development-agent/task_queue.cjs");
 
 const queuePath = path.join(__dirname, "..", ".github", "autonomiq-development-tasks.json");
@@ -33,8 +35,6 @@ const dependencyBlocked = structuredClone(runnable);
 dependencyBlocked.tasks[0].dependencies = ["DEVAGENT-000"];
 assert.ok(validateDevelopmentTaskQueue(dependencyBlocked).some((error) => error.includes("unknown dependency")));
 
-// Explicit directory roots are accepted only when they are allowlisted.
-// A single trailing slash is not treated as an empty path segment.
 const allowedDirectoryRoots = structuredClone(runnable);
 allowedDirectoryRoots.tasks[0].allowedPaths = ["scripts/development-agent/"];
 assert.deepEqual(validateDevelopmentTaskQueue(allowedDirectoryRoots), []);
@@ -81,4 +81,42 @@ const selfDependency = structuredClone(runnable);
 selfDependency.tasks[0].dependencies = ["DEVAGENT-001"];
 assert.ok(validateDevelopmentTaskQueue(selfDependency).some((error) => error.includes("acyclic")));
 
-console.log("Development agent task queue contract passed");
+// Filesystem preflight uses a disposable temporary tree; it never opens or mutates repo files.
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-path-preflight-"));
+try {
+  fs.mkdirSync(path.join(tempRoot, "docs"));
+  fs.mkdirSync(path.join(tempRoot, "scripts"));
+  fs.mkdirSync(path.join(tempRoot, "scripts", "development-agent"));
+  fs.writeFileSync(path.join(tempRoot, "docs", "safe.md"), "fixture");
+  fs.writeFileSync(path.join(tempRoot, "outside.txt"), "fixture");
+
+  assert.equal(preflightAllowedRepoPath(tempRoot, "docs/safe.md").safe, true);
+  assert.equal(preflightAllowedRepoPath(tempRoot, "docs/new-file.md").safe, true);
+  assert.equal(preflightAllowedRepoPath(tempRoot, "../../outside.txt").safe, false);
+
+  fs.symlinkSync(path.join(tempRoot, "outside.txt"), path.join(tempRoot, "docs", "escape.md"));
+  assert.deepEqual(preflightAllowedRepoPath(tempRoot, "docs/escape.md").errors, ["symlink_component_rejected"]);
+
+  const outsideDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-outside-"));
+  try {
+    fs.symlinkSync(outsideDirectory, path.join(tempRoot, "docs", "linked-dir"));
+    assert.deepEqual(
+      preflightAllowedRepoPath(tempRoot, "docs/linked-dir/escape.md").errors,
+      ["symlink_component_rejected"],
+    );
+  } finally {
+    fs.rmSync(outsideDirectory, { recursive: true, force: true });
+  }
+
+  const linkedRoot = path.join(os.tmpdir(), "autonomiq-linked-root-" + process.pid);
+  fs.symlinkSync(tempRoot, linkedRoot);
+  try {
+    assert.deepEqual(preflightAllowedRepoPath(linkedRoot, "docs/safe.md").errors, ["repository_root_not_a_real_directory"]);
+  } finally {
+    fs.unlinkSync(linkedRoot);
+  }
+} finally {
+  fs.rmSync(tempRoot, { recursive: true, force: true });
+}
+
+console.log("Development agent task queue and filesystem preflight contract passed");
