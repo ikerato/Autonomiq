@@ -14321,3 +14321,9 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 - El harness ahora inspecciona `/proc/self/status` para exigir `CapEff` en cero y `NoNewPrivs: 1`; también comprueba que el entorno del proceso no contiene variables con nombres tipo TOKEN, SECRET, API_KEY o PASSWORD.
 - La ampliación aún requiere una nueva ejecución CI. No se asume aprobada hasta que pase el runtime test.
+
+
+### Resultado de las aserciones reforzadas del sandbox — 2026-12-29
+
+- La ejecución CI `52411751626` ha superado de nuevo `Verify disposable development agent container sandbox` después de añadir las comprobaciones `CapEff=0`, `NoNewPrivs=1` y ausencia de nombres de variables de credenciales en el entorno del contenedor.
+- También han pasado cola, bootstrap, política de aislamiento, benchmark offline y smoke de AUTONOMIQ-TEST. En el momento de esta actualización, Playwright/Chromium y `resend-postgres-isolated` siguen en ejecución; no se declara CI completo todavía.
