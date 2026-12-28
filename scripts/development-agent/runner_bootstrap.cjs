@@ -17,13 +17,13 @@ function buildReadOnlyRunnerReport({ repository, branch, enabled, queue }) {
   const queueErrors = validateDevelopmentTaskQueue(queue, branch);
   const contextValid = contextErrors.length === 0;
   const queueValid = queueErrors.length === 0;
-  const emergencyStopEnabled = enabled === "true";
+  const agentEnabled = enabled === "true";
 
   let state = "blocked";
   let reason = "invalid_context_or_queue";
   if (contextValid && queueValid) {
     state = "paused";
-    reason = emergencyStopEnabled ? "queue_disabled" : "emergency_stop_off";
+    reason = queue?.enabled !== true ? "queue_disabled" : agentEnabled ? "ready_for_read_only_validation" : "agent_disabled";
   }
 
   return {
@@ -31,7 +31,7 @@ function buildReadOnlyRunnerReport({ repository, branch, enabled, queue }) {
     branch: contextValid ? ALLOWED_BRANCH : "rejected",
     contextValid,
     queueValid,
-    emergencyStopEnabled,
+    agentEnabled,
     queueEnabled: queue?.enabled === true,
     taskCount: Array.isArray(queue?.tasks) ? queue.tasks.length : 0,
     pendingCount: Array.isArray(queue?.tasks) ? queue.tasks.filter((task) => task?.status === "pending").length : 0,
