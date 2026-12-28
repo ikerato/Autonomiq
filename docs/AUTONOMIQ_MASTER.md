@@ -13811,3 +13811,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - El scope actual `calendar.events.owned` se mantiene por mínimo privilegio (calendarios propiedad del usuario); confirmar su clasificación exacta en Data Access antes de una prueba de consentimiento. Scopes de acceso a datos de calendario pueden requerir verificación para distribución pública. No publicar ni solicitar verificación ahora.
 - CI del último cambio de UI/tests run `52267167067` finalizó 3/3 success. Commits posteriores fueron solo documentación y el workflow los marcó skipped por filtros; no se ha cambiado código ejecutable después de la validación.
 - Sin crear proyecto OAuth, client ID, secretos, consent screen, test users, billing ni llamadas a Google. Sin deploy ni migraciones remotas. Coste 0 €.
+
+### Verificación de reautorización Google Calendar en la interfaz (28-12-2026)
+
+- Revisado `index.html`: el estado `reauthorization_required` tiene etiqueta localizada en los cinco idiomas y permite volver a iniciar la conexión (el botón connect solo se bloquea para estados connected/disconnecting); el botón disconnect queda bloqueado cuando no hay conexión válida. El estado `disconnecting` también informa que las nuevas sincronizaciones están pausadas.
+- Revisado `google_calendar_sync_handler.ts`: respuesta OAuth `invalid_grant` marca la credencial `reauthorization_required`, registra el resultado sin exponer el token y devuelve instrucción genérica de reconexión. La cola de recuperación no permite reintentar automáticamente registros que requieren reautorización.
+- La ruta de recuperación por expiración de tokens de Testing está prevista; se validará en una prueba OAuth real solo después de autorización, con cuenta de prueba y flags de entorno controlados.
+- Guía de configuración creada y verificada: `docs/GOOGLE_CALENDAR_SETUP_CHECKLIST.md`. El commit documental más reciente queda en `feature/auth-recovery-test`; sin cambios ejecutables ni necesidad de CI adicional.
