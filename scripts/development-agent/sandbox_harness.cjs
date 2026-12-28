@@ -28,11 +28,30 @@ assert.match(sourceCommit, /^[a-f0-9]{40}$/);
 runHost("git", ["-C", sourceRoot, "archive", "--format=tar", `--output=${archive}`, sourceCommit]);
 runHost("tar", ["-xf", archive, "-C", checkout]);
 assert.equal(fs.existsSync(path.join(checkout, ".git")), false, "ephemeral checkout must not contain Git metadata or credentials");
+breakInternalHardlinks(checkout);
 assertNoSymlinksOrHardlinks(checkout);
 const marker = path.join(workspace, "sandbox-marker.txt");
 const containerIdFile = path.join(root, "sandbox-container.cid");
 const outside = path.join(root, "outside-sentinel.txt");
 fs.writeFileSync(outside, "host-sentinel");
+function breakInternalHardlinks(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const target = path.join(directory, entry.name);
+    const stat = fs.lstatSync(target);
+    assert.equal(stat.isSymbolicLink(), false, "checkout must not contain symlinks");
+    if (stat.isDirectory()) {
+      breakInternalHardlinks(target);
+    } else if (stat.isFile() && stat.nlink > 1) {
+      // Git archive may encode duplicate tracked blobs as tar hardlinks.
+      // Replace each occurrence with an independent file before validating/mounting.
+      const bytes = fs.readFileSync(target);
+      const replacement = path.join(directory, `.autonomiq-copy-${process.pid}-${Math.random().toString(16).slice(2)}`);
+      fs.writeFileSync(replacement, bytes, { flag: "wx", mode: stat.mode & 0o777 });
+      fs.renameSync(replacement, target);
+    }
+  }
+}
+
 function assertNoSymlinksOrHardlinks(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const target = path.join(directory, entry.name);
