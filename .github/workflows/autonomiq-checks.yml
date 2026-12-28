@@ -46,6 +46,9 @@ jobs:
       - name: Verify read-only development runner bootstrap contract
         run: node tests/development-agent-runner-bootstrap.spec.cjs
 
+      - name: Verify development agent CI isolation and checkout credentials
+        run: node tests/development-agent-sandbox-policy.spec.cjs
+
       - name: Verify offline development agent benchmark contract
         run: node tests/development-agent-benchmark-contract.spec.cjs
 
