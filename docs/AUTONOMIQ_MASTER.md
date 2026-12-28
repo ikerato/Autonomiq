@@ -14400,3 +14400,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La normalización condicional de `nlink > 1` no eliminó todos los grupos de hardlinks producidos por el archivo tar (CI volvió a encontrar un archivo con `nlink=3`). La aserción estricta detectó correctamente que el árbol aún no estaba limpio.
 - Se cambió a una materialización determinista: cada archivo regular del checkout exportado se copia a un inode nuevo en el mismo directorio y se renombra sobre el original; luego el escáner exige `nlink=1` en todo el árbol. Los symlinks se rechazan antes de copiar.
 - Solo afecta al directorio temporal generado desde `git archive`; nunca modifica el checkout fuente. Commit `be5fd4ddca04b138dbcb50021be440c61129dd35`; CI pendiente.
+
+
+### Precisión del preflight de hardlinks — 2026-12-29
+
+- La segunda ejecución mostró `nlink=3`, pero la traza correspondía al escáner del árbol y la causa real era que la aserción se aplicaba también a directorios. En POSIX, `st_nlink` de un directorio aumenta por sus subdirectorios; no representa hardlinks de archivo. La nota anterior que atribuía el valor a un archivo fue imprecisa.
+- Se corrigió el escáner para comprobar `nlink=1` solo en archivos regulares; los directorios se recorren sin imponerles ese valor. Se conserva la normalización de cada archivo regular en el checkout temporal y el rechazo de symlinks.
+- Commit `954cb2c01e653f8c258ae9b5b61437c08377b624`. Validación CI pendiente.
