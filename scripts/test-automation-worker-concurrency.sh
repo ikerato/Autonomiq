@@ -32,6 +32,7 @@ cleanup() {
   rm -rf "$A_DIR"
 }
 cleanup
+A_DIR="$(mktemp -d)"
 trap cleanup EXIT
 
 psql_local <<SQL
