@@ -82,9 +82,9 @@ select extensions.is(
  (select count(*)::integer from public.automation_action_approvals),
  0,'owner can read approvals without seeing other tenants'
 );
-select extensions.is(
- (select count(*)::integer from public.automation_company_controls),
- 0,'company pause controls are not exposed to authenticated users'
+select extensions.ok(
+ not has_table_privilege('authenticated','public.automation_company_controls','select'),
+ 'company pause controls are not exposed to authenticated users'
 );
 reset role;
 
