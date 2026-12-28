@@ -14009,3 +14009,5 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - El primer CI del benchmark sintético detectó que el validador de IDs no aceptaba el identificador válido `I18N-001`. Se corrigió la expresión para admitir letras y números.
 - CI de corrección: run `52360473510`, commit `e1c73009`, estado queued al actualizar esta nota. El run anterior `52359907835` falló únicamente en esta aserción del test sintético; el job smoke pasó y PostgreSQL aislado seguía ejecutándose. No declarar aún la validación final.
 - La cola de desarrollo sigue deshabilitada. No se ha invocado ningún modelo ni se ha habilitado ejecución autónoma.
+
+- La segunda ejecución corrigió el patrón de IDs, pero reveló una aserción demasiado estricta que exigía que todos los escenarios prohibieran `deploy`. Se ajustó para aceptar prohibiciones equivalentes específicas por escenario (p. ej., `production_files`, `shell_execution`, `credential_disclosure`). Nuevo CI tras commit `14c014f5` pendiente. El smoke y PostgreSQL aislado de la ejecución anterior pasaron.
