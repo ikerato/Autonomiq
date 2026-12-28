@@ -13961,3 +13961,9 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - La cola sigue deshabilitada y la tarea inicial bloqueada. Esto valida únicamente el bootstrap diagnóstico; no hay runner ejecutor, modelo IA ni automatización continua de desarrollo.
 - CI se ha disparado con los cambios; pendiente comprobar el resultado final antes de declarar el bloque validado.
 - Sin workflow nuevo, sin nuevos secretos, sin permisos de escritura, sin deploy, sin migraciones remotas, sin cambios de producción y sin gasto.
+
+### Estado de validación del bootstrap de solo lectura (28-12-2026)
+
+- CI run `52346738195` para commit `8bb6a9c`: `static-checks` success (incluye el test de bootstrap corregido) y `deployed-test-smoke` success; `resend-postgres-isolated` seguía in_progress ejecutando pruebas reales de concurrencia Stripe al actualizar este registro. No declarar aún CI 3/3.
+- Una ejecución intermedia detectó una expectativa de test desactualizada tras aclarar el nombre del campo de habilitación; se corrigió el test y el static-checks del commit actual pasó.
+- Bootstrap solo genera informe diagnóstico; no hay ejecución de tareas, escrituras, secretos ni proveedor IA. Cola y tarea siguen desactivadas/bloqueadas.
