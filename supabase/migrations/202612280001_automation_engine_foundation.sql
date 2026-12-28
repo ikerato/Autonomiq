@@ -38,6 +38,7 @@ create table public.automation_runs (
   correlation_id uuid not null default gen_random_uuid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint automation_runs_id_company_unique unique (id,company_id),
   constraint automation_runs_rule_company_fkey foreign key (rule_id,company_id)
     references public.automation_rules(id,company_id) on delete cascade,
   constraint automation_runs_company_rule_idempotency_unique unique (company_id,rule_id,idempotency_key),
