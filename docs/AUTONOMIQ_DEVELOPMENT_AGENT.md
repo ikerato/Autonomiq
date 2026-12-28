@@ -121,3 +121,8 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - En CI run `52346738195`, static-checks y smoke pasaron; PostgreSQL aislado seguía ejecutando pruebas de concurrencia Stripe. Pendiente el resultado final del tercer job.
 - Se corrigió una expectativa de test obsoleta identificada en una ejecución intermedia; el static-checks del commit actual terminó success.
 - No se ejecutan tareas ni hay capacidades de escritura.
+
+### Resultado final del CI de bootstrap (28-12-2026)
+
+- CI run `52346738195` completado **3/3 success**: static-checks, smoke AUTONOMIQ-TEST y PostgreSQL aislado.
+- El test del bootstrap diagnóstico pasó. No existe aún agente generador ni runner ejecutor; no se han concedido permisos de escritura ni configurado credenciales.
