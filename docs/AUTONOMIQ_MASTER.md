@@ -13940,3 +13940,10 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - CI run `52334594428`: static-checks success (incluye nuevo contrato); smoke AUTONOMIQ-TEST success; PostgreSQL aislado seguía in_progress al documentar, por lo que queda pendiente confirmar 3/3.
 - Siguiente paso: consultar el resultado final del job PostgreSQL. Después, preparar runner manual de solo lectura y validar sus límites sin IA ni secretos. La cola sigue deshabilitada.
 - Sin workflow nuevo, sin nuevos secretos, sin deploy, sin migraciones remotas, sin cambios de producción y sin gasto.
+
+### Endurecimiento de dependencias de la cola de desarrollo (28-12-2026)
+
+- El selector de tareas ahora rechaza dependencias desconocidas, ciclos y autorreferencias. Se amplió `tests/development-agent-task-queue.spec.cjs` para cubrir ambos casos.
+- CI run `52335285977` para commit `4d906c4` estaba en curso al registrar el cambio; el job static-checks y PostgreSQL aislado seguían pendientes. Resultado final pendiente de consultar.
+- La cola sigue deshabilitada (`enabled: false`) y la tarea inicial bloqueada. No hay agente ejecutándose, ni workflow nuevo, ni secretos, ni permisos de escritura adicionales.
+- Próximo paso: verificar el resultado completo de CI y continuar con runner de solo lectura, sin modelo ni credenciales.
