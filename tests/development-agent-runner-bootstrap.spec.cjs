@@ -15,7 +15,8 @@ const paused = buildReadOnlyRunnerReport({
   queue,
 });
 assert.equal(paused.state, "paused");
-assert.equal(paused.reason, "emergency_stop_off");
+assert.equal(paused.reason, "queue_disabled");
+assert.equal(paused.agentEnabled, false);
 assert.equal(paused.executionAllowed, false);
 assert.equal(paused.selectedTask, null);
 assert.equal(paused.sideEffectsPerformed, false);
@@ -29,6 +30,7 @@ const killSwitchOn = buildReadOnlyRunnerReport({
 });
 assert.equal(killSwitchOn.state, "paused");
 assert.equal(killSwitchOn.reason, "queue_disabled");
+assert.equal(killSwitchOn.agentEnabled, true);
 assert.equal(killSwitchOn.executionAllowed, false);
 
 const wrongRepository = buildReadOnlyRunnerReport({
