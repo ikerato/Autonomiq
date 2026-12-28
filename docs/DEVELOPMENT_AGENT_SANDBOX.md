@@ -84,3 +84,8 @@ El harness `scripts/development-agent/sandbox_harness.cjs` añade ahora pruebas 
 - El contenedor principal conserva `--rm` y el `finally` intenta limpiar cualquier contenedor registrado antes de borrar el fixture temporal.
 
 La validación CI está pendiente. La cancelación abrupta de todo el runner depende además del aislamiento efímero del runner/daemon; no se afirma que `finally` pueda ejecutarse tras una terminación forzada del host.
+
+
+## Exportación de checkout efímero
+
+El harness exporta `HEAD` mediante `git archive` a un directorio temporal nuevo. La copia no incluye `.git`, tokens ni configuración Git; se rechazan enlaces simbólicos y hardlinks antes de considerarla limpia. La operación no modifica el checkout fuente. Este test valida la exportación, no autoriza la tarea: el futuro despachador debe verificar el repositorio, la rama exacta `feature/auth-recovery-test` y el SHA de la tarea contra una fuente confiable antes de crear cualquier checkout.
