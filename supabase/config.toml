@@ -50,3 +50,6 @@ verify_jwt = true
 # Read-only recovery queue is owner-scoped and disabled until explicitly enabled.
 [functions.google-calendar-sync-recovery]
 verify_jwt = true
+
+[functions.automation-worker]
+verify_jwt = false
