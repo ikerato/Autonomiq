@@ -13967,3 +13967,9 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - CI run `52346738195` para commit `8bb6a9c`: `static-checks` success (incluye el test de bootstrap corregido) y `deployed-test-smoke` success; `resend-postgres-isolated` seguía in_progress ejecutando pruebas reales de concurrencia Stripe al actualizar este registro. No declarar aún CI 3/3.
 - Una ejecución intermedia detectó una expectativa de test desactualizada tras aclarar el nombre del campo de habilitación; se corrigió el test y el static-checks del commit actual pasó.
 - Bootstrap solo genera informe diagnóstico; no hay ejecución de tareas, escrituras, secretos ni proveedor IA. Cola y tarea siguen desactivadas/bloqueadas.
+
+### Resultado final del bootstrap de solo lectura (28-12-2026)
+
+- CI run `52346738195` para commit `8bb6a9c` completado **3/3 success**: static-checks, deployed-test-smoke y resend-postgres-isolated. Static checks incluyeron el test del bootstrap; smoke AUTONOMIQ-TEST y pruebas PostgreSQL aisladas/concurrencia también success.
+- El bootstrap permanece estrictamente diagnóstico: no ejecuta tareas ni escribe; `executionAllowed: false`. La cola sigue `enabled: false` y la tarea `DEVAGENT-001` blocked.
+- Siguiente paso: auditar disponibilidad real de proveedor/modelo gratuito y opciones de runner manual de solo lectura. No activar nada ni crear credenciales; resolver antes límites de uso y punto de entrada permitido para scheduling.
