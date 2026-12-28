@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-28 (UTC/fecha del repositorio).
-> Bloque actual: worker SQL y tareas internas implementados y validados. Run `52275232914`: 3/3 jobs success (static checks, PostgreSQL aislado con 324 tests PASS y smoke AUTONOMIQ-TEST); concurrencia real de dos workers PASS. Sin worker HTTP/scheduler desplegado ni cambios remotos.
+> Bloque actual: motor con worker SQL + Edge Function `automation-worker` implementado y validado en rama. CI run `52276412905`: 3/3 jobs success; 324 pruebas PostgreSQL PASS, concurrencia real `SKIP LOCKED` PASS, 277 tests Deno PASS (10 del worker), smoke AUTONOMIQ-TEST PASS. Endpoint sin deploy, sin secreto configurado y `AUTOMATION_WORKER_ENABLED` no activado.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
