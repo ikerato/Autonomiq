@@ -14327,3 +14327,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 - La ejecución CI `52411751626` ha superado de nuevo `Verify disposable development agent container sandbox` después de añadir las comprobaciones `CapEff=0`, `NoNewPrivs=1` y ausencia de nombres de variables de credenciales en el entorno del contenedor.
 - También han pasado cola, bootstrap, política de aislamiento, benchmark offline y smoke de AUTONOMIQ-TEST. En el momento de esta actualización, Playwright/Chromium y `resend-postgres-isolated` siguen en ejecución; no se declara CI completo todavía.
+
+
+### Imagen fijada y validación de aislamiento de red/recursos — 2026-12-29
+
+- El harness usa ahora `node:22-bookworm-slim` fijada al digest de índice multi-arquitectura `sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e`, contrastado en Docker Hub. Ya no depende de una etiqueta flotante.
+- Comprueba que Docker conserva el digest solicitado y valida los límites cgroup v2 efectivos: memoria 256 MiB, máximo 64 procesos y CPU limitada a un núcleo.
+- Añade intentos de conexión saliente a `1.1.1.1:443` y al endpoint de metadatos `169.254.169.254:80`; ambas conexiones deben resultar inaccesibles bajo `--network none`.
+- Commit del harness: `e91aee9c4397f3ed7c3fc5affdcc2b7f3a34f245`. Validación CI pendiente.
+- Nota de seguridad: estas pruebas verifican la configuración del contenedor en el runner actual; no equivalen a una auditoría de escape de contenedores ni habilitan ejecución de agentes.
