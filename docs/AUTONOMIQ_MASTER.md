@@ -13930,3 +13930,13 @@ Construir, por encima de los módulos existentes, un motor que identifique oport
 - No se ha verificado un proveedor/modelo de programación con cuota gratuita ni credencial API autorizada. Por tanto, el agente todavía no ejecuta cambios de código en segundo plano.
 - Próximo bloque: implementar el esquema de cola y selector puro con tests, sin workflow activo, sin proveedor IA y sin credenciales; después runner de solo lectura.
 - Sin workflow nuevo, sin secrets, sin deploy, sin migraciones remotas, sin cambios de producción y sin gasto. Diseño en commit `39ad61a9923437cd949abc073d70d6e5740bfe2a`.
+
+### Cola inicial del agente de desarrollo (28-12-2026)
+
+- Diseño detallado en `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md`.
+- Añadido `scripts/development-agent/task_queue.cjs`: valida versión, rama allowlist, cola deshabilitada, máximo 1 tarea por ejecución, IDs únicos, estados, dependencias, perfiles de validación y rutas seguras. Selector determinista elige solo tareas pending con dependencias done.
+- Añadido `.github/autonomiq-development-tasks.json` con `enabled: false`; la primera tarea permanece blocked hasta resolver proveedor/modelo y punto de entrada autorizado. No puede ejecutarse.
+- Añadido `tests/development-agent-task-queue.spec.cjs` y paso CI en `autonomiq-checks.yml`; permisos del CI siguen en `contents: read`. No se concede escritura ni se crea workflow de agente.
+- CI run `52334594428`: static-checks success (incluye nuevo contrato); smoke AUTONOMIQ-TEST success; PostgreSQL aislado seguía in_progress al documentar, por lo que queda pendiente confirmar 3/3.
+- Siguiente paso: consultar el resultado final del job PostgreSQL. Después, preparar runner manual de solo lectura y validar sus límites sin IA ni secretos. La cola sigue deshabilitada.
+- Sin workflow nuevo, sin nuevos secretos, sin deploy, sin migraciones remotas, sin cambios de producción y sin gasto.
