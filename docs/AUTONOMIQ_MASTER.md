@@ -14273,3 +14273,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Commit de endurecimiento checkout: `552cb95d053de913fe9c803e58263691f080c614`. El documento de política se añade en un commit posterior.
 - Estado: cola `enabled: false`, `DEVAGENT-001` `blocked`, bootstrap de solo lectura. Sin tokens nuevos, llamadas de modelo, secretos, permisos de escritura, despliegues, migraciones remotas, pagos o producción.
 - Próximo paso: añadir una prueba de contrato CI que compruebe `persist-credentials: false`, permisos mínimos y separación de jobs; después diseñar un harness de sandbox desechable sin activar el agente.
+
+
+### Contrato CI de aislamiento del agente (29-12-2026)
+
+- Se añadió `tests/development-agent-sandbox-policy.spec.cjs` y se conectó a `static-checks`. Comprueba que el token del workflow sigue `contents: read`, no hay permisos de escritura, los tres checkouts deshabilitan persistencia de credenciales, `static-checks` no recibe secrets y el smoke AUTONOMIQ-TEST permanece en job separado.
+- Commits: test `56e25928315ab5378d3b8a5da513b1ef8ec8d423`; workflow `9b8a7859b0217c2112809e8245e993703edb5587`.
+- Validación CI pendiente. El agente permanece inactivo y no existe contenedor ni writer.
