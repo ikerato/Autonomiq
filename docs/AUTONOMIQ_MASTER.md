@@ -14289,3 +14289,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - En la ejecución previa (#980, run ID `52410949439`), `deployed-test-smoke` falló por un error de red/solicitud al invocar la Edge Function de AUTONOMIQ-TEST; no fue un despliegue. En #981 el smoke pasó.
 - Se añadió `timeout-minutes: 30` al job `static-checks`; no modifica permisos ni acciones externas.
 - La cola permanece deshabilitada; no existe sandbox ejecutable ni writer. No se concedieron permisos nuevos.
+
+
+### Harness de sandbox desechable — 2026-12-29
+
+- Se añadió `scripts/development-agent/sandbox_harness.cjs`, una prueba sintética que crea y elimina su propio directorio temporal, descarga la imagen Node oficial `node:22-bookworm-slim`, obtiene su image ID y ejecuta el contenedor por ese ID.
+- El contenedor de prueba se lanza con `--network none`, `--read-only`, UID/GID no root, `--cap-drop ALL`, `no-new-privileges`, límites de CPU/memoria/PIDs, `/tmp` temporal limitado y un único mount escribible `/workspace`. No se pasan secretos ni tokens ni se monta el socket Docker.
+- La prueba comprueba escritura permitida solo en `/workspace`, rechazo de escrituras en `/etc` y `/root`, UID distinto de root, ausencia de socket Docker y de `/run/secrets`, y limpieza del fixture al finalizar.
+- El harness se ha conectado al job `static-checks`; pendiente comprobar la ejecución real en GitHub Actions. Usa una imagen upstream descargada durante CI; el contenedor se ejecuta por el image ID obtenido en esa misma ejecución, no por una etiqueta mutable una vez descargada.
+- Es un test sintético de aislamiento, no un runner de agente ni un writer. No modifica checkout del repositorio ni activa tareas. La cola sigue deshabilitada y `DEVAGENT-001` bloqueada.
