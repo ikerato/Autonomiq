@@ -15303,3 +15303,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La validación host-side real pasó en static-checks: create -> inspect antes de start -> start --attach -> inspect post-run -> cleanup. También pasaron los casos negativos y la prueba de que el worker no puede proponer cambios al módulo .github/agent-runner/sandbox_host_observation.cjs.
 - Precisión de i18n: la persistencia real de idioma sí se validó históricamente en CI #121 (1 passed tras logout/login). CI #1382 omitió la prueba live por ausencia de credenciales de test en esa ejecución; no se debe confundir un test omitido con un fallo ni con una verificación actual. La migración 202612290008 aún no está aplicada a AUTONOMIQ-TEST y requiere autorización para hacerlo.
 - No se ha habilitado el agente, ni OIDC live, ni escritura GitHub, ni se ha tocado main/producción. El Owner Control Plane sigue siendo diseño.
+
+
+## 82. Pruebas de frontera para la ingesta OIDC (2026-12-29)
+
+- Se amplió autonomy_policy_handler_test.ts con dos escenarios de seguridad: la acción attest devuelve 503 mientras PLATFORM_AUTONOMY_OIDC_ATTESTATION_ENABLED no esté activado, sin consultar ni mutar la base de datos; y cualquier claim adicional del cliente (por ejemplo sandboxVerified) se rechaza con 400 antes de acceder a datos.
+- La prueba no activa el endpoint, no genera tokens reales, no llama a Supabase ni cambia secretos/flags. Refuerza que el navegador/worker no puede autodeclarar evidencia de sandbox.
+- Commit de código: 16aa7ed9f3d2f63c697a0897d785ff36b4f12791. CI #1395 está en curso: deployed-test-smoke success; static-checks y resend-postgres-isolated siguen ejecutándose. No declarar el run completo hasta su conclusión.
+- El flujo OIDC real sigue bloqueado por la regla de GitHub que exige que workflow_dispatch exista en la rama predeterminada. No se modifica main; no se solicita token real ni se habilita attestation en AUTONOMIQ-TEST.
