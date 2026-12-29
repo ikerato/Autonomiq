@@ -329,3 +329,6 @@ No se crea ahora ninguna tabla de roles ni endpoint admin: faltan la decisión d
 El Owner Control Plane continúa siendo un diseño, no una consola web desplegada. El bot interno ya dispone de observación GitHub read-only, planificación pausada, revisión de propuestas, política owner-bound, atestación OIDC server-side gated, ledger anti-replay, workspace temporal y validación Docker read-only. Se ha añadido un contrato offline para propuestas Gemini; no hay generación IA activa ni ejecución autónoma.
 
 La consola web privada sigue siendo necesaria para mostrar Overview, Development/CI, Agents, Automations, propuestas y evidencias, auditoría, aprobaciones y controles de pausa. Antes de construir su superficie privilegiada hay que cerrar el mecanismo de identidad/membresía de plataforma y los DTOs read-only server-side. No exponer service_role ni conceder privilegios globales al navegador. Mantener el panel cliente separado de Owner Control Plane.
+
+
+CI #1346 also validated the offline Gemini proposal request contract and its secret-content rejection. This does not change the OCP status: the private web console is not implemented, no privileged browser surface exists, and the platform identity/read-model gates remain prerequisites.
