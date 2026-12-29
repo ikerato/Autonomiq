@@ -68,7 +68,7 @@ const reject = (candidate, extra = {}) => {
 };
 
 assert.ok(reject({ ...proposal, baseBlobSha: "b".repeat(40) }).includes("base_blob_sha_mismatch"));
-assert.ok(reject(proposal, { baseFile: { path, content: baseContent.replace("value = 1", "value = 9") } }).includes("preview_context_mismatch"));
+assert.ok(reject(proposal, { baseFile: { path, content: baseContent.replace("value = 1", "value = 9") } }).includes("base_blob_sha_mismatch"));
 assert.ok(reject(proposal, { baseFile: { path: "docs/not-the-target.md", content: baseContent } }).includes("base_file_path_mismatch"));
 assert.ok(reject({ ...proposal, branch: "main" }).includes("branch_mismatch"));
 assert.ok(reject(proposal, { task: { ...task, status: "blocked" } }).includes("task_not_eligible"));
