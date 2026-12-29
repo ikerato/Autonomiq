@@ -127,9 +127,9 @@ function runIsolatedValidation(context, dependencies = {}) {
     failureStage = "disable_checkout_hooks";
     run("git", ["-C", checkout, "config", "core.hooksPath", "/dev/null"]);
     failureStage = "fetch_local_commit_objects";
-    run("git", ["-C", checkout, "-c", "fetch.unpackLimit=1000000", "fetch", "--no-tags", "--no-recurse-submodules", sourceRoot, "+refs/heads/feature/auth-recovery-test:refs/autonomiq/base"]);
+    run("git", ["-C", checkout, "-c", "fetch.unpackLimit=1000000", "fetch", "--no-tags", "--no-recurse-submodules", sourceRoot, context.commitSha]);
     failureStage = "verify_fetched_commit";
-    const fetchedSha = run("git", ["-C", checkout, "rev-parse", "--verify", "refs/autonomiq/base^{commit}"]);
+    const fetchedSha = run("git", ["-C", checkout, "rev-parse", "--verify", context.commitSha + "^{commit}"]);
     if (fetchedSha !== context.commitSha) throw new Error("isolated_checkout_sha_mismatch");
     failureStage = "detach_checkout_at_verified_sha";
     run("git", ["-C", checkout, "update-ref", "--no-deref", "HEAD", fetchedSha]);
