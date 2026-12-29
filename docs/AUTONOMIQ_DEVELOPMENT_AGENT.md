@@ -639,3 +639,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Recomendación: workflow separado, manual al inicio, checkout fijo, sin PR triggers ni refs arbitrarias, token read-only, acciones fijadas por SHA y secreto limitado al paso de firma en Environment.
 - Evaluación y controles: `docs/AGENT_RUNNER_HOST_ASSESSMENT.md`.
 - No hay workflow, secreto, Environment ni runner creado/activado. No se ha autorizado su configuración.
+
+
+## 54. Pipeline offline de propuesta a revisión
+
+- Nuevo `proposal_dry_run_pipeline.cjs`: valida propuesta, repo/rama/SHA/tarea, aplica el diff en memoria sobre el blob base exacto, genera preview y crea/verifica expediente hash-bound.
+- Solo permite tarea pending y ruta dentro de allowlist. Devuelve awaiting_owner_review y siempre executionAllowed=false, diffsApplied=false, filesWritten=0, commitsCreated=false, networkPerformed=false, sideEffectsPerformed=false.
+- Test integrado en CI y sandbox profile; perfil pasa 22 tests del agente. Docker sandbox y runner read-only pasaron.
+- CI #1184 falló por una assertion de contador que esperaba 21 tras ampliar el perfil a 22; corregido en #1185. CI #1185 terminó 3/3 success (run 52502081464, SHA 0f11694adebb7ae57e859cde514f18f3c0ab85ae).
+- No hay generación de propuestas por modelo, conexión Supabase, escritura de archivos, diffs aplicados ni commits. Cola disabled y DEVAGENT-001 blocked.
+- Siguiente: conectar una entrada sintética al pipeline y obtener el blob base desde el checkout efímero, sin red ni inferencia.
