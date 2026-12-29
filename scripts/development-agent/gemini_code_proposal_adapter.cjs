@@ -198,7 +198,7 @@ function normalizeGeminiCodeProposal({ payload, input }) {
     branch: input.branch,
     baseSha: input.baseSha,
     task: validated.task,
-    baseFile: validated.baseFile,
+    baseFile: { path: validated.baseFile.path, content: validated.baseFile.content },
   });
   if (!preview.accepted || !preview.preview) {
     return {
