@@ -14601,3 +14601,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Si CI está fallando/en curso/desconocido, espera. Si el contexto o cola no valida, se bloquea. Nunca habilita cola, ejecuta acciones, altera tareas ni hace escrituras: `executionAllowed: false`, `sideEffectsPerformed: false`.
 - Añadido test de contrato e integrado en `static-checks`. La CI de este cambio está pendiente de completar.
 - Importante: es un planificador puro, no un agente continuo ni un escáner conectado aún a GitHub. Próximo paso: crear un colector read-only de señales a partir de snapshots de CI/archivos con evidencias, sin tokens de escritura; luego conectar colector y planificador en un informe programado de solo lectura.
+
+
+## 25. Recolección de señales read-only y priorización accionable — 2026-12-29
+
+- Corregida la selección del planificador: las dependencias que requieren al propietario ya no desplazan trabajo técnico seguro. Selecciona la recomendación accionable de mayor prioridad y expone bloqueos aparte en `ownerActions`; si solo quedan bloqueos, estado `awaiting_owner`.
+- Añadido `scripts/development-agent/read_only_signal_collector.cjs`, colector puro de snapshots: valida repo/rama/cola, estado de la última ejecución CI, inventario de archivos y tests requeridos; detecta CI fallido, tests obligatorios ausentes y tareas bloqueadas. Rechaza rutas peligrosas y propiedades no declaradas.
+- Añadidas pruebas de contrato para CI success/failure/in-progress, tests ausentes, rutas sensibles, metadatos inesperados y rama incorrecta. Los tests del colector y planificador están integrados en `static-checks`.
+- Límite actual: el colector no consulta GitHub por red ni escanea el repo por sí mismo; consume snapshots que debe proporcionar un futuro observador read-only. No hay daemon ni programación de ejecución del agente todavía.
+- CI de este bloque pendiente de finalizar. No se ha habilitado cola, token, writer, proveedor real, despliegue ni producción.
+- Próximo paso: cerrar CI y construir un observador read-only con datos públicos/permiso mínimo, sin credenciales de escritura, que genere snapshots y alimente colector+planificador. No añadir cron a feature branch: GitHub Actions schedule requiere workflow en la rama por defecto, lo que exigiría autorización para cambiar main.
