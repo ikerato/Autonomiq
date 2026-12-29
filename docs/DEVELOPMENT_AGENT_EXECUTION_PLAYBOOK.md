@@ -266,3 +266,13 @@ Run #1457 (`52600746581`), code SHA `af36c811b554a62dff146f71c3ee14a202201855`, 
 ## CI #1459 final result — 2026-12-29
 
 Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, completed `success` with all three required jobs green: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`. This run includes the parity tests for both `workflow_dispatch` and `push` OIDC token endpoint hardening. The optional real OIDC identity proof remained `skipped`; this is not evidence that the dedicated manual workflow identity has been exercised.
+
+
+## Exact commit approval binding — 2026-12-29
+
+- La política de autonomía ahora incluye `sourceCommitSha`, un SHA-1 Git de 40 caracteres que debe ser proporcionado explícitamente en la solicitud autenticada de emisión por el propietario de plataforma. No se acepta una emisión sin SHA exacto ni campos adicionales.
+- `verifyStoredPolicy` valida formato y presencia de `sourceCommitSha`; el flujo de attestation rechaza con `oidc_commit_not_owner_approved` cualquier token OIDC cuyo `identity.sha` no coincida exactamente con el commit firmado por la política activa. El rechazo ocurre antes del RPC de consumo de jti/run.
+- Los tests cubren emisión sin SHA (400 sin acceso a almacenamiento), inclusión del SHA aprobado y token OIDC válido de un commit distinto (409 sin consumir la identidad).
+- Nueva migración local `supabase/migrations/202612290008_bind_autonomy_policy_to_commit.sql`: refuerza el RPC de emisión y el RPC de attestation con el mismo binding exacto. **No se ha aplicado a Supabase remoto**; requiere validación local/CI y autorización explícita antes de cualquier aplicación remota.
+- CI #1464, #1465 y #1466 estaban `in_progress` al documentar este bloque. No declarar el cambio validado hasta un run de código posterior a todos los cambios que termine con los tres jobs obligatorios en `success`.
+- La cola `.github/autonomiq-development-tasks.json` permanece `enabled=false`. No se han activado workers, writer, ingesta ni side effects.
