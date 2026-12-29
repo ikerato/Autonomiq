@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(27);
+select plan(28);
 
 select has_table('public','platform_ai_usage_policy','private AI usage policy exists');
 select has_table('public','platform_ai_usage_reservations','durable usage reservation ledger exists');
