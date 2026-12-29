@@ -14583,3 +14583,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Cola sigue `enabled: false`; `DEVAGENT-001` sigue `blocked`; no existe writer ni ejecución autónoma real. No se ha habilitado plan, cuota, facturación, token, despliegue o producción.
 - Próximo paso: cerrar CI del puente y después diseñar el bootstrap read-only del runner y su despacho de una tarea acotada, manteniendo la cola apagada y sin credenciales de escritura.
 - Detalle: `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md`, sección 23.
+
+
+## 23. Integración del transporte en el runner de benchmark — 2026-12-29
+
+- El puente `workers_ai_benchmark_pipeline.cjs` ya está conectado al runner offline `benchmark_runner.cjs`: el runner puede recibir un resultado de transporte previamente obtenido y pasarlo al normalizador/evaluador existente. No ejecuta el transporte ni hace llamadas de red.
+- Añadida cobertura en `tests/development-agent-benchmark-runner.spec.cjs` para una respuesta sintética entregada por el transporte; comprueba aceptación estructural, aprobación humana obligatoria, no ejecutabilidad y ausencia de llamadas de modelo/diffs aplicados por el runner.
+- CI del cambio integrado en cola; pendiente de ejecución completa. El run previo del puente (#1021, SHA `a5dcbb224766c4257cf07e35a14dce6861fb007b`) seguía en curso al registrar esta actualización; su test específico del pipeline ya había pasado.
+- Sigue siendo benchmark/evaluación offline: no se conecta a cola de tareas, no invoca Workers AI, no crea propuestas en GitHub ni aplica cambios. Cola `enabled: false`, `DEVAGENT-001` `blocked`.
+- Siguiente paso: verificar CI completo del runner integrado; después diseñar la fase de planificación autónoma read-only que identifique trabajo a partir de señales verificadas del repositorio, sin desbloquear ejecución.
