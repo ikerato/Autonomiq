@@ -14807,3 +14807,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Documentación de esta sección se actualizará en un commit docs-only posterior; no cambia el código validado.
 - Límites: el ledger y el adaptador existen, pero no se han conectado al transporte/runner; JS hard lock sigue true. No se ha hecho ninguna inferencia ni gasto. Migración solo ejecutada en CI local efímero; sin cambios en Supabase remoto ni producción.
 - Siguiente bloque: revisión final de seguridad y diseño de integración del ledger al transporte, manteniendo ejecución desactivada. No activar la policy ni cambiar el hard lock.
+
+
+## 41. Gate de presupuesto conectado de extremo a extremo (2026-12-29)
+
+- CI #1123, SHA `ade341b156506cd7b8ec5d288a91eb0a5770b518`, terminó 3/3 success: static checks, deployed TEST smoke y PostgreSQL aislado local.
+- El test `development-agent-supabase-workers-ai-budget-gate.spec.cjs` conecta con dobles el adaptador Supabase → controlador de presupuesto → transporte Workers AI. Resultado: política de ejecución permanece bloqueada, no se invoca RPC de reserva/liquidación y el contador de llamadas HTTP al proveedor permanece en cero.
+- El transporte ahora preserva razones de denegación explícitas del controlador mediante una allowlist cerrada (p.ej. `budget_model_execution_hard_locked`), sin tratar la denegación como reserva válida.
+- El test inicialmente esperaba `usage_policy_not_verified`, pero la política por defecto es estructuralmente válida y la denegación correcta es el hard lock permanente. Se corrigió la expectativa; CI #1123 la validó.
+- CI #1123 también pasó la migración local, la prueba PostgreSQL concurrente (exactamente una reserva con límite diario 1), y el resto de jobs.
+- HEAD de código validado: `ade341b156506cd7b8ec5d288a91eb0a5770b518`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+- El transporte no ha hecho llamadas reales. Adaptador y cliente son simulados. La policy SQL seed sigue disabled/unverified; `EXECUTION_HARD_LOCKED = true`. Sin claves, gasto, deploy ni migraciones remotas.
+- Próximo bloque: integrar la denegación y la auditoría con el runner de propuesta aislada (todavía sin permitir inferencia ni escritura), y después diseñar una aprobación del propietario verificable server-side antes de considerar activar el modelo.
