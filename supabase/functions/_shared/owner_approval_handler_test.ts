@@ -121,6 +121,18 @@ Deno.test("platform owner approval rejects invalid proposal scope and malformed 
   assert(response.status === 409 && !invalid.calls.some((x) => x.startsWith("rpc:")),
     "a persisted proposal for another branch must be rejected");
 });
+Deno.test("platform owner approval requires a persisted review record", async () => {
+  const f = fixture({ review: false });
+  const response = await createOwnerApprovalHandler(f.deps as any)(request());
+  assert(response.status === 409 && !f.calls.some((x) => x.startsWith("rpc:")),
+    "an unpersisted proposal must never receive an owner approval");
+});
+Deno.test("platform owner approval rejects client-supplied proposal payloads", async () => {
+  const f = fixture();
+  const response = await createOwnerApprovalHandler(f.deps as any)(request({ action: "issue", proposal }));
+  assert(response.status === 400 && f.calls.length === 0,
+    "the browser cannot replace the persisted review with an arbitrary proposal");
+});
 Deno.test("platform owner approval rejects blocked tasks even for an authenticated platform owner", async () => {
   const f = fixture({ task: false });
   const response = await createOwnerApprovalHandler(f.deps as any)(request());
