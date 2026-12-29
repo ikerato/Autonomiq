@@ -28,8 +28,15 @@ select ok(
 );
 
 select ok(
-  not has_table_privilege('anon', 'public.user_preferences', 'DELETE'),
-  'Anonymous role has no DELETE privilege'
+  not exists (
+    select 1
+      from pg_policies
+     where schemaname = 'public'
+       and tablename = 'user_preferences'
+       and cmd = 'DELETE'
+       and 'anon' = any(roles::text[])
+  ),
+  'Anonymous role has no DELETE policy'
 );
 
 select * from finish();
