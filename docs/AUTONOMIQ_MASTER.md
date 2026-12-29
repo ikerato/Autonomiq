@@ -14742,3 +14742,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1090, SHA `9c3b18bd1c575a1fc36699457f4d125eb5cfdfb5`: 3/3 jobs success, incluida la prueba del planificador multiagente. Nuevo CI #1094 para la política single-worker corresponde al HEAD `1d486b3f0ec80b5b0828b22c1b8a80c6ab5e60d4` y estaba queued al documentar.
 - HEAD de `main` comprobado sin cambios: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
 - Próximo bloque: esperar CI #1094 y diseñar un ledger de uso/stop conditions que no dependa de un booleano aportado por el llamador. Mantener el bot en modo preview y la automatización programada pausada.
+
+
+## 36. Reserva de presupuesto antes de Workers AI (2026-12-29)
+
+- CI #1094 terminó `success` (3/3 jobs) para SHA `1d486b3f0ec80b5b0828b22c1b8a80c6ab5e60d4`; validó la política single-worker anterior. HEAD de `main` se mantiene en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+- El transporte Cloudflare ya no acepta los flags booleanos `executionAuthorized`/`freeQuotaConfirmed` como autorización suficiente. Exige un controlador `usageBudget` con `reserve` y `settle`; reserva válida ligada al modelo, límites de prompt/tokens y expiración corta antes de cualquier HTTP.
+- Después de cada intento de red registra outcome normalizado (éxito, error proveedor, rate/quota limit, timeout, red o respuesta inválida), estado HTTP y tokens reportados si el proveedor los devuelve. Si falla el registro, la respuesta queda bloqueada como `usage_ledger_settlement_failed`. No hay reintentos automáticos.
+- Añadidos `usage_budget_controller.cjs` y su test. El controlador exige una interfaz de almacenamiento duradero/atómico (`readPolicy`, `reserveAtomically`, `settleAtomically`) y aplica un hard lock constante `EXECUTION_HARD_LOCKED = true`. La reserva real nunca se habilita en esta versión.
+- El nuevo contrato de transporte se prueba únicamente con fetch y ledger simulados. El test no invoca Cloudflare real. La integración con un almacenamiento transaccional real todavía NO existe: no se ha creado migración ni tabla de ledger, no hay RPC, no hay lectura de cuota/Neurons del proveedor y no hay worker que invoque el transporte.
+- Tokens reportados son telemetría, no equivalen a Neurons y no se usan para afirmar que el consumo real de Workers AI está medido. El límite diario de llamadas sigue siendo un límite interno preventivo, no una garantía de coste cero.
+- CI #1100, SHA `ac739d399d13538671ca655608793c59c47e9b4d`, quedó queued al actualizar. CI #1095–#1099 son ejecuciones intermedias de commits sucesivos; comprobar #1100 como referencia de HEAD antes de continuar.
+- Cola del agente sigue desactivada, `DEVAGENT-001` bloqueada, automatización programada pausada, sin inferencias, secretos, facturación, despliegues ni cambios en producción.
+- Siguiente bloque: validar CI #1100; después diseñar almacenamiento duradero de reservas/auditoría (solo local/test) con operaciones atómicas y pruebas de concurrencia, manteniendo el hard lock.
