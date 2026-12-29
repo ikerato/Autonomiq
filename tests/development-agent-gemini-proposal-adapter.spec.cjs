@@ -52,9 +52,11 @@ const invalid = [
   providerPayload(JSON.stringify({ summary: "Wrong base.", unifiedDiff: diff.replace("Old sentence.", "Not in source.") })),
   providerPayload(JSON.stringify({ summary: "x", unifiedDiff: diff })),
   providerPayload(JSON.stringify({ summary: "Valid output.", unifiedDiff: diff }), "MAX_TOKENS"),
-  { candidates: [{ finishReason: "SAFETY", content: { parts: [{ text: JSON.stringify({ summary: "Valid output.", unifiedDiff: diff })] } }] },
-  { candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ summary: "Valid output.", unifiedDiff: diff })] } },
-    { finishReason: "STOP", content: { parts: [{ text: "{}" }] } }] },
+  providerPayload(JSON.stringify({ summary: "Valid output.", unifiedDiff: diff }), "SAFETY"),
+  { candidates: [
+    { finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ summary: "Valid output.", unifiedDiff: diff }) }] } },
+    { finishReason: "STOP", content: { parts: [{ text: "{}" }] } },
+  ] },
 ];
 for (const response of invalid) {
   const rejected = parseGeminiProposalResponse(response, context);
