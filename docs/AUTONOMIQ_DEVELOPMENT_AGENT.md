@@ -15439,3 +15439,8 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 ## Handoff contract hardening — 2026-12-29
 
 Se cerraron tres defectos del contrato offline: (1) rechazo de barras invertidas individuales en `allowedPaths`, (2) coincidencia literal del punto en `.github` dentro de `workflowRef`, y (3) binding obligatorio de `oidcEvidence.eventName === workflow_dispatch`. Se añadieron tests negativos para los tres casos. En CI #1448 (SHA `0dd89a0865d7beea57c47ea4cd4cdce585cd3240`), el smoke de TEST está success y el test estático del handoff pasó; `static-checks` y `resend-postgres-isolated` permanecen en curso. La prueba OIDC real opcional está skipped. No habilitar workers, writer ni ingesta.
+
+
+## CI #1448 final result — 2026-12-29
+
+Run #1448 (`52599140556`), commit `0dd89a0865d7beea57c47ea4cd4cdce585cd3240`, completed `success`. All three required jobs passed: `static-checks`, `resend-postgres-isolated` and `deployed-test-smoke`. This includes the new handoff negative tests and local isolated Supabase/PostgreSQL concurrency/RLS checks. The optional real OIDC identity proof was `skipped`, so the dedicated `workflow_dispatch` identity has not been validated. No production changes, remote migrations, deployment, secrets, worker activation or repository writes by the agent were performed.
