@@ -83,6 +83,9 @@ jobs:
       - name: Verify private AI usage ledger migration contract
         run: node tests/development-agent-usage-budget-migration-contract.spec.cjs
 
+      - name: Check AI usage ledger concurrency test shell syntax
+        run: bash -n scripts/test-platform-ai-usage-ledger-concurrency.sh
+
       - name: Verify injected Supabase usage ledger adapter
         run: node tests/development-agent-supabase-usage-budget-store.spec.cjs
 
@@ -451,6 +454,9 @@ jobs:
 
       - name: Run automation worker concurrency checks
         run: bash scripts/test-automation-worker-concurrency.sh
+
+      - name: Run AI usage ledger atomic reservation concurrency checks
+        run: bash scripts/test-platform-ai-usage-ledger-concurrency.sh
 
       - name: Run Stripe webhook recovery database tests
         run: supabase test db --local
