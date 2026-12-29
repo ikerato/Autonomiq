@@ -61,17 +61,13 @@ async function observeDevelopmentRepository(options = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const [runsPayload, treePayload, queuePayload] = await Promise.all([
-      readJson(fetchImpl, `${API_ROOT}/actions/runs?branch=${encodeURIComponent(ALLOWED_BRANCH)}&per_page=20`, controller.signal),
-      readJson(fetchImpl, `${API_ROOT}/git/trees/${encodeURIComponent(ALLOWED_BRANCH)}?recursive=1`, controller.signal),
-      readJson(fetchImpl, `${API_ROOT}/contents/.github/autonomiq-development-tasks.json?ref=${encodeURIComponent(ALLOWED_BRANCH)}`, controller.signal),
-    ]);
-
-    if (!Array.isArray(runsPayload.workflow_runs) || runsPayload.workflow_runs.length > 20 ||
-        !Array.isArray(treePayload.tree) || treePayload.truncated === true ||
-        queuePayload.encoding !== "base64" || typeof queuePayload.content !== "string" ||
-        queuePayload.content.length > 100000) {
-      throw new Error("github_snapshot_shape_invalid");
+    const runsPayload = await readJson(
+      fetchImpl,
+      `${API_ROOT}/actions/runs?branch=${encodeURIComponent(ALLOWED_BRANCH)}&per_page=20`,
+      controller.signal,
+    );
+    if (!Array.isArray(runsPayload.workflow_runs) || runsPayload.workflow_runs.length > 20) {
+      throw new Error("github_runs_snapshot_invalid");
     }
 
     const ciRuns = runsPayload.workflow_runs
@@ -84,6 +80,22 @@ async function observeDevelopmentRepository(options = {}) {
         headSha: run.head_sha ?? null,
       }))
       .slice(0, 20);
+    const latestRun = ciRuns[0];
+    if (!latestRun || !/^[a-f0-9]{40}$/i.test(latestRun.headSha ?? "")) {
+      throw new Error("github_commit_snapshot_unavailable");
+    }
+
+    const snapshotRef = latestRun.headSha;
+    const [treePayload, queuePayload] = await Promise.all([
+      readJson(fetchImpl, `${API_ROOT}/git/trees/${snapshotRef}?recursive=1`, controller.signal),
+      readJson(fetchImpl, `${API_ROOT}/contents/.github/autonomiq-development-tasks.json?ref=${snapshotRef}`, controller.signal),
+    ]);
+
+    if (!Array.isArray(treePayload.tree) || treePayload.truncated === true ||
+        queuePayload.encoding !== "base64" || typeof queuePayload.content !== "string" ||
+        queuePayload.content.length > 100000) {
+      throw new Error("github_snapshot_shape_invalid");
+    }
 
     const trackedFiles = treePayload.tree
       .filter((entry) => entry && entry.type === "blob" && typeof entry.path === "string" && entry.path.startsWith("tests/"))
