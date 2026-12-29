@@ -150,7 +150,12 @@ function runIsolatedValidation(context, dependencies = {}) {
     try { report = JSON.parse(output); } catch { throw new Error("sandbox_validation_report_invalid"); }
     if (!report || report.profile !== PROFILE || typeof report.success !== "boolean" ||
         !Array.isArray(report.tests) || report.tests.length > 30 ||
-        report.tests.some((item) => !item || typeof item.test !== "string" || typeof item.passed !== "boolean")) {
+        report.tests.some((item) => !item || typeof item.test !== "string" || typeof item.passed !== "boolean") ||
+        !report.taskQueue || report.taskQueue.state !== "paused" ||
+        report.taskQueue.queueValid !== true || report.taskQueue.queueEnabled !== false ||
+        report.taskQueue.selectedTask !== null || report.taskQueue.executionAllowed !== false ||
+        report.taskQueue.sideEffectsPerformed !== false ||
+        !Array.isArray(report.taskQueue.taskStatuses) || report.taskQueue.taskStatuses.length > 50) {
       throw new Error("sandbox_validation_report_schema_invalid");
     }
     if (docker.status !== 0 && report.success) throw new Error("sandbox_exit_status_mismatch");
@@ -161,6 +166,7 @@ function runIsolatedValidation(context, dependencies = {}) {
       branch: BRANCH,
       commitSha: context.commitSha,
       profile: PROFILE,
+      taskQueue: report.taskQueue,
       tests: report.tests,
       testCount: report.testCount,
       passedCount: report.passedCount,
