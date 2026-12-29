@@ -570,3 +570,10 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Añadido test pgTAP de 18 assertions para RLS/grants, inserción para tarea bloqueada, append-only, duplicados y denegaciones de scope/ejecución.
 - CI #1146 detectó una línea SQL truncada en la validación de createdAt; corregida. CI #1147 está en curso; smoke TEST y test de contrato JS pasan, pero la migración y pgTAP aún están pendientes de confirmación.
 - No migración remota, Edge Function activa, owner provisionado, inferencia ni writer. DEVAGENT-001 sigue blocked.
+
+
+## 46. Correcciones y estado de migración
+
+- Los runs #1146-#1149 detectaron sucesivamente expresiones SQL truncadas y una función inexistente (jsonb_object_length). Se corrigieron; el archivo se reescribió de forma limpia y usa jsonb - text[] junto con ?& para exigir las claves exactas.
+- El test pgTAP se afinó para aislar las causas de rechazo. CI #1152 está pendiente de completar la migración y el test DB; no se declara validado hasta el resultado.
+- No hay cambios remotos ni ejecución habilitada. La tarea inicial permanece bloqueada.
