@@ -14437,3 +14437,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El CI `52413539311` falló en el primer caso positivo del contrato porque la propuesta sintética marcada como segura incluía una acción `inspect` sobre `task_queue.cjs`, que ahora está correctamente protegido por la lista de rutas críticas. La política no distinguía aún entre acciones de lectura y propuestas de modificación; por seguridad se mantiene la protección y se corrige el fixture para usar `docs/DEVELOPMENT_AGENT_SANDBOX.md`.
 - El sandbox runtime y `deployed-test-smoke` pasaron; el job PostgreSQL aislado seguía en ejecución en la última consulta.
 - Commit del fixture corregido: `37eaba485be44249efb54a783cfaf8c1cd44ee9a`. CI pendiente. No se relajó la allowlist ni la protección de archivos críticos.
+
+
+### Endurecimiento estricto del parser de diffs — 2026-12-29
+
+- El CI `52413807819` falló en el test de cabecera no coincidente: la fixture usaba `\\n` literal en vez de saltos de línea, por lo que el parser no recibía líneas separadas. La fixture se corrigió a plantillas multilínea reales.
+- Se sustituyó el parser permisivo por uno estricto: normaliza CRLF, exige exactamente una pareja `--- a/<ruta>` / `+++ b/<misma-ruta>`, cabeceras adyacentes, rechaza metadatos extendidos (incluidos `diff --git`, cambios de modo, rename/copy), rutas absolutas/traversal/backslash y cualquier segunda pareja de cabeceras que intente introducir otro archivo.
+- Se añadió un test de ataque multiarchivo oculto dentro de un único `file.diff`. Esto mantiene los límites de solo-propuesta; no aplica el diff.
+- Commits: parser `118e470dad8599638f48285fd2442ffff298021f`; tests `1ed413be8bdbca03ea7cce50ac38595afd2f6f9f`. CI pendiente.
