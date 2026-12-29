@@ -1,5 +1,6 @@
 "use strict";
 
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -31,7 +32,7 @@ function buildDockerArgs({ imageId, checkoutPath, cidFile, uid, gid, commitSha }
     throw new TypeError("sandbox_mount_or_identity_invalid");
   }
   return [
-    "run", "--rm", "--cidfile", cidFile,
+    "run", "--cidfile", cidFile,
     "--network", "none",
     "--read-only",
     "--user", `${uid}:${gid}`,
@@ -62,6 +63,88 @@ function runCommand(command, args, options = {}) {
     throw new Error("sandbox_host_command_failed");
   }
   return String(result.stdout ?? "").trim();
+}
+
+function validateDockerInspection(inspected, expected) {
+  const errors = [];
+  if (!Array.isArray(inspected) || inspected.length !== 1 || !inspected[0] || typeof inspected[0] !== "object") {
+    return { accepted: false, errors: ["docker_inspect_shape_invalid"], attestation: null };
+  }
+  const item = inspected[0];
+  const config = item.Config ?? {};
+  const host = item.HostConfig ?? {};
+  const state = item.State ?? {};
+  const mounts = Array.isArray(item.Mounts) ? item.Mounts : [];
+  const env = Array.isArray(config.Env) ? config.Env : [];
+  const security = Array.isArray(host.SecurityOpt) ? host.SecurityOpt : [];
+  const caps = Array.isArray(host.CapDrop) ? host.CapDrop : [];
+  const expectedEnv = [
+    "HOME=/tmp",
+    "AUTONOMIQ_CHECKOUT_EXPECTED_SHA=" + expected.commitSha,
+  ].sort();
+  const actualEnv = [...env].sort();
+  const command = ["node", "scripts/development-agent/sandbox_validation_entrypoint.cjs", PROFILE];
+  const mount = mounts.length === 1 ? mounts[0] : null;
+  const tmpfs = host.Tmpfs ?? {};
+  if (item.Id !== expected.containerId) errors.push("docker_container_id_mismatch");
+  if (item.Image !== expected.imageId) errors.push("docker_container_image_mismatch");
+  if (config.Image !== expected.imageId) errors.push("docker_config_image_mismatch");
+  if (config.User !== expected.user) errors.push("docker_container_user_mismatch");
+  if (config.WorkingDir !== "/repo") errors.push("docker_container_workdir_mismatch");
+  if (JSON.stringify(config.Cmd) !== JSON.stringify(command)) errors.push("docker_container_command_mismatch");
+  if (JSON.stringify(actualEnv) !== JSON.stringify(expectedEnv)) errors.push("docker_container_environment_mismatch");
+  if (host.NetworkMode !== "none") errors.push("docker_network_not_disabled");
+  if (host.ReadonlyRootfs !== true) errors.push("docker_rootfs_not_readonly");
+  if (host.Privileged === true) errors.push("docker_privileged_mode_forbidden");
+  if (!caps.includes("ALL")) errors.push("docker_capabilities_not_dropped");
+  if (!security.some((value) => value === "no-new-privileges" || value === "no-new-privileges:true")) {
+    errors.push("docker_no_new_privileges_missing");
+  }
+  if (host.PidsLimit !== 64) errors.push("docker_pids_limit_mismatch");
+  if (host.Memory !== 256 * 1024 * 1024) errors.push("docker_memory_limit_mismatch");
+  if (host.NanoCpus !== 1_000_000_000) errors.push("docker_cpu_limit_mismatch");
+  if (tmpfs["/tmp"] !== "rw,noexec,nosuid,nodev,size=32m") errors.push("docker_tmpfs_policy_mismatch");
+  if (!mount || mount.Type !== "bind" || mount.Source !== expected.checkoutPath ||
+      mount.Destination !== "/repo" || mount.RW !== false) {
+    errors.push("docker_checkout_mount_not_readonly");
+  }
+  if (state.Status !== "exited") errors.push("docker_container_not_exited");
+  if (state.ExitCode !== expected.exitCode) errors.push("docker_exit_code_mismatch");
+  if (host.PidMode === "host" || host.IpcMode === "host" || host.CgroupnsMode === "host") {
+    errors.push("docker_host_namespace_forbidden");
+  }
+  if (Array.isArray(host.Devices) && host.Devices.length > 0) errors.push("docker_host_devices_forbidden");
+  if (Array.isArray(host.Binds) && host.Binds.length > 0) errors.push("docker_legacy_bind_mounts_forbidden");
+  if (env.some((value) => /(TOKEN|SECRET|API_KEY|PASSWORD|CREDENTIAL)/i.test(value))) {
+    errors.push("docker_credential_environment_detected");
+  }
+  if (mounts.length !== 1) errors.push("docker_unexpected_mount_count");
+  if (errors.length) return { accepted: false, errors, attestation: null };
+  const raw = JSON.stringify(item);
+  return {
+    accepted: true,
+    errors: [],
+    attestation: {
+      source: "docker_inspect_host",
+      verified: true,
+      containerId: expected.containerId,
+      inspectionSha256: crypto.createHash("sha256").update(raw).digest("hex"),
+      imageId: item.Image,
+      commitSha: expected.commitSha,
+      user: config.User,
+      networkMode: host.NetworkMode,
+      readOnlyRootfs: host.ReadonlyRootfs,
+      capabilitiesDropped: caps.includes("ALL"),
+      noNewPrivileges: true,
+      pidsLimit: host.PidsLimit,
+      memoryBytes: host.Memory,
+      nanoCpus: host.NanoCpus,
+      checkoutMountReadOnly: mount.RW === false,
+      status: state.Status,
+      exitCode: state.ExitCode,
+      credentialsAbsent: true,
+    },
+  };
 }
 
 function assertNoLinksOrHardlinks(directory) {
@@ -166,10 +249,21 @@ function runIsolatedValidation(context, dependencies = {}) {
       env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp" },
     });
     const output = String(docker.stdout ?? "").trim();
-    if (docker.error || docker.signal || (docker.status !== 0 && !output)) {
-      throw new Error("sandbox_validation_execution_failed");
-    }
+    if (docker.error || docker.signal) throw new Error("sandbox_validation_execution_failed");
+    failureStage = "verify_host_container_inspection";
+    if (!fs.existsSync(cidFile)) throw new Error("sandbox_container_id_missing");
+    const containerId = fs.readFileSync(cidFile, "utf8").trim();
+    if (!/^[a-f0-9]{64}$/.test(containerId)) throw new Error("sandbox_container_id_invalid");
+    const inspectedText = run("docker", ["inspect", containerId], 30000, 1024 * 1024);
+    let inspected;
+    try { inspected = JSON.parse(inspectedText); } catch { throw new Error("sandbox_docker_inspect_invalid"); }
+    const hostVerification = validateDockerInspection(inspected, {
+      containerId, imageId, commitSha: context.commitSha,
+      checkoutPath: checkout, user: `${uid}:${gid}`, exitCode: docker.status,
+    });
+    if (!hostVerification.accepted) throw new Error("sandbox_host_attestation_rejected");
     failureStage = "validate_sandbox_report";
+    if (docker.status !== 0 && !output) throw new Error("sandbox_validation_execution_failed");
     try { report = JSON.parse(output); } catch { throw new Error("sandbox_validation_report_invalid"); }
     if (!report || report.profile !== PROFILE || typeof report.success !== "boolean" ||
         !Array.isArray(report.tests) || report.tests.length > 30 ||
@@ -194,6 +288,7 @@ function runIsolatedValidation(context, dependencies = {}) {
       profile: PROFILE,
       taskQueue: report.taskQueue,
       checkoutAttestation: report.checkoutAttestation,
+      hostAttestation: hostVerification.attestation,
       tests: report.tests,
       testCount: report.testCount,
       passedCount: report.passedCount,
@@ -238,5 +333,5 @@ if (require.main === module) {
 
 module.exports = {
   BRANCH, IMAGE, PROFILE, REPOSITORY,
-  buildDockerArgs, runIsolatedValidation, validateRunContext,
+  buildDockerArgs, runIsolatedValidation, validateDockerInspection, validateRunContext,
 };
