@@ -169,6 +169,6 @@ El agente podrá considerarse autónomo para desarrollo de bajo riesgo cuando:
 - Puede pausar y no reanudarse solo.
 - Puede dejar informes y siguiente tarea sin pedir contexto adicional.
 
-El selector actual solo propone una tarea y devuelve executionAllowed=false. No ejecuta por sí mismo el trabajo; la ejecución autónoma requiere completar las fases de identidad, sandbox, writer, presupuesto, persistencia y OCP.
+El selector actual solo propone una tarea y devuelve executionAllowed=false. CI #1376 validó el selector y su test; la primera tarea elegible es PRODUCT-01 (auditoría i18n). No ejecuta por sí mismo el trabajo; la ejecución autónoma requiere completar las fases de identidad, sandbox, writer, presupuesto, persistencia y OCP.
 
 Esto não significa autonomia irrestricta: acciones económicas, externas, de producción o privilegiadas siguen bajo control del propietario.
