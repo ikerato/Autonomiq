@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { execFileSync } = require("node:child_process");
 const {
   produceDeterministicProposalFromCheckout,
 } = require("../scripts/development-agent/deterministic_proposal_producer.cjs");
@@ -11,7 +12,7 @@ const {
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-synthetic-producer-"));
 const repository = "ikerato/Autonomiq";
 const branch = "feature/auth-recovery-test";
-const baseSha = "d".repeat(40);
+let baseSha;
 const proposalPath = "scripts/development-agent/synthetic-fixture.cjs";
 const baseContent = "const status = 'pending';\nmodule.exports = status;\n";
 const oldLine = "const status = 'pending';";
@@ -23,17 +24,26 @@ const task = {
 };
 const target = path.join(root, proposalPath);
 
+function git(args) {
+  return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+}
 function run(overrides = {}) {
   return produceDeterministicProposalFromCheckout({
-    repository, branch, baseSha, checkoutCommitSha: baseSha,
+    repository, branch, baseSha,
     repositoryRoot: root, task, proposalPath, oldLine, newLine,
     createdAt: 1800000000000, ...overrides,
   });
 }
 
 try {
+  git(["init", "--quiet", "-b", branch]);
+  git(["config", "user.name", "AUTONOMIQ Synthetic Test"]);
+  git(["config", "user.email", "synthetic@example.invalid"]);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, baseContent);
+  git(["add", proposalPath]);
+  git(["commit", "--quiet", "-m", "synthetic producer base"]);
+  baseSha = git(["rev-parse", "HEAD"]);
 
   const first = run();
   assert.equal(first.accepted, true);
@@ -61,7 +71,7 @@ try {
   const blockedCases = [
     [{ branch: "main" }, "branch_not_allowed"],
     [{ repository: "attacker/repo" }, "repository_not_allowed"],
-    [{ checkoutCommitSha: "e".repeat(40) }, "checkout_base_sha_mismatch"],
+    [{ baseSha: "e".repeat(40) }, "git_head_mismatch"],
     [{ task: { ...task, status: "blocked" } }, "synthetic_task_not_eligible"],
     [{ proposalPath: ".env" }, "proposal_path_outside_task_allowlist"],
     [{ oldLine: "missing line" }, "synthetic_target_line_not_found"],
@@ -81,6 +91,9 @@ try {
 
   const duplicateContent = "const status = 'pending';\nconst status = 'pending';\n";
   fs.writeFileSync(target, duplicateContent);
+  git(["add", proposalPath]);
+  git(["commit", "--quiet", "-m", "synthetic duplicate target fixture"]);
+  baseSha = git(["rev-parse", "HEAD"]);
   const duplicate = run();
   assert.equal(duplicate.accepted, false);
   assert.ok(duplicate.errors.includes("synthetic_target_line_not_unique"));
