@@ -15673,3 +15673,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - First disposable local Supabase migration attempt exposed a PostgreSQL function identity-signature mismatch in the new migration: the REVOKE/GRANT/COMMENT signature listed one extra jsonb argument. The function itself had 22 arguments; the permission statements incorrectly described 23.
 - Corrected the permission/comment identity signature to exactly match the function declaration and Edge Function RPC arguments. No remote database was involved; the failure occurred during CI's ephemeral `supabase db reset --local`.
 - Re-run is pending. Do not mark the migration validated until local database reset completes successfully.
+
+
+## Migration version collision corrected — 2026-12-29
+
+- The next ephemeral Supabase reset reached the migration but failed because `202612290009` was already used by `202612290009_bind_autonomy_policy_to_commit.sql`. This was a migration-version collision, not a SQL logic failure.
+- Renamed the sandbox evidence migration to `202612290010_platform_oidc_sandbox_evidence.sql` and updated its static contract test. The SQL signature now matches the declared function and its GRANT/REVOKE identity arguments.
+- CI must rerun the full local migration chain; until that passes, the migration is not validated. No remote migration was applied.
