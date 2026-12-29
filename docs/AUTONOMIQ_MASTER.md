@@ -14861,3 +14861,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La persistencia es solo un registro de revisión, no una aprobación. DEVAGENT-001 sigue blocked; el Edge Function owner approval sigue disabled, no hay owner membership provisionada y la función no ejecuta nada.
 - No se ha aplicado migración remota, desplegado función, configurado secreto, llamado modelo ni gastado cuota. No se ha escrito ningún diff del agente.
 - HEAD de código: 247ccef143dfd5f73078cf4b8013daf24103a0d5. HEAD de main: 2cdcaa15d6a18c5ba29013d7f9d86d929895aea0, sin cambios.
+
+
+## 46. Correcciones de migración de propuestas y estado de validación (2026-12-29)
+
+- Se revisaron los fallos reales de CI en la migración 202612290003. #1146 detectó una expresión de timestamp truncada; #1147 detectó otra línea de hash base truncada; #1148/#1149 detectaron el uso de jsonb_object_length(), función que no existe en PostgreSQL. No se ocultaron ni se marcaron como pruebas superadas.
+- La migración se reescribió como un único archivo limpio. El esquema cerrado de JSON ahora se valida mediante eliminación de las claves permitidas con el operador jsonb - text[] más ?&, evitando funciones auxiliares. La comprobación de createdAt usa numeric entero y rango de entero seguro. Se conserva el trigger de scope, RLS y grants append-only.
+- El test pgTAP se afinó para que los casos de duplicado, path fuera de scope, ejecución true y estado approved no fallen antes por otra constraint.
+- CI #1152 valida la versión reescrita; al documentar, sigue pendiente de ejecución completa. No afirmar que la migración o el test pgTAP hayan pasado.
+- CI #1142 sí terminó 3/3 success para el contrato en memoria, perfil aislado 21 tests y smoke TEST. CI #1152 ya muestra el smoke TEST en ejecución/completado según jobs; el contrato JS también se vuelve a ejecutar.
+- No se ha aplicado migración remota. Solo CI utiliza Supabase local efímero. DEVAGENT-001 sigue blocked, Edge Function de aprobación disabled, sin membresía de propietario provisionada, sin inferencia, sin writer ni cambios en main.
+- HEAD de código documentado: 0914481cdbb93d713effe895298c32285d2af9c5. HEAD de main: 2cdcaa15d6a18c5ba29013d7f9d86d929895aea0.
