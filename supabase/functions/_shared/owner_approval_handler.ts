@@ -33,6 +33,7 @@ const APPROVAL_FIELDS = [
   "version", "approvalId", "proposalSha256", "repository", "branch",
   "baseSha", "path", "ownerSubject", "issuedAt", "expiresAt", "nonce",
 ] as const;
+const APPROVAL_KEYS = [...APPROVAL_FIELDS, "signature"];
 
 function response(body: unknown, status: number, headers: Record<string, string>) {
   return new Response(JSON.stringify(body), {
@@ -145,6 +146,17 @@ async function hmacHex(keyText: string, payload: string, cryptoImpl: Crypto): Pr
   const signature = await cryptoImpl.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
   return hex(new Uint8Array(signature));
 }
+async function verifyHmac(keyText: string, payload: string, signatureHex: string, cryptoImpl: Crypto): Promise<boolean> {
+  if (!/^[a-f0-9]{64}$/i.test(signatureHex)) return false;
+  const key = await cryptoImpl.subtle.importKey(
+    "raw", new TextEncoder().encode(keyText), { name: "HMAC", hash: "SHA-256" }, false, ["verify"],
+  );
+  const signature = Uint8Array.from(signatureHex.match(/.{2}/g)!, (part) => parseInt(part, 16));
+  return cryptoImpl.subtle.verify("HMAC", key, signature, new TextEncoder().encode(payload));
+}
+function fromHex(value: string): Uint8Array {
+  return Uint8Array.from(value.match(/.{2}/g)!, (part) => parseInt(part, 16));
+}
 export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
   return async (request: Request): Promise<Response> => {
     const origins = parseRequiredAllowedOrigins(deps.env("APP_ALLOWED_ORIGINS"));
@@ -162,8 +174,13 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       return respond({ error: "Authentication required" }, 401);
     }
     const body = await readBody(request);
-    if (!body || Object.keys(body).length !== 2 || body.action !== "issue" ||
-        !Object.prototype.hasOwnProperty.call(body, "proposal") || !validateProposal(body.proposal)) {
+    if (!body || !["issue", "consume"].includes(String(body.action)) ||
+        !Object.prototype.hasOwnProperty.call(body, "proposal") || !validateProposal(body.proposal) ||
+        (body.action === "issue" && (Object.keys(body).length !== 2 ||
+          Object.keys(body).some((key) => !["action", "proposal"].includes(key)))) ||
+        (body.action === "consume" && (Object.keys(body).length !== 3 ||
+          Object.keys(body).some((key) => !["action", "proposal", "approval"].includes(key)) ||
+          !Object.prototype.hasOwnProperty.call(body, "approval")))) {
       return respond({ error: "Invalid approval request" }, 400);
     }
     const url = deps.env("SUPABASE_URL");
@@ -206,6 +223,45 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       const proposalSha256 = hex(new Uint8Array(digest));
       const now = (deps.now ?? Date.now)();
       if (!Number.isSafeInteger(now)) return respond({ error: "Owner approval unavailable" }, 503);
+
+      if (body.action === "consume") {
+        const approval = body.approval;
+        if (!approval || typeof approval !== "object" || Array.isArray(approval)) {
+          return respond({ error: "Invalid owner approval" }, 403);
+        }
+        const candidate = approval as Record<string, unknown>;
+        if (Object.keys(candidate).length !== APPROVAL_KEYS.length ||
+            Object.keys(candidate).some((key) => !APPROVAL_KEYS.includes(key as typeof APPROVAL_KEYS[number])) ||
+            APPROVAL_KEYS.some((key) => !Object.prototype.hasOwnProperty.call(candidate, key)) ||
+            candidate.version !== 1 || typeof candidate.approvalId !== "string" ||
+            !/^APR-[A-Z0-9-]{3,48}$/.test(candidate.approvalId) ||
+            candidate.proposalSha256 !== proposalSha256 ||
+            candidate.repository !== REPOSITORY || candidate.branch !== BRANCH ||
+            candidate.baseSha !== proposal.baseSha || candidate.path !== proposal.path ||
+            candidate.ownerSubject !== ownerId ||
+            !Number.isSafeInteger(candidate.issuedAt) || !Number.isSafeInteger(candidate.expiresAt) ||
+            (candidate.issuedAt as number) > now || (candidate.expiresAt as number) <= now ||
+            (candidate.expiresAt as number) <= (candidate.issuedAt as number) ||
+            (candidate.expiresAt as number) - (candidate.issuedAt as number) > MAX_APPROVAL_MS ||
+            typeof candidate.nonce !== "string" || !/^[a-f0-9]{64}$/i.test(candidate.nonce) ||
+            typeof candidate.signature !== "string" ||
+            !await verifyHmac(signingKey, approvalPayload(candidate), candidate.signature, cryptoImpl)) {
+          return respond({ error: "Owner approval is invalid, expired or outside its scope" }, 403);
+        }
+        const nonceDigest = await cryptoImpl.subtle.digest("SHA-256", fromHex(candidate.nonce));
+        const { data: consumed, error: consumeError } = await admin.rpc("consume_platform_approval_nonce", {
+          p_owner_user_id: ownerId,
+          p_nonce_sha256: "\\\\x" + hex(new Uint8Array(nonceDigest)),
+          p_approval_id: candidate.approvalId,
+          p_proposal_sha256: proposalSha256,
+        });
+        if (consumeError || consumed !== true) return respond({ error: "Approval is expired, unavailable or already consumed" }, 409);
+        return respond({
+          success: true, approvalVerified: true, approvalConsumed: true,
+          executionAllowed: false, sideEffectsPerformed: false,
+        });
+      }
+
       const issuedAt = now;
       const expiresAt = now + 5 * 60 * 1000;
       const nonceBytes = new Uint8Array(32);
