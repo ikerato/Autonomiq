@@ -8,6 +8,7 @@ const {
   BRANCH, IMAGE, PROFILE, REPOSITORY, buildDockerArgs, validateRunContext,
 } = require("../scripts/development-agent/isolated_validation_runner.cjs");
 const { PROFILES, runProfile } = require("../scripts/development-agent/sandbox_validation_entrypoint.cjs");
+const { createGitCheckout } = require("./helpers/development-agent-git-fixture.cjs");
 
 const valid = {
   enabled: true,
@@ -41,6 +42,7 @@ const args = buildDockerArgs({
   cidFile: "/tmp/sandbox.cid",
   uid: 1001,
   gid: 1001,
+  commitSha: "a".repeat(40),
 });
 const joined = args.join(" ");
 assert.ok(joined.includes("--network none"));
@@ -52,11 +54,12 @@ assert.ok(joined.includes("--memory 256m"));
 assert.ok(joined.includes("--cpus 1"));
 assert.ok(joined.includes("dst=/repo,readonly"));
 assert.ok(joined.includes("--env HOME=/tmp"));
+assert.ok(joined.includes("--env AUTONOMIQ_CHECKOUT_EXPECTED_SHA=" + "a".repeat(40)));
 assert.ok(!joined.includes("docker.sock"));
 assert.ok(!joined.includes("TOKEN") && !joined.includes("SECRET") && !joined.includes("API_KEY"));
 assert.ok(!joined.includes("git push") && !joined.includes("git commit"));
 assert.throws(() => buildDockerArgs({
-  imageId: "latest", checkoutPath: "/tmp/repo", cidFile: "/tmp/x", uid: 1001, gid: 1001,
+  imageId: "latest", checkoutPath: "/tmp/repo", cidFile: "/tmp/x", uid: 1001, gid: 1001, commitSha: "a".repeat(40),
 }), /sandbox_image_id_invalid/);
 
 assert.equal(IMAGE.includes("@sha256:"), true);
@@ -66,15 +69,19 @@ try {
   fs.mkdirSync(path.join(tempRoot, ".github"));
   const queueBytes = fs.readFileSync(path.join(__dirname, "..", ".github", "autonomiq-development-tasks.json"));
   fs.writeFileSync(path.join(tempRoot, ".github", "autonomiq-development-tasks.json"), queueBytes);
+  const checkoutFixture = createGitCheckout(tempRoot, {});
   let invocations = 0;
   const result = runProfile(PROFILE, {
     root: tempRoot,
     env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: "/tmp" },
+    expectedCommitSha: checkoutFixture.commitSha,
     spawnSyncImpl: () => { invocations += 1; return { status: 0, stdout: "", stderr: "" }; },
   });
   assert.equal(result.success, true);
   assert.equal(result.tests.length, 26);
   assert.equal(invocations, 26);
+  assert.equal(result.checkoutAttestation.commitSha, checkoutFixture.commitSha);
+  assert.equal(result.checkoutAttestation.headVerified, true);
   assert.equal(result.taskQueue.state, "paused");
   assert.equal(result.taskQueue.selectedTask, null);
   assert.equal(result.taskQueue.blockedCount, 1);
