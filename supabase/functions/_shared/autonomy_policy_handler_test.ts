@@ -42,6 +42,7 @@ function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean;
         const query: any = {
           select(columns: string) { calls.push({ type: "select", table, columns }); return query; },
           eq(column: string, value: unknown) { filters[column] = value; return query; },
+          is(column: string, value: null) { filters[column] = value; return query; },
           maybeSingle: async () => ({
             data: table === "platform_memberships"
               ? (options.member === false ? null : { user_id: ownerId })
