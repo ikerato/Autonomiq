@@ -14554,3 +14554,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Próximo bloque: especificar y probar offline el contrato de petición del proveedor de inferencia gratuito, con allowlist de modelos, límites, timeout, errores y coste máximo 0 €. La inferencia real con datos sintéticos requerirá verificación de cuota/cuenta y autorización expresa.
 - OCP permanece como diseño v1; no iniciar UI, roles ni migraciones hasta cerrar el contrato de identidad y fuentes. Sin cambios en `main`, merge, deploy, producción, migraciones remotas, secretos ni gasto.
 - Detalle ampliado: `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md`, sección 20.
+
+
+## 20. Contrato offline de proveedor para el bot interno — 2026-12-29
+
+- Añadido constructor puro `scripts/development-agent/cloudflare_workers_ai_adapter.cjs` para Workers AI Chat Completions, con allowlist GLM-4.7-Flash/Gemma 4, validación de Account ID, clasificación sintética obligatoria, límites de prompt/salida, no streaming, rechazo rápido si está ocupado y timeout contractual.
+- Añadido test de contrato e integración en CI. El módulo no realiza red, no lee credenciales ni llama al modelo. CI del commit nuevo pendiente.
+- La documentación oficial confirma el formato OpenAI-compatible de Workers AI y el endpoint usado; aún no se ha verificado cuenta/cuota concreta ni se ha consumido inferencia.
+- Cola sigue desactivada, DEVAGENT-001 bloqueada, sin writer ni aplicación de diffs. Próximo paso: esperar CI; después, diseñar transporte aislado sin ejecutarlo hasta autorización expresa de una prueba sintética gratuita.
+- Detalle: `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md`, sección 21.
