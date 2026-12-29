@@ -561,3 +561,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Test integrado al workflow, al perfil aislado read-only (ahora 21 tests) y al inventario del observador. En CI #1142 el test de registro y el paso aislado ya pasaron; quedan jobs globales pendientes al documentar.
 - Es un objeto en memoria, no una persistencia. La Edge Function de aprobación ya existente requiere tarea server-side pending; DEVAGENT-001 continúa blocked, y no hay membresía de propietario provisionada. No se puede aprobar ni ejecutar realmente.
 - Sin cambios remotos, inferencias, consumo de cuota, writer ni cambios de main.
+
+
+## 45. Persistencia privada del registro de revisión
+
+- Añadida migración 202612290003_platform_development_proposal_reviews.sql: tabla privada RLS, grants solo service_role SELECT/INSERT, sin update/delete; conserva el payload completo hash-bound.
+- Constraints validan el esquema del record y sus hashes, el estado awaiting_owner_review, y los flags executionAllowed=false y sideEffectsPerformed=false. Trigger comprueba task/repo/rama y allowed_paths; acepta tareas pending o blocked, pero no desbloquea ninguna.
+- Añadido test pgTAP de 18 assertions para RLS/grants, inserción para tarea bloqueada, append-only, duplicados y denegaciones de scope/ejecución.
+- CI #1146 detectó una línea SQL truncada en la validación de createdAt; corregida. CI #1147 está en curso; smoke TEST y test de contrato JS pasan, pero la migración y pgTAP aún están pendientes de confirmación.
+- No migración remota, Edge Function activa, owner provisionado, inferencia ni writer. DEVAGENT-001 sigue blocked.
