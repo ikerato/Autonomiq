@@ -15430,3 +15430,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1436 para la alineación canónica anterior seguía en ejecución en la última consulta; el nuevo test endurecido necesita su propia ejecución CI. No declarar este bloque validado hasta que finalice.
 - Estado: cola `enabled=false`; workers/writer desactivados; sin secrets nuevos, sin llamadas a Supabase desde el bot, sin merge/deploy, sin `main` ni producción. Owner Approval separado.
 - Próximo paso seguro: definir un contrato de verificación host-side que consuma la inspección real desde el host de confianza y la vincule al OIDC dedicado correcto, resolviendo primero el evento `workflow_dispatch` frente a la prueba `push`; después añadir tests offline y CI.
+
+
+### Endurecimiento adicional — digest exacto de inspección Docker (2026-12-29)
+
+- El handoff ahora exige que `sandboxEvidence.source` sea `docker_inspect_host_prestart`, que incluya `inspectionSha256` válido y que `hostEvidenceSha256` coincida exactamente con ese digest. La confianza autenticada (`host_authenticated`/`trusted_host_verifier`) sigue siendo un requisito adicional, no derivable del digest.
+- Añadida prueba negativa para un digest host manipulado y se mantiene el rechazo explícito de `host_observed_unverified`.
+- Este cambio vincula el envelope a la inspección concreta, pero no crea una firma ni un verificador real: sigue siendo contrato offline. CI #1439 está en curso para el bloque anterior; el cambio nuevo requiere otro run.
