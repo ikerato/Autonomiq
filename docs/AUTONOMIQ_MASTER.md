@@ -14755,3 +14755,18 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1100, SHA `ac739d399d13538671ca655608793c59c47e9b4d`, quedó queued al actualizar. CI #1095–#1099 son ejecuciones intermedias de commits sucesivos; comprobar #1100 como referencia de HEAD antes de continuar.
 - Cola del agente sigue desactivada, `DEVAGENT-001` bloqueada, automatización programada pausada, sin inferencias, secretos, facturación, despliegues ni cambios en producción.
 - Siguiente bloque: validar CI #1100; después diseñar almacenamiento duradero de reservas/auditoría (solo local/test) con operaciones atómicas y pruebas de concurrencia, manteniendo el hard lock.
+
+
+## 37. Ledger SQL local/CI y pausa automática (2026-12-29)
+
+- CI #1094 (SHA `1d486b3f0ec80b5b0828b22c1b8a80c6ab5e60d4`) finalizó 3/3 success. CI #1100–#1102 también finalizaron success; #1102 validó el transporte con reserva/liquidación simuladas y el hard lock del controlador.
+- Añadida migración local/CI `supabase/migrations/202612290002_platform_ai_usage_ledger.sql`: política privada singleton y ledger de reservas por intento. Ambas tablas tienen RLS y no conceden acceso a `authenticated`; las RPC son solo `service_role`.
+- Reserva transaccional: bloquea la fila de política, valida plan Workers Free confirmado recientemente, facturación desactivada, verificación del propietario, modelo allowlist, datos sintéticos, límites de prompt/tokens, caducidad de 60 s y máximo de 3 reservas por día UTC. Las reservas no se liberan automáticamente al expirar, para impedir reintentos que eludan el límite.
+- Liquidación de una sola vez: guarda resultado, HTTP status y tokens reportados (solo telemetría; no son Neurons). Una respuesta de cuota/rate limit, timeout, red incierta o respuesta inválida pausa automáticamente la política.
+- La política se inserta inicialmente desactivada, plan `unverified`, billing desconocido y owner no verificado. No hay RPC de activación. La migración incluye comentarios de solo local/CI; NO se ha aplicado a Supabase remoto ni a producción.
+- Añadido `supabase/tests/platform_ai_usage_ledger.test.sql` con 28 assertions pgtap: default-deny, permisos, RLS, reservas, límite diario, settlement idempotente y pausa de emergencia. La validación queda pendiente del CI que ejecuta la suite PostgreSQL local.
+- El controlador JS `usage_budget_controller.cjs` sigue con `EXECUTION_HARD_LOCKED = true`; no se conecta a RPC reales. El contrato de almacenamiento exige read policy + reserva y liquidación atómicas. El transporte testea callbacks simulados; no hay inferencias ni consumo real.
+- HEAD de rama al documentar: `78a6626e60c5598c7700465ead23d8eaad12a7bc`; HEAD de `main` permanece `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+- CI #1106 corresponde al HEAD anterior de migración/test `78a6626e60c5598c7700465ead23d8eaad12a7bc` y estaba queued. Comprobar resultado exacto antes de seguir.
+- Automatización programada pausada, cola disabled, `DEVAGENT-001` blocked. Sin tokens, secretos, billing, despliegues ni cambios remotos.
+- Siguiente paso: verificar #1106 y, si pasa, crear adaptador Supabase server-only para el ledger sin habilitar la ejecución. Añadir tests de concurrencia y fallos. Mantener el hard lock.
