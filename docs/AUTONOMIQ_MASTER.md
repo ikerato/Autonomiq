@@ -14795,3 +14795,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de rama al documentar: `0d4f5b5209acfeb658fd26250019ae998e3b9025`; HEAD de main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
 - El controlador JS mantiene `EXECUTION_HARD_LOCKED = true`. El transporte no está conectado al runner; no se han realizado inferencias ni consumido cuota.
 - Siguiente paso: verificar CI #1115 y su test concurrente. Si pasa, revisión de seguridad final del ledger antes de conectar el adaptador al transporte, siempre manteniendo hard lock.
+
+
+## 40. Concurrencia de cuota verificada (2026-12-29)
+
+- CI #1118, SHA `4ea356ea47fa98b7b5ef79c078278e9a6b529670`, terminó 3/3 success: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- El nuevo test real `scripts/test-platform-ai-usage-ledger-concurrency.sh` pasó en Supabase local efímero. Dos sesiones concurrentes compitieron con límite diario 1; la primera reservó, la segunda fue rechazada y quedó exactamente una fila. El test limpia datos/trigger y restaura la policy a disabled.
+- Fallos intermedios documentados: #1115 reveló que el test no establecía el claim JWT requerido por `auth.role()`; #1116 confirmó una sola reserva pero su salida capturaba el texto de `set_config`; #1117 tuvo un fallo de arranque Docker por puerto 54322 ocupado en ese runner. Se corrigió el claim en ambas sesiones, se evitó emitirlo a stdout y #1118 pasó completo.
+- CI #1113 también había pasado 3/3, incluyendo el adaptador Supabase mockeado y el reset/test PostgreSQL local. La migración pgtap de 28 assertions pasó en #1107.
+- HEAD de código validado: `4ea356ea47fa98b7b5ef79c078278e9a6b529670`. HEAD de `main` permanece `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+- Documentación de esta sección se actualizará en un commit docs-only posterior; no cambia el código validado.
+- Límites: el ledger y el adaptador existen, pero no se han conectado al transporte/runner; JS hard lock sigue true. No se ha hecho ninguna inferencia ni gasto. Migración solo ejecutada en CI local efímero; sin cambios en Supabase remoto ni producción.
+- Siguiente bloque: revisión final de seguridad y diseño de integración del ledger al transporte, manteniendo ejecución desactivada. No activar la policy ni cambiar el hard lock.
