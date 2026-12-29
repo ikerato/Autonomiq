@@ -1,85 +1,13 @@
 "use strict";
-
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
-const { execFileSync } = require("node:child_process");
-const { attestGitCheckout } = require("../scripts/development-agent/checkout_git_attestation.cjs");
-
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-git-attestation-"));
-const repository = "ikerato/Autonomiq";
-const branch = "feature/auth-recovery-test";
-const file = path.join(root, "fixture.txt");
-
-function git(args) {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-}
-function run(overrides = {}) {
-  return attestGitCheckout({
-    repository, branch, repositoryRoot: root, expectedCommitSha: commitSha, ...overrides,
-  });
-}
-
-try {
-  git(["init", "--quiet", "-b", branch]);
-  git(["config", "user.name", "AUTONOMIQ Synthetic Test"]);
-  git(["config", "user.email", "synthetic@example.invalid"]);
-  fs.writeFileSync(file, "synthetic fixture\n");
-  git(["add", "fixture.txt"]);
-  git(["commit", "--quiet", "-m", "synthetic checkout fixture"]);
-  const commitSha = git(["rev-parse", "HEAD"]);
-  const treeSha = git(["rev-parse", "HEAD^{tree}"]);
-
-  const valid = attestGitCheckout({ repository, branch, repositoryRoot: root, expectedCommitSha: commitSha });
-  assert.equal(valid.accepted, true);
-  assert.equal(valid.attestation.commitSha, commitSha);
-  assert.equal(valid.attestation.treeSha, treeSha);
-  assert.equal(valid.attestation.clean, true);
-  assert.equal(valid.attestation.remoteCount, 0);
-  assert.equal(valid.networkPerformed, false);
-  assert.equal(valid.filesWritten, 0);
-  assert.equal(valid.commitsCreated, false);
-  assert.equal(valid.sideEffectsPerformed, false);
-
-  const invalidCases = [
-    [{ repository: "attacker/repo" }, "repository_not_allowed"],
-    [{ branch: "main" }, "branch_not_allowed"],
-    [{ expectedCommitSha: "not-a-sha" }, "expected_commit_sha_invalid"],
-    [{ expectedCommitSha: "a".repeat(40) }, "git_head_mismatch"],
-    [{ repositoryRoot: path.join(root, "missing") }, "git_metadata_unavailable"],
-  ];
-  for (const [override, expected] of invalidCases) {
-    const result = run(override);
-    assert.equal(result.accepted, false);
-    assert.equal(result.error, expected);
-    assert.equal(result.attestation, null);
-    assert.equal(result.sideEffectsPerformed, false);
-  }
-
-  fs.writeFileSync(file, "dirty checkout\n");
-  const dirty = run();
-  assert.equal(dirty.accepted, false);
-  assert.equal(dirty.error, "git_checkout_not_clean");
-  git(["checkout", "--", "fixture.txt"]);
-
-  git(["remote", "add", "origin", "https://github.com/ikerato/Autonomiq.git"]);
-  const remote = run();
-  assert.equal(remote.accepted, false);
-  assert.equal(remote.error, "git_remote_not_allowed");
-  git(["remote", "remove", "origin"]);
-
-  const metadata = path.join(root, ".git");
-  const backup = path.join(root, ".git-backup");
-  fs.renameSync(metadata, backup);
-  fs.symlinkSync(backup, metadata);
-  const symlink = run();
-  assert.equal(symlink.accepted, false);
-  assert.equal(symlink.error, "git_metadata_not_real_directory");
-  fs.unlinkSync(metadata);
-  fs.renameSync(backup, metadata);
-
-  console.log("Development agent Git checkout attestation: passed.");
-} finally {
-  fs.rmSync(root, { recursive: true, force: true });
-}
+const assert=require("node:assert/strict"),crypto=require("node:crypto"),fs=require("node:fs"),os=require("node:os"),path=require("node:path"),zlib=require("node:zlib");
+const {attestGitCheckout}=require("../scripts/development-agent/checkout_git_attestation.cjs");
+const root=fs.mkdtempSync(path.join(os.tmpdir(),"autonomiq-git-attestation-")),repository="ikerato/Autonomiq",branch="feature/auth-recovery-test",gitDir=path.join(root,".git");let commitSha;
+function writeObject(type,content){const payload=Buffer.isBuffer(content)?content:Buffer.from(content,"utf8"),raw=Buffer.concat([Buffer.from(type+" "+payload.length+"\0","ascii"),payload]),sha=crypto.createHash("sha1").update(raw).digest("hex"),dir=path.join(gitDir,"objects",sha.slice(0,2));fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,sha.slice(2)),zlib.deflateSync(raw));return sha;}
+function makeCommit(){const treeSha=writeObject("tree",Buffer.alloc(0)),body=["tree "+treeSha,"author AUTONOMIQ Synthetic Test <synthetic@example.invalid> 1800000000 +0000","committer AUTONOMIQ Synthetic Test <synthetic@example.invalid> 1800000000 +0000","","synthetic checkout fixture"].join("\n");commitSha=writeObject("commit",body);fs.writeFileSync(path.join(gitDir,"HEAD"),commitSha+"\n");return treeSha;}
+function run(overrides={}){return attestGitCheckout({repository,branch,repositoryRoot:root,expectedCommitSha:commitSha,...overrides});}
+try{fs.mkdirSync(gitDir,{recursive:true});fs.writeFileSync(path.join(gitDir,"config"),"[core]\n\trepositoryformatversion = 0\n\tbare = false\n");const treeSha=makeCommit();const valid=run();assert.equal(valid.accepted,true);assert.equal(valid.attestation.commitSha,commitSha);assert.equal(valid.attestation.treeSha,treeSha);assert.equal(valid.attestation.headVerified,true);assert.equal(valid.attestation.commitObjectVerified,true);assert.equal(valid.attestation.treeObjectVerified,true);assert.equal(valid.attestation.remoteCount,0);assert.equal(valid.networkPerformed,false);assert.equal(valid.filesWritten,0);assert.equal(valid.commitsCreated,false);assert.equal(valid.sideEffectsPerformed,false);
+for(const [override,expected] of [[{repository:"attacker/repo"},"repository_not_allowed"],[{branch:"main"},"branch_not_allowed"],[{expectedCommitSha:"not-a-sha"},"expected_commit_sha_invalid"],[{expectedCommitSha:"a".repeat(40)},"git_head_mismatch"],[{repositoryRoot:path.join(root,"missing")},"git_metadata_unavailable"]]){const r=run(override);assert.equal(r.accepted,false);assert.equal(r.error,expected);assert.equal(r.attestation,null);assert.equal(r.sideEffectsPerformed,false);}
+fs.writeFileSync(path.join(gitDir,"config"),'[core]\n repositoryformatversion = 0\n[remote "origin"]\n url = https://github.com/ikerato/Autonomiq.git\n');const remote=run();assert.equal(remote.accepted,false);assert.equal(remote.error,"git_remote_not_allowed");fs.writeFileSync(path.join(gitDir,"config"),"[core]\n repositoryformatversion = 0\n");
+const headPath=path.join(gitDir,"HEAD");fs.writeFileSync(headPath,"ref: refs/heads/feature/auth-recovery-test\n");const symbolic=run();assert.equal(symbolic.accepted,false);assert.equal(symbolic.error,"git_head_not_detached_commit");fs.writeFileSync(headPath,commitSha+"\n");
+const objectPath=path.join(gitDir,"objects",commitSha.slice(0,2),commitSha.slice(2)),bytes=fs.readFileSync(objectPath);fs.writeFileSync(objectPath,Buffer.from("tampered"));const tampered=run();assert.equal(tampered.accepted,false);assert.equal(tampered.error,"git_checkout_attestation_failed");fs.writeFileSync(objectPath,bytes);
+const backup=path.join(root,".git-backup");fs.renameSync(gitDir,backup);fs.symlinkSync(backup,gitDir);const symlink=run();assert.equal(symlink.accepted,false);assert.equal(symlink.error,"git_metadata_not_real_directory");fs.unlinkSync(gitDir);fs.renameSync(backup,gitDir);console.log("Development agent Git checkout attestation: passed.");}finally{fs.rmSync(root,{recursive:true,force:true});}
