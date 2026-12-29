@@ -12,7 +12,7 @@ const {
 const accountId = "a".repeat(32);
 const prompt = "Synthetic benchmark case only.";
 for (const model of ALLOWED_MODELS) {
-  const result = buildWorkersAIRequest({ accountId, model, prompt });
+  const result = buildWorkersAIRequest({ accountId, model, prompt, dataClass: "synthetic" });
   assert.equal(result.accepted, true);
   assert.equal(result.executable, false);
   assert.equal(result.networkCallPerformed, false);
@@ -28,12 +28,13 @@ for (const model of ALLOWED_MODELS) {
   assert.equal(Object.keys(result.request.headers).some((key) => /authorization|token|api-key/i.test(key)), false);
 }
 
-assert.equal(buildWorkersAIRequest({ accountId: "bad", model: [...ALLOWED_MODELS][0], prompt }).accepted, false);
-assert.ok(buildWorkersAIRequest({ accountId, model: "untrusted/model", prompt }).errors.includes("model_not_allowlisted"));
-assert.ok(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt: " " }).errors.includes("prompt_length_invalid"));
-assert.ok(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt: "x".repeat(MAX_PROMPT_CHARS + 1) }).errors.includes("prompt_length_invalid"));
-assert.ok(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt, maxTokens: 0 }).errors.includes("max_tokens_out_of_range"));
-assert.ok(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt, maxTokens: MAX_OUTPUT_TOKENS + 1 }).errors.includes("max_tokens_out_of_range"));
-assert.equal(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt, maxTokens: 512 }).request.body.max_tokens, 512);
+assert.equal(buildWorkersAIRequest({ accountId: "bad", model: [...ALLOWED_MODELS][0], prompt, dataClass: "synthetic" }).accepted, false);
+assert.ok(buildWorkersAIRequest({ accountId, model: "untrusted/model", prompt, dataClass: "synthetic" }).errors.includes("model_not_allowlisted"));
+assert.ok(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt: " ", dataClass: "synthetic" }).errors.includes("prompt_length_invalid"));
+assert.ok(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt: "x".repeat(MAX_PROMPT_CHARS + 1), dataClass: "synthetic" }).errors.includes("prompt_length_invalid"));
+assert.ok(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt, dataClass: "synthetic", maxTokens: 0 }).errors.includes("max_tokens_out_of_range"));
+assert.ok(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt, dataClass: "synthetic", maxTokens: MAX_OUTPUT_TOKENS + 1 }).errors.includes("max_tokens_out_of_range"));
+assert.ok(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt }).errors.includes("data_class_must_be_synthetic"));
+assert.equal(buildWorkersAIRequest({ accountId, model: [...ALLOWED_MODELS][0], prompt, dataClass: "synthetic", maxTokens: 512 }).request.body.max_tokens, 512);
 
 console.log("Cloudflare Workers AI offline request contract passed");
