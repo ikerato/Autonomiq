@@ -103,6 +103,9 @@ jobs:
       - name: Test isolated writable proposal workspace
         run: node tests/development-agent-workspace-patch-runner.spec.cjs
 
+      - name: Test gated Gemini code proposal adapter (no network)
+        run: node tests/development-agent-gemini-code-proposal-adapter.spec.cjs
+
       - name: Test proposal workspace cycle orchestration
         run: node tests/development-agent-workspace-patch-cycle.spec.cjs
 
