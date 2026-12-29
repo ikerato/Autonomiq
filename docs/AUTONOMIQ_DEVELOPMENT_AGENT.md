@@ -437,3 +437,14 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Falta la frontera Edge Function: validar JWT con `auth.getUser()`, comparar actor autenticado con el sujeto aprobado, verificar HMAC en backend y consumir nonce mediante service-role. No se ha desplegado ni configurado secreto.
 - CI #1052 para SHA `4a0ac2e6bfcb670734ca58200304de53b6e36cd3` estaba ejecutando PostgreSQL aislado; contratos offline proposal/approval en success. No declarar suite DB validada hasta finalización.
 - Ninguna migración remota, deploy, secreto, inferencia ni writer. Cola desactivada y tarea inicial bloqueada.
+
+
+## 32. Edge Function de aprobación: emitir y consumir, sin ejecutar
+
+- Edge Function nueva: `platform-owner-approval`, con JWT requerido por configuración y validación adicional mediante `auth.getUser()`.
+- `action=issue`: verifica miembro `platform_owner` activo, tarea pending en registro privado y ruta autorizada; firma HMAC-SHA256 en servidor y registra hash binario del nonce en el ledger.
+- `action=consume`: vuelve a comprobar usuario, hash exacto de propuesta, repositorio/rama/SHA/path, expiración y firma; consume el nonce con RPC atómico. La misma aprobación no puede usarse dos veces.
+- La tabla de tareas tiene RLS y grants privados. DEVAGENT-001 se conserva bloqueada; no existe tarea pending ni membresía de propietario provisionada.
+- Feature flag desactivado por defecto. Clave de firma no creada ni configurada. Migración no aplicada en Supabase remoto. Función no desplegada.
+- CI #1068: test Deno de seguridad del handler success. CI #1064: migración local + pgTAP success 3/3. CI #1068 completo aún en ejecución al documentar.
+- El handler no ejecuta el runner ni concede escritura: `executionAllowed: false`, `sideEffectsPerformed: false`. La siguiente fase será una frontera de ejecución aislada que vuelva a validar la aprobación y el HEAD actual, sin token de escritura GitHub.
