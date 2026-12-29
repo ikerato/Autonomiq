@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29 (UTC/fecha del repositorio).
-> Bloque actual: diseño v1 e inventario inicial de permisos de Owner Control Plane documentados en `docs/OWNER_CONTROL_PLANE_DESIGN.md`. La consola aún no está implementada; no existe rol `platform_owner` ni API admin. Se ha confirmado RLS tenant-scoped; no se han cambiado permisos. Bot interno sigue sin writer, cola `enabled: false` y `DEVAGENT-001` bloqueada. Último CI de código verificado: `52415783702`, 3/3 success. Sin despliegues ni cambios de producción.
+> Bloque activo retomado: agente interno de desarrollo. CI `52415783702` verificado 3/3 success, incluyendo bootstrap, aislamiento, sandbox y benchmark offline. El agente continúa sin writer ni inferencias reales; cola `enabled: false` y `DEVAGENT-001` bloqueada. Diseño OCP v1 documentado, implementación en espera. Sin despliegues ni cambios de producción.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -14542,3 +14542,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - No existe todavía membresía/rol `platform_owner` ni API administrativa OCP en las migraciones revisadas. Conclusión: no reutilizar la identidad de propietario de tenant para privilegios de plataforma ni consultar service_role desde navegador.
 - OCP necesitará identidad administrativa separada y una frontera server-side con DTO agregados; antes de migrar hay que auditar RLS/grants de billing, Resend, WhatsApp y Google Calendar y crear tests negativos cross-tenant/unauthorized.
 - No se ha modificado ninguna política, tabla, endpoint, secreto ni entorno remoto. Fase de inventario solo lectura parcialmente completada.
+
+
+## 19. Reanudación prioritaria del agente interno — 2026-12-29
+
+- Se retoma el bot de desarrollo como línea de trabajo activa; el Owner Control Plane queda documentado como futura consola de supervisión de ambos planos, no como sustituto del bot.
+- Rama comprobada: `feature/auth-recovery-test`; HEAD documental al inicio del bloque `376481abe262229e903a14cefb421b9485bfad53`. El código de agente validado corresponde al SHA `f3ac20a5fcc15e46f5bc4776348ab21a9efd3c12`.
+- CI `52415783702` (#1010) finalizó **3/3 success**: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. Los checks específicos del agente (cola, bootstrap, aislamiento/checkout, sandbox, benchmark, schema, adapter y runner offline) pasaron en `static-checks`.
+- Workflow revisado: `permissions: contents: read` y checkout con `persist-credentials: false`. No existe writer ni workflow activo de ejecución autónoma.
+- Estado actual no cambia: cola `enabled: false`, `DEVAGENT-001` `blocked`, bootstrap `executionAllowed: false`; sin llamadas reales a modelos, cambios automáticos, commits del agente ni aplicación de diffs.
+- Próximo bloque: especificar y probar offline el contrato de petición del proveedor de inferencia gratuito, con allowlist de modelos, límites, timeout, errores y coste máximo 0 €. La inferencia real con datos sintéticos requerirá verificación de cuota/cuenta y autorización expresa.
+- OCP permanece como diseño v1; no iniciar UI, roles ni migraciones hasta cerrar el contrato de identidad y fuentes. Sin cambios en `main`, merge, deploy, producción, migraciones remotas, secretos ni gasto.
+- Detalle ampliado: `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md`, sección 20.
