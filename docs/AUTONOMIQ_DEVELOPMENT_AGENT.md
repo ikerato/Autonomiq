@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: frontera server-side para política general de autonomía. CI #1266, SHA `041f8a068a0c6611ec44466281df71090125ca35`: 3/3 jobs success (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). Edge Function de política implementada y probada con mocks; flag apagado, sin secreto real, sin despliegue y sin migración remota. Cola `enabled: false`, `DEVAGENT-001` bloqueada; no existe ejecución autónoma habilitada.
+> Bloque activo: bot de desarrollo autónomo. CI #1272, commit de código `f84df7d3659d70309258d001bb4ac5cf89604faf`: 3/3 jobs success. La sandbox read-only en GitHub Actions está validada; no existe todavía selección/ejecución autónoma de tareas reales, inferencia IA activa, writer, OIDC/atestación confiable ni programación continua. Política de autonomía y cola siguen desactivadas; `DEVAGENT-001` bloqueada.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15110,3 +15110,17 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 - Seguimiento CI #1271: al añadir el test a `deno check`, se detectó un segundo error de tipos por los timestamps `unknown` del fixture tipado como `Record<string, unknown>` (TS2769 en `new Date(...)`). Corregido convirtiendo explícitamente con `Number(...)`, commit `f84df7d3659d70309258d001bb4ac5cf89604faf`. CI #1271 no se considera aprobado; se está validando la nueva revisión.
 - CI #1272 (commit de código `f84df7d3659d70309258d001bb4ac5cf89604faf`): el paso específico `Type-check and test server-side autonomy policy verification` ya terminó con `success`, y `deployed-test-smoke` también con `success`. `static-checks` y `resend-postgres-isolated` seguían en curso en la última consulta; no declarar aún el CI global como verde.
+
+
+## 67. Auditoría documental y cierre CI del bot interno (2026-12-29)
+
+- Se revisaron `AUTONOMIQ_MASTER.md`, `AUTONOMIQ_DEVELOPMENT_AGENT.md`, `DEVELOPMENT_AGENT_SANDBOX.md`, `DEVELOPMENT_AGENT_CREDENTIAL_LIFECYCLE.md`, `AGENT_RUNNER_HOST_ASSESSMENT.md`, `OWNER_CONTROL_PLANE_DESIGN.md` y `AUTOMATION_ENGINE_DESIGN.md`, contrastándolos con el código de `scripts/development-agent/` y el workflow real.
+- `AUTONOMIQ_DEVELOPMENT_AGENT.md` es prácticamente una copia del documento maestro, no una especificación independiente. Mantenerlo sincronizado por continuidad, pero no tratarlo como una fuente técnica distinta.
+- `AUTOMATION_ENGINE_DESIGN.md` describe el motor de automatizaciones de las empresas clientes. No confundirlo con el agente interno que desarrolla AUTONOMIQ.
+- `OWNER_CONTROL_PLANE_DESIGN.md` sigue siendo diseño y el inventario de permisos confirma que no existe todavía una consola privilegiada implementada. `DEVELOPMENT_AGENT_CREDENTIAL_LIFECYCLE.md` sigue siendo contrato de diseño/pruebas: no hay credencial real generada, almacenada ni activada.
+- Se corrigió `DEVELOPMENT_AGENT_SANDBOX.md`, que afirmaba incorrectamente que no había sandbox contenedorizada. El estado real es sandbox Docker **read-only** en CI, con checkout efímero y SHA fijado, imagen por digest, red `none`, rootfs/mount read-only, usuario no-root, capacidades eliminadas, no-new-privileges, límites CPU/memoria/PIDs, ausencia de credenciales/socket Docker y cleanup. No existe writer ni mount escribible.
+- Se amplió `AGENT_RUNNER_HOST_ASSESSMENT.md`: el runner GitHub-hosted existente solo valida en CI; no es un proceso autónomo persistente ni un workflow dedicado con credenciales/OIDC.
+- CI #1272 para el commit de código `f84df7d3659d70309258d001bb4ac5cf89604faf` terminó **3/3 success**: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. Incluye el type-check y test Deno de `autonomy_policy_handler_test.ts`, los 30 tests del perfil read-only y el harness Docker.
+- HEAD documental resultante se verificará tras estos commits. `main` continúa sin modificaciones. No se han añadido secretos, permisos de escritura, inferencia real, programación, despliegues, migraciones remotas, gastos ni acciones de producción.
+- Estado funcional honesto: el sistema puede observar GitHub en modo read-only, recoger señales, planificar y generar borradores; puede producir una propuesta sintética determinista y un expediente de revisión en memoria; puede validar el checkout y ejecutar tests allowlisted en sandbox read-only. **Todavía no puede elegir y ejecutar autónomamente una tarea real, generar un diff mediante IA, escribir/aplicar diffs, persistir y despachar tareas de forma continua ni auto-repararse.**
+- Próximo bloque técnico: construir una atestación del contenedor generada por el host tras inspeccionar el objeto Docker real (configuración, mounts, imagen, identidad, red, capacidades, límites y cleanup), sin aceptar datos del worker. La futura confianza server-side requerirá identidad verificable del runner (OIDC/claims de workflow y SHA fijado); hasta entonces la atestación será evidencia local y `executionAllowed` seguirá false. Después diseñar un workspace escribible aislado separado del checkout de origen, protegido por allowlist y validador de diffs.
