@@ -14643,3 +14643,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI principal #1043 para el SHA final `b605bfe6dc29aa91b123e2c9c47f26094aa32b26` está en curso; no declarar validación completa hasta que terminen los tres jobs.
 - El CI anterior #1041 terminó 3/3 success en SHA `ea9e6eeab4fa5f98baba85e761cad4f9a9d37e6b`, pero no se usa como prueba del HEAD actual.
 - Cola sigue desactivada, `DEVAGENT-001` bloqueada, sin writer, token ni llamadas reales a modelo. Próximo paso: cerrar CI #1043 y validar el observador real en modo GET público; no activar ejecución autónoma ni cambiar `main`.
+
+
+## 28. Contrato offline de propuestas de cambio del bot — 2026-12-29
+
+- Añadido `scripts/development-agent/proposal_contract.cjs`: validador puro para propuestas de cambio de un único archivo. Exige repositorio y rama exactos, SHA base de 40 caracteres, tarea en estado `pending`, ruta permitida por esa tarea, hash del blob base, esquema cerrado y resumen acotado.
+- El parser del diff rechaza rutas fuera de allowlist, cambios de varios archivos, renombrados/copias, cambios de modo, parches binarios, cabeceras incoherentes y conteos de hunks incorrectos. No aplica parches ni lee/escribe archivos.
+- Añadido `tests/development-agent-proposal-contract.spec.cjs` con casos válidos y rechazos de rama/SHA/ruta/campos extra/tarea bloqueada/diff múltiple/hunks inválidos.
+- Integrado el contrato en `.github/workflows/autonomiq-checks.yml`. CI #1044/#1045/#1046 se ha disparado para commits consecutivos del bloque; validar el resultado final del SHA de workflow antes de declarar el bloque aprobado.
+- La propuesta aceptada sigue siendo solo un artefacto de revisión: `executable: false`, `approvalRequired: true`, `sideEffectsPerformed: false`. No hay aplicación de diff, writer, llamada real a modelo ni activación de la cola.
+- La cola permanece `enabled: false` y `DEVAGENT-001` `blocked`. El siguiente bloque será diseñar un gate de aprobación humana ligado a SHA, hash exacto de propuesta, alcance y expiración; sin ejecutar ni escribir cambios.
+- Todos los cambios se realizaron explícitamente en `feature/auth-recovery-test`; `main` se verificó sin cambios en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
