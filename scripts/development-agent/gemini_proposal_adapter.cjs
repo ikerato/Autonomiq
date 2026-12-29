@@ -14,10 +14,10 @@ const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent";
 const SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  /(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)\\s*[:=]\\s*["']?[^\\s"']{8,}/i,
+  /(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)\s*[:=]\s*["']?[^\s"']{8,}/i,
   /sb_secret_[A-Za-z0-9_-]{12,}/,
   /sk_live_[A-Za-z0-9]{12,}/,
-  /Bearer\\s+[A-Za-z0-9._-]{24,}/i,
+  /Bearer\s+[A-Za-z0-9._-]{24,}/i,
 ];
 
 function reject(reason) {
