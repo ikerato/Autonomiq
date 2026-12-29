@@ -66,18 +66,18 @@ begin
      or p_policy_id is null or p_policy_id !~ '^AUP-[A-F0-9]{32}$'
      or p_owner_user_id is null
      or p_jti is null or length(p_jti) < 8 or length(p_jti) > 256
-     or p_audience <> 'autonomiq-development-agent'
-     or p_repository <> 'ikerato/Autonomiq'
-     or p_repository_id <> '1503359773'
-     or p_repository_owner <> 'ikerato'
-     or p_repository_owner_id <> '371124626'
-     or p_repository_visibility <> 'public'
-     or p_ref <> 'refs/heads/feature/auth-recovery-test'
+     or p_audience is distinct from 'autonomiq-development-agent'
+     or p_repository is distinct from 'ikerato/Autonomiq'
+     or p_repository_id is distinct from '1503359773'
+     or p_repository_owner is distinct from 'ikerato'
+     or p_repository_owner_id is distinct from '371124626'
+     or p_repository_visibility is distinct from 'public'
+     or p_ref is distinct from 'refs/heads/feature/auth-recovery-test'
      or p_commit_sha is null or p_commit_sha !~ '^[a-f0-9]{40}$'
-     or p_workflow_ref <> 'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test'
+     or p_workflow_ref is distinct from 'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test'
      or p_workflow_sha is distinct from p_commit_sha
-     or p_event_name <> 'workflow_dispatch'
-     or p_runner_environment <> 'github-hosted'
+     or p_event_name is distinct from 'workflow_dispatch'
+     or p_runner_environment is distinct from 'github-hosted'
      or p_run_id is null or p_run_id !~ '^[0-9]{1,20}$'
      or p_run_attempt is null or p_run_attempt < 1 or p_run_attempt > 9999
      or p_token_issued_at is null or p_token_expires_at is null
@@ -105,15 +105,15 @@ begin
        where user_id = p_owner_user_id and role = 'platform_owner'
          and status = 'active' and revoked_at is null
      )
-     or v_policy.policy_payload->>'ownerSubject' <> p_owner_user_id::text
-     or v_policy.policy_payload->>'repository' <> 'ikerato/Autonomiq'
-     or v_policy.policy_payload->>'branch' <> 'feature/auth-recovery-test'
-     or v_policy.policy_payload->>'maxTasksPerRun' <> '1'
-     or v_policy.policy_payload->>'maxFilesPerTask' <> '1'
-     or v_policy.policy_payload->>'maxChangedLines' <> '40'
-     or v_policy.policy_payload->>'maxRetries' <> '1'
-     or v_policy.policy_payload->'allowedPathPrefixes' <> '["docs/","tests/","scripts/development-agent/"]'::jsonb
-     or v_policy.policy_payload->'allowedOperations' <> '["isolated_patch","run_tests","generate_report"]'::jsonb
+     or v_policy.policy_payload->>'ownerSubject' is distinct from p_owner_user_id::text
+     or v_policy.policy_payload->>'repository' is distinct from 'ikerato/Autonomiq'
+     or v_policy.policy_payload->>'branch' is distinct from 'feature/auth-recovery-test'
+     or v_policy.policy_payload->>'maxTasksPerRun' is distinct from '1'
+     or v_policy.policy_payload->>'maxFilesPerTask' is distinct from '1'
+     or v_policy.policy_payload->>'maxChangedLines' is distinct from '40'
+     or v_policy.policy_payload->>'maxRetries' is distinct from '1'
+     or v_policy.policy_payload->'allowedPathPrefixes' is distinct from '["docs/","tests/","scripts/development-agent/"]'::jsonb
+     or v_policy.policy_payload->'allowedOperations' is distinct from '["isolated_patch","run_tests","generate_report"]'::jsonb
   then
     return false;
   end if;
