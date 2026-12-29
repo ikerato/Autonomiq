@@ -172,3 +172,81 @@ Deno.test("autonomy policy endpoint rejects non-POST methods and missing allowed
   assert(get.status === 405 && missingOriginsResponse.status === 503,
     "unsupported method and missing CORS allowlist must fail closed");
 });
+
+
+Deno.test("autonomy policy verification checks persisted owner binding, active membership, expiry and server signature without enabling execution", async () => {
+  const policy = {
+    version: 1,
+    policyId: "AUP-ABCDEF0123456789ABCDEF0123456789",
+    repository: "ikerato/Autonomiq",
+    branch: "feature/auth-recovery-test",
+    ownerSubject: ownerId,
+    issuedAt: now - 1000,
+    expiresAt: now + 60_000,
+    maxTasksPerRun: 1,
+    maxFilesPerTask: 1,
+    maxChangedLines: 40,
+    maxRetries: 1,
+    allowedPathPrefixes: ["docs/","tests/","scripts/development-agent/"],
+    allowedOperations: ["isolated_patch","run_tests","generate_report"],
+  };
+  const ordered = JSON.stringify(Object.fromEntries([
+    "version","policyId","repository","branch","ownerSubject","issuedAt","expiresAt",
+    "maxTasksPerRun","maxFilesPerTask","maxChangedLines","maxRetries","allowedPathPrefixes","allowedOperations",
+  ].map((key) => [key, (policy as any)[key]])));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(signingKey),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  policy.signature = Array.from(new Uint8Array(await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode(ordered),
+  )), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const record = JSON.stringify({ ...policy });
+  const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(record))),
+    (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const active = {
+    policy_id: policy.policyId, owner_user_id: ownerId, policy_sha256: digest,
+    policy_payload: policy, issued_at: new Date(policy.issuedAt).toISOString(),
+    expires_at: new Date(policy.expiresAt).toISOString(), status: "active", revoked_at: null,
+  };
+  const f = fixture({ active });
+  const response = await createAutonomyPolicyHandler(f.deps as any)(request("verify"));
+  const body = await response.json();
+  assert(response.status === 200 && body.verified === true, "valid server-stored policy verifies");
+  assert(body.executionAllowed === false && body.sideEffectsPerformed === false &&
+    body.nextGate === "trusted_sandbox_attestation_required", "policy verification never enables runner execution");
+  assert(f.calls.some((call) => call.type === "select" && call.table === "platform_autonomy_policies" &&
+    call.columns.includes("policy_payload")), "verification reads the server-side policy ledger");
+});
+
+Deno.test("autonomy policy verification fails closed for altered, revoked, expired and absent policy", async () => {
+  const base = {
+    version: 1, policyId: "AUP-ABCDEF0123456789ABCDEF0123456789",
+    repository: "ikerato/Autonomiq", branch: "feature/auth-recovery-test", ownerSubject: ownerId,
+    issuedAt: now - 1000, expiresAt: now + 60_000, maxTasksPerRun: 1, maxFilesPerTask: 1,
+    maxChangedLines: 40, maxRetries: 1, allowedPathPrefixes: ["docs/","tests/","scripts/development-agent/"],
+    allowedOperations: ["isolated_patch","run_tests","generate_report"], signature: "0".repeat(64),
+  };
+  const revoked = fixture({ active: { ...base, policy_id: base.policyId, owner_user_id: ownerId,
+    policy_sha256: "a".repeat(64), policy_payload: base, issued_at: new Date(now-1000).toISOString(),
+    expires_at: new Date(now+60000).toISOString(), status: "revoked", revoked_at: new Date(now).toISOString() } });
+  const missing = fixture();
+  const tampered = fixture({ active: { ...revoked.getActive(), status: "active", revoked_at: null } });
+  const expired = fixture({ active: { ...revoked.getActive(), status: "active", revoked_at: null,
+    expires_at: new Date(now-1).toISOString() } });
+  for (const f of [revoked, missing, tampered, expired]) {
+    const body = await (await createAutonomyPolicyHandler(f.deps as any)(request("verify"))).json();
+    assert(body.verified === false && body.executionAllowed === false,
+      "revoked, absent, modified or expired policy must never verify");
+  }
+});
+
+Deno.test("autonomy policy verification rejects requests that attempt to supply runtime or task claims", async () => {
+  const f = fixture();
+  const response = await createAutonomyPolicyHandler(f.deps as any)(new Request(
+    "https://project.supabase.co/functions/v1/platform-autonomy-policy", {
+      method: "POST",
+      headers: { Authorization: "Bearer synthetic-owner-jwt", Origin: "https://app.example.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "verify", runtime: { isolatedCheckout: true }, executionAllowed: true }),
+    },
+  ));
+  assert(response.status === 400 && f.calls.length === 0, "client cannot self-assert runtime or task context");
+});
