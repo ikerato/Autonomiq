@@ -152,6 +152,9 @@ jobs:
       - name: Verify multi-agent dispatch planner remains paused
         run: node tests/development-agent-multi-agent-dispatch-plan.spec.cjs
 
+      - name: Verify fail-closed runner-to-sandbox handoff binding contract
+        run: node tests/development-agent-runner-sandbox-handoff-contract.spec.cjs
+
       - name: Verify single-worker zero-cost execution policy
         run: node tests/development-agent-single-worker-execution-policy.spec.cjs
 
