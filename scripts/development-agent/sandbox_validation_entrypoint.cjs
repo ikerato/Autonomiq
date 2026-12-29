@@ -1,0 +1,90 @@
+"use strict";
+
+const { spawnSync } = require("node:child_process");
+
+const PROFILES = Object.freeze({
+  "node-contract-only": Object.freeze([
+    "tests/development-agent-task-queue.spec.cjs",
+    "tests/development-agent-runner-bootstrap.spec.cjs",
+    "tests/development-agent-read-only-planner.spec.cjs",
+    "tests/development-agent-read-only-signal-collector.spec.cjs",
+    "tests/development-agent-github-readonly-observer.spec.cjs",
+    "tests/development-agent-proposal-contract.spec.cjs",
+    "tests/development-agent-owner-approval-contract.spec.cjs",
+    "tests/development-agent-sandbox-policy.spec.cjs",
+    "tests/development-agent-benchmark-contract.spec.cjs",
+    "tests/development-agent-benchmark-cases.spec.cjs",
+    "tests/development-agent-benchmark-rubric.spec.cjs",
+    "tests/development-agent-benchmark-evaluator.spec.cjs",
+    "tests/development-agent-benchmark-response-schema.spec.cjs",
+    "tests/development-agent-response-adapter.spec.cjs",
+    "tests/development-agent-cloudflare-workers-ai-adapter.spec.cjs",
+    "tests/development-agent-cloudflare-workers-ai-transport.spec.cjs",
+    "tests/development-agent-benchmark-runner.spec.cjs",
+    "tests/development-agent-workers-ai-benchmark-pipeline.spec.cjs",
+  ]),
+});
+
+function sanitizeOutput(value) {
+  return String(value ?? "")
+    .replace(/\u001b\[[0-9;]*m/g, "")
+    .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]")
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[JWT REDACTED]")
+    .replace(/(token|secret|api[_-]?key|password)(\s*[:=]\s*)[^\s,;]+/gi, "$1$2[REDACTED]")
+    .slice(-2400);
+}
+
+function runProfile(profile, options = {}) {
+  const tests = PROFILES[profile];
+  if (!tests) return { success: false, profile, error: "validation_profile_not_allowlisted", tests: [] };
+  const root = options.root ?? "/repo";
+  const spawn = options.spawnSyncImpl ?? spawnSync;
+  const perTestTimeoutMs = options.perTestTimeoutMs ?? 15000;
+  if (!Number.isInteger(perTestTimeoutMs) || perTestTimeoutMs < 1000 || perTestTimeoutMs > 30000) {
+    return { success: false, profile, error: "validation_timeout_invalid", tests: [] };
+  }
+  if (typeof process.getuid === "function" && process.getuid() === 0) {
+    return { success: false, profile, error: "sandbox_must_not_run_as_root", tests: [] };
+  }
+  if (Object.keys(process.env).some((key) => /(TOKEN|SECRET|API_KEY|PASSWORD|CREDENTIAL)/i.test(key))) {
+    return { success: false, profile, error: "credential_environment_detected", tests: [] };
+  }
+
+  const results = [];
+  for (const testPath of tests) {
+    const started = Date.now();
+    const result = spawn(process.execPath, [testPath], {
+      cwd: root,
+      encoding: "utf8",
+      timeout: perTestTimeoutMs,
+      maxBuffer: 128 * 1024,
+      windowsHide: true,
+      env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: "/tmp" },
+    });
+    const passed = !result.error && result.status === 0 && !result.signal;
+    results.push({
+      test: testPath,
+      passed,
+      exitCode: Number.isInteger(result.status) ? result.status : null,
+      durationMs: Math.max(0, Date.now() - started),
+      output: passed ? "" : sanitizeOutput([result.stdout, result.stderr, result.error?.code].filter(Boolean).join("\n")),
+    });
+    if (!passed) break;
+  }
+  return {
+    success: results.length === tests.length && results.every((item) => item.passed),
+    profile,
+    tests: results,
+    testCount: tests.length,
+    passedCount: results.filter((item) => item.passed).length,
+  };
+}
+
+if (require.main === module) {
+  const profile = process.argv[2];
+  const report = runProfile(profile);
+  process.stdout.write(JSON.stringify(report) + "\n");
+  if (!report.success) process.exitCode = 1;
+}
+
+module.exports = { PROFILES, runProfile, sanitizeOutput };
