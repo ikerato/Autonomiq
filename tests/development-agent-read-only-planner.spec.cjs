@@ -17,9 +17,11 @@ const base = {
 };
 const plan = buildReadOnlyDevelopmentPlan(base);
 assert.equal(plan.state, "planned_paused");
-assert.equal(plan.selected.signalId, "OWNER-DECISION-01");
-assert.equal(plan.selected.recommendedAction, "request_owner_decision");
+assert.equal(plan.selected.signalId, "TEST-GAP-01");
+assert.equal(plan.selected.recommendedAction, "add_or_strengthen_tests");
 assert.equal(plan.ownerApprovalRequired, true);
+assert.equal(plan.ownerActions.length, 1);
+assert.equal(plan.ownerActions[0].signalId, "OWNER-DECISION-01");
 assert.equal(plan.executionAllowed, false);
 assert.equal(plan.sideEffectsPerformed, false);
 assert.equal(plan.queueEnabled, false);
@@ -49,5 +51,13 @@ assert.equal(malformedQueue.executionAllowed, false);
 const failedCI = buildReadOnlyDevelopmentPlan({ ...base, ci: { status: "failure" } });
 assert.equal(failedCI.state, "waiting_for_ci");
 assert.equal(failedCI.selected, null);
+
+const onlyOwnerAction = buildReadOnlyDevelopmentPlan({
+ ...base,
+ signals: [base.signals[2]],
+});
+assert.equal(onlyOwnerAction.state, "awaiting_owner");
+assert.equal(onlyOwnerAction.selected, null);
+assert.equal(onlyOwnerAction.ownerApprovalRequired, true);
 
 console.log("Development agent read-only planner contract passed");
