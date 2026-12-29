@@ -8,6 +8,7 @@ const { buildReadOnlyTaskSnapshot } = require("./read_only_task_snapshot.cjs");
 const PROFILES = Object.freeze({
   "node-contract-only": Object.freeze([
     "tests/development-agent-task-queue.spec.cjs",
+    "tests/development-agent-read-only-task-snapshot.spec.cjs",
     "tests/development-agent-runner-bootstrap.spec.cjs",
     "tests/development-agent-read-only-planner.spec.cjs",
     "tests/development-agent-read-only-signal-collector.spec.cjs",
