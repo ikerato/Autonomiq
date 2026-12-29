@@ -1,0 +1,152 @@
+-- One-time GitHub Actions OIDC identity attestations. Local/CI only until separately authorized.
+create table if not exists public.platform_autonomy_runner_attestations (
+  attestation_id uuid primary key default gen_random_uuid(),
+  policy_id text not null references public.platform_autonomy_policies(policy_id) on delete cascade,
+  owner_user_id uuid not null references auth.users(id) on delete restrict,
+  jti text not null check (length(jti) between 8 and 256),
+  audience text not null check (audience = 'autonomiq-development-agent'),
+  repository text not null check (repository = 'ikerato/Autonomiq'),
+  repository_id text not null check (repository_id = '1503359773'),
+  repository_owner text not null check (repository_owner = 'ikerato'),
+  repository_owner_id text not null check (repository_owner_id = '371124626'),
+  repository_visibility text not null check (repository_visibility = 'public'),
+  ref text not null check (ref = 'refs/heads/feature/auth-recovery-test'),
+  commit_sha text not null check (commit_sha ~ '^[a-f0-9]{40}$'),
+  workflow_ref text not null check (
+    workflow_ref = 'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test'
+  ),
+  workflow_sha text not null check (workflow_sha ~ '^[a-f0-9]{40}$'),
+  event_name text not null check (event_name = 'workflow_dispatch'),
+  runner_environment text not null check (runner_environment = 'github-hosted'),
+  run_id text not null check (run_id ~ '^[0-9]{1,20}$'),
+  run_attempt integer not null check (run_attempt between 1 and 9999),
+  token_issued_at timestamptz not null,
+  token_expires_at timestamptz not null,
+  created_at timestamptz not null default clock_timestamp(),
+  check (workflow_sha = commit_sha),
+  check (token_expires_at > token_issued_at),
+  check (token_expires_at <= token_issued_at + interval '10 minutes'),
+  unique (jti),
+  unique (run_id, run_attempt)
+);
+
+alter table public.platform_autonomy_runner_attestations enable row level security;
+revoke all on table public.platform_autonomy_runner_attestations from public, anon, authenticated, service_role;
+
+create or replace function public.record_platform_autonomy_runner_attestation(
+  p_policy_id text,
+  p_owner_user_id uuid,
+  p_jti text,
+  p_audience text,
+  p_repository text,
+  p_repository_id text,
+  p_repository_owner text,
+  p_repository_owner_id text,
+  p_repository_visibility text,
+  p_ref text,
+  p_commit_sha text,
+  p_workflow_ref text,
+  p_workflow_sha text,
+  p_event_name text,
+  p_runner_environment text,
+  p_run_id text,
+  p_run_attempt integer,
+  p_token_issued_at timestamptz,
+  p_token_expires_at timestamptz
+) returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $function$
+declare
+  v_now timestamptz := clock_timestamp();
+  v_policy public.platform_autonomy_policies%rowtype;
+begin
+  if coalesce(auth.role(), '') <> 'service_role'
+     or p_policy_id is null or p_policy_id !~ '^AUP-[A-F0-9]{32}$'
+     or p_owner_user_id is null
+     or p_jti is null or length(p_jti) < 8 or length(p_jti) > 256
+     or p_audience <> 'autonomiq-development-agent'
+     or p_repository <> 'ikerato/Autonomiq'
+     or p_repository_id <> '1503359773'
+     or p_repository_owner <> 'ikerato'
+     or p_repository_owner_id <> '371124626'
+     or p_repository_visibility <> 'public'
+     or p_ref <> 'refs/heads/feature/auth-recovery-test'
+     or p_commit_sha is null or p_commit_sha !~ '^[a-f0-9]{40}$'
+     or p_workflow_ref <> 'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test'
+     or p_workflow_sha is distinct from p_commit_sha
+     or p_event_name <> 'workflow_dispatch'
+     or p_runner_environment <> 'github-hosted'
+     or p_run_id is null or p_run_id !~ '^[0-9]{1,20}$'
+     or p_run_attempt is null or p_run_attempt < 1 or p_run_attempt > 9999
+     or p_token_issued_at is null or p_token_expires_at is null
+     or p_token_issued_at > v_now + interval '60 seconds'
+     or p_token_expires_at <= v_now
+     or p_token_expires_at <= p_token_issued_at
+     or p_token_expires_at > p_token_issued_at + interval '10 minutes'
+     or p_token_expires_at > v_now + interval '10 minutes'
+  then
+    return false;
+  end if;
+
+  select * into v_policy
+  from public.platform_autonomy_policies
+  where policy_id = p_policy_id
+    and owner_user_id = p_owner_user_id
+    and status = 'active'
+    and revoked_at is null
+    and expires_at > v_now
+  for update;
+
+  if not found
+     or not exists (
+       select 1 from public.platform_memberships
+       where user_id = p_owner_user_id and role = 'platform_owner'
+         and status = 'active' and revoked_at is null
+     )
+     or v_policy.policy_payload->>'ownerSubject' <> p_owner_user_id::text
+     or v_policy.policy_payload->>'repository' <> 'ikerato/Autonomiq'
+     or v_policy.policy_payload->>'branch' <> 'feature/auth-recovery-test'
+     or v_policy.policy_payload->>'maxTasksPerRun' <> '1'
+     or v_policy.policy_payload->>'maxFilesPerTask' <> '1'
+     or v_policy.policy_payload->>'maxChangedLines' <> '40'
+     or v_policy.policy_payload->>'maxRetries' <> '1'
+     or v_policy.policy_payload->'allowedPathPrefixes' <> '["docs/","tests/","scripts/development-agent/"]'::jsonb
+     or v_policy.policy_payload->'allowedOperations' <> '["isolated_patch","run_tests","generate_report"]'::jsonb
+  then
+    return false;
+  end if;
+
+  insert into public.platform_autonomy_runner_attestations (
+    policy_id, owner_user_id, jti, audience, repository, repository_id,
+    repository_owner, repository_owner_id, repository_visibility, ref,
+    commit_sha, workflow_ref, workflow_sha, event_name, runner_environment,
+    run_id, run_attempt, token_issued_at, token_expires_at
+  ) values (
+    p_policy_id, p_owner_user_id, p_jti, p_audience, p_repository, p_repository_id,
+    p_repository_owner, p_repository_owner_id, p_repository_visibility, p_ref,
+    p_commit_sha, p_workflow_ref, p_workflow_sha, p_event_name, p_runner_environment,
+    p_run_id, p_run_attempt, p_token_issued_at, p_token_expires_at
+  );
+
+  return true;
+exception
+  when unique_violation or check_violation then
+    return false;
+end;
+$function$;
+
+revoke all on function public.record_platform_autonomy_runner_attestation(
+  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz
+) from public, anon, authenticated;
+grant execute on function public.record_platform_autonomy_runner_attestation(
+  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz
+) to service_role;
+
+comment on table public.platform_autonomy_runner_attestations is
+  'Private one-time GitHub Actions OIDC attestations. Records verified run identity and blocks jti/run replay; never grants task execution.';
+comment on function public.record_platform_autonomy_runner_attestation(
+  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz
+) is
+  'Service-role-only atomic OIDC replay ledger. Requires an active owner-bound autonomy policy and exact repository/workflow/ref claims.';
