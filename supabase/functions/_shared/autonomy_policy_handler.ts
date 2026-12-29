@@ -57,11 +57,26 @@ function requestBodyValid(value: unknown): value is { action: "issue" | "status"
     ["issue", "status", "revoke"].includes(String((value as Record<string, unknown>).action));
 }
 async function readJson(request: Request) {
+  if (!request.body) return null;
+  const declaredLength = Number(request.headers.get("content-length") || "0");
+  if (declaredLength > 1024) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
   try {
-    const length = Number(request.headers.get("content-length") || "0");
-    if (length > 1024 || !request.body) return null;
-    const bytes = new Uint8Array(await request.arrayBuffer());
-    if (bytes.byteLength > 1024) return null;
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > 1024) { await reader.cancel(); return null; }
+      chunks.push(part.value);
+    }
+  } catch { return null; }
+  finally { reader.releaseLock(); }
+  try {
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
     return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch { return null; }
 }
@@ -71,6 +86,7 @@ export function createAutonomyPolicyHandler(deps: AutonomyPolicyDependencies) {
     const cors = buildCorsHeaders(request, origins);
     const respond = (body: unknown, status = 200) => json(body, status, cors);
     if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
+    if (origins.length === 0) return respond({ error: "Allowed origins are not configured" }, 503);
     if (request.method !== "POST") return respond({ error: "Method not allowed" }, 405);
     const origin = request.headers.get("Origin");
     if (origin && !origins.includes(origin)) return respond({ error: "Origin not allowed" }, 403);
