@@ -51,12 +51,18 @@ export async function verifySandboxInspectionEvidence(
   const mounts = Array.isArray((inspection as any).Mounts) ? (inspection as any).Mounts : [];
   const env = Array.isArray(config.Env) ? config.Env : [];
   const mount = mounts.length === 1 ? mounts[0] : null;
-  if ((inspection as any).State?.Status !== "created" || (inspection as any).State?.Running !== false ||
+  if (typeof (inspection as any).Id !== "string" ||
+      hex(new Uint8Array(await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode((inspection as any).Id)))) !== evidence.containerIdHash ||
+      typeof config.User !== "string" || !/^[1-9][0-9]*:[1-9][0-9]*$/.test(config.User) ||
+      (inspection as any).State?.Status !== "created" || (inspection as any).State?.Running !== false ||
       (inspection as any).Image !== evidence.imageId || host.NetworkMode !== "none" ||
       host.ReadonlyRootfs !== true || host.Privileged === true ||
       !Array.isArray(host.CapDrop) || !host.CapDrop.includes("ALL") ||
       !Array.isArray(host.SecurityOpt) || !host.SecurityOpt.some((v: unknown) => v === "no-new-privileges" || v === "no-new-privileges:true") ||
       host.PidsLimit !== 64 || host.Memory !== 268435456 || host.NanoCpus !== 1000000000 ||
+      typeof host.Tmpfs?.["/tmp"] !== "string" || !/^rw,noexec,nosuid,nodev,size=(?:16m|16777216)$/.test(host.Tmpfs["/tmp"]) ||
+      host.PidMode === "host" || host.IpcMode === "host" || host.CgroupnsMode === "host" ||
+      (Array.isArray(host.Binds) && host.Binds.length > 0) ||
       !mount || mount.Type !== "bind" || mount.Destination !== "/workspace" || mount.RW !== true ||
       mounts.length !== 1 || (Array.isArray(host.Devices) && host.Devices.length > 0) ||
       env.some((v: unknown) => typeof v === "string" && /(TOKEN|SECRET|API_KEY|PASSWORD|CREDENTIAL)/i.test(v))) {
