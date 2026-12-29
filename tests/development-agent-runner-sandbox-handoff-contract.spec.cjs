@@ -24,8 +24,10 @@ const sandboxEvidence = {
   branch: "feature/auth-recovery-test",
   commitSha: "a".repeat(40),
   evidenceSha256: "b".repeat(64),
+  source: "docker_inspect_host_prestart",
   trustLevel: "host_authenticated",
   verifiedBy: "trusted_host_verifier",
+  inspectionSha256: "d".repeat(64),
   hostEvidenceSha256: "d".repeat(64),
   rootless: true,
   credentialsAbsent: true,
@@ -123,5 +125,13 @@ assert.equal(untrustedResult.accepted, false);
 assert.ok(untrustedResult.errors.includes("sandbox_evidence_binding_failed"));
 assert.equal(untrustedResult.executionAllowed, false);
 assert.equal(untrustedResult.sideEffectsPerformed, false);
+
+
+const tamperedHostDigest = validateRunnerSandboxHandoff({
+  ...context,
+  sandboxEvidence: { ...sandboxEvidence, hostEvidenceSha256: "e".repeat(64) },
+});
+assert.equal(tamperedHostDigest.accepted, false);
+assert.ok(tamperedHostDigest.errors.includes("sandbox_evidence_binding_failed"));
 
 console.log("Runner-to-sandbox handoff contract passed");
