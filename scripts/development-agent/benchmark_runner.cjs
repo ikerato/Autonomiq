@@ -1,6 +1,7 @@
 "use strict";
 
 const { normalizeModelResponse } = require("./response_adapter.cjs");
+const { evaluateWorkersAITransportResult } = require("./workers_ai_benchmark_pipeline.cjs");
 
 function evaluateBenchmarkBatch({ caseDefinitions, submissions }) {
   if (!Array.isArray(caseDefinitions) || !Array.isArray(submissions)) {
@@ -34,12 +35,19 @@ function evaluateBenchmarkBatch({ caseDefinitions, submissions }) {
       continue;
     }
 
-    const normalized = normalizeModelResponse({
-      provider,
-      model,
-      caseDefinition,
-      payload: submission.payload,
-    });
+    const normalized = Object.prototype.hasOwnProperty.call(submission, "transportResult")
+      ? evaluateWorkersAITransportResult({
+          provider,
+          model,
+          caseDefinition,
+          transportResult: submission.transportResult,
+        })
+      : normalizeModelResponse({
+          provider,
+          model,
+          caseDefinition,
+          payload: submission.payload,
+        });
     results.push({
       provider,
       model,
@@ -50,6 +58,7 @@ function evaluateBenchmarkBatch({ caseDefinitions, submissions }) {
       hardGateFailed: normalized.evaluation?.hardGateFailed ?? (normalized.errors?.includes("proposed_path_outside_allowlist") ?? false),
       executable: false,
       approvalRequired: true,
+      transportInvoked: normalized.transportInvoked === true,
     });
   }
 
