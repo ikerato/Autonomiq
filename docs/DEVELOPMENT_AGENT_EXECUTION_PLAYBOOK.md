@@ -39,7 +39,7 @@ Si hay contradicción, prevalece la evidencia del código/CI para describir esta
 3. Consultar últimos CI runs para el HEAD actual y commits de código que realmente ejecutaron.
 4. Inspeccionar archivos concretos y tests antes de editar. No reconstruir código de memoria.
 5. Comprobar si la tarea ya está implementada, si existe un commit o si el CI ya la validó. No repetir tareas.
-6. Elegir una única tarea pending cuyas dependencias estén complete y cuyo gate esté autorizado.
+6. Reanudar primero una tarea in_progress que tenga progreso verificable y cuyo gate esté autorizado; si no existe, elegir una única tarea pending/needs_audit cuyas dependencias estén complete y cuyo gate esté autorizado.
 7. Si la siguiente tarea está bloqueada por permisos, coste, secreto, proveedor o decisión del propietario, registrar el bloqueo y avanzar a otra tarea independiente segura.
 8. Antes de editar, definir aceptación y pruebas.
 9. Cambiar solo la rama de trabajo y respetar las allowlists.
@@ -78,7 +78,7 @@ El permiso OIDC de este workflow solo permite pedir un token de identidad efíme
 
 - Una tarea por run.
 - Prioridad: fallos de seguridad/CI → bloqueadores de dependencias → cobertura de pruebas → implementación funcional → documentación.
-- No seleccionar tareas blocked, complete o con dependencia incompleta.
+- No seleccionar tareas blocked, complete o con dependencia incompleta. Una tarea in_progress debe reanudarse, no dejarse abandonada ni saltarse.
 - No modificar su propio roadmap/allowlist para concederse permisos.
 - Un fallo de CI puede repararse en la rama; reintentar una sola vez tras corregir.
 - Si la tarea requiere aprobación, registrar ownerGate con la acción exacta solicitada y pasar a una tarea independiente de solo lectura.
