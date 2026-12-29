@@ -31,7 +31,8 @@ begin
      or p_policy_payload->>'repository' <> 'ikerato/Autonomiq'
      or p_policy_payload->>'branch' <> 'feature/auth-recovery-test'
      or p_policy_payload->>'sourceCommitSha' is null
-     or p_policy_payload->>'sourceCommitSha' !~ '^[a-f0-9]{40}
+     or p_policy_payload->>'sourceCommitSha' !~ '^[a-f0-9]{40}$'
+     or (p_policy_payload->>'expiresAt')::bigint is distinct from
         (extract(epoch from p_expires_at) * 1000)::bigint
   then
     return false;
