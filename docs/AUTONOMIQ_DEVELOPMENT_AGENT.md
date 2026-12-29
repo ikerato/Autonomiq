@@ -15268,3 +15268,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 - CI #1382, run 52570076333, commit 5a60a692c4c922ba06ede33baba2bf3f17f15fcb: **3/3 jobs success**. Playwright passed **20/20**, including the expanded five-locale navigation/title assertions and title/alt accessibility-attribute audit. Supabase local isolated pgTAP passed **485/485** across 23 files, including the new own-preference DELETE policy test; migration 202612290008 was applied only to the ephemeral CI database. No remote migration was applied.
 - The authenticated live AUTONOMIQ-TEST preference persistence check remains skipped for missing test credentials. PRODUCT-01 remains in progress until that remote persistence path is verified or explicitly recorded as an accepted limitation; do not claim it is complete.
+
+
+## 79. Reanudación automática de fases en curso (2026-12-29)
+
+- El selector de roadmap se amplió para considerar fases in_progress además de pending/needs_audit. Así el agente retoma la tarea interrumpida en vez de quedarse sin selección o saltar prematuramente a otra fase.
+- La acción propuesta para in_progress es resume_in_progress_task_and_close_acceptance_gaps; para needs_audit sigue siendo audit_existing_implementation_and_ci. El selector continúa read-only y devuelve executionAllowed=false.
+- Tests ampliados para cubrir reanudación, auditoría, dependencias, ciclos y owner gates. Pendiente de CI.
