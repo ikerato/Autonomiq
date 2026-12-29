@@ -262,7 +262,7 @@ function runIsolatedValidation(context, dependencies = {}) {
       containerId, imageId, commitSha: context.commitSha,
       checkoutPath: checkout, user: `${uid}:${gid}`, exitCode: docker.status,
     });
-    if (!hostVerification.accepted) throw new Error("sandbox_host_attestation_rejected");
+    if (!hostVerification.accepted) throw new Error("sandbox_host_attestation_rejected:" + hostVerification.errors.join(","));
     failureStage = "validate_sandbox_report";
     if (docker.status !== 0 && !output) throw new Error("sandbox_validation_execution_failed");
     try { report = JSON.parse(output); } catch { throw new Error("sandbox_validation_report_invalid"); }
@@ -298,11 +298,13 @@ function runIsolatedValidation(context, dependencies = {}) {
       commitsCreated: false,
       sideEffectsPerformed: false,
     };
-  } catch {
+  } catch (error) {
+    const safeFailure = typeof error?.message === "string" && /^sandbox_[a-z0-9_:,]+$/.test(error.message)
+      ? error.message : "isolated_validation_failed";
     report = {
       success: false, state: "blocked", repository: REPOSITORY, branch: BRANCH,
       commitSha: context.commitSha, profile: PROFILE,
-      errors: ["isolated_validation_failed", failureStage],
+      errors: [safeFailure, failureStage],
       executionAllowed: false, diffsApplied: false, commitsCreated: false, sideEffectsPerformed: false,
     };
   } finally {
