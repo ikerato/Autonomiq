@@ -16,8 +16,8 @@ El propietario no debe tener que añadir contexto funcional repetidamente. El ag
 2. .github/autonomiq-development-roadmap.json: backlog completo, dependencias, estados, criterios de aceptación y gates.
 3. .github/autonomiq-development-tasks.json: cola ejecutable acotada; actualmente enabled=false, no activarla por inferencia.
 4. Este playbook: procedimiento de ejecución, selección, pruebas, reintentos y seguridad.
-5. docs/OWNER_CONTROL_PLANE_DESIGN.md: diseño de la consola privada.
-6. CI y commits de GitHub: evidencia real más reciente. CI green no equivale a despliegue o integración productiva.
+6. docs/OWNER_CONTROL_PLANE_DESIGN.md: diseño de la consola privada.
+7. CI y commits de GitHub: evidencia real más reciente. CI green no equivale a despliegue o integración productiva.
 
 Si hay contradicción, prevalece la evidencia del código/CI para describir estado, y prevalecen las reglas de seguridad del master para autorizar acciones. No reescribir evidencia histórica para hacerla parecer más reciente.
 
@@ -168,5 +168,7 @@ El agente podrá considerarse autónomo para desarrollo de bajo riesgo cuando:
 - Puede ejecutar únicamente acciones aprobadas y dentro de policy.
 - Puede pausar y no reanudarse solo.
 - Puede dejar informes y siguiente tarea sin pedir contexto adicional.
+
+El selector actual solo propone una tarea y devuelve executionAllowed=false. No ejecuta por sí mismo el trabajo; la ejecución autónoma requiere completar las fases de identidad, sandbox, writer, presupuesto, persistencia y OCP.
 
 Esto não significa autonomia irrestricta: acciones económicas, externas, de producción o privilegiadas siguen bajo control del propietario.
