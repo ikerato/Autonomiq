@@ -15280,3 +15280,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 
 - CI #1386 (run 52570693356, commit 1424c971b6b1042683045eb2c241e0fe1e330d49) has passed the dedicated dependency-aware roadmap planner step, including automatic resumption of PRODUCT-01 in_progress and separate needs_audit handling. PostgreSQL and deployed-test-smoke jobs are success. At documentation time static-checks is still running at Chromium installation, so the overall CI is not yet declared green.
+
+
+## 80. Inspección host-side del sandbox antes del arranque (2026-12-29)
+
+- Se añadió .github/agent-runner/sandbox_host_observation.cjs, fuera de las rutas permitidas para propuestas del worker. Valida la inspección Docker del contenedor en estado created, antes de iniciar cualquier proceso.
+- isolated_validation_runner.cjs cambió de docker run a docker create → docker inspect pre-start → docker start --attach → docker inspect post-run → cleanup. Si la inspección previa falla, el contenedor no se inicia.
+- La atestación registra hash de CID, hash de inspección, image ID, SHA de commit, usuario, red none, rootfs readonly, capabilities ALL dropped, no-new-privileges, límites CPU/memoria/PIDs y mount readonly. El nivel es host_observed_unverified; no habilita ejecución ni constituye confianza criptográfica externa.
+- Tests negativos cubren red bridge, mount RW, privileged, dispositivos host, variable de secreto, estado ya running, rootfs writable y ruta tipo Docker socket. Se añadió test de contrato para impedir que el worker proponga cambios al módulo de confianza host-side.
+- CI #1390 validó el flujo inicial pre-start: 3/3 jobs success (static-checks, resend-postgres-isolated y deployed-test-smoke). CI #1391 está validando además el bloqueo explícito del trust root en el contrato de propuestas; al redactar esta entrada seguía en ejecución.
+- La cola autónoma permanece disabled y executionAllowed=false. No se añadieron tokens, permisos GitHub write, OIDC activo, secrets, despliegues ni migraciones remotas.
