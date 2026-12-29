@@ -416,3 +416,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Este contrato no aplica diffs ni comprueba contenido resultante: valida únicamente la estructura y el alcance del parche. Una propuesta válida no es una aprobación.
 - Salida siempre no ejecutable y pendiente de aprobación humana. No hay writer ni conexión a la cola. Cola desactivada y `DEVAGENT-001` bloqueada.
 - Siguiente paso: gate de aprobación humana con binding criptográfico a SHA, hash de propuesta, rutas/alcance y expiración, con tests de replay, expiración, modificación y scope mismatch.
+
+
+## 30. Contrato de aprobación del propietario (verificación, no ejecución)
+
+- owner_approval_contract.cjs vincula una aprobación HMAC-SHA256 al SHA-256 canónico de la propuesta, repositorio, rama, SHA base, ruta exacta, sujeto propietario, nonce y expiración.
+- Duración máxima contractual: 15 minutos. El verificador falla si el nonce figura usado o si el almacén confiable no puede confirmar que está libre. No implementa almacenamiento persistente, autenticación de propietario ni auditoría.
+- Test sintético: tests/development-agent-owner-approval-contract.spec.cjs, integrado en static-checks. Workflow #1049 en cola para validar el contrato y el bloque.
+- La clave de firma debe permanecer exclusivamente en backend de confianza. Nunca compartirla con navegador, agente/modelo, logs ni repo. El helper de firma es para uso interno del servicio autorizado, no para el runner de desarrollo.
+- Una aprobación verificada sigue sin autorizar ejecución: executionAllowed: false, sideEffectsPerformed: false. No se conecta a writer, cola ni sandbox. Se necesita identidad de propietario, nonce store transaccional y auditoría antes de considerar un gate operativo.
