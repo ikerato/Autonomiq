@@ -207,3 +207,14 @@ The trusted host-side inspection module is .github/agent-runner/sandbox_host_obs
 - La prueba live verifica identidad efímera del runner; no le confiere autorización de ejecución, acceso a Supabase ni escritura GitHub.
 - Cola `enabled=false`; no habilitar scheduling/loop continuo. Respetar pausa de automatización programada.
 - El siguiente bloque seguro puede trabajar en un contrato offline de handoff OIDC→sandbox, incluyendo replay protection, expiración y hash/SHA exacto, siempre fail-closed y sin side effects.
+
+
+
+## 12. Auditoría de continuidad — 2026-12-29 (run #1422)
+
+- HEAD auditado: `5bccd27ebd35cf90da5580f6a77f6b1ce6988750`; `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+- CI #1422 / run `52595127811`: 4/4 jobs correctos, incluida la prueba real de identidad OIDC push.
+- La prueba live verifica identidad efímera del runner; no concede ejecución, acceso a Supabase ni escritura GitHub.
+- Cola `enabled=false`; no habilitar scheduling/loop continuo. Automatización programada pausada.
+- Compare: 2309 ahead / 5 behind (diverged). No sincronizar ramas automáticamente.
+- Siguiente bloque seguro: contrato offline de handoff OIDC→sandbox, con anti-replay, expiración, audience y SHA exacto; sin side effects ni permisos de escritura.
