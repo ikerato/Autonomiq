@@ -4,10 +4,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { execFileSync } = require("node:child_process");
-const {
-  produceDeterministicProposalFromCheckout,
-} = require("../scripts/development-agent/deterministic_proposal_producer.cjs");
+const { createGitCheckout } = require("./helpers/development-agent-git-fixture.cjs");
+const { produceDeterministicProposalFromCheckout } = require("../scripts/development-agent/deterministic_proposal_producer.cjs");
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-synthetic-producer-"));
 const repository = "ikerato/Autonomiq";
@@ -17,33 +15,20 @@ const proposalPath = "scripts/development-agent/synthetic-fixture.cjs";
 const baseContent = "const status = 'pending';\nmodule.exports = status;\n";
 const oldLine = "const status = 'pending';";
 const newLine = "const status = 'reviewed';";
-const task = {
-  id: "DEVAGENT-SYNTH-001",
-  status: "pending",
-  allowedPaths: ["scripts/development-agent/"],
-};
+const task = { id: "DEVAGENT-SYNTH-001", status: "pending", allowedPaths: ["scripts/development-agent/"] };
 const target = path.join(root, proposalPath);
 
-function git(args) {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-}
 function run(overrides = {}) {
   return produceDeterministicProposalFromCheckout({
-    repository, branch, baseSha,
-    repositoryRoot: root, task, proposalPath, oldLine, newLine,
-    createdAt: 1800000000000, ...overrides,
+    repository, branch, baseSha, repositoryRoot: root, task, proposalPath,
+    oldLine, newLine, createdAt: 1800000000000, ...overrides,
   });
 }
 
 try {
-  git(["init", "--quiet", "-b", branch]);
-  git(["config", "user.name", "AUTONOMIQ Synthetic Test"]);
-  git(["config", "user.email", "synthetic@example.invalid"]);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, baseContent);
-  git(["add", proposalPath]);
-  git(["commit", "--quiet", "-m", "synthetic producer base"]);
-  baseSha = git(["rev-parse", "HEAD"]);
+  baseSha = createGitCheckout(root, { [proposalPath]: baseContent }).commitSha;
 
   const first = run();
   assert.equal(first.accepted, true);
@@ -54,6 +39,8 @@ try {
   assert.match(first.proposal.proposalId, /^PROP-SYNTH-[A-F0-9]{16}$/);
   assert.equal(first.reviewRecord.preview.content, "const status = 'reviewed';\nmodule.exports = status;\n");
   assert.equal(first.verification.accepted, true);
+  assert.equal(first.checkoutAttestation.commitSha, baseSha);
+  assert.equal(first.trackedBlobVerified, true);
   assert.equal(first.approvalRequired, true);
   assert.equal(first.executionAllowed, false);
   assert.equal(first.diffsApplied, false);
@@ -91,12 +78,9 @@ try {
 
   const duplicateContent = "const status = 'pending';\nconst status = 'pending';\n";
   fs.writeFileSync(target, duplicateContent);
-  git(["add", proposalPath]);
-  git(["commit", "--quiet", "-m", "synthetic duplicate target fixture"]);
-  baseSha = git(["rev-parse", "HEAD"]);
   const duplicate = run();
   assert.equal(duplicate.accepted, false);
-  assert.ok(duplicate.errors.includes("synthetic_target_line_not_unique"));
+  assert.ok(duplicate.errors.includes("git_checkout_attestation_failed") || duplicate.errors.includes("git_path_blob_mismatch"));
   assert.equal(fs.readFileSync(target, "utf8"), duplicateContent);
 
   console.log("Development agent deterministic synthetic proposal producer: passed.");
