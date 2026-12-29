@@ -25,11 +25,11 @@
     "humanApprovalRequiredForExternalSideEffects": true
   },
   "currentVerifiedState": {
-    "branchHead": "afce9f49c28b973fc883493b9f4801f4fd9de651",
+    "branchHead": "48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105",
     "mainHead": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
     "oidcProposalIngest": "implemented_but_feature_gated_off",
-    "liveGitHubOidc": "not_yet_exercised",
-    "developmentAgentWorkflow": "manual_workflow_added_on_feature_branch_not_yet_dispatchable_from_default_branch",
+    "liveGitHubOidc": "not_yet_exercised_workflow_dispatch_requires_default_branch_registration",
+    "developmentAgentWorkflow": "manual_identity_check_workflow_added_and_static_contract_ci_passed",
     "taskQueueEnabled": false,
     "ownerControlPlane": "design_only_not_implemented",
     "proposalGeneration": "offline_contract_only_no_model_calls",
