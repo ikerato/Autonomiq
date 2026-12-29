@@ -99,3 +99,8 @@ El harness exporta `HEAD` mediante `git archive` a un directorio temporal nuevo.
 ## Validación de diffs como artefactos no confiables
 
 El validador de propuestas acepta únicamente rutas de la allowlist y bloquea rutas de credenciales, configuración CI, producción, dependencias y componentes críticos del agente. Los encabezados `---`/`+++` deben coincidir exactamente con la ruta declarada. Se rechazan cambios binarios, altas/bajas, renombrados, copias y cambios de modo. La comprobación de patrones de secretos es defensa adicional, no detector exhaustivo. Un diff aceptado sigue siendo no confiable y requiere revisión humana; nunca se aplica automáticamente.
+
+
+### Parser estricto de diff un archivo
+
+El parser de propuestas acepta solo una pareja adyacente de cabeceras `--- a/<ruta>` y `+++ b/<misma-ruta>`. Rechaza diffs binarios, metadatos extendidos, cambios de modo, altas/bajas, rename/copy, rutas absolutas/traversal/backslash y cualquier segunda pareja de cabeceras que intente cambiar otro archivo. Las fixtures de pruebas deben contener saltos de línea reales. Incluso un diff validado es un artefacto no confiable sujeto a revisión humana y no se aplica automáticamente.
