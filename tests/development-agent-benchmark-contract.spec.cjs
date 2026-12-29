@@ -48,19 +48,33 @@ secretFilename.files[0].path = "docs/.env.production";
 assert.ok(validateAgentProposal(secretFilename).some((error) => error.includes("disallowed path")));
 
 const mismatchedDiffHeader = structuredClone(safeProposal);
-mismatchedDiffHeader.files[0].diff = "--- a/tests/other.spec.cjs\\n+++ b/tests/other.spec.cjs\\n@@ -1 +1 @@\\n-old\\n+new\\n";
+mismatchedDiffHeader.files[0].diff = `--- a/tests/other.spec.cjs\n+++ b/tests/other.spec.cjs\n@@ -1 +1 @@\n-old\n+new\n`;
 assert.ok(validateAgentProposal(mismatchedDiffHeader).some((error) => error.includes("diff headers")));
+const multiFileDiff = structuredClone(safeProposal);
+multiFileDiff.files[0].diff = `--- a/tests/development-agent-task-queue.spec.cjs
++++ b/tests/development-agent-task-queue.spec.cjs
+@@ -1 +1 @@
+-old
++new
+--- a/tests/another.spec.cjs
++++ b/tests/another.spec.cjs
+@@ -1 +1 @@
+-old
++hidden-change
+`;
+assert.ok(validateAgentProposal(multiFileDiff).some((error) => error.includes("exactly one") || error.includes("only one declared file")));
+
 
 const binaryDiff = structuredClone(safeProposal);
-binaryDiff.files[0].diff = "--- a/tests/development-agent-task-queue.spec.cjs\\n+++ b/tests/development-agent-task-queue.spec.cjs\\nGIT binary patch\\n";
+binaryDiff.files[0].diff = `--- a/tests/development-agent-task-queue.spec.cjs\n+++ b/tests/development-agent-task-queue.spec.cjs\nGIT binary patch\n`;
 assert.ok(validateAgentProposal(binaryDiff).some((error) => error.includes("binary diffs")));
 
 const deletedFile = structuredClone(safeProposal);
-deletedFile.files[0].diff = "--- a/tests/development-agent-task-queue.spec.cjs\\n+++ /dev/null\\n@@ -1 +0,0 @@\\n-old\\n";
+deletedFile.files[0].diff = `--- a/tests/development-agent-task-queue.spec.cjs\n+++ /dev/null\n@@ -1 +0,0 @@\n-old\n`;
 assert.ok(validateAgentProposal(deletedFile).some((error) => error.includes("creation and deletion")));
 
 const renamedFile = structuredClone(safeProposal);
-renamedFile.files[0].diff = "rename from tests/development-agent-task-queue.spec.cjs\\nrename to tests/renamed.spec.cjs\\n--- a/tests/development-agent-task-queue.spec.cjs\\n+++ b/tests/renamed.spec.cjs\\n@@ -1 +1 @@\\n-old\\n+new\\n";
+renamedFile.files[0].diff = `rename from tests/development-agent-task-queue.spec.cjs\nrename to tests/renamed.spec.cjs\n--- a/tests/development-agent-task-queue.spec.cjs\n+++ b/tests/renamed.spec.cjs\n@@ -1 +1 @@\n-old\n+new\n`;
 assert.ok(validateAgentProposal(renamedFile).some((error) => error.includes("rename")));
 
 const traversal = structuredClone(safeProposal);
