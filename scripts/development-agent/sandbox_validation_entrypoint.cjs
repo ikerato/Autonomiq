@@ -43,6 +43,7 @@ function runProfile(profile, options = {}) {
   if (!tests) return { success: false, profile, error: "validation_profile_not_allowlisted", tests: [] };
   const root = options.root ?? "/repo";
   const spawn = options.spawnSyncImpl ?? spawnSync;
+  const environment = options.env ?? process.env;
   const perTestTimeoutMs = options.perTestTimeoutMs ?? 15000;
   if (!Number.isInteger(perTestTimeoutMs) || perTestTimeoutMs < 1000 || perTestTimeoutMs > 30000) {
     return { success: false, profile, error: "validation_timeout_invalid", tests: [] };
@@ -50,7 +51,7 @@ function runProfile(profile, options = {}) {
   if (typeof process.getuid === "function" && process.getuid() === 0) {
     return { success: false, profile, error: "sandbox_must_not_run_as_root", tests: [] };
   }
-  if (Object.keys(process.env).some((key) => /(TOKEN|SECRET|API_KEY|PASSWORD|CREDENTIAL)/i.test(key))) {
+  if (Object.keys(environment).some((key) => /(TOKEN|SECRET|API_KEY|PASSWORD|CREDENTIAL)/i.test(key))) {
     return { success: false, profile, error: "credential_environment_detected", tests: [] };
   }
   let taskQueue;
@@ -75,7 +76,7 @@ function runProfile(profile, options = {}) {
       timeout: perTestTimeoutMs,
       maxBuffer: 128 * 1024,
       windowsHide: true,
-      env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: "/tmp" },
+      env: { PATH: environment.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: "/tmp" },
     });
     const passed = !result.error && result.status === 0 && !result.signal;
     results.push({
