@@ -97,6 +97,9 @@ jobs:
       - name: Verify development agent CI isolation and checkout credentials
         run: node tests/development-agent-sandbox-policy.spec.cjs
 
+      - name: Verify host-inspected isolated validation runner contract
+        run: node tests/development-agent-isolated-validation-runner.spec.cjs
+
       - name: Verify disposable development agent container sandbox
         run: node scripts/development-agent/sandbox_harness.cjs
 
