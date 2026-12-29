@@ -188,3 +188,12 @@ The trusted host-side inspection module is .github/agent-runner/sandbox_host_obs
 - El primer intento real #1409 consiguió emitir el token, pero Deno bloqueó el host dinámico `run-actions-1-azure-eastus.actions.githubusercontent.com`; se amplió la allowlist de red a `actions.githubusercontent.com` en ambos workflows. No se imprimió ni persistió el token.
 - CI #1411 validó con éxito `static-checks` y `deployed-test-smoke`; `resend-postgres-isolated` seguía ejecutándose al registrar esta nota. El job OIDC se omitió intencionadamente porque el commit no incluía el marcador; la nueva prueba live aún debe repetirse con el allowlist corregido.
 - No se ha habilitado OIDC en Supabase ni se ha añadido secreto. La aceptación server-side sigue limitada al workflow manual dedicado y `executionAllowed=false`.
+
+
+## 83. Primera verificación OIDC real de GitHub Actions (2026-12-29)
+
+- Se añadió una prueba de regresión para rechazar `Content-Length` malformado o superior al límite en discovery/JWKS. Commit de código: `5bccd27ebd35cf90da5580f6a77f6b1ce6988750`.
+- CI #1422 terminó **4/4 jobs success**: static-checks, optional real GitHub OIDC identity proof, deployed-test-smoke y resend-postgres-isolated.
+- El job OIDC solicitó un token real a GitHub Actions y verificó firma RS256, issuer, audience, repositorio/IDs, owner ID, rama, SHA, workflow ref/SHA, evento `push`, runner environment, run ID/attempt, JTI y ventana temporal. La salida confirmó `verified: true`, `executionAllowed: false`, `sideEffectsPerformed: false`, `tokenPrinted: false` y `tokenPersisted: false`.
+- Esto valida identidad del workflow GitHub-hosted para el SHA `5bccd27...`; no acredita todavía el sandbox de forma criptográfica, no comprueba replay porque el resultado indica `replayChecked: false`, no invoca Supabase y no autoriza ejecución ni escritura.
+- La ruta manual `workflow_dispatch` continúa bloqueada por la exigencia de registro en la rama por defecto. No se modificó `main`, no se habilitó el endpoint de ingesta ni se configuraron secretos.
