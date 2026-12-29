@@ -141,6 +141,7 @@ select is(public.record_platform_autonomy_runner_attestation(
   clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
 ),false,'revoked policy cannot attest a runner');
 
+reset role;
 select is((select count(*)::integer from public.platform_autonomy_runner_attestations),1,'failed and replayed attestations do not add ledger rows');
 
 reset role;
