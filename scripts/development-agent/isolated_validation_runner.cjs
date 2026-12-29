@@ -23,9 +23,10 @@ function validateRunContext(context) {
   return errors;
 }
 
-function buildDockerArgs({ imageId, checkoutPath, cidFile, uid, gid }) {
+function buildDockerArgs({ imageId, checkoutPath, cidFile, uid, gid, commitSha }) {
   if (typeof imageId !== "string" || !/^sha256:[a-f0-9]{64}$/.test(imageId)) throw new TypeError("sandbox_image_id_invalid");
   if (typeof checkoutPath !== "string" || typeof cidFile !== "string" ||
+      typeof commitSha !== "string" || !/^[a-f0-9]{40}$/.test(commitSha) ||
       !Number.isInteger(uid) || uid <= 0 || !Number.isInteger(gid) || gid < 0) {
     throw new TypeError("sandbox_mount_or_identity_invalid");
   }
@@ -43,6 +44,7 @@ function buildDockerArgs({ imageId, checkoutPath, cidFile, uid, gid }) {
     "--mount", `type=bind,src=${checkoutPath},dst=/repo,readonly`,
     "--workdir", "/repo",
     "--env", "HOME=/tmp",
+    "--env", `AUTONOMIQ_CHECKOUT_EXPECTED_SHA=${commitSha}`,
     imageId,
     "node", "scripts/development-agent/sandbox_validation_entrypoint.cjs", PROFILE,
   ];
@@ -156,7 +158,7 @@ function runIsolatedValidation(context, dependencies = {}) {
     const uid = typeof process.getuid === "function" ? process.getuid() : 0;
     const gid = typeof process.getgid === "function" ? process.getgid() : 0;
     if (uid === 0) throw new Error("sandbox_host_must_not_run_as_root");
-    const args = buildDockerArgs({ imageId, checkoutPath: checkout, cidFile, uid, gid });
+    const args = buildDockerArgs({ imageId, checkoutPath: checkout, cidFile, uid, gid, commitSha: context.commitSha });
     failureStage = "execute_read_only_sandbox";
     const docker = spawn("docker", args, {
       cwd: sourceRoot, encoding: "utf8", timeout: 240000, maxBuffer: MAX_CONTAINER_OUTPUT,
@@ -172,6 +174,9 @@ function runIsolatedValidation(context, dependencies = {}) {
     if (!report || report.profile !== PROFILE || typeof report.success !== "boolean" ||
         !Array.isArray(report.tests) || report.tests.length > 30 ||
         report.tests.some((item) => !item || typeof item.test !== "string" || typeof item.passed !== "boolean") ||
+        !report.checkoutAttestation || report.checkoutAttestation.commitSha !== context.commitSha ||
+        report.checkoutAttestation.headVerified !== true || report.checkoutAttestation.commitObjectVerified !== true ||
+        report.checkoutAttestation.treeObjectVerified !== true ||
         !report.taskQueue || report.taskQueue.state !== "paused" ||
         report.taskQueue.queueValid !== true || report.taskQueue.queueEnabled !== false ||
         report.taskQueue.selectedTask !== null || report.taskQueue.executionAllowed !== false ||
@@ -188,6 +193,7 @@ function runIsolatedValidation(context, dependencies = {}) {
       commitSha: context.commitSha,
       profile: PROFILE,
       taskQueue: report.taskQueue,
+      checkoutAttestation: report.checkoutAttestation,
       tests: report.tests,
       testCount: report.testCount,
       passedCount: report.passedCount,
