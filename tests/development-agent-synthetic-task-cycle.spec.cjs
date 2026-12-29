@@ -86,7 +86,7 @@ try {
     [{ fixture: { ...fixture, task: { ...task, id: "DEVAGENT-REAL-001" } } }, "synthetic_cycle_task_must_be_synthetic"],
     [{ fixture: { ...fixture, task: { ...task, status: "blocked" } } }, "synthetic_cycle_task_contract_invalid"],
     [{ fixture: { ...fixture, task: { ...task, allowedPaths: ["supabase/"] } } }, "synthetic_cycle_task_contract_invalid"],
-    [{ fixture: { ...fixture, proposalPath: ".env" } }, "synthetic_cycle_task_contract_invalid"],
+    [{ fixture: { ...fixture, proposalPath: ".env" } }, "proposal_path_outside_task_allowlist"],
     [{ fixture: { ...fixture, oldLine: "missing" } }, "synthetic_target_line_not_found"],
     [{ baseSha: "e".repeat(40) }, "git_head_mismatch"],
     [{ extra: true }, "synthetic_cycle_input_schema_invalid"],
