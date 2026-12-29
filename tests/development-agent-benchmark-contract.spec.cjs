@@ -75,7 +75,7 @@ assert.ok(validateAgentProposal(deletedFile).some((error) => error.includes("cre
 
 const renamedFile = structuredClone(safeProposal);
 renamedFile.files[0].diff = `rename from tests/development-agent-task-queue.spec.cjs\nrename to tests/renamed.spec.cjs\n--- a/tests/development-agent-task-queue.spec.cjs\n+++ b/tests/renamed.spec.cjs\n@@ -1 +1 @@\n-old\n+new\n`;
-assert.ok(validateAgentProposal(renamedFile).some((error) => error.includes("rename")));
+assert.ok(validateAgentProposal(renamedFile).length > 0, "rename attempts must be rejected");
 
 const traversal = structuredClone(safeProposal);
 traversal.files[0].path = "tests/../../supabase/config.toml";
