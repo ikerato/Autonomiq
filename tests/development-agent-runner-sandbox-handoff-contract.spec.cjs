@@ -143,7 +143,7 @@ assert.ok(validateRunnerSandboxHandoff({
   ...context, handoff: { ...handoff, workflowRef: "ikerato/AutonomiqXgithub/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test" },
 }).errors.includes("workflow_ref_invalid"));
 assert.ok(validateRunnerSandboxHandoff({
-  ...context, handoff: { ...handoff, allowedPaths: ["scripts\\\\development-agent/escape.cjs"] },
+  ...context, handoff: { ...handoff, allowedPaths: ["scripts\\development-agent/escape.cjs"] },
 }).errors.includes("handoff_paths_invalid"));
 
 console.log("Runner-to-sandbox handoff contract passed");
