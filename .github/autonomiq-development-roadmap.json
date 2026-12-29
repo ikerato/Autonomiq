@@ -29,7 +29,7 @@
     "mainHead": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
     "oidcProposalIngest": "implemented_but_feature_gated_off",
     "liveGitHubOidc": "not_yet_exercised_workflow_dispatch_requires_default_branch_registration",
-    "developmentAgentWorkflow": "manual_identity_check_workflow_added_and_static_contract_ci_passed",
+    "developmentAgentWorkflow": "manual_identity_check_workflow_on_feature_branch_static_ci_passed_live_dispatch_blocked_by_default_branch_requirement",
     "taskQueueEnabled": false,
     "ownerControlPlane": "design_only_not_implemented",
     "proposalGeneration": "offline_contract_only_no_model_calls",
@@ -42,7 +42,7 @@
       "id": "AGENT-01",
       "name": "Live runner identity proof",
       "domain": "internal_agent",
-      "status": "in_progress",
+      "status": "blocked",
       "dependsOn": [],
       "deliverables": [
         "Manual workflow with least-privilege id-token: write",
@@ -55,7 +55,7 @@
         "No repository write permission",
         "No Supabase endpoint call or side effect"
       ],
-      "ownerGate": null
+      "ownerGate": "The live identity workflow is committed and statically validated, but workflow_dispatch must be registered on the default branch before it can be run. Do not modify main or merge without owner approval; proceed with independent safe tasks meanwhile."
     },
     {
       "id": "AGENT-02",
