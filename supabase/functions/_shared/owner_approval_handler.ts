@@ -1,0 +1,225 @@
+import { buildCorsHeaders, parseRequiredAllowedOrigins } from "./security.ts";
+
+type Query = PromiseLike<{ data: any; error: any }> & {
+  select(columns: string): Query;
+  eq(column: string, value: unknown): Query;
+  maybeSingle(): PromiseLike<{ data: any; error: any }>;
+};
+type SupabaseClient = {
+  auth: { getUser(): PromiseLike<{ data: { user: any }; error: any }> };
+  from(table: string): Query;
+  rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: any }>;
+};
+export type OwnerApprovalDependencies = {
+  env(name: string): string | undefined;
+  createUserClient(url: string, key: string, authorization: string): SupabaseClient;
+  createAdmin(url: string, key: string): SupabaseClient;
+  now?: () => number;
+  crypto?: Crypto;
+};
+const REPOSITORY = "ikerato/Autonomiq";
+const BRANCH = "feature/auth-recovery-test";
+const MAX_BODY_BYTES = 24000;
+const MAX_DIFF_LENGTH = 18000;
+const MAX_APPROVAL_MS = 15 * 60 * 1000;
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const SHA40 = /^[a-f0-9]{40}$/i;
+const SHA64 = /^[a-f0-9]{64}$/i;
+const PROPOSAL_KEYS = [
+  "version", "proposalId", "repository", "branch", "baseSha", "taskId",
+  "summary", "path", "baseBlobSha", "unifiedDiff",
+] as const;
+const APPROVAL_FIELDS = [
+  "version", "approvalId", "proposalSha256", "repository", "branch",
+  "baseSha", "path", "ownerSubject", "issuedAt", "expiresAt", "nonce",
+] as const;
+
+function response(body: unknown, status: number, headers: Record<string, string>) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { ...headers, "Cache-Control": "no-store" },
+  });
+}
+async function readBody(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const length = Number(request.headers.get("content-length") || "0");
+    if (length > MAX_BODY_BYTES || !request.body) return null;
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        total += part.value.byteLength;
+        if (total > MAX_BODY_BYTES) { await reader.cancel(); return null; }
+        chunks.push(part.value);
+      }
+    } finally { reader.releaseLock(); }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    const parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown> : null;
+  } catch { return null; }
+}
+function hex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function safePath(path: unknown): path is string {
+  if (typeof path !== "string" || path.length < 1 || path.length > 300 ||
+      !/^(?:docs|tests|scripts\/development-agent)\/[A-Za-z0-9._/-]+$/.test(path)) return false;
+  return !path.split("/").some((part) =>
+    ["", ".", "..", ".git", ".env", "secrets", "credentials"].includes(part.toLowerCase())
+  );
+}
+function validateDiff(diff: unknown, expectedPath: string): boolean {
+  if (typeof diff !== "string" || diff.length < 1 || diff.length > MAX_DIFF_LENGTH ||
+      diff.includes("\r") || diff.includes("\0")) return false;
+  const lines = diff.split("\n");
+  if (lines.at(-1) === "") lines.pop();
+  if (lines.length < 5) return false;
+  const header = /^diff --git a\/(.+) b\/(.+)$/.exec(lines[0]);
+  if (!header || header[1] !== expectedPath || header[2] !== expectedPath) return false;
+  let index = 1;
+  if (lines[index]?.startsWith("index ")) {
+    if (!/^index [a-f0-9]{7,64}\.{2}[a-f0-9]{7,64}(?: 100644)?$/i.test(lines[index])) return false;
+    index++;
+  }
+  if (lines[index] !== "--- a/" + expectedPath || lines[index + 1] !== "+++ b/" + expectedPath) return false;
+  index += 2;
+  let hunks = 0;
+  while (index < lines.length) {
+    const match = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$/.exec(lines[index]);
+    if (!match) return false;
+    const oldExpected = match[2] === undefined ? 1 : Number(match[2]);
+    const newExpected = match[4] === undefined ? 1 : Number(match[4]);
+    if (![oldExpected, newExpected].every((n) => Number.isSafeInteger(n) && n <= 10000)) return false;
+    index++;
+    let oldActual = 0, newActual = 0;
+    while (index < lines.length && !lines[index].startsWith("@@ ")) {
+      const line = lines[index];
+      if (/^(?:diff --git |GIT binary patch|Binary files |old mode |new mode |deleted file mode |new file mode |rename |copy )/.test(line)) return false;
+      if (line.startsWith("\\ No newline at end of file")) { index++; continue; }
+      if (line.startsWith(" ")) { oldActual++; newActual++; }
+      else if (line.startsWith("+")) newActual++;
+      else if (line.startsWith("-")) oldActual++;
+      else return false;
+      index++;
+    }
+    if (oldActual !== oldExpected || newActual !== newExpected) return false;
+    hunks++;
+  }
+  return hunks > 0;
+}
+function validateProposal(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const proposal = value as Record<string, unknown>;
+  if (Object.keys(proposal).length !== PROPOSAL_KEYS.length ||
+      Object.keys(proposal).some((key) => !PROPOSAL_KEYS.includes(key as typeof PROPOSAL_KEYS[number])) ||
+      PROPOSAL_KEYS.some((key) => !Object.prototype.hasOwnProperty.call(proposal, key))) return false;
+  if (proposal.version !== 1 ||
+      typeof proposal.proposalId !== "string" || !/^PROP-[A-Z0-9-]{3,48}$/.test(proposal.proposalId) ||
+      proposal.repository !== REPOSITORY || proposal.branch !== BRANCH ||
+      typeof proposal.baseSha !== "string" || !SHA40.test(proposal.baseSha) ||
+      typeof proposal.taskId !== "string" || !/^DEVAGENT-[A-Z0-9-]{3,48}$/.test(proposal.taskId) ||
+      typeof proposal.summary !== "string" || proposal.summary.trim().length < 8 || proposal.summary.length > 500 ||
+      !safePath(proposal.path) || typeof proposal.baseBlobSha !== "string" || !SHA40.test(proposal.baseBlobSha)) return false;
+  return validateDiff(proposal.unifiedDiff, proposal.path);
+}
+function proposalHashPayload(proposal: Record<string, unknown>) {
+  return {
+    version: proposal.version, proposalId: proposal.proposalId,
+    repository: proposal.repository, branch: proposal.branch, baseSha: proposal.baseSha,
+    taskId: proposal.taskId, summary: proposal.summary, path: proposal.path,
+    baseBlobSha: proposal.baseBlobSha, unifiedDiff: proposal.unifiedDiff,
+  };
+}
+function approvalPayload(approval: Record<string, unknown>) {
+  return JSON.stringify(Object.fromEntries(APPROVAL_FIELDS.map((key) => [key, approval[key]])));
+}
+async function hmacHex(keyText: string, payload: string, cryptoImpl: Crypto): Promise<string> {
+  const key = await cryptoImpl.subtle.importKey(
+    "raw", new TextEncoder().encode(keyText), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const signature = await cryptoImpl.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return hex(new Uint8Array(signature));
+}
+export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
+  return async (request: Request): Promise<Response> => {
+    const origins = parseRequiredAllowedOrigins(deps.env("APP_ALLOWED_ORIGINS"));
+    const cors = buildCorsHeaders(request, origins);
+    const respond = (body: unknown, status = 200) => response(body, status, cors);
+    if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
+    if (request.method !== "POST") return respond({ error: "Method not allowed" }, 405);
+    const origin = request.headers.get("Origin");
+    if (origin && !origins.includes(origin)) return respond({ error: "Origin not allowed" }, 403);
+    if (deps.env("PLATFORM_OWNER_APPROVAL_ENABLED") !== "true") {
+      return respond({ error: "Owner approval is disabled" }, 503);
+    }
+    const authorization = request.headers.get("Authorization");
+    if (!authorization?.startsWith("Bearer ") || authorization.length <= 7) {
+      return respond({ error: "Authentication required" }, 401);
+    }
+    const body = await readBody(request);
+    if (!body || Object.keys(body).length !== 2 || body.action !== "issue" ||
+        !Object.prototype.hasOwnProperty.call(body, "proposal") || !validateProposal(body.proposal)) {
+      return respond({ error: "Invalid approval request" }, 400);
+    }
+    const url = deps.env("SUPABASE_URL");
+    const anonKey = deps.env("SUPABASE_ANON_KEY");
+    const serviceKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
+    const signingKey = deps.env("PLATFORM_APPROVAL_SIGNING_KEY");
+    if (!url || !anonKey || !serviceKey || !signingKey || new TextEncoder().encode(signingKey).length < 32) {
+      return respond({ error: "Owner approval is not configured" }, 503);
+    }
+    const cryptoImpl = deps.crypto ?? crypto;
+    try {
+      const userClient = deps.createUserClient(url, anonKey, authorization);
+      const { data: userData, error: authError } = await userClient.auth.getUser();
+      const ownerId = userData.user?.id;
+      if (authError || typeof ownerId !== "string" || !UUID.test(ownerId)) {
+        return respond({ error: "Invalid session" }, 401);
+      }
+      const admin = deps.createAdmin(url, serviceKey);
+      const { data: membership, error: membershipError } = await admin.from("platform_memberships")
+        .select("user_id").eq("user_id", ownerId).eq("role", "platform_owner")
+        .eq("status", "active").maybeSingle();
+      if (membershipError || !membership) return respond({ error: "Platform owner access denied" }, 403);
+
+      const proposal = body.proposal as Record<string, unknown>;
+      const canonical = JSON.stringify(proposalHashPayload(proposal));
+      const digest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
+      const proposalSha256 = hex(new Uint8Array(digest));
+      const now = (deps.now ?? Date.now)();
+      if (!Number.isSafeInteger(now)) return respond({ error: "Owner approval unavailable" }, 503);
+      const issuedAt = now;
+      const expiresAt = now + 5 * 60 * 1000;
+      const nonceBytes = new Uint8Array(32);
+      cryptoImpl.getRandomValues(nonceBytes);
+      const nonce = hex(nonceBytes);
+      const approvalId = "APR-" + hex(cryptoImpl.getRandomValues(new Uint8Array(16))).toUpperCase();
+      const approval: Record<string, unknown> = {
+        version: 1, approvalId, proposalSha256,
+        repository: REPOSITORY, branch: BRANCH, baseSha: proposal.baseSha,
+        path: proposal.path, ownerSubject: ownerId, issuedAt, expiresAt, nonce,
+      };
+      approval.signature = await hmacHex(signingKey, approvalPayload(approval), cryptoImpl);
+      const nonceDigest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(nonce));
+      const { data: issued, error: issueError } = await admin.rpc("issue_platform_approval", {
+        p_owner_user_id: ownerId,
+        p_nonce_sha256: "\\x" + hex(new Uint8Array(nonceDigest)),
+        p_approval_id: approvalId,
+        p_proposal_sha256: proposalSha256,
+        p_expires_at: new Date(expiresAt).toISOString(),
+      });
+      if (issueError || issued !== true) return respond({ error: "Could not issue owner approval" }, 409);
+      return respond({
+        success: true, approval, executionAllowed: false,
+        approvalRequired: true, sideEffectsPerformed: false,
+      });
+    } catch {
+      return respond({ error: "Owner approval is temporarily unavailable" }, 503);
+    }
+  };
+}
