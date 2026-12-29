@@ -43,23 +43,20 @@
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": "542edfd7cad695f09461100d34b4a338df65f47b",
-    "lastCiRunInProgress": 1473,
+    "lastCodeCommitUnderValidation": "050a4ec0292ce97147ee6f3ca8e700c3c6dd5da4",
+    "lastCiRunInProgress": 1474,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
-    "latestBranchHead": "5cd182880a0edb414e4ab965d8b68605a79f009d",
+    "latestBranchHead": "06677e6da2ba8dcd722fbac42ef3a1f6ff4b8091",
     "sandboxAttestation": "handoff requires authenticated host verifier plus exact Docker inspection digest binding; local observer remains untrusted",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
-      "run": 1473,
-      "sha": "542edfd7cad695f09461100d34b4a338df65f47b",
-      "deployedTestSmoke": "success",
-      "staticChecks": "in_progress",
-      "resendPostgresIsolated": "in_progress",
-      "optionalRealOidcProof": "skipped"
+      "run": 1474,
+      "status": "in_progress",
+      "note": "documentation-only run; corrected migration code SHA 050a4ec awaits its own CI run"
     },
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
-    "ownerPolicyCommitBinding": "implemented locally; policy signature and OIDC attestation bind exact owner-approved sourceCommitSha; migration 008 SQL regex corrected after CI #1470 detected malformed literal; CI #1473 revalidation in progress"
+    "ownerPolicyCommitBinding": "implemented locally; exact owner-approved sourceCommitSha enforced in signed policy and OIDC attestation; migration duplicate SQL fragment removed; corrected code commit 050a4ec pending CI"
   },
   "phases": [
     {
