@@ -238,7 +238,9 @@ export function createOidcProposalIngestHandler(deps: OidcProposalIngestDependen
     if (request.method !== "POST") return respond({ error: "Method not allowed" }, 405);
     const origin = request.headers.get("Origin");
     if (origin && !origins.includes(origin)) return respond({ error: "Origin not allowed" }, 403);
-    if (deps.env("PLATFORM_AGENT_OIDC_INGEST_ENABLED") !== "true") {
+    if (deps.env("PLATFORM_AGENT_OIDC_INGEST_ENABLED") !== "true" ||
+        deps.env("PLATFORM_AUTONOMY_POLICY_ENABLED") !== "true" ||
+        deps.env("PLATFORM_AUTONOMY_OIDC_ATTESTATION_ENABLED") !== "true") {
       return respond({ error: "OIDC proposal ingestion is disabled" }, 503);
     }
     const url = deps.env("SUPABASE_URL");
@@ -283,6 +285,9 @@ export function createOidcProposalIngestHandler(deps: OidcProposalIngestDependen
       const policyCheck = await verifyStoredPolicy(activePolicy, ownerId, signingKey, cryptoImpl, now);
       if (!policyCheck.verified) return respond({ error: "Active owner policy integrity check failed" }, 409);
       const identity = identityResult.identity;
+      if (identity.sha !== (body as any).record.proposal.baseSha) {
+        return respond({ error: "Proposal base commit does not match the attested runner commit" }, 409);
+      }
       const { data, error } = await admin.rpc("ingest_platform_development_proposal_review_oidc", {
         p_policy_id: policyCheck.policyId,
         p_owner_user_id: ownerId,
