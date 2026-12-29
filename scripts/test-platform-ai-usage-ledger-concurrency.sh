@@ -44,7 +44,7 @@ SQL
 psql_named autonomiq-usage-reserve-a >"$A_DIR/a.out" 2>"$A_DIR/a.err" <<SQL &
 begin;
 set local role service_role;
-select set_config('request.jwt.claim.role','service_role',true);
+set local request.jwt.claim.role = 'service_role';
 select coalesce(public.reserve_platform_ai_usage(
  '$RESERVATION_A','@cf/zai-org/glm-4.7-flash',100,128,'synthetic',clock_timestamp()+interval '30 seconds'
 )->>'ok','false');
