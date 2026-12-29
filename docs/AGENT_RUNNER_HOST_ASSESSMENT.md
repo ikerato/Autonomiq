@@ -102,3 +102,6 @@ An OIDC-only proposal-ingestion endpoint and atomic SQL RPC now exist in the tes
 ## Manual identity workflow and end-to-end roadmap — 2026-12-29
 
 Added a manual-only identity-check workflow on the feature branch with contents: read and job-scoped id-token: write. It verifies a real GitHub Actions OIDC token locally against the pinned issuer/JWKS and expected repository/ref/workflow claims, without calling Supabase or persisting the token. The workflow has not been executed. GitHub requires workflow_dispatch workflows to be present on the default branch for manual dispatch; main remains untouched, so no live run is claimed. The complete task/dependency plan is in .github/autonomiq-development-roadmap.json and docs/DEVELOPMENT_AGENT_EXECUTION_PLAYBOOK.md.
+
+
+CI #1368 (commit 48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105) passed 3/3 jobs. The workflow contract and Deno type-check passed. This does not represent a live OIDC token run; the manual workflow has not been dispatched.
