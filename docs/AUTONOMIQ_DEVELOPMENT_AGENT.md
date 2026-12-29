@@ -649,3 +649,14 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - CI #1184 falló por una assertion de contador que esperaba 21 tras ampliar el perfil a 22; corregido en #1185. CI #1185 terminó 3/3 success (run 52502081464, SHA 0f11694adebb7ae57e859cde514f18f3c0ab85ae).
 - No hay generación de propuestas por modelo, conexión Supabase, escritura de archivos, diffs aplicados ni commits. Cola disabled y DEVAGENT-001 blocked.
 - Siguiente: conectar una entrada sintética al pipeline y obtener el blob base desde el checkout efímero, sin red ni inferencia.
+
+
+## 55. Snapshot del archivo base desde checkout y dry-run integrado
+
+- Nuevo `proposal_checkout_snapshot.cjs`: lee un único archivo desde checkout real con allowlist por tarea, comprobaciones de ruta y raíz, rechazo de symlinks/hardlinks, archivo regular, límite de tamaño, apertura `O_NOFOLLOW` y verificación de metadatos antes/después.
+- Nuevo `proposal_checkout_dry_run.cjs`: exige coincidencia entre checkoutCommitSha y baseSha, carga el blob real y ejecuta el pipeline de preview/review record.
+- Sin red ni escrituras. No aplica diffs ni crea commits. El review queda awaiting_owner_review.
+- Tests cubren checkout válido, hash base manipulado, commit diferente, rutas no autorizadas, symlink/hardlink y otros fallos. Perfil aislado ampliado a 24 tests.
+- CI #1195, SHA `540f099fd5e3c5952ee51149d4b28a328a0e8441`: 3/3 jobs success.
+- No hay generador autónomo ni runner dedicado; no se usa modelo, no se conecta Supabase, DEVAGENT-001 sigue blocked y cola disabled.
+- Próximo: productor determinista de propuesta sintética sobre checkout efímero; sin modelo, red ni permisos de escritura.
