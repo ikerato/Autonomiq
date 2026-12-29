@@ -322,3 +322,10 @@ La primera consola que se implemente debe ser útil aunque el agente siga apagad
 ### Decisión de seguridad
 
 No se crea ahora ninguna tabla de roles ni endpoint admin: faltan la decisión de identidad y el inventario completo de integraciones. No se añade service_role al frontend, no se relajan políticas RLS y no se cambian permisos existentes.
+
+
+## Estado de implementación — 2026-12-29
+
+El Owner Control Plane continúa siendo un diseño, no una consola web desplegada. El bot interno ya dispone de observación GitHub read-only, planificación pausada, revisión de propuestas, política owner-bound, atestación OIDC server-side gated, ledger anti-replay, workspace temporal y validación Docker read-only. Se ha añadido un contrato offline para propuestas Gemini; no hay generación IA activa ni ejecución autónoma.
+
+La consola web privada sigue siendo necesaria para mostrar Overview, Development/CI, Agents, Automations, propuestas y evidencias, auditoría, aprobaciones y controles de pausa. Antes de construir su superficie privilegiada hay que cerrar el mecanismo de identidad/membresía de plataforma y los DTOs read-only server-side. No exponer service_role ni conceder privilegios globales al navegador. Mantener el panel cliente separado de Owner Control Plane.
