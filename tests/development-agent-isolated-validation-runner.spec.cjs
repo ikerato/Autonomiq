@@ -92,6 +92,7 @@ const expectedInspection = {
   checkoutPath: "/tmp/ephemeral-checkout",
   user: "1001:1001",
   exitCode: 0,
+  baseImageEnv: ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"],
 };
 const verifiedInspection = validateDockerInspection(inspection, expectedInspection);
 assert.equal(verifiedInspection.accepted, true);
