@@ -223,3 +223,8 @@ The trusted host-side inspection module is .github/agent-runner/sandbox_host_obs
 ## Registro CI — 2026-12-29
 
 Runs #1436, #1439 y #1442 terminaron `success` en los tres jobs obligatorios (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`). En #1442, el job opcional OIDC real fue `skipped`; tampoco se ejecutaron los tests autenticados de Resend/preferencias/Gemini en el smoke de TEST. Por tanto, este CI valida los contratos offline y los jobs indicados, pero no la identidad OIDC `workflow_dispatch`, la autenticidad server-side de sandbox ni las rutas autenticadas omitidas. Mantener el sistema fail-closed y las automatizaciones de desarrollo deshabilitadas.
+
+
+## Handoff contract hardening — 2026-12-29
+
+Cambios fail-closed: path validation rechaza backslash simple; `workflowRef` exige `.github` literal; la evidencia OIDC debe estar ligada a `workflow_dispatch` (no `push`). Tests negativos añadidos y ejecutados correctamente en el job `static-checks` de CI #1448. El run completo permanece `in_progress` al cierre de esta nota; no promocionar como CI verde hasta su conclusión. La prueba OIDC real opcional está `skipped`.
