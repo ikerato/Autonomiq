@@ -30,6 +30,12 @@ begin
   if coalesce(auth.role(), '') <> 'service_role'
      or p_record is null
      or jsonb_typeof(p_record) <> 'object'
+     or p_record->'proposal'->>'repository' is distinct from p_repository
+     or p_record->'proposal'->>'branch' is distinct from 'feature/auth-recovery-test'
+     or p_record->'proposal'->>'baseSha' is distinct from p_commit_sha
+     or p_record->>'approvalRequired' is distinct from 'true'
+     or p_record->>'executionAllowed' is distinct from 'false'
+     or p_record->>'sideEffectsPerformed' is distinct from 'false'
   then
     return false;
   end if;
