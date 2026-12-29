@@ -14770,3 +14770,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1106 corresponde al HEAD anterior de migración/test `78a6626e60c5598c7700465ead23d8eaad12a7bc` y estaba queued. Comprobar resultado exacto antes de seguir.
 - Automatización programada pausada, cola disabled, `DEVAGENT-001` blocked. Sin tokens, secretos, billing, despliegues ni cambios remotos.
 - Siguiente paso: verificar #1106 y, si pasa, crear adaptador Supabase server-only para el ledger sin habilitar la ejecución. Añadir tests de concurrencia y fallos. Mantener el hard lock.
+
+
+## 38. Adaptador Supabase para el ledger de consumo (2026-12-29)
+
+- El CI #1106 terminó 3/3 success para SHA `78a6626e60c5598c7700465ead23d8eaad12a7bc`; validó el código anterior a la inclusión final de la migración.
+- Añadido test estático `development-agent-usage-budget-migration-contract.spec.cjs`; en CI #1108 su step terminó success. Comprueba RLS, permisos, condiciones de reserva, límite diario, liquidación única y pausa.
+- Añadido `scripts/development-agent/supabase_usage_budget_store.cjs`: adaptador inyectado (no crea cliente, no lee env, no contiene URL ni credenciales) para leer la política privada y llamar a RPC de reserva/liquidación. No hay acceso remoto configurado en el módulo.
+- Añadido test `development-agent-supabase-usage-budget-store.spec.cjs` con cliente Supabase simulado: mapeo de política, argumentos RPC, UUID, rechazo de datos no sintéticos y fallos de permisos. Sin red ni credenciales reales.
+- Workflow y observador read-only incluyen ambos tests. CI #1112 se encontraba en curso antes de ejecutar los nuevos pasos; #1113 corresponde al HEAD exacto `72fa5f3ecb7dbf9819dd25140ba15e7e042b48e1` y estaba queued/en ejecución al documentar.
+- La suite pgtap de la migración (28 assertions) se ejecuta en el job Supabase local mediante `supabase test db --local`; no se ha aplicado migración remota. Debe confirmarse su resultado en el job aislado.
+- El adaptador no está conectado al transporte ni al runner. El controlador sigue con `EXECUTION_HARD_LOCKED = true`; no hay inferencias, gasto, secretos ni ejecución del agente.
+- HEAD de rama al documentar: `72fa5f3ecb7dbf9819dd25140ba15e7e042b48e1`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
+- Próximo paso: esperar CI #1113 y verificar el pgtap real. Si pasa, realizar revisión de seguridad de las RPC y del adaptador antes de conectar el ledger al transporte; mantener el hard lock.
