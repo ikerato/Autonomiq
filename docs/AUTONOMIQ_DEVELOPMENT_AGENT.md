@@ -2,7 +2,8 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: primer ciclo sintético completo tarea → selección acotada → atestación Git → propuesta determinista → preview → expediente de revisión hash-bound verificado. CI #1235, SHA `031fffb770c62afcf35eee642b118f081e46659f`, 3/3 jobs success; perfil aislado 27 tests. Sin inferencia IA ni conexión a la cola real; cola `enabled: false`, `DEVAGENT-001` bloqueada. Sin writer, commits, deploys ni cambios de producción.
+> Bloque activo: ciclo sintético tarea → propuesta → revisión implementado y validado; añadido generador de borradores de tareas desde señales del planificador read-only, siempre sujeto a aprobación y sin encolar. CI #1242, SHA `8fc61540007414d7f1cec9a51a6d83eee0635499`, 3/3 jobs success; perfil aislado 28 tests. Sin inferencia IA ni conexión a la cola real; cola `enabled: false`, `DEVAGENT-001` bloqueada. Sin writer, commits, deploys ni cambios de producción.
+
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
 > Entorno de pruebas: `AUTONOMIQ-TEST` (separado de producción).
@@ -15012,3 +15013,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de `feature/auth-recovery-test` en el código probado: `031fffb770c62afcf35eee642b118f081e46659f`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta.
 - Límite: sigue siendo un ciclo determinista con datos sintéticos; no razona sobre tareas reales, no lee la cola real para seleccionar trabajo, no usa Gemini/Workers AI, no escribe archivos ni aplica diffs. El expediente se crea en memoria y no se persiste en Supabase. No hay un bot ejecutándose continuamente.
 - Siguiente bloque: preparar una interfaz de ingestión read-only para que el agente pueda recibir un contexto real y limitado desde una fuente aprobada, sin poder seleccionar tareas bloqueadas ni ejecutar cambios; diseñar un registro de propuestas en memoria/artefacto local primero, sin persistencia remota ni inferencia IA hasta validar coste y autorización.
+
+
+## 59. Borradores de tareas desde el planificador read-only (2026-12-29)
+
+- Añadido `scripts/development-agent/read_only_task_draft.cjs`: transforma una recomendación ya validada del planificador en un borrador de tarea, sin insertarlo en la cola. Solo acepta planes `planned_paused`, cola confirmada desactivada, sin efectos laterales, y señales `ci_failure`, `validation_gap` o `documentation_drift` con acción recomendada exacta.
+- Rechaza decisiones protegidas (`blocked_dependency`), ramas/repositorios incorrectos, rutas no allowlisted, campos desconocidos, planes esperando CI o intentos de ejecución. El borrador limita `allowedPaths` al archivo de evidencia y selecciona `docs-only` o `node-contract-only` según la ruta.
+- El borrador queda `status: draft`, `requiresOwnerApproval: true`, `queueMutationAllowed: false`, `executionAllowed: false`, `sideEffectsPerformed: false`. Incluye SHA-256 determinista para detectar alteraciones accidentales; ese hash no es una firma ni sustituye una autorización criptográfica del propietario.
+- Test nuevo integrado en CI y perfil Docker read-only; perfil ampliado de 27 a 28 tests. CI #1242, run `52527894459`, SHA `8fc61540007414d7f1cec9a51a6d83eee0635499`: 3/3 jobs success. Pasaron prueba directa de intake, ejecución de los 28 tests en contenedor, browser validation, smoke AUTONOMIQ-TEST y PostgreSQL efímero.
+- HEAD de código probado: `8fc61540007414d7f1cec9a51a6d83eee0635499`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta. Cola real sigue disabled y `DEVAGENT-001` blocked.
+- Límite: el borrador se genera a partir de un plan suministrado; no invoca por sí mismo el observador GitHub, no crea tareas persistentes ni propone cambios de código. No usa IA, no escribe archivos, no cambia la cola ni ejecuta nada.
+- Siguiente: unir observador read-only → planificador → borrador de tarea en un pipeline offline verificable, conservando el SHA de snapshot y evidencia. El pipeline debe rechazar snapshots obsoletos o señales sin CI exacto; seguirá sin persistencia, IA ni writer.
