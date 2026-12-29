@@ -15240,3 +15240,7 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Owner Control Plane sigue siendo diseño y no una web funcional. Se incorpora como fase OCP-01/OCP-02 del roadmap: primero consola privada read-only, identidad de plataforma y DTOs server-side; después aprobaciones hash-bound, auditoría y kill switches. No se expondrán secretos ni privilegios en navegador.
 - La fase PRODUCT-01 (i18n) queda needs_audit, no se presume pendiente ni completada: el agente debe contrastar el estado actual y CI antes de continuar con Resend, Stripe, WhatsApp, Calendar y automatizaciones.
 - Estado de seguridad: main sigue intacta; no merge, deploy, migración remota, llamadas de IA, pagos ni comunicaciones externas. El primer workflow solo solicita identidad efímera y no ejecuta tareas.
+
+
+- CI #1368, run 52567436207, validó el commit de código 48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105: 3/3 jobs success (static-checks, deployed-test-smoke, resend-postgres-isolated). El contrato del workflow/roadmap pasó y Deno check del verificador live OIDC junto al verificador y handlers OIDC pasó. El primer run de integración detectó TS2345 por widening de literales; se corrigió con as const y el CI final quedó verde.
+- CI no ejecutó el nuevo workflow manual ni solicitó un token OIDC real. No se debe marcar AGENT-01 como completo hasta obtener una ejecución real autorizada; el código/contratos están listos, pero la prueba live sigue pendiente por el requisito de registro del workflow_dispatch en la rama predeterminada.
