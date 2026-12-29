@@ -35,7 +35,7 @@ async function main() {
   });
   if (!response.ok || !response.body) throw new Error("github_oidc_token_request_failed:" + response.status);
   const declaredLength = response.headers.get("content-length");
-  if (declaredLength !== null && (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > 32768)) {
+  if (declaredLength !== null && (!/^\d+$/.test(declaredLength) || Number(declaredLength) > 32768)) {
     await response.body.cancel();
     throw new Error("github_oidc_token_response_too_large");
   }
