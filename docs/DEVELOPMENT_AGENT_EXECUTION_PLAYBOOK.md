@@ -248,3 +248,11 @@ Run #1448 (`52599140556`), commit `0dd89a0865d7beea57c47ea4cd4cdce585cd3240`, co
 ## CI #1454 final result — 2026-12-29
 
 Run #1454 (`52600178726`), code SHA `31cd31f49ccf44762162301f8c0e1c9c4d427694`, completed `success`. All three required jobs passed: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`. This validates the OIDC token endpoint hardening and Deno type-check correction alongside the existing branch checks and isolated database tests. The optional real OIDC identity proof remained `skipped`; no live `workflow_dispatch` identity was exercised. The latest documentation-only commit may start a new CI run; the code SHA above is the one validated by #1454.
+
+
+## Push OIDC request endpoint parity — 2026-12-29
+
+- Se aplicó la misma protección del endpoint de token OIDC al verificador de `push`: host HTTPS exacto `pipelines.actions.githubusercontent.com`, sin redirecciones, límite streaming de 32 KiB y validación estricta del JSON/token.
+- Se añadieron assertions al contrato del workflow para cubrir el verificador de `push` y evitar regresiones.
+- CI #1457 (SHA `af36c811b554a62dff146f71c3ee14a202201855`) está en curso: `deployed-test-smoke` success; el type-check y pruebas server-side OIDC ya success; `static-checks` y `resend-postgres-isolated` siguen en ejecución. La prueba OIDC real opcional permanece `skipped`.
+- Mantener la conclusión CI pendiente hasta que ambos jobs restantes terminen. No habilitar ingesta ni ejecución.
