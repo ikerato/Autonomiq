@@ -592,3 +592,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Concurrencia de Stripe, WhatsApp, automation worker y AI usage ledger también success; smoke AUTONOMIQ-TEST success.
 - Sin migraciones remotas, deploy, secretos ni ejecución autónoma. La tarea inicial continúa bloqueada.
 - Siguiente: hacer que el endpoint de aprobación consuma únicamente un review_id persistido y validado.
+
+
+## 49. Owner approval vinculado al registro persistido
+
+- El endpoint `platform-owner-approval` exige ahora `reviewId` para issue/consume. Ya no acepta una propuesta libre enviada por el navegador.
+- El backend recupera el registro privado con service_role y valida su esquema cerrado, estado awaiting_owner_review, flags no ejecutables, coherencia de columnas/payload, scope, tarea y hash de propuesta antes de emitir o consumir la aprobación.
+- Las tareas bloqueadas siguen sin poder aprobarse; solo pending es elegible. Emitir/consumir aprobación no ejecuta cambios.
+- Tests Edge Function: 15 casos; CI #1161 pasó 3/3. Type-check Edge Functions y pruebas de seguridad success. pgTAP local: 19 archivos / 428 tests PASS.
+- La Edge Function sigue disabled y sin deploy. No hay aún canal confiable para que el agente inserte registros ni listado Owner Control Plane. No service_role en frontend, no secretos ni migraciones remotas.
