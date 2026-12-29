@@ -15549,3 +15549,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - CI #1482 confirmó que la sintaxis SQL ya se supera: el fallo restante era una colisión de versión, porque ya existía `202612290008_user_preferences_delete_policy.sql`. La migración de binding se ha renumerado a `202612290009_bind_autonomy_policy_to_commit.sql`; el archivo 008 duplicado se eliminó de la rama. No se modificó ni se reordenó la migración existente de preferencias.
 - CI #1482: `static-checks` y `deployed-test-smoke` success; `resend-postgres-isolated` falló únicamente al registrar la versión duplicada 202612290008. La nueva migración 009 queda pendiente de una ejecución completa.
 - Se mantiene sin aplicar a Supabase remoto; la cola de tareas autónomas sigue desactivada.
+
+
+## SQL policy fixtures aligned with commit binding — 2026-12-29
+
+- CI #1484 successfully applied migration 009 but exposed stale pgTAP fixtures: the policy issuance tests still constructed pre-binding payloads without `sourceCommitSha`, so the new fail-closed RPC correctly rejected them. No production code validation was weakened.
+- Updated `supabase/tests/platform_autonomy_policy.test.sql` (three policy payloads) and `supabase/tests/platform_autonomy_runner_attestations.test.sql` (runner policy payload) to include the exact synthetic 40-hex source commit matching their OIDC claims.
+- The current run #1485 was started before these test-fixture commits and therefore does not validate the correction. A subsequent code-triggered CI run must pass all required jobs.
+- Migration remains local/CI-only; no remote Supabase push or deployment.
