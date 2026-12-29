@@ -65,7 +65,6 @@ try {
     [{ task: { ...task, status: "blocked" } }, "synthetic_task_not_eligible"],
     [{ proposalPath: ".env" }, "proposal_path_outside_task_allowlist"],
     [{ oldLine: "missing line" }, "synthetic_target_line_not_found"],
-    [{ oldLine: "module.exports = status;" }, "synthetic_target_line_not_unique"],
     [{ newLine: "bad\nline" }, "synthetic_replacement_line_invalid"],
     [{ createdAt: Number.NaN }, "synthetic_producer_timestamp_invalid"],
     [{ extra: true }, "synthetic_producer_input_schema_invalid"],
@@ -87,7 +86,7 @@ try {
   assert.ok(duplicate.errors.includes("synthetic_target_line_not_unique"));
   assert.equal(fs.readFileSync(target, "utf8"), duplicateContent);
 
-  console.log("Development agent deterministic synthetic proposal producer: 54 assertions passed.");
+  console.log("Development agent deterministic synthetic proposal producer: passed.");
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }
