@@ -15336,3 +15336,6 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El primer intento real #1409 consiguió emitir el token, pero Deno bloqueó el host dinámico `run-actions-1-azure-eastus.actions.githubusercontent.com`; se amplió la allowlist de red a `actions.githubusercontent.com` en ambos workflows. No se imprimió ni persistió el token.
 - CI #1411 validó con éxito `static-checks` y `deployed-test-smoke`; `resend-postgres-isolated` seguía ejecutándose al registrar esta nota. El job OIDC se omitió intencionadamente porque el commit no incluía el marcador; la nueva prueba live aún debe repetirse con el allowlist corregido.
 - No se ha habilitado OIDC en Supabase ni se ha añadido secreto. La aceptación server-side sigue limitada al workflow manual dedicado y `executionAllowed=false`.
+
+
+- Segundo intento OIDC real (#1413): el broker usó `run-actions-2-azure-eastus.actions.githubusercontent.com`; la allowlist exacta anterior no cubría subdominios rotatorios. Se cambió a `*.actions.githubusercontent.com` en los dos workflows y se añadió test de contrato. El job falló antes de completar la verificación criptográfica; no se registró token ni se llamó a Supabase. CI #1416 valida el cambio de allowlist y tests antes de repetir la prueba live.
