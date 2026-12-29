@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: atestación Docker y ruta OIDC RS256 + política + ledger anti-replay validados en CI #1310 (3/3). La ruta OIDC sigue apagada y no hay workflow `id-token: write`, tokens reales ni writer; `executionAllowed` false.
+> Bloque activo: OIDC + ledger anti-replay validados (#1310); primer escritor determinista de un único archivo en workspace temporal validado (#1316, 3/3). El source no se modifica, no hay Docker writer, generación IA ni ejecución autónoma. OIDC sigue apagado, sin workflow `id-token: write`; `executionAllowed` false.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15167,3 +15167,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Siguiente paso tras CI verde: crear workflow dedicado manual, fijo a esta rama y sin secrets, con `permissions: contents: read` + `id-token: write` únicamente en el job de attestation; solicitar token con audience fija y enviarlo al endpoint solo cuando se autorice habilitar el gate en entorno de prueba. Mantener el writer desactivado.
 
 - Cierre CI #1310 para commit `995730ce3a4df2b5284f6ed3a4589bb85bf4d2d5`: **3/3 jobs success** (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). Los tests Deno del verificador y del handler OIDC pasaron; la migración `202612290006` se aplicó en Supabase local y los 23 checks pgTAP del ledger anti-replay pasaron. Sin cambios remotos ni tokens OIDC reales.
+
+
+## 71. Primer escritor aislado de propuestas — 2026-12-29
+
+- Se añadió `workspace_patch_runner.cjs`: crea un directorio temporal con prefijo controlado, exporta el SHA exacto con `git archive` (sin `.git` ni configuración remota), rechaza checkout fuente sucio, symlinks, hardlinks y árboles fuera de límites.
+- Antes de escribir, vuelve a leer el archivo base tanto del checkout como del export, compara el Git blob SHA, valida la propuesta de un único archivo con `proposal_contract`/`proposal_preview`, verifica tarea `pending` y allowlist, y aplica el contenido mediante descriptor abierto `O_RDWR | O_NOFOLLOW` con comprobación de inode/device/link count y escritura por posición.
+- Tras escribir, compara el árbol completo antes/después: mismo conjunto de archivos y modos, solo cambia el archivo declarado y el blob resultante coincide con el preview. Vuelve a leer el checkout fuente para comprobar que permanece intacto.
+- El resultado informa `workspaceFilesWritten: 1`, `repositoryFilesWritten: 0`, `commitsCreated: false`, `pushPerformed: false`, `networkPerformed: false`, `testsRun: false`, `executionAllowed: false` y `cleanupRequired: true`. `cleanupIsolatedPatchWorkspace` solo elimina directorios con prefijo propio directamente bajo el temp root.
+- El test `development-agent-workspace-patch-runner.spec.cjs` crea repositorios Git sintéticos y valida escritura de un solo archivo, ausencia de `.git`, preservación del source, SHA/branch erróneos, checkout sucio, rutas fuera de allowlist, symlinks y limpieza restringida.
+- CI #1316 para commit `e0516d012e3dbfacf33b27f40722839c736edeaa`: **3/3 jobs success**. El nuevo test de workspace pasó junto al sandbox read-only, OIDC/ledger y pruebas globales.
+- Límite importante: este primer escritor ejecuta lógica determinista del host sobre una propuesta ya validada; no ejecuta código del modelo ni comandos arbitrarios dentro de la carpeta. La carpeta escribible todavía no se monta en un contenedor writer, el workspace aún no se pasa al sandbox de tests, y no existe generación de propuestas por Gemini ni ciclo autónomo. No activar la cola.
+- Próximo bloque: conectar el workspace temporal con el validador Docker existente mediante una segunda fase read-only (sin montar el checkout fuente ni dar red al contenedor), ejecutar la suite allowlisted sobre el resultado y limpiar siempre el workspace. Después conectar el generador de propuestas IA, inicialmente con llamadas desactivadas y salida no confiable.
