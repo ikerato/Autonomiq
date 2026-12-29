@@ -66,7 +66,7 @@ select throws_ok($sql$
       '{recordSha256}',to_jsonb(repeat('f',64))
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
-$sql$,'23505','duplicate proposal hash for one task is rejected');
+$sql$::text,'23505'::char(5),NULL::text,'duplicate proposal hash for one task is rejected'::text);
 
 select throws_ok($sql$
   insert into public.platform_development_proposal_reviews(
@@ -82,7 +82,7 @@ select throws_ok($sql$
       '{proposal,path}',to_jsonb('scripts/unauthorized/file.cjs')
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
-$sql$,'23514',NULL,'task path scope trigger rejects paths outside the task allowlist');
+$sql$::text,'23514'::char(5),NULL::text,'task path scope trigger rejects paths outside the task allowlist'::text);
 
 select throws_ok($sql$
   insert into public.platform_development_proposal_reviews(
@@ -98,7 +98,7 @@ select throws_ok($sql$
       '{executionAllowed}', 'true'::jsonb
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
-$sql$,'23514',NULL,'database rejects a review record that claims execution permission');
+$sql$::text,'23514'::char(5),NULL::text,'database rejects a review record that claims execution permission'::text);
 
 select throws_ok($sql$
   insert into public.platform_development_proposal_reviews(
@@ -114,7 +114,7 @@ select throws_ok($sql$
       '{status}',to_jsonb('approved')
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
-$sql$,'23514',NULL,'approval is not a valid proposal review status');
+$sql$::text,'23514'::char(5),NULL::text,'approval is not a valid proposal review status'::text);
 
 reset role;
 select is((select status from public.platform_development_tasks where task_id='DEVAGENT-001'),'blocked','recording a proposal never unblocks the development task');
