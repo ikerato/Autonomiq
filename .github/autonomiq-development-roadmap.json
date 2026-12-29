@@ -51,32 +51,18 @@
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": [
       {
-        "run": 1523,
-        "id": 52622334177,
+        "run": 1525,
+        "id": 52623000621,
         "status": "in_progress",
         "conclusion": null,
-        "sha": "3818e514fd2364b4810af402a022cdfdb9807cb4"
+        "sha": "39cb1cbf85a1b34c8300328937a745b19f729fb9"
       },
       {
-        "run": 1522,
-        "id": 52622202369,
+        "run": 1524,
+        "id": 52622651380,
         "status": "completed",
         "conclusion": "failure",
-        "sha": "fdb276275ff48538065f7a5023da98ba983dfa47"
-      },
-      {
-        "run": 1521,
-        "id": 52622090102,
-        "status": "completed",
-        "conclusion": "failure",
-        "sha": "32bcef4fb7c806d85671e7ffab470b725904ac88"
-      },
-      {
-        "run": 1520,
-        "id": 52618197977,
-        "status": "completed",
-        "conclusion": "failure",
-        "sha": "6f64e1fccf6cf1f215b530db9b8308af31708f4f"
+        "sha": "a3c6c9e39cbc26092437b77cd50c92e5c124b411"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
@@ -88,7 +74,7 @@
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
     "oidcSandboxIngestion": "handler requires token+record+sandboxEvidence; validates against verified OIDC identity; local migration version corrected to 202612290009; tests corrected after CI failures; latest CI after correction pending",
-    "oidcSandboxPersistence": "migration 202612290009 added on feature branch; adds evidence columns and replaces RPC signature to match Edge Function args; validates identity/digest and persists atomically; static contract test wired; awaiting CI local Supabase db reset",
+    "oidcSandboxPersistence": "migration 202612290009 prepared; first local db reset caught wrong function identity signature in REVOKE/GRANT/COMMENT; corrected to match 22-argument function; rerun pending",
     "executionAllowed": false,
     "queueEnabled": false
   },
