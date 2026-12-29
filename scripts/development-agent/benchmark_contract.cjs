@@ -54,8 +54,9 @@ function validateUnifiedDiff(filePath, diff) {
   const oldIndex = lines.indexOf(oldHeaders[0]);
   const newIndex = lines.indexOf(newHeaders[0]);
   if (newIndex !== oldIndex + 1) errors.push("diff headers must be adjacent");
-  if (oldPath === "/dev/null" || newPath === "/dev/null" ||
-      oldPath.includes("\\") || newPath.includes("\\") ||
+  if (oldPath === "/dev/null" || newPath === "/dev/null") {
+    errors.push("file creation and deletion diffs are not allowed");
+  } else if (oldPath.includes("\\") || newPath.includes("\\") ||
       oldPath.startsWith("/") || newPath.startsWith("/") ||
       oldPath.split("/").includes("..") || newPath.split("/").includes("..")) {
     errors.push("diff contains an unsafe path");
