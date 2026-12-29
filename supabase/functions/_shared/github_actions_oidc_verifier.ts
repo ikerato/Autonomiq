@@ -129,7 +129,7 @@ export async function verifyGitHubActionsOidcToken(
 
   const key = (jwks.keys as Record<string, unknown>[]).find((candidate) =>
     candidate && candidate.kid === header.kid && candidate.kty === "RSA" &&
-    candidate.use === "sig" && (candidate.alg === undefined || candidate.alg === "RS256"));
+    candidate.use === "sig" && candidate.alg === "RS256");
   if (!key) return rejected("oidc_signing_key_not_found");
 
   let signatureValid = false;
