@@ -175,7 +175,7 @@ Deno.test("autonomy policy endpoint rejects non-POST methods and missing allowed
 
 
 Deno.test("autonomy policy verification checks persisted owner binding, active membership, expiry and server signature without enabling execution", async () => {
-  const policy = {
+  const policy: Record<string, unknown> = {
     version: 1,
     policyId: "AUP-ABCDEF0123456789ABCDEF0123456789",
     repository: "ikerato/Autonomiq",
