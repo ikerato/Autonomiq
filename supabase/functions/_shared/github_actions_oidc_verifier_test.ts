@@ -146,7 +146,8 @@ Deno.test("GitHub Actions OIDC verifier rejects unknown signing keys and invalid
   if (invalid.verified || invalid.reason !== "oidc_signature_invalid") {
     throw new Error("a token signed by an unrelated key must be rejected");
   }
-  const unknownKidToken = f.token.replace(f.kid, "unknown-kid");
+  const tokenParts = f.token.split(".");
+  const unknownKidToken = encodeJson({ alg: "RS256", kid: "unknown-kid", typ: "JWT" }) + "." + tokenParts[1] + "." + tokenParts[2];
   const unknown = await verifyGitHubActionsOidcToken(unknownKidToken, expected, { fetchImpl: f.fetchImpl, now: () => now });
   if (unknown.verified || unknown.reason !== "oidc_signing_key_not_found") {
     throw new Error("unknown signing key must be rejected");
