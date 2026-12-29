@@ -129,7 +129,7 @@ function writeWorkspaceFile(workspaceRoot, relativePath, expectedBaseBlobSha, co
   const beforePath = fs.lstatSync(target);
   const noFollow = fs.constants.O_NOFOLLOW;
   if (typeof noFollow !== "number") throw new Error("workspace_no_follow_unavailable");
-  const descriptor = fs.openSync(target, fs.constants.O_WRONLY | noFollow);
+  const descriptor = fs.openSync(target, fs.constants.O_RDWR | noFollow);
   try {
     const before = fs.fstatSync(descriptor);
     if (!before.isFile() || before.nlink !== 1 || before.ino !== beforePath.ino ||
@@ -286,8 +286,10 @@ function createIsolatedPatchWorkspace(input) {
     };
   } catch (error) {
     if (workspaceRoot) cleanupIsolatedPatchWorkspace(workspaceRoot);
+    const errorCode = typeof error?.code === "string" && /^[A-Z0-9_]{2,40}$/.test(error.code)
+      ? error.code.toLowerCase() : "unexpected";
     const reason = typeof error?.message === "string" && /^workspace_[a-z0-9_]+$/.test(error.message)
-      ? error.message : "workspace_patch_failed";
+      ? error.message : "workspace_" + failureStage + "_" + errorCode;
     return blocked([reason], failureStage);
   }
 }
