@@ -396,3 +396,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Corrección de seguridad de rama: dos ficheros nuevos fueron creados inicialmente en default branch por omitir parámetro branch; ambos se borraron inmediatamente mediante commits correctivos y se recrearon en `feature/auth-recovery-test`. HEAD de main verificado en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no hubo despliegue ni cambios de datos/configuración.
 - El observador no está todavía desplegado como daemon ni su módulo se ha ejecutado en producción/TEST. Sus pruebas usan fetch simulado; API pública se inspeccionó separadamente. No se ha habilitado scheduling GitHub desde main, no se ha usado token de escritura, no se ha llamado a modelo.
 - Cola permanece desactivada, `DEVAGENT-001` bloqueada. Próximo paso: completar CI #1041 y construir una ejecución programada read-only que alimente planificador; writer y ejecución autónoma de tareas requieren fase de seguridad independiente.
+
+
+## 28. Verificación estricta de CI contra HEAD — 2026-12-29
+
+- El observador consulta la referencia Git de la rama permitida y fija `snapshotRef` al SHA exacto del HEAD actual. Solo considera CI válido si el run pertenece a `.github/workflows/autonomiq-checks.yml`, a la rama autorizada y tiene exactamente el mismo `head_sha`.
+- Si los checks corresponden a un commit anterior o todavía no existe ejecución para el HEAD actual, se pasa una lista CI vacía al colector; resultado `unknown`, plan `waiting_for_ci`, sin acción seleccionada. Esto evita inferencias desde una validación obsoleta.
+- El árbol y el JSON de cola se recuperan desde el mismo SHA. Árbol truncado o superior a 5.000 entradas bloquea la observación. Tests cubren pinning por SHA y CI obsoleto.
+- CI #1043 está en curso para el SHA final `b605bfe6dc29aa91b123e2c9c47f26094aa32b26`; validación pendiente. #1041 fue 3/3 success pero corresponde a un SHA anterior.
+- Cambios solo en `feature/auth-recovery-test`; HEAD de `main` verificado en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambio.
+- No se ejecutan tareas ni hay llamadas a modelo, tokens, escrituras del agente o efectos externos. Cola desactivada; `DEVAGENT-001` bloqueada.
