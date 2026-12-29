@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29 (UTC/fecha del repositorio).
-> Bloque actual: endurecimiento del agente interno de desarrollo en fase de validación offline. Sandbox desechable y contratos de cola/propuestas pasan en CI; la cola permanece `enabled: false`, `DEVAGENT-001` bloqueada y no existe ejecución autónoma ni writer. CI run `52415783702` (commit `f3ac20a5`): `static-checks=success`, `deployed-test-smoke=success`; `resend-postgres-isolated` seguía en ejecución en la última consulta. No se desplegó nada.
+> Bloque actual: endurecimiento del agente interno de desarrollo en fase de validación offline. CI run `52415783702` (#1010, commit `f3ac20a5`) completado con 3/3 jobs success: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. Cola `enabled: false`, `DEVAGENT-001` bloqueada; no existe ejecución autónoma ni writer. No se desplegó nada.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -14510,3 +14510,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Decisión de seguridad: no activar la cola, no desbloquear la tarea, no añadir tokens/permisos, no habilitar llamadas de modelo ni aplicar diffs automáticamente. Los tests del harness son sintéticos y no prueban todavía un ciclo real de ejecución del agente.
 - Siguiente paso: esperar la conclusión del job PostgreSQL aislado del run #1010 y registrar sus resultados exactos. Después, revisar el contrato del futuro despachador/checkout para asegurar validación de repositorio, rama y SHA fijado antes de cualquier montaje; mantener el agente y la cola desactivados. En paralelo, conservar Resend en modo borrador y sin secretos/envíos hasta que se complete la aprobación y validación de consentimiento descritas en las secciones anteriores.
 - Seguridad/alcance: esta actualización es documental en la rama de pruebas. No se ha modificado `main`, no se ha fusionado, no se ha desplegado, no se han aplicado migraciones remotas, no se han añadido secretos y no se ha enviado ninguna comunicación externa.
+
+
+### Resultado final CI de endurecimiento de cola — 2026-12-29
+
+- Run `52415783702` (#1010), SHA `f3ac20a5fcc15e46f5bc4776348ab21a9efd3c12`: completado a las 00:20:43 UTC con conclusión `success`; los tres jobs finalizaron correctamente: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` (3/3).
+- `static-checks` pasó los contratos de cola/bootstrap/CI, sandbox Docker, benchmark offline y sus schemas/adapters/runner, contratos de integraciones, type-checks Deno, seguridad Edge Functions, estructura/sintaxis frontend y Playwright/AI Manager.
+- `deployed-test-smoke` pasó el smoke de Edge Function de AUTONOMIQ-TEST. Las pruebas autenticadas de borradores Resend, persistencia de preferencias y Gemini aparecen `skipped`; no se deben presentar como revalidadas por este run.
+- `resend-postgres-isolated` pasó las comprobaciones PostgreSQL aisladas, incluidas concurrencia de Stripe, procesamiento entrante WhatsApp, automation worker, recuperación de webhooks Stripe y pruebas Resend/Auth/RLS.
+- Workflows separados de despliegue de email y webhook Resend quedaron `skipped`; no hubo despliegue, envío de correo, activación de secretos ni cambios en producción.
+- La conclusión CI valida los contratos y pruebas del commit indicado; no habilita el agente. Cola sigue `enabled: false`, `DEVAGENT-001` sigue `blocked`, no hay writer ni ejecución de tareas.
+- Próximo paso: inspeccionar el futuro despachador y el contrato de autorización de checkout/commit antes de plantear cualquier ejecución real. Mantener el agente desactivado; la activación requiere una fase de seguridad separada y autorización explícita.
