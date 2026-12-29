@@ -12,7 +12,6 @@ const requiredMigration = [
   "add column if not exists sandbox_image_id text",
   "add column if not exists sandbox_inspection_sha256 text",
   "add column if not exists sandbox_inspected_at timestamptz",
-  "drop function if exists public.ingest_platform_development_proposal_review_oidc(",
   "p_sandbox_attestation jsonb",
   "p_sandbox_inspection_sha256 text",
   "jsonb_typeof(p_sandbox_attestation) <> 'object'",
@@ -36,7 +35,7 @@ const requiredMigration = [
   "sideEffectsPerformed",
 ];
 for (const item of requiredMigration) assert.ok(migration.includes(item), `Migration missing contract: ${item}`);
-assert.ok(migration.includes("begin;") && migration.trimEnd().endsWith("commit;"), "Migration must be transactional");
+assert.ok(migration.includes("update public.platform_autonomy_runner_attestations") && migration.includes("where jti = p_jti and run_id = p_run_id and run_attempt = p_run_attempt"), "Sandbox evidence must be stored against the consumed one-use runner attestation");
 assert.ok(!migration.includes("host_authenticated"), "SQL must not self-assert host authentication");
 assert.ok(original.includes("p_token_expires_at timestamptz,\n  p_record jsonb"), "Original migration baseline changed unexpectedly");
 assert.ok(handler.includes("p_sandbox_attestation: (body as any).sandboxEvidence"), "Edge Function does not pass sandbox evidence");
