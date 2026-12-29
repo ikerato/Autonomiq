@@ -28,7 +28,8 @@ create table if not exists public.platform_development_proposal_reviews (
   check (record_payload->>'proposalSha256' = proposal_sha256),
   check (record_payload->>'recordSha256' = record_sha256),
   check (jsonb_typeof(record_payload->'createdAt') = 'number'),
-  check ((record_payload->>'createdAt') ~ '^(0|[1-9][0-9]{0,15})
+  check ((record_payload->>'createdAt')::numeric = trunc((record_payload->>'createdAt')::numeric)),
+  check ((record_payload->>'createdAt')::numeric between 0 and 9007199254740991),
   check (record_payload->>'executionAllowed' = 'false'),
   check (record_payload->>'sideEffectsPerformed' = 'false'),
   check (jsonb_typeof(record_payload->'proposal') = 'object'),
