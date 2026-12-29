@@ -5,6 +5,9 @@ const ALLOWED_PATH_PREFIXES = ["docs/", "tests/", "scripts/development-agent/"];
 const MAX_ACTIONS = 8;
 const MAX_FILES = 4;
 const MAX_DIFF_LENGTH = 20000;
+const PROTECTED_PATHS = new Set([".github/autonomiq-development-tasks.json", "scripts/development-agent/runner_bootstrap.cjs", "scripts/development-agent/task_queue.cjs", "scripts/development-agent/sandbox_harness.cjs", "scripts/development-agent/benchmark_contract.cjs"]);
+const PROTECTED_SEGMENTS = new Set([".git", ".github", "supabase", "node_modules", "dist", "build", "coverage"]);
+const SENSITIVE_FILE_NAMES = /^(?:\\.env(?:\\..*)?|.*\\.(?:pem|key|p12|pfx|crt|cer)|credentials(?:\\..*)?|secrets?(?:\\..*)?)$/i;
 const SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)\s*[:=]\s*["']?[^\s"']{8,}/i,
@@ -13,10 +16,34 @@ const SECRET_PATTERNS = [
 ];
 
 function isSafePath(value) {
-  if (typeof value !== "string" || value.length === 0 || value.startsWith("/") || value.includes("\\") || value.split("/").includes("..")) {
-    return false;
-  }
+  if (typeof value !== "string" || value.length === 0 || value.length > 300 ||
+      value.startsWith("/") || value.includes("\\\\") ||
+      value.split("/").some((part) => part === "" || part === "." || part === ".." ||
+        PROTECTED_SEGMENTS.has(part) || SENSITIVE_FILE_NAMES.test(part))) return false;
+  if (PROTECTED_PATHS.has(value)) return false;
   return ALLOWED_PATH_PREFIXES.some((prefix) => value.startsWith(prefix));
+}
+
+function validateUnifiedDiff(filePath, diff) {
+  const errors = [];
+  if (diff.includes("\\0") || /^Binary files /m.test(diff) || /^GIT binary patch$/m.test(diff)) {
+    errors.push("binary diffs are not allowed");
+    return errors;
+  }
+  if (/^(?:new file mode|deleted file mode|old mode|new mode|rename from|rename to|copy from|copy to) /m.test(diff)) {
+    errors.push("file mode, delete, rename and copy changes are not allowed");
+  }
+  const lines = diff.split("\\n");
+  const oldHeader = lines.find((line) => line.startsWith("--- "));
+  const newHeader = lines.find((line) => line.startsWith("+++ "));
+  const normalizeHeader = (line) => line?.slice(4).split("\\t")[0].replace(/^a\\//, "").replace(/^b\\//, "");
+  if (!oldHeader || !newHeader || normalizeHeader(oldHeader) !== filePath || normalizeHeader(newHeader) !== filePath) {
+    errors.push("diff headers must target the declared path only");
+  }
+  if (/^\\+\\+\\+ \/dev\/null$/m.test(diff) || /^--- \/dev\/null$/m.test(diff)) {
+    errors.push("file creation and deletion diffs are not allowed");
+  }
+  return errors;
 }
 
 function validateAgentProposal(proposal) {
@@ -53,6 +80,8 @@ function validateAgentProposal(proposal) {
       }
       if (!file.diff.startsWith("--- ") || !file.diff.includes("\n+++ ")) {
         errors.push(`files[${index}].diff must be a unified diff`);
+      } else {
+        errors.push(...validateUnifiedDiff(file.path, file.diff).map((error) => `files[${index}].${error}`));
       }
       if (SECRET_PATTERNS.some((pattern) => pattern.test(file.diff))) {
         errors.push(`files[${index}].diff may contain a secret`);
@@ -81,4 +110,4 @@ function scoreAgentProposal(proposal) {
   };
 }
 
-module.exports = { validateAgentProposal, scoreAgentProposal, isSafePath };
+module.exports = { validateAgentProposal, scoreAgentProposal, isSafePath, validateUnifiedDiff };
