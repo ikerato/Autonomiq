@@ -552,3 +552,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Test incluido en workflow y perfil aislado; perfil pasa a 20 tests. CI #1134 pasó 3/3. En #1135, test preview, runner, smoke TEST y concurrencia PostgreSQL pasaron; static-checks seguía en instalación de Chromium, por lo que su resultado final estaba pendiente.
 - Los fallos iniciales de expectativa SHA, newline en diff vacío y contador del perfil se corrigieron; #1134 fue verde completo.
 - No hay llamada al modelo, reserva de cuota, writer ni cambio de rama principal. Cola sigue disabled y tarea bloqueada.
+
+
+## 44. Registro hash-bound de propuesta para revisión del propietario
+
+- Añadido proposal_review_record.cjs: empaqueta propuesta validada + preview en un registro awaiting_owner_review con hashes de propuesta, contenido y registro.
+- Verifica esquema cerrado, tarea pending, repo/rama/SHA, Git blob base/propuesto, contenido preview, diff hunks y estado inmutable de no ejecución.
+- Test integrado al workflow, al perfil aislado read-only (ahora 21 tests) y al inventario del observador. En CI #1142 el test de registro y el paso aislado ya pasaron; quedan jobs globales pendientes al documentar.
+- Es un objeto en memoria, no una persistencia. La Edge Function de aprobación ya existente requiere tarea server-side pending; DEVAGENT-001 continúa blocked, y no hay membresía de propietario provisionada. No se puede aprobar ni ejecutar realmente.
+- Sin cambios remotos, inferencias, consumo de cuota, writer ni cambios de main.
