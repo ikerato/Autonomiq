@@ -106,9 +106,6 @@ jobs:
       - name: Test proposal workspace cycle orchestration
         run: node tests/development-agent-workspace-patch-cycle.spec.cjs
 
-      - name: Run end-to-end proposal workspace and read-only Docker validation
-        run: node scripts/development-agent/workspace_patch_cycle_e2e.cjs
-
       - name: Verify disposable development agent container sandbox
         run: node scripts/development-agent/sandbox_harness.cjs
 
@@ -143,6 +140,10 @@ jobs:
         env:
           AUTONOMIQ_VALIDATION_RUNNER_ENABLED: "true"
         run: node scripts/development-agent/isolated_validation_runner.cjs
+
+      - name: Run end-to-end proposal workspace and read-only Docker validation
+        run: node scripts/development-agent/workspace_patch_cycle_e2e.cjs
+
 
       - name: Verify offline development agent benchmark contract
         run: node tests/development-agent-benchmark-contract.spec.cjs
