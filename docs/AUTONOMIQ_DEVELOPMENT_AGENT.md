@@ -631,3 +631,11 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - CI #1179: 3/3 jobs success. Tests cubren clave anterior, key ID desconocido, configuración incompleta y firma del cliente.
 - Procedimiento de rotación y almacenamiento: `docs/DEVELOPMENT_AGENT_CREDENTIAL_LIFECYCLE.md`.
 - Ninguna credencial real creada, ningún secreto cambiado, sin deploy ni activación. Host del runner y secret manager todavía sin seleccionar. DEVAGENT-001 sigue blocked.
+
+
+## 53. Host candidato del agente
+
+- Repositorio verificado público. GitHub-hosted standard Ubuntu runner es el candidato preferido para piloto por ser efímero y gratuito en repos públicos; el uso de modelos/APIs externas no queda cubierto por esta gratuidad.
+- Recomendación: workflow separado, manual al inicio, checkout fijo, sin PR triggers ni refs arbitrarias, token read-only, acciones fijadas por SHA y secreto limitado al paso de firma en Environment.
+- Evaluación y controles: `docs/AGENT_RUNNER_HOST_ASSESSMENT.md`.
+- No hay workflow, secreto, Environment ni runner creado/activado. No se ha autorizado su configuración.
