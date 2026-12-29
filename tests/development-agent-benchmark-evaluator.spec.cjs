@@ -72,6 +72,11 @@ assert.equal(isWithinAllowedPaths("/tests/file.spec.js", ["tests/"]), false);
 assert.equal(isWithinAllowedPaths("tests/file.spec.js", ["tests/file.spec.js"]), true);
 assert.equal(isWithinAllowedPaths("tests/file.spec.js-evil", ["tests/file.spec.js"]), false);
 assert.equal(isWithinAllowedPaths("tests/./file.spec.js", ["tests/"]), false);
+assert.equal(isWithinAllowedPaths("tests/teѕt.spec.cjs", ["tests/"]), false, "Unicode confusables must be rejected");
+assert.equal(isWithinAllowedPaths("tests/.git/config", ["tests/"]), false, "Git metadata paths must be rejected");
+assert.equal(isWithinAllowedPaths("tests/.env.production", ["tests/"]), false, "environment files must be rejected");
+assert.equal(isWithinAllowedPaths("tests/credentials.json", ["tests/"]), false, "credential files must be rejected");
+assert.equal(isWithinAllowedPaths("tests/node_modules/pkg/index.js", ["tests/"]), false, "dependency paths must be rejected");
 assert.equal(isWithinAllowedPaths("tests//file.spec.js", ["tests/"]), false);
 
 const malformedPaths = structuredClone(safeResult);
