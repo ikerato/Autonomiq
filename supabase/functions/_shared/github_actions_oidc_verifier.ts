@@ -11,7 +11,7 @@ export type GitHubActionsIdentityExpectation = {
   repositoryId: "1503359773";
   repositoryOwnerId: "371124626";
   ref: "refs/heads/feature/auth-recovery-test";
-  sha: string;
+  sha?: string;
   workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test";
 };
 
@@ -53,6 +53,8 @@ function safeIdentityClaims(claims: Record<string, unknown>) {
     runAttempt: String(claims.run_attempt),
     runnerEnvironment: String(claims.runner_environment),
     jti: String(claims.jti),
+    issuedAt: Number(claims.iat),
+    expiresAt: Number(claims.exp),
   };
 }
 
@@ -77,7 +79,7 @@ export async function verifyGitHubActionsOidcToken(
     return rejected("oidc_token_size_invalid");
   }
   if (!expected || typeof expected.audience !== "string" || expected.audience.length < 8 ||
-      !/^[a-f0-9]{40}$/.test(expected.sha)) return rejected("oidc_expectation_invalid");
+      (expected.sha !== undefined && !/^[a-f0-9]{40}$/.test(expected.sha))) return rejected("oidc_expectation_invalid");
 
   const parts = token.split(".");
   if (parts.length !== 3) return rejected("oidc_token_format_invalid");
@@ -169,9 +171,10 @@ export async function verifyGitHubActionsOidcToken(
     return rejected("oidc_repository_mismatch");
   }
   if (claims.ref !== expected.ref || claims.ref_type !== "branch") return rejected("oidc_ref_mismatch");
-  if (claims.sha !== expected.sha) return rejected("oidc_commit_mismatch");
+  if (typeof claims.sha !== "string" || !/^[a-f0-9]{40}$/.test(claims.sha) ||
+      (expected.sha !== undefined && claims.sha !== expected.sha)) return rejected("oidc_commit_mismatch");
   if (claims.event_name !== "workflow_dispatch") return rejected("oidc_event_not_allowed");
-  if (claims.workflow_ref !== expected.workflowRef || claims.workflow_sha !== expected.sha) {
+  if (claims.workflow_ref !== expected.workflowRef || claims.workflow_sha !== claims.sha) {
     return rejected("oidc_workflow_mismatch");
   }
   if (claims.runner_environment !== "github-hosted") return rejected("oidc_runner_environment_not_allowed");
@@ -187,7 +190,7 @@ export async function verifyGitHubActionsOidcToken(
   if (claims.iat > nowSeconds + CLOCK_SKEW_SECONDS ||
       claims.nbf > nowSeconds + CLOCK_SKEW_SECONDS ||
       claims.exp <= nowSeconds - CLOCK_SKEW_SECONDS ||
-      claims.exp <= claims.iat ||
+      claims.exp <= claims.iat || claims.nbf > claims.exp ||
       claims.exp - claims.iat > MAX_TOKEN_LIFETIME_SECONDS) {
     return rejected("oidc_token_expired_or_time_invalid");
   }
