@@ -1,4 +1,4 @@
--- Private, append-oriented development proposal review registry.
+-- Private, append-only development proposal review registry.
 -- Local/CI only until separately authorized; do not apply to remote Supabase.
 create table if not exists public.platform_development_proposal_reviews (
   review_id text primary key check (review_id ~ '^REV-[A-Z0-9-]{3,48}$'),
@@ -17,7 +17,11 @@ create table if not exists public.platform_development_proposal_reviews (
   record_payload jsonb not null check (jsonb_typeof(record_payload) = 'object'),
   created_at timestamptz not null default clock_timestamp(),
   unique (task_id, proposal_sha256),
-  check ((record_payload - array['version','reviewId','status','createdAt','proposal','proposalSha256','preview','approvalRequired','executionAllowed','sideEffectsPerformed','recordSha256']::text[]) = '{}'::jsonb),
+
+  check ((record_payload - array[
+    'version','reviewId','status','createdAt','proposal','proposalSha256',
+    'preview','approvalRequired','executionAllowed','sideEffectsPerformed','recordSha256'
+  ]::text[]) = '{}'::jsonb),
   check (record_payload ?& array[
     'version','reviewId','status','createdAt','proposal','proposalSha256',
     'preview','approvalRequired','executionAllowed','sideEffectsPerformed','recordSha256'
@@ -30,14 +34,20 @@ create table if not exists public.platform_development_proposal_reviews (
   check (jsonb_typeof(record_payload->'createdAt') = 'number'),
   check ((record_payload->>'createdAt')::numeric = trunc((record_payload->>'createdAt')::numeric)),
   check ((record_payload->>'createdAt')::numeric between 0 and 9007199254740991),
+  check (record_payload->>'approvalRequired' = 'true'),
   check (record_payload->>'executionAllowed' = 'false'),
   check (record_payload->>'sideEffectsPerformed' = 'false'),
+
   check (jsonb_typeof(record_payload->'proposal') = 'object'),
-  check ((record_payload->'proposal' - array['version','proposalId','repository','branch','baseSha','taskId','summary','path','baseBlobSha','unifiedDiff']::text[]) = '{}'::jsonb),
+  check ((record_payload->'proposal' - array[
+    'version','proposalId','repository','branch','baseSha','taskId',
+    'summary','path','baseBlobSha','unifiedDiff'
+  ]::text[]) = '{}'::jsonb),
   check (record_payload->'proposal' ?& array[
     'version','proposalId','repository','branch','baseSha','taskId',
     'summary','path','baseBlobSha','unifiedDiff'
   ]),
+  check (record_payload->'proposal'->>'version' = '1'),
   check (record_payload->'proposal'->>'proposalId' = 'PROP-' || substring(review_id from 5)),
   check (record_payload->'proposal'->>'repository' = repository),
   check (record_payload->'proposal'->>'branch' = branch),
@@ -45,15 +55,21 @@ create table if not exists public.platform_development_proposal_reviews (
   check (record_payload->'proposal'->>'taskId' = task_id),
   check (record_payload->'proposal'->>'path' = path),
   check (length(record_payload->'proposal'->>'summary') between 8 and 500),
-  check (length(record_payload->'proposal'->>'baseBlobSha') = 40 and record_payload->'proposal'->>'baseBlobSha' ~ '^[a-f0-9]{40}'),
+  check (length(record_payload->'proposal'->>'baseBlobSha') = 40),
+  check (record_payload->'proposal'->>'baseBlobSha' ~ '^[a-f0-9]{40}'),
+  check (octet_length(record_payload->'proposal'->>'unifiedDiff') between 1 and 100000),
+
   check (jsonb_typeof(record_payload->'preview') = 'object'),
-  check ((record_payload->'preview' - array['path','baseBlobSha','proposedBlobSha','content','changedLines','diffHunks']::text[]) = '{}'::jsonb),
+  check ((record_payload->'preview' - array[
+    'path','baseBlobSha','proposedBlobSha','content','changedLines','diffHunks'
+  ]::text[]) = '{}'::jsonb),
   check (record_payload->'preview' ?& array[
     'path','baseBlobSha','proposedBlobSha','content','changedLines','diffHunks'
   ]),
   check (record_payload->'preview'->>'path' = path),
   check (record_payload->'preview'->>'baseBlobSha' = record_payload->'proposal'->>'baseBlobSha'),
-  check (record_payload->'preview'->>'proposedBlobSha' ~ '^[a-f0-9]{40}$'),
+  check (length(record_payload->'preview'->>'proposedBlobSha') = 40),
+  check (record_payload->'preview'->>'proposedBlobSha' ~ '^[a-f0-9]{40}'),
   check (jsonb_typeof(record_payload->'preview'->'content') = 'string'),
   check (octet_length(record_payload->'preview'->>'content') <= 1048576),
   check ((record_payload->'preview'->>'changedLines') ~ '^[1-9][0-9]*$'),
@@ -62,7 +78,6 @@ create table if not exists public.platform_development_proposal_reviews (
 
 create index if not exists platform_development_proposal_reviews_status_created_idx
   on public.platform_development_proposal_reviews(status, created_at desc);
-
 create index if not exists platform_development_proposal_reviews_task_created_idx
   on public.platform_development_proposal_reviews(task_id, created_at desc);
 
@@ -104,120 +119,6 @@ for each row execute function public.enforce_platform_development_proposal_scope
 alter table public.platform_development_proposal_reviews enable row level security;
 revoke all on table public.platform_development_proposal_reviews from public, anon, authenticated;
 grant select, insert on table public.platform_development_proposal_reviews to service_role;
-
-comment on table public.platform_development_proposal_reviews is
-  'Private proposal review registry. Pending review is not an owner approval and never grants execution; task eligibility remains independently enforced.';
-),
-  check ((record_payload->>'createdAt')::numeric <= 9007199254740991),
-  check (record_payload->>'approvalRequired' = 'true'),
-  check (record_payload->>'executionAllowed' = 'false'),
-  check (record_payload->>'sideEffectsPerformed' = 'false'),
-  check (jsonb_typeof(record_payload->'proposal') = 'object'),
-  check (jsonb_object_length(record_payload->'proposal') = 10),
-  check (record_payload->'proposal' ?& array[
-    'version','proposalId','repository','branch','baseSha','taskId',
-    'summary','path','baseBlobSha','unifiedDiff'
-  ]),
-  check (record_payload->'proposal'->>'proposalId' = 'PROP-' || substring(review_id from 5)),
-  check (record_payload->'proposal'->>'repository' = repository),
-  check (record_payload->'proposal'->>'branch' = branch),
-  check (record_payload->'proposal'->>'baseSha' = base_sha),
-  check (record_payload->'proposal'->>'taskId' = task_id),
-  check (record_payload->'proposal'->>'path' = path),
-  check (jsonb_typeof(record_payload->'preview') = 'object'),
-  check (jsonb_object_length(record_payload->'preview') = 6),
-  check (record_payload->'preview' ?& array[
-    'path','baseBlobSha','proposedBlobSha','content','changedLines','diffHunks'
-  ]),
-  check (record_payload->'preview'->>'path' = path),
-  check (record_payload->'preview'->>'baseBlobSha' = record_payload->'proposal'->>'baseBlobSha'),
-  check (record_payload->'preview'->>'proposedBlobSha' ~ '^[a-f0-9]{40}$'),
-  check (jsonb_typeof(record_payload->'preview'->'content') = 'string'),
-  check (octet_length(record_payload->'preview'->>'content') <= 1048576),
-  check ((record_payload->'preview'->>'changedLines') ~ '^[1-9][0-9]*$'),
-  check ((record_payload->'preview'->>'diffHunks') ~ '^[1-9][0-9]*$')
-);
-
-create index if not exists platform_development_proposal_reviews_status_created_idx
-  on public.platform_development_proposal_reviews(status, created_at desc);
-
-create index if not exists platform_development_proposal_reviews_task_created_idx
-  on public.platform_development_proposal_reviews(task_id, created_at desc);
-
-alter table public.platform_development_proposal_reviews enable row level security;
-revoke all on table public.platform_development_proposal_reviews from public, anon, authenticated;
-grant select, insert, update on table public.platform_development_proposal_reviews to service_role;
-
-comment on table public.platform_development_proposal_reviews is
-  'Private proposal review registry. Pending review is not an owner approval and never grants execution; task eligibility remains independently enforced.';
-),
-  check (octet_length(record_payload->'proposal'->>'unifiedDiff') between 1 and 100000),
-  check (jsonb_typeof(record_payload->'preview') = 'object'),
-  check (jsonb_object_length(record_payload->'preview') = 6),
-  check (record_payload->'preview' ?& array[
-    'path','baseBlobSha','proposedBlobSha','content','changedLines','diffHunks'
-  ]),
-  check (record_payload->'preview'->>'path' = path),
-  check (record_payload->'preview'->>'baseBlobSha' = record_payload->'proposal'->>'baseBlobSha'),
-  check (record_payload->'preview'->>'proposedBlobSha' ~ '^[a-f0-9]{40}$'),
-  check (jsonb_typeof(record_payload->'preview'->'content') = 'string'),
-  check (octet_length(record_payload->'preview'->>'content') <= 1048576),
-  check ((record_payload->'preview'->>'changedLines') ~ '^[1-9][0-9]*$'),
-  check ((record_payload->'preview'->>'diffHunks') ~ '^[1-9][0-9]*$')
-);
-
-create index if not exists platform_development_proposal_reviews_status_created_idx
-  on public.platform_development_proposal_reviews(status, created_at desc);
-
-create index if not exists platform_development_proposal_reviews_task_created_idx
-  on public.platform_development_proposal_reviews(task_id, created_at desc);
-
-alter table public.platform_development_proposal_reviews enable row level security;
-revoke all on table public.platform_development_proposal_reviews from public, anon, authenticated;
-grant select, insert, update on table public.platform_development_proposal_reviews to service_role;
-
-comment on table public.platform_development_proposal_reviews is
-  'Private proposal review registry. Pending review is not an owner approval and never grants execution; task eligibility remains independently enforced.';
-),
-  check ((record_payload->>'createdAt')::numeric <= 9007199254740991),
-  check (record_payload->>'approvalRequired' = 'true'),
-  check (record_payload->>'executionAllowed' = 'false'),
-  check (record_payload->>'sideEffectsPerformed' = 'false'),
-  check (jsonb_typeof(record_payload->'proposal') = 'object'),
-  check (jsonb_object_length(record_payload->'proposal') = 10),
-  check (record_payload->'proposal' ?& array[
-    'version','proposalId','repository','branch','baseSha','taskId',
-    'summary','path','baseBlobSha','unifiedDiff'
-  ]),
-  check (record_payload->'proposal'->>'proposalId' = 'PROP-' || substring(review_id from 5)),
-  check (record_payload->'proposal'->>'repository' = repository),
-  check (record_payload->'proposal'->>'branch' = branch),
-  check (record_payload->'proposal'->>'baseSha' = base_sha),
-  check (record_payload->'proposal'->>'taskId' = task_id),
-  check (record_payload->'proposal'->>'path' = path),
-  check (jsonb_typeof(record_payload->'preview') = 'object'),
-  check (jsonb_object_length(record_payload->'preview') = 6),
-  check (record_payload->'preview' ?& array[
-    'path','baseBlobSha','proposedBlobSha','content','changedLines','diffHunks'
-  ]),
-  check (record_payload->'preview'->>'path' = path),
-  check (record_payload->'preview'->>'baseBlobSha' = record_payload->'proposal'->>'baseBlobSha'),
-  check (record_payload->'preview'->>'proposedBlobSha' ~ '^[a-f0-9]{40}$'),
-  check (jsonb_typeof(record_payload->'preview'->'content') = 'string'),
-  check (octet_length(record_payload->'preview'->>'content') <= 1048576),
-  check ((record_payload->'preview'->>'changedLines') ~ '^[1-9][0-9]*$'),
-  check ((record_payload->'preview'->>'diffHunks') ~ '^[1-9][0-9]*$')
-);
-
-create index if not exists platform_development_proposal_reviews_status_created_idx
-  on public.platform_development_proposal_reviews(status, created_at desc);
-
-create index if not exists platform_development_proposal_reviews_task_created_idx
-  on public.platform_development_proposal_reviews(task_id, created_at desc);
-
-alter table public.platform_development_proposal_reviews enable row level security;
-revoke all on table public.platform_development_proposal_reviews from public, anon, authenticated;
-grant select, insert, update on table public.platform_development_proposal_reviews to service_role;
 
 comment on table public.platform_development_proposal_reviews is
   'Private proposal review registry. Pending review is not an owner approval and never grants execution; task eligibility remains independently enforced.';
