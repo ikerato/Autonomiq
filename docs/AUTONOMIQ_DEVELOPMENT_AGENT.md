@@ -497,3 +497,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - `usage_budget_controller.cjs` define el contrato de almacén duradero/atómico y mantiene `EXECUTION_HARD_LOCKED = true`; no se puede reservar ni ejecutar todavía.
 - Los tests usan fetch/store simulados. No existe aún implementación de almacenamiento transaccional, medición de Neurons ni llamada real a Workers AI. Los tokens reportados no son Neurons.
 - CI #1100 está queued para el HEAD actual `ac739d399d13538671ca655608793c59c47e9b4d`. CI #1094 anterior: 3/3 success.
+
+
+## 38. Ledger transaccional de cuota: migración local/CI
+
+- Nueva migración `202612290002_platform_ai_usage_ledger.sql` crea `platform_ai_usage_policy` (seed disabled/unverified) y `platform_ai_usage_reservations`, ambas privadas con RLS; RPC de reserva y liquidación solo `service_role`.
+- La reserva serializa sobre la fila de policy, limita 3 llamadas por día UTC, 16.000 caracteres de prompt, 2.048 tokens de salida, allowlist de dos modelos, datos sintéticos y TTL máximo de 60 s.
+- La liquidación es idempotente y una sola vez. Cuota/rate limit y resultados inciertos (timeout/red/respuesta inválida) provocan pausa de emergencia.
+- La tabla registra tokens reportados por el proveedor, pero no Neurons. No afirmar que mide cuota real.
+- Test pgtap local: 28 assertions, pendiente de CI #1106.
+- No se ha aplicado ninguna migración remota. La política seed sigue desactivada; JS hard lock constante activo; no hay worker que invoque Cloudflare.
