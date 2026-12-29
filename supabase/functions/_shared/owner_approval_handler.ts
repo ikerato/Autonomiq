@@ -170,7 +170,7 @@ function validateStoredReview(row: any, reviewId: string): Record<string, unknow
       preview.path !== proposal.path || preview.baseBlobSha !== proposal.baseBlobSha ||
       !SHA40.test(preview.proposedBlobSha ?? "") ||
       typeof preview.content !== "string" || new TextEncoder().encode(preview.content).length > 1048576 ||
-      preview.content.includes("\\0") || preview.content.includes("\\r") ||
+      preview.content.includes("\0") || preview.content.includes("\r") ||
       !Number.isSafeInteger(preview.changedLines) || preview.changedLines < 1 ||
       !Number.isSafeInteger(preview.diffHunks) || preview.diffHunks < 1) return null;
   return proposal;
