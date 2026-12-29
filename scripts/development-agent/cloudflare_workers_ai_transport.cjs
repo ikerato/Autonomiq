@@ -32,7 +32,23 @@ function validateTransportInput(input) {
   return errors;
 }
 
+const BUDGET_DENIAL_REASONS = new Set([
+  "durable_usage_store_required",
+  "usage_request_invalid",
+  "usage_policy_unavailable",
+  "usage_policy_not_verified",
+  "usage_model_not_allowlisted",
+  "usage_prompt_limit_exceeded",
+  "usage_output_limit_exceeded",
+  "model_execution_hard_locked",
+  "model_execution_not_enabled",
+]);
+
 function validateReservation(reservation, input, now) {
+  if (reservation && typeof reservation === "object" && !Array.isArray(reservation) &&
+      reservation.ok === false && BUDGET_DENIAL_REASONS.has(reservation.reason)) {
+    return `budget_${reservation.reason}`;
+  }
   if (!reservation || typeof reservation !== "object" || Array.isArray(reservation) ||
       Object.keys(reservation).some((key) => ![
         "ok", "reservationId", "model", "maxPromptChars", "maxOutputTokens", "expiresAt",
@@ -187,6 +203,7 @@ module.exports = {
   API_ORIGIN,
   MAX_RESPONSE_BYTES,
   RESERVATION_TTL_MAX_MS,
+  BUDGET_DENIAL_REASONS,
   validateTransportInput,
   validateReservation,
   readReportedTokenUsage,
