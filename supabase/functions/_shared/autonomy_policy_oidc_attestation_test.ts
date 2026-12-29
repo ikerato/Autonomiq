@@ -9,7 +9,7 @@ const branch = "feature/auth-recovery-test";
 const workflowRef = "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test";
 const audience = "autonomiq-development-agent";
 const policyFields = [
-  "version", "policyId", "repository", "branch", "ownerSubject", "issuedAt", "expiresAt",
+  "version", "policyId", "repository", "branch", "sourceCommitSha", "ownerSubject", "issuedAt", "expiresAt",
   "maxTasksPerRun", "maxFilesPerTask", "maxChangedLines", "maxRetries", "allowedPathPrefixes", "allowedOperations",
 ];
 
@@ -33,6 +33,7 @@ async function signedPolicy(overrides: Record<string, unknown> = {}) {
     policyId: "AUP-ABCDEF0123456789ABCDEF0123456789",
     repository: repoName,
     branch,
+    sourceCommitSha: "a".repeat(40),
     ownerSubject: ownerId,
     issuedAt: now - 1000,
     expiresAt: now + 60 * 60 * 1000,
