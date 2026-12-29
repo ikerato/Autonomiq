@@ -74,6 +74,9 @@ jobs:
       - name: Verify Cloudflare Workers AI offline request contract
         run: node tests/development-agent-cloudflare-workers-ai-adapter.spec.cjs
 
+      - name: Verify gated Cloudflare Workers AI transport with mock fetch
+        run: node tests/development-agent-cloudflare-workers-ai-transport.spec.cjs
+
       - name: Verify offline development agent benchmark runner
         run: node tests/development-agent-benchmark-runner.spec.cjs
 
