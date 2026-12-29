@@ -356,3 +356,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Run #1021 (`52417599238`, SHA `a5dcbb224766c4257cf07e35a14dce6861fb007b`), correspondiente al puente aislado anterior, seguía en curso al momento de esta actualización; el paso específico del pipeline había terminado `success`, pero el workflow global seguía pendiente.
 - No se realizan inferencias, red, lectura de secretos, ejecución de tareas, aplicación de diffs, creación de commits por el agente ni gasto. Cola sigue `enabled: false`, `DEVAGENT-001` `blocked`.
 - Próximo bloque: verificar CI completo; luego construir un planificador read-only capaz de priorizar tareas verificables del repo sin ejecutar acciones. La activación de cualquier tarea real seguirá bloqueada hasta revisar autorización, aislamiento y auditoría.
+
+
+## 25. Planificador autónomo de desarrollo (read-only) — 2026-12-29
+
+- Implementado `read_only_planner.cjs` como función determinista sin filesystem, red, variables de entorno ni herramientas de shell. Recibe snapshot de estado y señales verificadas; valida repositorio/rama, cola, estado CI, esquema cerrado, rutas y unicidad de señales.
+- Prioriza señales de cuatro clases: `ci_failure`, `validation_gap`, `documentation_drift`, `blocked_dependency`. Si CI no está en éxito no selecciona trabajo; si hay una dependencia protegida, la salida pide decisión del propietario. No cambia la cola ni elimina bloqueos.
+- Devuelve solo recomendaciones y un `selected` informativo; siempre `executionAllowed: false` y `sideEffectsPerformed: false`. No confundir selección de recomendación con ejecución de tarea.
+- Test `development-agent-read-only-planner.spec.cjs` cubre ordenación, CI en curso/fallido, rutas sensibles, campos no permitidos, rama incorrecta y cola malformada. Añadido a `.github/workflows/autonomiq-checks.yml`; CI pendiente.
+- Todavía no obtiene snapshots automáticamente ni funciona como daemon. Próxima fase: colector read-only que recopile evidencia limitada de CI y documentos del repo y entregue señales al planificador. Sin token de escritura, sin activar cola y sin llamadas de modelo reales.
