@@ -1,0 +1,149 @@
+import { verifyGitHubActionsOidcToken } from "./github_actions_oidc_verifier.ts";
+
+const now = 1_800_000_000_000;
+const nowSeconds = Math.floor(now / 1000);
+const expected = {
+  audience: "autonomiq-development-agent",
+  repository: "ikerato/Autonomiq" as const,
+  repositoryId: "1503359773" as const,
+  ref: "refs/heads/feature/auth-recovery-test" as const,
+  sha: "a".repeat(40),
+  workflowRef: ".github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test" as const,
+};
+
+function base64Url(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function encodeJson(value: unknown) {
+  return base64Url(new TextEncoder().encode(JSON.stringify(value)));
+}
+
+async function fixture(claimOverrides: Record<string, unknown> = {}) {
+  const pair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"],
+  ) as CryptoKeyPair;
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  const kid = "synthetic-github-oidc-key";
+  const publicJwk = { ...jwk, kid, alg: "ES256", use: "sig" };
+  const claims = {
+    iss: "https://token.actions.githubusercontent.com",
+    aud: expected.audience,
+    sub: "repo:ikerato/Autonomiq:ref:refs/heads/feature/auth-recovery-test",
+    repository: expected.repository,
+    repository_id: expected.repositoryId,
+    ref: expected.ref,
+    ref_type: "branch",
+    sha: expected.sha,
+    event_name: "workflow_dispatch",
+    workflow_ref: expected.workflowRef,
+    runner_environment: "github-hosted",
+    run_id: "52550000000",
+    run_attempt: "1",
+    jti: "synthetic-jti-123456789",
+    iat: nowSeconds - 10,
+    nbf: nowSeconds - 10,
+    exp: nowSeconds + 240,
+    ...claimOverrides,
+  };
+  const header = encodeJson({ alg: "ES256", kid, typ: "JWT" });
+  const payload = encodeJson(claims);
+  const signingInput = header + "." + payload;
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, pair.privateKey, new TextEncoder().encode(signingInput),
+  ));
+  const token = signingInput + "." + base64Url(signature);
+  const fetchImpl = async (input: RequestInfo | URL) => {
+    if (String(input) !== "https://token.actions.githubusercontent.com/.well-known/jwks") {
+      return new Response("not found", { status: 404 });
+    }
+    return new Response(JSON.stringify({ keys: [publicJwk] }), {
+      status: 200, headers: { "content-type": "application/json" },
+    });
+  };
+  return { token, pair, kid, publicJwk, fetchImpl };
+}
+
+Deno.test("GitHub Actions OIDC verifier accepts a signed token bound to the exact repo, branch, SHA and workflow", async () => {
+  const f = await fixture();
+  const result = await verifyGitHubActionsOidcToken(f.token, expected, { fetchImpl: f.fetchImpl, now });
+  if (!result.verified) throw new Error("expected valid OIDC token, got " + result.reason);
+  if (result.identity?.repository !== expected.repository ||
+      result.identity?.repositoryId !== expected.repositoryId ||
+      result.identity?.sha !== expected.sha ||
+      result.identity?.runId !== "52550000000") {
+    throw new Error("verified identity claims were not preserved");
+  }
+  if (result.replayChecked !== false || result.executionAllowed !== false ||
+      result.sideEffectsPerformed !== false || result.nextGate !== "one_time_oidc_jti_ledger_required") {
+    throw new Error("OIDC verification must not authorize execution or claim replay protection");
+  }
+});
+
+Deno.test("GitHub Actions OIDC verifier rejects mismatched workflow, event, repository, branch, SHA and audience", async () => {
+  const cases: Array<[string, Record<string, unknown>]> = [
+    ["workflow", { workflow_ref: ".github/workflows/other.yml@refs/heads/feature/auth-recovery-test" }],
+    ["event", { event_name: "push" }],
+    ["repository", { repository_id: "1" }],
+    ["branch", { ref: "refs/heads/main" }],
+    ["commit", { sha: "b".repeat(40) }],
+    ["audience", { aud: "another-service" }],
+    ["runner", { runner_environment: "self-hosted" }],
+    ["subject", { sub: "repo:attacker/repo:ref:refs/heads/main" }],
+  ];
+  for (const [name, overrides] of cases) {
+    const f = await fixture(overrides);
+    const result = await verifyGitHubActionsOidcToken(f.token, expected, { fetchImpl: f.fetchImpl, now });
+    if (result.verified) throw new Error("mismatched " + name + " must be rejected");
+  }
+});
+
+Deno.test("GitHub Actions OIDC verifier rejects expired, future, overlong and malformed time claims", async () => {
+  const cases = [
+    { iat: nowSeconds - 1000, nbf: nowSeconds - 1000, exp: nowSeconds - 100 },
+    { iat: nowSeconds + 120, nbf: nowSeconds + 120, exp: nowSeconds + 240 },
+    { iat: nowSeconds - 1000, nbf: nowSeconds - 1000, exp: nowSeconds + 1000 },
+    { iat: "not-a-number" },
+  ];
+  for (const overrides of cases) {
+    const f = await fixture(overrides);
+    const result = await verifyGitHubActionsOidcToken(f.token, expected, { fetchImpl: f.fetchImpl, now });
+    if (result.verified) throw new Error("invalid token time claims must be rejected");
+  }
+});
+
+Deno.test("GitHub Actions OIDC verifier rejects unknown signing keys and invalid signatures", async () => {
+  const f = await fixture();
+  const wrongKey = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"],
+  ) as CryptoKeyPair;
+  const header = encodeJson({ alg: "ES256", kid: f.kid, typ: "JWT" });
+  const payload = f.token.split(".")[1];
+  const signingInput = header + "." + payload;
+  const wrongSignature = new Uint8Array(await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, wrongKey.privateKey, new TextEncoder().encode(signingInput),
+  ));
+  const invalidSignatureToken = signingInput + "." + base64Url(wrongSignature);
+  const invalid = await verifyGitHubActionsOidcToken(invalidSignatureToken, expected, { fetchImpl: f.fetchImpl, now });
+  if (invalid.verified || invalid.reason !== "oidc_signature_invalid") {
+    throw new Error("a token signed by an unrelated key must be rejected");
+  }
+  const unknownKidToken = f.token.replace(f.kid, "unknown-kid");
+  const unknown = await verifyGitHubActionsOidcToken(unknownKidToken, expected, { fetchImpl: f.fetchImpl, now });
+  if (unknown.verified || unknown.reason !== "oidc_signing_key_not_found") {
+    throw new Error("unknown signing key must be rejected");
+  }
+});
+
+Deno.test("GitHub Actions OIDC verifier fails closed when JWKS cannot be retrieved", async () => {
+  const f = await fixture();
+  const result = await verifyGitHubActionsOidcToken(f.token, expected, {
+    now,
+    fetchImpl: async () => new Response("unavailable", { status: 503 }),
+  });
+  if (result.verified || result.reason !== "oidc_jwks_unavailable") {
+    throw new Error("JWKS outage must fail closed");
+  }
+});
