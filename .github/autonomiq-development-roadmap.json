@@ -29,7 +29,7 @@
     "mainHead": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
     "oidcProposalIngest": "implemented_but_feature_gated_off",
     "liveGitHubOidc": "not_yet_exercised",
-    "developmentAgentWorkflow": "added_in_this_block_pending_ci",
+    "developmentAgentWorkflow": "manual_workflow_added_on_feature_branch_not_yet_dispatchable_from_default_branch",
     "taskQueueEnabled": false,
     "ownerControlPlane": "design_only_not_implemented",
     "proposalGeneration": "offline_contract_only_no_model_calls",
@@ -216,7 +216,7 @@
       "id": "PRODUCT-01",
       "name": "Finish and verify interface/i18n",
       "domain": "customer_saas",
-      "status": "pending",
+      "status": "needs_audit",
       "dependsOn": [],
       "deliverables": [
         "Complete Spanish, English, French, Italian and German coverage",
@@ -226,7 +226,8 @@
       "acceptance": [
         "Playwright tests pass",
         "No untranslated visible strings",
-        "Preference persists across sign-out/sign-in"
+        "Preference persists across sign-out/sign-in",
+        "Current branch implementation and latest CI evidence audited before scheduling further work"
       ],
       "ownerGate": null
     },
