@@ -87,3 +87,8 @@ This is a host recommendation, not authorization to create a secret, add a crede
 - CI #1316 also validates the first deterministic host-side proposal writer: a single allowlisted file is applied only inside a temporary export; the source checkout remains unchanged and no model code or commands execute. The workspace is not yet mounted into Docker for tests.
 
 - CI #1322 validates the complete temporary proposal cycle: deterministic patch applied only to an ephemeral workspace, synthetic local validation commit, Docker read-only tests (31/31), host inspection and cleanup. The real branch checkout remains unchanged; no model provider is called.
+
+
+## Gemini proposal generation boundary — CI #1346
+
+The Gemini proposal adapter and request body are validated offline. Model calls remain disabled, no provider credentials are read, and no repository source is transmitted. CI #1346 passed 3/3 jobs. A future live connection must use short-lived runner identity, owner-bound policy, durable budget reservation and a verified no-billing/free-tier configuration.
