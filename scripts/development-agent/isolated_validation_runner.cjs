@@ -100,7 +100,6 @@ function runIsolatedValidation(context, dependencies = {}) {
 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-validation-run-"));
   const checkout = path.join(root, "checkout");
-  const archive = path.join(root, "source.tar");
   const cidFile = path.join(root, "container.cid");
   fs.mkdirSync(checkout, { mode: 0o700 });
   const run = (command, args, timeout = 30000, maxBuffer = 1024 * 1024) => {
@@ -121,8 +120,16 @@ function runIsolatedValidation(context, dependencies = {}) {
     const dirty = run("git", ["status", "--porcelain", "--untracked-files=all"]);
     if (dirty !== "") throw new Error("working_tree_not_clean");
 
-    run("git", ["archive", "--format=tar", `--output=${archive}`, context.commitSha]);
-    run("tar", ["-xf", archive, "-C", checkout]);
+    run("git", ["init", "--quiet", checkout]);
+    run("git", ["-C", checkout, "config", "core.hooksPath", "/dev/null"]);
+    run("git", ["-C", checkout, "fetch", "--no-tags", "--no-recurse-submodules", sourceRoot, context.commitSha]);
+    run("git", ["-C", checkout, "checkout", "--detach", "--force", "FETCH_HEAD"]);
+    const isolatedHead = run("git", ["-C", checkout, "rev-parse", "--verify", "HEAD^{commit}"]);
+    if (isolatedHead !== context.commitSha) throw new Error("isolated_checkout_sha_mismatch");
+    if (run("git", ["-C", checkout, "remote"]) !== "") throw new Error("isolated_checkout_remote_not_allowed");
+    if (run("git", ["-C", checkout, "status", "--porcelain", "--untracked-files=all"]) !== "") {
+      throw new Error("isolated_checkout_not_clean");
+    }
     assertNoLinksOrHardlinks(checkout);
 
     const imageId = run("docker", ["image", "inspect", "--format", "{{.Id}}", IMAGE]);
