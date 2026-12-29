@@ -15290,3 +15290,6 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Tests negativos cubren red bridge, mount RW, privileged, dispositivos host, variable de secreto, estado ya running, rootfs writable y ruta tipo Docker socket. Se añadió test de contrato para impedir que el worker proponga cambios al módulo de confianza host-side.
 - CI #1390 validó el flujo inicial pre-start: 3/3 jobs success (static-checks, resend-postgres-isolated y deployed-test-smoke). CI #1391 está validando además el bloqueo explícito del trust root en el contrato de propuestas; al redactar esta entrada seguía en ejecución.
 - La cola autónoma permanece disabled y executionAllowed=false. No se añadieron tokens, permisos GitHub write, OIDC activo, secrets, despliegues ni migraciones remotas.
+
+
+- CI #1391: static-checks success y deployed-test-smoke success; el job resend-postgres-isolated falló al iniciar Supabase local por un error externo del registry (Data limit exceeded) y conflicto de puerto 54324. Se reintentó únicamente ese job; su resultado sigue pendiente. No es un fallo de la nueva prueba host-side.
