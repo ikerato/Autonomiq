@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: bot de desarrollo autónomo. CI #1272, commit de código `f84df7d3659d70309258d001bb4ac5cf89604faf`: 3/3 jobs success. La sandbox read-only en GitHub Actions está validada; no existe todavía selección/ejecución autónoma de tareas reales, inferencia IA activa, writer, OIDC/atestación confiable ni programación continua. Política de autonomía y cola siguen desactivadas; `DEVAGENT-001` bloqueada.
+> Bloque activo: atestación local del contenedor Docker desde el host ya implementada y validándose en CI #1282. La sandbox sigue siendo read-only; `executionAllowed` false. Próximo: identidad GitHub Actions verificable server-side y workspace efímero aislado. No hay writer ni autonomía continua.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15126,3 +15126,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD documental resultante se verificará tras estos commits. `main` continúa sin modificaciones. No se han añadido secretos, permisos de escritura, inferencia real, programación, despliegues, migraciones remotas, gastos ni acciones de producción.
 - Estado funcional honesto: el sistema puede observar GitHub en modo read-only, recoger señales, planificar y generar borradores; puede producir una propuesta sintética determinista y un expediente de revisión en memoria; puede validar el checkout y ejecutar tests allowlisted en sandbox read-only. **Todavía no puede elegir y ejecutar autónomamente una tarea real, generar un diff mediante IA, escribir/aplicar diffs, persistir y despachar tareas de forma continua ni auto-repararse.**
 - Próximo bloque técnico: construir una atestación del contenedor generada por el host tras inspeccionar el objeto Docker real (configuración, mounts, imagen, identidad, red, capacidades, límites y cleanup), sin aceptar datos del worker. La futura confianza server-side requerirá identidad verificable del runner (OIDC/claims de workflow y SHA fijado); hasta entonces la atestación será evidencia local y `executionAllowed` seguirá false. Después diseñar un workspace escribible aislado separado del checkout de origen, protegido por allowlist y validador de diffs.
+
+
+## 68. Atestación de sandbox desde el host — 2026-12-29
+
+- El runner `isolated_validation_runner.cjs` ya no usa `docker run --rm` en la ejecución validada: conserva el contenedor tras su salida para que el host pueda inspeccionarlo y eliminarlo en `finally`.
+- Antes de aceptar el informe del worker, el host lee el CID desde `--cidfile`, ejecuta `docker inspect` sobre ese ID y valida independientemente: ID e imagen fijada, usuario no-root, comando exacto, entorno contra la configuración de la imagen pinned más las dos variables autorizadas, red `none`, rootfs read-only, `CapDrop ALL`, `no-new-privileges`, límites PIDs/memoria/CPU, tmpfs, único bind mount de checkout read-only, ausencia de variables sensibles, dispositivos y namespaces host, estado `exited` y código de salida.
+- El resultado incluye `hostAttestation` con origen `docker_inspect_host`, SHA-256 del objeto inspeccionado y los atributos comprobados. El worker no puede crear este objeto porque se construye en el proceso supervisor a partir de la respuesta del daemon Docker.
+- Se añadieron tests positivos y negativos para configuración debilitada/manipulada y se incluyó `development-agent-isolated-validation-runner.spec.cjs` en el perfil read-only (31 contratos) y en el workflow.
+- CI #1282, commit `12249c33a918635a4c7d0d5b5d970fb109b1d21d`: el paso `Run bounded read-only development-agent validation in disposable sandbox` pasó; `deployed-test-smoke` pasó. `static-checks` y `resend-postgres-isolated` seguían en curso al actualizar este registro. Los intentos previos #1278–#1280 detectaron y permitieron corregir fallos reales de verificación del entorno (conteo del perfil y variables heredadas de la imagen); no se relajaron controles.
+- Esta evidencia es una atestación local del host, **no una firma remota ni una identidad verificable por Supabase**. No habilita `executionAllowed`, writer, aplicación de diffs, commits, push, inferencia real, programación ni ejecución autónoma. Sigue pendiente una identidad OIDC/claims de workflow verificada server-side.
+- Siguiente bloque: comprobar cómo fijar y validar la identidad del runner GitHub Actions (workflow, run ID, repository, ref, SHA, event, environment) sin añadir secretos ni permisos de escritura; después diseñar un workspace efímero escribible separado del checkout de origen, aún sin activar ejecución de modelos.
