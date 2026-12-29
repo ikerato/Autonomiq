@@ -15340,3 +15340,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 
 - Tercer intento OIDC real (#1418): el token se solicitó correctamente, pero el verificador rechazó el `Content-Length` numérico del documento discovery por una expresión regular escapada incorrectamente. Se corrigió el parser y se reforzaron los fixtures para incluir `Content-Length` tanto en discovery como en JWKS. CI #1420 está validando la corrección antes de repetir la prueba live. El token nunca se imprimió, guardó ni envió a Supabase.
+
+
+## 83. Primera verificación OIDC real de GitHub Actions (2026-12-29)
+
+- Se añadió una prueba de regresión para rechazar `Content-Length` malformado o superior al límite en discovery/JWKS. Commit de código: `5bccd27ebd35cf90da5580f6a77f6b1ce6988750`.
+- CI #1422 terminó **4/4 jobs success**: static-checks, optional real GitHub OIDC identity proof, deployed-test-smoke y resend-postgres-isolated.
+- El job OIDC solicitó un token real a GitHub Actions y verificó firma RS256, issuer, audience, repositorio/IDs, owner ID, rama, SHA, workflow ref/SHA, evento `push`, runner environment, run ID/attempt, JTI y ventana temporal. La salida confirmó `verified: true`, `executionAllowed: false`, `sideEffectsPerformed: false`, `tokenPrinted: false` y `tokenPersisted: false`.
+- Esto valida identidad del workflow GitHub-hosted para el SHA `5bccd27...`; no acredita todavía el sandbox de forma criptográfica, no comprueba replay porque el resultado indica `replayChecked: false`, no invoca Supabase y no autoriza ejecución ni escritura.
+- La ruta manual `workflow_dispatch` continúa bloqueada por la exigencia de registro en la rama por defecto. No se modificó `main`, no se habilitó el endpoint de ingesta ni se configuraron secretos.
