@@ -14415,3 +14415,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - También ha superado las pruebas de limpieza por interrupción/fallo simulado, aislamiento de red, digest fijo, límites cgroup, capacidades y credenciales ausentes.
 - `static-checks` continúa con Edge Function security unit tests; `deployed-test-smoke` y `resend-postgres-isolated` siguen en ejecución. No declarar CI global completo todavía.
 - La exportación del checkout es un fixture de validación. Aún no se monta el checkout exportado en un agente ni se ejecuta código de tareas. Cola deshabilitada y `DEVAGENT-001` bloqueada.
+
+
+### Validador de diffs no confiables y rutas protegidas — 2026-12-29
+
+- Se endureció `scripts/development-agent/benchmark_contract.cjs`: bloquea rutas sensibles (`.env*`, credenciales, certificados/claves), segmentos `.git`, `.github`, `supabase`, dependencias y artefactos de build, además de archivos críticos del propio agente y su cola.
+- Los diffs deben declarar exactamente la ruta indicada en `file.path` tanto en `---` como en `+++`. Se rechazan diffs binarios, cambios de modo, altas/bajas, renombrados y copias. Se mantiene la detección de patrones de secretos.
+- `tests/development-agent-benchmark-contract.spec.cjs` añade casos negativos para runner/cola, `.env`, cabeceras que apuntan a otro archivo, diffs binarios, borrado y renombrado.
+- Commits: contrato `bef44320e7323e3ceb39dd80fdbc494c85ceaff5`; tests `b35383b40ceef9a1d6d8d363d1c81c63c70d1029`. CI pendiente.
+- La validación produce solo aceptación/rechazo de una propuesta. No aplica diffs ni habilita escritura, comandos o ejecución del agente.
