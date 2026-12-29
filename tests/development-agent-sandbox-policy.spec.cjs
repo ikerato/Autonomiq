@@ -9,9 +9,10 @@ const workflow = fs.readFileSync(workflowPath, "utf8");
 
 assert.match(workflow, /^permissions:\n  contents: read$/m, "workflow token must remain read-only");
 assert.doesNotMatch(workflow, /contents:\s*write|pull-requests:\s*write|actions:\s*write/, "workflow must not grant write permissions");
+assert.match(workflow, /oidc-identity-proof:[\s\S]*?permissions:\s*\n\s+contents: read\s*\n\s+id-token: write/, "OIDC token permission must be isolated to the optional proof job");
 
 const checkoutBlocks = [...workflow.matchAll(/uses: actions\/checkout@v4([\s\S]*?)(?=\n      - name:|\n\s{2}[a-z0-9_-]+:|$)/g)];
-assert.equal(checkoutBlocks.length, 3, "all expected checkout steps must be present");
+assert.equal(checkoutBlocks.length, 4, "all expected checkout steps must be present");
 for (const [index, match] of checkoutBlocks.entries()) {
   assert.match(match[1], /persist-credentials:\s*false/, `checkout ${index + 1} must not persist credentials`);
 }
