@@ -131,3 +131,10 @@ Validación final: CI #1282, commit `12249c33a918635a4c7d0d5b5d970fb109b1d21d`, 
 ## Server-side runner identity gate
 
 The policy handler now supports a separately gated `attest` action. It accepts only an OIDC token, verifies GitHub RS256 identity and immutable repo/workflow claims, checks the active signed owner policy and membership, and atomically consumes `jti` plus `(run_id, run_attempt)` in a private replay ledger. CI #1310 validates the handler and the local database migration (23 pgTAP checks). The route is disabled unless both policy and OIDC attestation gates are explicitly true. No real token, `id-token: write`, remote migration, deployment, writer, or task execution is enabled.
+
+
+## Primer workspace escribible aislado (sin ejecución de código)
+
+`workspace_patch_runner.cjs` crea un export temporal del commit fijado sin `.git`, valida una propuesta de un único archivo contra el blob base y la allowlist, escribe solo en el workspace mediante `O_NOFOLLOW` y verifica el árbol completo para confirmar que no cambió ningún otro archivo ni el checkout original. La carpeta se limpia mediante una función con prefijo/ruta restringidos. CI #1316 valida el contrato con un repositorio sintético.
+
+Esto no es todavía un contenedor writer: el proceso host aplica un diff previamente validado y no ejecuta comandos ni código generado por IA. La carpeta temporal todavía no se entrega al runner Docker para pruebas; el siguiente bloque es montarla read-only en el contenedor de validación, ejecutar el perfil allowlisted y limpiar al terminar. No hay generación Gemini, cola activa, commits ni push.
