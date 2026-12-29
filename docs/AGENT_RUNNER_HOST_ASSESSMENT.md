@@ -1,0 +1,59 @@
+# AUTONOMIQ Development Agent Runner Host Assessment
+
+**Decision:** GitHub-hosted standard Ubuntu runner is the leading zero-infrastructure candidate, but it is not activated and no secret is configured.
+
+## Facts verified
+
+- Repository: `ikerato/Autonomiq`.
+- Visibility: public.
+- Current development branch: `feature/auth-recovery-test`.
+- Default branch: `main`.
+- GitHub documents standard hosted runner usage as free and unlimited for public repositories. This applies to standard runners, not larger runners.
+- GitHub-hosted jobs run in fresh runner instances. This gives a clean ephemeral execution environment rather than a persistent bot process.
+
+## Candidate comparison
+
+### GitHub-hosted standard runner — preferred candidate
+
+Advantages:
+- No VM or always-on server to pay for or maintain.
+- Standard runner usage is free for this public repository.
+- Ephemeral VM per job supports clean checkout, isolated validation and disposal.
+- Existing CI and sandbox code can be reused.
+
+Risks:
+- A workflow that receives a secret and executes attacker-controlled code can leak that secret.
+- A public repository's source and logs are visible; secrets must never be printed, written to artifacts, or embedded in command output.
+- A workflow must not accept arbitrary refs or run untrusted pull-request code while the agent credential is available.
+- Public standard runner usage is free, but this does not make model inference, external APIs, or any separate paid service free.
+
+Required controls before any credential is added:
+1. Dedicated workflow, separate from ordinary CI.
+2. Start with `workflow_dispatch` only. Do not enable schedule until dry-run and security tests are accepted.
+3. No `pull_request`, `pull_request_target`, `workflow_run`, or arbitrary external dispatch inputs for the credential-bearing job.
+4. Checkout only the fixed trusted branch and a validated commit SHA; never checkout a PR head or user-supplied ref.
+5. Explicit least-privilege permissions: `contents: read`; all other GITHUB_TOKEN permissions `none`. No GitHub write token or service-role key.
+6. Pin third-party Actions to reviewed full commit SHAs.
+7. Scope the HMAC key to a dedicated GitHub Actions Environment/secret, not repository-wide variables. Decide whether required reviewer approval is needed before first secret-bearing execution.
+8. Pass the secret only to the single signing/ingestion step. Never echo it, serialize it, upload it, or expose it to build/test commands.
+9. Keep the runner's only permitted network action as the signed proposal ingestion endpoint. It must not write GitHub files, merge, deploy, alter Supabase, or trigger external business communications.
+10. Enforce a strict timeout and concurrency group; cancel stale runs; keep execution and proposal submission as separate permissions.
+11. Run the initial end-to-end test with synthetic credentials against an isolated local endpoint, not the live Supabase project.
+
+### Local Mac runner — fallback
+
+Advantages:
+- No hosted compute charge.
+- Secret can be held in macOS Keychain.
+- Full control over the machine and local test environment.
+
+Disadvantages:
+- Requires the Mac to be on, awake, connected and maintained.
+- A persistent local process increases endpoint and workstation exposure.
+- Less suitable for unattended, always-available autonomy.
+
+## Recommendation
+
+Use a dedicated GitHub-hosted standard runner for the first controlled pilot because the repository is public and the standard hosted runner is free. Begin with a manually dispatched, read-only/dry-run workflow. Only after it passes the security review should a narrowly scoped environment secret be considered. Scheduled autonomous operation is a later phase.
+
+This is a host recommendation, not authorization to create a secret, add a credential, enable a workflow, or activate the ingestion endpoint.
