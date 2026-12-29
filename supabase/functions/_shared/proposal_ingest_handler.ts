@@ -85,6 +85,23 @@ async function validRecord(record: unknown, cryptoImpl: Crypto): Promise<boolean
   const blobSha = hex(new Uint8Array(await cryptoImpl.subtle.digest("SHA-1", blobBytes)));
   return blobSha === preview.proposedBlobSha;
 }
+function resolveSigningKey(deps: ProposalIngestDependencies, requestedKeyId: string): string | null {
+  if (!/^[a-z0-9][a-z0-9_-]{7,31}$/.test(requestedKeyId)) return null;
+  const activeId = deps.env("PLATFORM_AGENT_INGEST_ACTIVE_KEY_ID") ?? "";
+  const activeKey = deps.env("PLATFORM_AGENT_INGEST_ACTIVE_SIGNING_KEY") ?? "";
+  const previousId = deps.env("PLATFORM_AGENT_INGEST_PREVIOUS_KEY_ID") ?? "";
+  const previousKey = deps.env("PLATFORM_AGENT_INGEST_PREVIOUS_SIGNING_KEY") ?? "";
+  if (!/^[a-z0-9][a-z0-9_-]{7,31}$/.test(activeId) ||
+      new TextEncoder().encode(activeKey).length < 32) return null;
+  const hasPreviousId = previousId.length > 0;
+  const hasPreviousKey = previousKey.length > 0;
+  if (hasPreviousId !== hasPreviousKey) return null;
+  if (hasPreviousId && (!/^[a-z0-9][a-z0-9_-]{7,31}$/.test(previousId) ||
+      previousId === activeId || new TextEncoder().encode(previousKey).length < 32)) return null;
+  if (requestedKeyId === activeId) return activeKey;
+  if (hasPreviousId && requestedKeyId === previousId) return previousKey;
+  return null;
+}
 async function verifySignature(keyText: string, payload: string, signature: string, cryptoImpl: Crypto) {
   if (!SHA64.test(signature)) return false;
   const key = await cryptoImpl.subtle.importKey("raw", new TextEncoder().encode(keyText),
@@ -101,10 +118,9 @@ export function createProposalIngestHandler(deps: ProposalIngestDependencies) {
     const origin = request.headers.get("Origin");
     if (origin && !origins.includes(origin)) return respond({ error: "Origin not allowed" }, 403);
     if (deps.env("PLATFORM_AGENT_INGEST_ENABLED") !== "true") return respond({ error: "Agent ingestion is disabled" }, 503);
-    const keyText = deps.env("PLATFORM_AGENT_INGEST_SIGNING_KEY");
     const url = deps.env("SUPABASE_URL");
     const serviceKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
-    if (!keyText || new TextEncoder().encode(keyText).length < 32 || !url || !serviceKey) {
+    if (!url || !serviceKey) {
       return respond({ error: "Agent ingestion is not configured" }, 503);
     }
     const timestamp = request.headers.get("x-autonomiq-timestamp") ?? "";
@@ -141,7 +157,9 @@ export function createProposalIngestHandler(deps: ProposalIngestDependencies) {
       if (!exactKeys(body, ["record"])) return respond({ error: "Invalid proposal envelope" }, 400);
       const cryptoImpl = deps.crypto ?? crypto;
       const bodyHash = hex(new Uint8Array(await cryptoImpl.subtle.digest("SHA-256", bytes)));
-      const signedPayload = timestamp + "." + nonce + "." + bodyHash;
+      const keyText = resolveSigningKey(deps, keyId);
+      if (!keyText) return respond({ error: "Agent credential is not recognized" }, 401);
+      const signedPayload = keyId + "." + timestamp + "." + nonce + "." + bodyHash;
       if (!await verifySignature(keyText, signedPayload, signature, cryptoImpl)) {
         return respond({ error: "Agent signature invalid" }, 401);
       }
