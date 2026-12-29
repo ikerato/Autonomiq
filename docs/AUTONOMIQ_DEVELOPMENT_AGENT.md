@@ -15425,3 +15425,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El contrato exige `source=docker_inspect_host_prestart`, un `inspectionSha256` válido y `hostEvidenceSha256` idéntico. Se añadió test negativo para digest manipulado.
 - El digest no demuestra autenticidad por sí solo; el verificador host de confianza debe autenticar el origen y elevar la evidencia. La observación local sigue sin ser confiable y el handoff mantiene `executionAllowed=false`.
 - CI de este cambio pendiente. No se activan endpoints, workers, writer ni migraciones remotas.
+
+
+## Verificación CI #1436–#1442 (2026-12-29)
+
+- Runs #1436 (`52597513885`), #1439 (`52597896402`) y #1442 (`52598016354`) consultados: los tres finalizaron `success` en los tres jobs obligatorios (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`).
+- #1442 valida en CI el contrato fail-closed del handoff y los tests asociados. El job opcional OIDC real fue `skipped`; no acredita el evento `workflow_dispatch` del workflow dedicado.
+- Los tests autenticados de Resend, preferencias y Gemini dentro de `deployed-test-smoke` también fueron `skipped`. No afirmar que esas rutas quedaron verificadas en vivo.
+- El resultado no autentica por sí mismo la evidencia host Docker ni habilita ejecución. La cola, workers, writer e ingesta permanecen desactivados; no hay autorización para side effects.
+- Próximo bloque: verificador host de inspección Docker auténtica y binding a identidad OIDC del workflow dedicado, sin aceptar claims de worker y sin modificar `main`.
