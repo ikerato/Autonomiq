@@ -14458,3 +14458,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 - El CI `52414227216` pasó el harness y el smoke, pero falló en la expectativa textual del test de rename. El parser ya rechazaba ese intento por la discrepancia entre la ruta nueva declarada y el destino del diff, aunque el diagnóstico principal no contenía la palabra `rename`.
 - Se ajustó el test para exigir el rechazo efectivo, no un texto diagnóstico concreto. La protección permanece; commit `752de22f3232847c3adbdff88c470e0204ffb9ab`. CI pendiente.
+
+
+### Esquema estricto de propuestas del agente — 2026-12-29
+
+- El parser estricto de diffs y las pruebas de regresión pasaron en CI `52414341826` (pasos del harness, contrato offline, casos sintéticos, rúbrica, evaluador, schema y runner: success). El job `static-checks` todavía ejecutaba pasos posteriores cuando se consultó; no se declara CI global completo.
+- Se endurece ahora el contrato de propuestas: solo admite las siete claves superiores definidas, acciones con `type` y `path` únicamente, archivos con `path` y `diff` únicamente, objetos planos, rutas ASCII canónicas y sin segmentos reservados (comparación case-insensitive), y rutas de archivo sin duplicados.
+- Se añaden tests negativos para campos `command`, `environment`, rutas Unicode ambiguas y archivos duplicados. Commits: contrato `2d6c1f1b506e3e7023cf00f764a31fd232d4e2aa`; tests `dd8a20cebd589ef2cb2ca0dacf35144d91dc0c39`. CI pendiente.
+- Estos controles solo validan propuestas no confiables. No se ejecutan comandos ni se aplican diffs; el agente sigue desactivado.
