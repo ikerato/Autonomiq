@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(22);
+select plan(26);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('93000000-0000-4000-8000-000000000001','authenticated','authenticated','platform-owner@test.invalid','',now(),now(),now()),
@@ -14,6 +14,10 @@ values
 
 select has_table('public','platform_memberships','private platform membership table exists');
 select has_table('public','platform_approval_nonces','approval nonce ledger exists');
+select has_table('public','platform_development_tasks','server-side development task registry exists');
+select is((select status from public.platform_development_tasks where task_id = 'DEVAGENT-001'),'blocked','initial development task remains blocked');
+select ok((select relrowsecurity from pg_class where oid='public.platform_development_tasks'::regclass),'development task registry has RLS enabled');
+select ok(not has_table_privilege('authenticated','public.platform_development_tasks','select'),'authenticated users cannot alter or read task eligibility registry');
 select has_function('public','issue_platform_approval',ARRAY['uuid','bytea','text','text','timestamp with time zone'],'approval issuance RPC exists');
 select has_function('public','consume_platform_approval_nonce',ARRAY['uuid','bytea','text','text'],'approval consumption RPC exists');
 select ok((select relrowsecurity from pg_class where oid='public.platform_memberships'::regclass),'platform memberships has RLS enabled');
