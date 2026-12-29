@@ -601,3 +601,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Las tareas bloqueadas siguen sin poder aprobarse; solo pending es elegible. Emitir/consumir aprobación no ejecuta cambios.
 - Tests Edge Function: 15 casos; CI #1161 pasó 3/3. Type-check Edge Functions y pruebas de seguridad success. pgTAP local: 19 archivos / 428 tests PASS.
 - La Edge Function sigue disabled y sin deploy. No hay aún canal confiable para que el agente inserte registros ni listado Owner Control Plane. No service_role en frontend, no secretos ni migraciones remotas.
+
+
+## 50. Canal privado de ingestión de propuestas implementado (todavía desactivado)
+
+- Nuevo Edge endpoint `platform-proposal-ingest`: HMAC-SHA256 con timestamp de 60 s, nonce de 256 bits y hash del cuerpo raw; esquema cerrado, límite de tamaño, validación de hashes del registro/propuesta y Git blob SHA-1 del preview.
+- Feature flag `PLATFORM_AGENT_INGEST_ENABLED` y secreto `PLATFORM_AGENT_INGEST_SIGNING_KEY` obligatorios. No se ha creado ni configurado el secreto; el endpoint permanece disabled y sin deploy.
+- RPC SQL atómica service_role-only consume el nonce y crea el registro privado en una transacción. Ledger de nonces con RLS y sin grants directos; replay, duplicados y rutas fuera del allowlist rechazados.
+- 6 tests Deno del handler y 13 assertions pgTAP. CI #1169 terminó 3/3 success; type-check y Edge security tests pasaron. PostgreSQL local efímero aplicó migraciones y suite DB completa success; smoke AUTONOMIQ-TEST success.
+- No se ha conectado al runner ni a Supabase remoto. DEVAGENT-001 continúa blocked; no hay ejecución ni escritura autónoma.
+- Próximo: provisionamiento y rotación seguros de la credencial HMAC, cliente de ingestión en runner aislado y lectura/listado OCP, manteniendo el endpoint apagado hasta pruebas end-to-end y autorización.
