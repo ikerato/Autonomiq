@@ -15,10 +15,11 @@ function validateAccountId(accountId) {
   return typeof accountId === "string" && /^[a-f0-9]{32}$/i.test(accountId);
 }
 
-function buildWorkersAIRequest({ accountId, model, prompt, maxTokens = DEFAULT_OUTPUT_TOKENS }) {
+function buildWorkersAIRequest({ accountId, model, prompt, dataClass, maxTokens = DEFAULT_OUTPUT_TOKENS }) {
   const errors = [];
   if (!validateAccountId(accountId)) errors.push("cloudflare_account_id_invalid");
   if (typeof model !== "string" || !ALLOWED_MODELS.has(model)) errors.push("model_not_allowlisted");
+  if (dataClass !== "synthetic") errors.push("data_class_must_be_synthetic");
   if (typeof prompt !== "string" || prompt.trim().length === 0 || prompt.length > MAX_PROMPT_CHARS) {
     errors.push("prompt_length_invalid");
   }
