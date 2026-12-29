@@ -54,7 +54,7 @@ function applySingleFileProposalPreview({ proposal, repository, branch, baseSha,
   if (lines.at(-1) === "") lines.pop();
   const headerIndex = lines[1]?.startsWith("index ") ? 2 : 1;
   let index = headerIndex + 2;
-  const source = baseFile.content.split("\n");
+  const source = baseFile.content.length === 0 ? [] : baseFile.content.split("\n");
   const hadTrailingNewline = baseFile.content.endsWith("\n");
   if (hadTrailingNewline) source.pop();
   const output = [];
