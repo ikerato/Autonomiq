@@ -36,7 +36,7 @@
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "implemented_and_validated_in_ci_1376",
-    "lastCodeCommitValidated": "d87f4d42efdd6db8e12c663fb9196bb618e20867",
+    "lastCodeCommitValidated": "5a60a692c4c922ba06ede33baba2bf3f17f15fcb",
     "lastSuccessfulCiRun": 1376
   },
   "phases": [
@@ -218,7 +218,7 @@
       "id": "PRODUCT-01",
       "name": "Finish and verify interface/i18n",
       "domain": "customer_saas",
-      "status": "needs_audit",
+      "status": "in_progress",
       "dependsOn": [],
       "deliverables": [
         "Complete Spanish, English, French, Italian and German coverage",
@@ -231,7 +231,12 @@
         "Preference persists across sign-out/sign-in",
         "Current branch implementation and latest CI evidence audited before scheduling further work"
       ],
-      "ownerGate": null
+      "ownerGate": null,
+      "knownGaps": [
+        "Playwright i18n tests passed on CI #1376 (19 tests); the expanded primary-navigation and accessible-attribute audit is awaiting the next CI run.",
+        "The authenticated AUTONOMIQ-TEST preference persistence test was skipped because live test credentials were not configured; do not claim remote persistence verified.",
+        "The deployed-user-preferences cleanup deletes a preference row when no previous row existed; the original RLS migration had no own-row DELETE policy. A follow-up migration and pgTAP test were added on the feature branch only; remote TEST migration has not been applied."
+      ]
     },
     {
       "id": "PRODUCT-02",
