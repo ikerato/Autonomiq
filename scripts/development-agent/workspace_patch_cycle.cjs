@@ -33,6 +33,8 @@ function runProposalWorkspaceCycle(input, dependencies = {}) {
   let validationCleaned = false;
   let failureStage = "prepare_validation_checkout";
   let validation = null;
+  let result = null;
+  let temporaryCommitCreated = false;
   try {
     validationRoot = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-agent-validation-repo-"));
     const validationRepo = path.join(validationRoot, "repo");
@@ -48,6 +50,7 @@ function runProposalWorkspaceCycle(input, dependencies = {}) {
     runGit("git", ["config", "core.hooksPath", "/dev/null"], validationRepo);
     runGit("git", ["add", "-A"], validationRepo);
     runGit("git", ["commit", "--quiet", "-m", "temporary isolated proposal validation snapshot"], validationRepo);
+    temporaryCommitCreated = true;
     const validationSha = runGit("git", ["rev-parse", "HEAD"], validationRepo);
     if (!/^[a-f0-9]{40}$/.test(validationSha) ||
         runGit("git", ["status", "--porcelain", "--untracked-files=all"], validationRepo) !== "" ||
@@ -69,7 +72,7 @@ function runProposalWorkspaceCycle(input, dependencies = {}) {
       throw new Error("workspace_cycle_validation_report_invalid");
     }
 
-    return {
+    result = {
       success: validation.success === true,
       state: validation.success === true ? "validated" : "failed",
       proposalAccepted: true,
@@ -88,7 +91,7 @@ function runProposalWorkspaceCycle(input, dependencies = {}) {
       executionAllowed: false,
       workspaceFilesWritten: patch.workspaceFilesWritten,
       repositoryFilesWritten: 0,
-      temporaryValidationCommitCreated: true,
+      temporaryValidationCommitCreated: temporaryCommitCreated,
       repositoryCommitsCreated: false,
       pushPerformed: false,
       networkPerformed: false,
@@ -101,13 +104,13 @@ function runProposalWorkspaceCycle(input, dependencies = {}) {
       ? error.code.toLowerCase() : "unexpected";
     const reason = typeof error?.message === "string" && /^workspace_cycle_[a-z0-9_]+$/.test(error.message)
       ? error.message : "workspace_cycle_" + failureStage + "_" + code;
-    return {
+    result = {
       success: false, state: "blocked", proposalAccepted: true,
       changedFile: patch.changedFile, workspaceIntegrity: patch.workspaceIntegrity,
       validation: validation ? { success: validation.success === true, state: validation.state } : null,
       approvalRequired: true, executionAllowed: false,
       workspaceFilesWritten: patch.workspaceFilesWritten, repositoryFilesWritten: 0,
-      temporaryValidationCommitCreated: validationRoot !== null,
+      temporaryValidationCommitCreated: temporaryCommitCreated,
       repositoryCommitsCreated: false, pushPerformed: false, networkPerformed: false,
       testsRun: validation !== null, sideEffectsPerformed: false, errors: [reason],
     };
@@ -120,9 +123,26 @@ function runProposalWorkspaceCycle(input, dependencies = {}) {
     } else validationCleaned = true;
     workspaceCleaned = cleanupIsolatedPatchWorkspace(patch.workspaceRoot);
     if (!workspaceCleaned || !validationCleaned) {
-      // The caller must treat cleanup failure as a blocked run.
+      result = {
+        ...(result ?? {}),
+        success: false,
+        state: "blocked",
+        executionAllowed: false,
+        sideEffectsPerformed: false,
+        workspaceCleanup: workspaceCleaned,
+        validationCheckoutCleanup: validationCleaned,
+        errors: [...(result?.errors ?? []), ...(!workspaceCleaned ? ["workspace_cleanup_failed"] : []),
+          ...(!validationCleaned ? ["validation_checkout_cleanup_failed"] : [])],
+      };
+    } else if (result) {
+      result.workspaceCleanup = true;
+      result.validationCheckoutCleanup = true;
     }
   }
+  return result ?? {
+    success: false, state: "blocked", errors: ["workspace_cycle_result_missing"],
+    executionAllowed: false, sideEffectsPerformed: false,
+  };
 }
 
 module.exports = { runProposalWorkspaceCycle };
