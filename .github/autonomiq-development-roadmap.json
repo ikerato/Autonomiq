@@ -43,15 +43,15 @@
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": "0eb05dc45d9f9f4290f16f5d3038487d669abc5c",
-    "lastCiRunInProgress": 1477,
+    "lastCodeCommitUnderValidation": "76a05ba88013bdd1e6759531f12101ffc5458c83",
+    "lastCiRunInProgress": 1479,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
-    "latestBranchHead": "760368edfd09b9fafd0831ec7bcea7665b201edb",
+    "latestBranchHead": "9ba5e742ec4bd2f22f2573651b77a648458314cf",
     "sandboxAttestation": "handoff requires authenticated host verifier plus exact Docker inspection digest binding; local observer remains untrusted",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
-      "run": 1477,
+      "run": 1479,
       "status": "in_progress",
       "deployedTestSmoke": "success",
       "staticChecks": "in_progress",
@@ -59,7 +59,7 @@
       "optionalRealOidcProof": "skipped"
     },
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
-    "ownerPolicyCommitBinding": "implemented locally; exact owner-approved sourceCommitSha enforced in signed policy and OIDC attestation; migration predicate changed to explicit length/hex checks; CI #1477 pending"
+    "ownerPolicyCommitBinding": "implemented locally; owner policy signs exact sourceCommitSha; attestation requires exact token SHA; migration 008 expiry comparison simplified after parser failures; CI #1479 pending"
   },
   "phases": [
     {
