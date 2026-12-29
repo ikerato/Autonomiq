@@ -89,6 +89,19 @@ Deno.test("autonomy policy endpoint requires a valid bearer session and platform
   const c = await createAutonomyPolicyHandler(nonMember.deps as any)(request("issue"));
   assert(a.status === 401 && b.status === 401 && c.status === 403, "only authenticated platform owner may manage policy");
 });
+Deno.test("autonomy policy issuance requires an exact owner-approved commit SHA", async () => {
+  const f = fixture();
+  const response = await createAutonomyPolicyHandler(f.deps as any)(new Request(
+    "https://project.supabase.co/functions/v1/platform-autonomy-policy", {
+      method: "POST",
+      headers: { Authorization: "Bearer synthetic-owner-jwt", Origin: "https://app.example.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "issue" }),
+    },
+  ));
+  assert(response.status === 400 && f.calls.length === 0,
+    "policy issuance without an exact commit SHA must fail before storage access");
+});
+
 Deno.test("autonomy policy endpoint rejects invalid actions, extra fields and untrusted origins", async () => {
   const f = fixture();
   const handler = createAutonomyPolicyHandler(f.deps as any);
@@ -139,6 +152,7 @@ Deno.test("autonomy policy issuance creates a bounded owner-bound signed policy 
   const policy = body.policy;
   assert(policy.ownerSubject === ownerId && policy.repository === "ikerato/Autonomiq" &&
     policy.branch === "feature/auth-recovery-test", "policy is bound to the authenticated owner, repo and branch");
+  assert(policy.sourceCommitSha === "a".repeat(40), "policy is bound to the exact commit approved by the owner request");
   assert(policy.maxTasksPerRun === 1 && policy.maxFilesPerTask === 1 &&
     policy.maxChangedLines === 40 && policy.maxRetries === 1, "policy limits are fixed by server");
   assert(JSON.stringify(policy.allowedPathPrefixes) === JSON.stringify(["docs/","tests/","scripts/development-agent/"]) &&
