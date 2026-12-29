@@ -157,6 +157,8 @@ jobs:
 
       - name: Verify fail-closed runner-to-sandbox handoff binding contract
         run: node tests/development-agent-runner-sandbox-handoff-contract.spec.cjs
+      - name: Verify OIDC sandbox evidence migration contract
+        run: node tests/platform-oidc-sandbox-evidence-migration-contract.spec.cjs
 
       - name: Verify single-worker zero-cost execution policy
         run: node tests/development-agent-single-worker-execution-policy.spec.cjs
