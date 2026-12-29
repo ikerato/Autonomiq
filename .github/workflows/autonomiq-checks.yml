@@ -181,8 +181,12 @@ jobs:
       - name: Verify Workers AI response-to-evaluator pipeline (no provider call)
         run: node tests/development-agent-workers-ai-benchmark-pipeline.spec.cjs
 
-      - name: Type-check and test server-side autonomy and GitHub OIDC verification
-        run: deno check supabase/functions/_shared/autonomy_policy_handler.ts supabase/functions/platform-autonomy-policy/index.ts supabase/functions/_shared/autonomy_policy_handler_test.ts supabase/functions/_shared/github_actions_oidc_verifier.ts supabase/functions/_shared/github_actions_oidc_verifier_test.ts supabase/functions/_shared/autonomy_policy_oidc_attestation_test.ts && deno test supabase/functions/_shared/autonomy_policy_handler_test.ts supabase/functions/_shared/github_actions_oidc_verifier_test.ts supabase/functions/_shared/autonomy_policy_oidc_attestation_test.ts
+      - name: Type-check and test server-side autonomy, OIDC verification and proposal ingestion
+        run: deno check supabase/functions/_shared/autonomy_policy_handler.ts supabase/functions/platform-autonomy-policy/index.ts supabase/functions/_shared/autonomy_policy_handler_test.ts supabase/functions/_shared/github_actions_oidc_verifier.ts supabase/functions/_shared/github_actions_oidc_verifier_test.ts supabase/functions/_shared/autonomy_policy_oidc_attestation_test.ts supabase/functions/_shared/proposal_ingest_handler.ts supabase/functions/platform-proposal-ingest/index.ts supabase/functions/platform-proposal-ingest-oidc/index.ts supabase/functions/_shared/proposal_ingest_handler_test.ts supabase/functions/_shared/proposal_oidc_ingest_handler_test.ts && deno test supabase/functions/_shared/autonomy_policy_handler_test.ts supabase/functions/_shared/github_actions_oidc_verifier_test.ts supabase/functions/_shared/autonomy_policy_oidc_attestation_test.ts supabase/functions/_shared/proposal_ingest_handler_test.ts supabase/functions/_shared/proposal_oidc_ingest_handler_test.ts
+
+
+      - name: Verify atomic OIDC proposal ingestion migration contract
+        run: node tests/platform-oidc-proposal-ingest-migration-contract.spec.cjs
 
       - name: Verify Resend webhook migration contract
         run: node tests/resend-webhook-migration-contract.spec.cjs
