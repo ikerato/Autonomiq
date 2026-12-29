@@ -46,19 +46,43 @@
     "lastCodeCommitUnderValidation": "b4c80bed21d7bda3a4c4cbdc0b186de8dd30d85f",
     "lastCiRunInProgress": 1479,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
-    "latestBranchHead": "775a36a98c559f053ff1673340cf66d090e0d3d2",
     "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
-      "run": 1499,
-      "id": 52613149166,
-      "sha": "24140717b81b7bc5e4bf193d2bae57ae450083f8",
-      "conclusion": "success",
-      "note": "latest verified code CI; subsequent changes are documentation only",
+      "latestRuns": [
+        {
+          "run": 1504,
+          "id": 52615257037,
+          "status": "in_progress",
+          "conclusion": null,
+          "sha": "71c6e9d143666dad4b4ada2a831e560d4227f20a"
+        },
+        {
+          "run": 1503,
+          "id": 52615198424,
+          "status": "in_progress",
+          "conclusion": null,
+          "sha": "51ec02ae92528560e0184f0abb92b39f481b4c0a"
+        },
+        {
+          "run": 1502,
+          "id": 52615118357,
+          "status": "completed",
+          "conclusion": "success",
+          "sha": "97434110afe2e412e436136980a064ff92ad0af3"
+        },
+        {
+          "run": 1501,
+          "id": 52615076263,
+          "status": "completed",
+          "conclusion": "success",
+          "sha": "53ae466407145323536fa6b8ba8fae2542b80f8d"
+        }
+      ],
+      "queueEnabled": false,
       "executionAllowed": false,
-      "remoteMigrationApplied": false,
-      "queueEnabled": false
+      "remoteMigrationApplied": false
     },
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
@@ -66,7 +90,8 @@
     "workflowDispatchBlocker": "verified: .github/workflows/autonomiq-development-agent.yml exists on feature/auth-recovery-test but is absent from repository default branch; GitHub requires workflow file on default branch for manual workflow_dispatch; do not copy to main without owner approval",
     "safeNextStep": "continue sandbox host-controlled create-inspect-validate-start integration and offline tests; OIDC dispatch remains blocked until owner authorizes a default-branch workflow registration",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
-    "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled"
+    "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
+    "serverSandboxEvidenceVerifier": "implemented as strict standalone verifier; binds inspection payload to verified OIDC identity and recomputes canonical SHA-256/container ID hash; unit tests wired into CI; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim"
   },
   "phases": [
     {
