@@ -332,3 +332,8 @@ La consola web privada sigue siendo necesaria para mostrar Overview, Development
 
 
 CI #1346 also validated the offline Gemini proposal request contract and its secret-content rejection. This does not change the OCP status: the private web console is not implemented, no privileged browser surface exists, and the platform identity/read-model gates remain prerequisites.
+
+
+## OIDC ingestion status — 2026-12-29
+
+The OIDC-bound proposal ingestion endpoint and atomic database RPC are implemented in the feature branch and validated in CI #1361. The endpoint remains disabled. No real GitHub workflow identity has been exercised because the dedicated \`autonomiq-development-agent.yml\` workflow is not present and no \`id-token: write\` permission has been granted. Owner Control Plane remains a design, not a deployed web console. The console should expose only persisted read models and owner-approved actions; do not surface service-role credentials or enable execution from browser state.
