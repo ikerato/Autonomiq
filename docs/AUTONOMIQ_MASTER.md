@@ -14407,3 +14407,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La segunda ejecución mostró `nlink=3`, pero la traza correspondía al escáner del árbol y la causa real era que la aserción se aplicaba también a directorios. En POSIX, `st_nlink` de un directorio aumenta por sus subdirectorios; no representa hardlinks de archivo. La nota anterior que atribuía el valor a un archivo fue imprecisa.
 - Se corrigió el escáner para comprobar `nlink=1` solo en archivos regulares; los directorios se recorren sin imponerles ese valor. Se conserva la normalización de cada archivo regular en el checkout temporal y el rechazo de symlinks.
 - Commit `954cb2c01e653f8c258ae9b5b61437c08377b624`. Validación CI pendiente.
+
+
+### Checkout efímero y limpieza: harness superado en CI — 2026-12-29
+
+- La ejecución `52412993551` ha superado `Verify disposable development agent container sandbox` con exportación de `HEAD` vía `git archive`, extracción sin `.git`, normalización de archivos regulares y comprobación de symlinks/hardlinks.
+- También ha superado las pruebas de limpieza por interrupción/fallo simulado, aislamiento de red, digest fijo, límites cgroup, capacidades y credenciales ausentes.
+- `static-checks` continúa con Edge Function security unit tests; `deployed-test-smoke` y `resend-postgres-isolated` siguen en ejecución. No declarar CI global completo todavía.
+- La exportación del checkout es un fixture de validación. Aún no se monta el checkout exportado en un agente ni se ejecuta código de tareas. Cola deshabilitada y `DEVAGENT-001` bloqueada.
