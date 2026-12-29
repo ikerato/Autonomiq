@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: pipeline offline GitHub read-only observer → planificador → borrador de tarea con vinculación exacta de SHA/CI/evidencia. CI #1248, SHA `4b59e10504b4cdbd7568c68be3c88e5614556e96`, 3/3 jobs success; perfil aislado 29 tests. Sin inferencia IA ni conexión a la cola real; cola `enabled: false`, `DEVAGENT-001` bloqueada. Sin writer, commits, deploys ni cambios de producción.
+> Bloque activo: contrato de política de autonomía preautorizada por alcance. CI #1253, SHA `97b31dd089d0f69ebb03968ecf843f71613389ac`: `static-checks` y `deployed-test-smoke` success; `resend-postgres-isolated` aún en ejecución en la última comprobación. Nuevo contrato incluido en CI y perfil aislado ampliado a 30 pruebas. La política no está firmada ni activada; cola `enabled: false`, `DEVAGENT-001` bloqueada. Sin ejecución automática, commits del bot, deploys ni cambios de producción.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15037,3 +15037,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de código probado: `4b59e10504b4cdbd7568c68be3c88e5614556e96`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta. Cola real sigue disabled y `DEVAGENT-001` blocked.
 - Límite: este módulo consume un resultado del observador; no ejecuta la llamada GitHub por sí mismo ni crea persistencia. El pipeline sigue siendo read-only y no crea ni actualiza tareas reales, no llama a IA, no escribe archivos, no aplica diffs ni crea commits.
 - Siguiente: preparar un ciclo de decisión del propietario para aceptar/rechazar un borrador, ligado al SHA del snapshot, al hash del borrador, alcance, caducidad y nonce. La primera versión solo verificará aprobaciones sintéticas/offline; no emitirá credenciales ni habilitará ejecución.
+
+
+## 61. Política de autonomía preautorizada por alcance (2026-12-29)
+
+- Añadido `scripts/development-agent/autonomy_policy_contract.cjs` y su test. Define una autorización global, firmada por un servidor de confianza, que permitiría tareas de bajo riesgo sin aprobación individual: un solo archivo, hasta 40 líneas modificadas, una tarea por ejecución, un reintento máximo y rutas limitadas a `docs/`, `tests/` y `scripts/development-agent/`.
+- La política se limita a `isolated_patch`, `run_tests` y `generate_report`. Requiere checkout aislado, red deshabilitada, ausencia de credenciales, CI exitoso para el SHA base exacto y kill switch/parada de emergencia inactivos.
+- Las acciones fuera de ese alcance (cambios de aplicación fuera de la allowlist, migraciones, autenticación, seguridad, control de cola, commits/push, merges, despliegues, producción, comunicaciones externas, facturación o gestión de secretos) no quedan preautorizadas; requieren una decisión separada del propietario o permanecen bloqueadas.
+- La política tiene firma HMAC, alcance cerrado y caducidad máxima de 30 días. El test usa exclusivamente una clave sintética. La firma de la política es una autorización de alcance general, no un permiso ilimitado ni una autorización por cada tarea.
+- El evaluador es deliberadamente puro: puede concluir que una tarea encaja en el alcance preautorizado (`approvalRequired: false`), pero siempre devuelve `executionAllowed: false`, `runnerInvoked: false` y `sideEffectsPerformed: false`. No está conectado al runner ni puede ejecutar cambios.
+- Integrado en GitHub Actions y en el perfil Docker aislado; el perfil pasa de 29 a 30 tests. En CI #1253, SHA `97b31dd089d0f69ebb03968ecf843f71613389ac`, `static-checks` y `deployed-test-smoke` finalizaron correctamente. `resend-postgres-isolated` seguía en ejecución en la última consulta; no se declara 3/3 hasta su cierre.
+- HEAD de `feature/auth-recovery-test` al documentar: `97b31dd089d0f69ebb03968ecf843f71613389ac`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta. Cola real sigue desactivada y `DEVAGENT-001` bloqueada. No se generó ninguna clave real, no se firmó/activó una política, no se habilitó inferencia, no se modificaron secretos ni entornos remotos.
+- Siguiente: cerrar CI #1253; después diseñar la frontera de confianza que emita/verifique la política firmada y conecte el evaluador al runner aislado, manteniendo el kill switch apagado por defecto. La autorización global solo se activará tras demostrar pruebas de aislamiento, reversión y límites; no se pedirá aprobación por cada tarea de bajo riesgo una vez activada.
