@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29 (UTC/fecha del repositorio).
-> Bloque activo retomado: agente interno de desarrollo. Contrato offline y transporte Workers AI aislado añadidos; test del transporte simulado integrado en CI, nueva ejecución pendiente. No hay inferencias reales ni conexión al runner; cola `enabled: false`, `DEVAGENT-001` bloqueada y sin writer. Diseño OCP v1 documentado, implementación en espera. Sin despliegues ni cambios de producción.
+> Bloque activo: agente interno de desarrollo. Primer runner de validación read-only aislado implementado y validado en CI #1072 (3/3 jobs). No hay inferencias reales, selección/ejecución de tareas ni writer; cola `enabled: false`, `DEVAGENT-001` bloqueada y Owner Approval no provisionado/desplegado. Sin despliegues ni cambios de producción.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -14702,6 +14702,6 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Ejecuta 18 tests contractuales predefinidos, uno por uno, dentro de Docker: red desactivada, rootfs read-only, usuario no root, capabilities eliminadas, `no-new-privileges`, límites de CPU/memoria/PIDs, `/tmp` temporal y solo el checkout montado en read-only. No se monta Docker socket ni se pasan tokens.
 - El entrypoint no admite comandos/rutas arbitrarias; solo el perfil allowlisted. Aplica timeout por test, límite de salida y sanitización de logs.
 - Integrado en `.github/workflows/autonomiq-checks.yml` con permisos globales `contents: read`, checkout `persist-credentials: false`, y sin secrets. El kill switch se activa solo para este paso de validación CI.
-- CI #1072, SHA `1abb752a02cd5c08990fe5e23740084a44af2f11`: el paso del contrato del runner y la ejecución de validación aislada finalizaron `success`; en el momento de documentar, `static-checks` y `resend-postgres-isolated` seguían en curso; `deployed-test-smoke` había pasado. No declarar aún CI global 3/3.
+- CI #1072, SHA `1abb752a02cd5c08990fe5e23740084a44af2f11`: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` finalizaron `success` (3/3). El paso del contrato del runner y la ejecución aislada de los 18 tests también finalizaron `success`.
 - Alcance deliberadamente limitado: este runner valida código existente, no reclama ni ejecuta tareas de la cola, no invoca modelos, no consume aprobaciones, no genera/aplica diffs, no crea commits y no despliega. La cola permanece `enabled: false`, `DEVAGENT-001` bloqueada y Owner Approval no provisionado/desplegado.
 - No se ha usado token de escritura, secreto, inferencia real, servicio de pago ni entorno remoto. `main` permanece intacta. Próximo bloque: integrar un contrato de tarea de solo lectura y un recibo de aprobación verificable en el host, manteniendo el contenedor sin red ni credenciales; cualquier ejecución que pudiera escribir seguirá fuera de alcance hasta revisión independiente.
