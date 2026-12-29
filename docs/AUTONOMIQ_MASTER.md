@@ -14965,3 +14965,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de main verificado: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta.
 - Límite actual: el pipeline recibe una propuesta ya preparada; todavía no invoca Gemini/Workers AI ni genera cambios por sí mismo. No se conecta a la ingestión Supabase, no crea registros remotos, no escribe archivos, no aplica diffs y no crea commits. La cola sigue desactivada y DEVAGENT-001 bloqueada.
 - Siguiente bloque: preparar un adaptador de entrada de propuesta desde el agente al pipeline aislado, alimentado por una tarea sintética y sin modelo ni red; después integrar una lectura local verificada del blob base desde el checkout efímero. Mantener todo en dry-run.
+
+
+## 55. Lectura segura del archivo base desde checkout efímero (2026-12-29)
+
+- Añadido `scripts/development-agent/proposal_checkout_snapshot.cjs`: lee el archivo de la propuesta desde una copia local del repositorio, no desde una ruta arbitraria ni desde la rama de producción.
+- Valida repo/rama fijos, tarea pending, allowlist de la tarea, raíz real, cada componente de ruta, ausencia de symlinks, archivo regular, inode sin hardlinks, tamaño máximo y contenido de texto permitido. Abre el archivo con `O_NOFOLLOW` cuando el sistema lo soporta y verifica metadatos antes/después de leer.
+- Calcula el Git blob SHA-1 del contenido leído. El snapshot no hace red, no escribe archivos ni tiene efectos laterales.
+- Añadido `proposal_checkout_dry_run.cjs`: exige que el SHA del checkout coincida con el SHA base declarado, obtiene el contenido real desde el checkout y lo entrega al pipeline anterior para validar diff, hash y crear el review record.
+- Tests nuevos cubren lectura válida, repositorio/rama incorrectos, tarea bloqueada, ruta fuera de allowlist, raíz inexistente, symlink, hardlink, mismatch de commit y contenido base alterado. Integrados en CI y perfil Docker aislado; el perfil pasa de 22 a 24 tests.
+- CI #1195, run `52516170454`, SHA `540f099fd5e3c5952ee51149d4b28a328a0e8441`: 3/3 success (static-checks, resend-postgres-isolated, deployed-test-smoke). Las pruebas de snapshot y checkout-to-review pasaron; Docker sandbox, suite PostgreSQL local efímera y smoke AUTONOMIQ-TEST también success.
+- HEAD de main verificado: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta.
+- Límite: todavía no existe un generador autónomo de propuestas ni se obtiene el SHA desde un checkout clonado por un runner de agente dedicado. El pipeline recibe tarea/propuesta como entrada; no hay inferencia, red, escritura, commits ni ejecución. DEVAGENT-001 sigue blocked, cola desactivada.
+- Siguiente: construir un productor determinista de propuesta de prueba que trabaje solo sobre una tarea sintética y un checkout efímero, genere un diff candidato acotado y lo pase a este pipeline. No conectar modelo ni activar el endpoint en esta fase.
