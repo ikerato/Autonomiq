@@ -67,7 +67,8 @@ async function main() {
     throw new Error("github_oidc_token_response_invalid");
   }
 
-  const result = await verifyGitHubActionsOidcToken(payload.value, { ...EXPECTED, sha });
+  const tokenValue = (payload as { value: string }).value;
+  const result = await verifyGitHubActionsOidcToken(tokenValue, { ...EXPECTED, sha });
   if (!result.verified || !result.identity) {
     throw new Error("github_oidc_identity_verification_failed:" + String(result.reason ?? "unknown"));
   }
