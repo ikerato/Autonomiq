@@ -385,3 +385,12 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Server must derive identity from verified JWT claims; request-body fields such as `trustLevel`, `verifiedBy` and `verified=true` are never authoritative. Digest integrity alone is not authentication.
 - This is a design document only. No handler, migration, secret, remote Supabase state, workflow registration on default branch, worker, writer or execution flag was changed. Existing local evidence remains `host_observed_unverified`.
 - CI #1499 on branch head `24140717b81b7bc5e4bf193d2bae57ae450083f8` completed successfully (AUTONOMIQ branch checks). The design-only commit does not constitute a new code validation.
+
+
+## Server-side sandbox inspection evidence verifier — 2026-12-29
+
+- Added `supabase/functions/_shared/sandbox_attestation_verifier.ts` to validate a strict, versioned Docker inspection evidence envelope against an already server-verified GitHub OIDC identity: repository, ref, commit SHA, workflow ref, run ID and attempt, plus workflow_dispatch event.
+- The verifier recomputes SHA-256 over canonicalized inspection JSON and recomputes the container ID hash. It checks pre-start created/not-running state, pinned image identity, non-root configured user, network none, read-only rootfs, dropped capabilities, no-new-privileges, PID/memory/CPU limits, restricted tmpfs, exact workspace destination, no unexpected mounts/devices/host namespaces/legacy binds, and no credential-like environment variables. It rejects extra self-asserted trust fields.
+- Added `tests/sandbox-attestation-verifier.spec.ts` for valid evidence, identity mismatch, digest tampering, unsafe network and extra trust fields; wired type-check and tests into AUTONOMIQ CI.
+- Important limitation: this verifies the submitted inspection object and binds it to a verified workflow identity; it does not independently query Docker. The host coordinator must be the only submitter, keep OIDC token outside the worker, and submit the inspection payload from the host-side create/inspect/start sequence. The current OIDC proposal ingestion handler does not yet accept or persist this evidence, so this is not end-to-end attestation and no `host_authenticated` status is granted.
+- No migration, remote Supabase change, secret, deploy, worker activation or production write. CI is pending for code commits `53ae466`, `9743411`, `51ec02a`, and `71c6e9d`.
