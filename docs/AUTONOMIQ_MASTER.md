@@ -14919,3 +14919,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
 - La función está registrada con `verify_jwt=false` porque autentica con HMAC propio, pero sigue desactivada por feature flag y sin secreto configurado. No se ha desplegado ni ejecutado contra Supabase remoto. El agente no está conectado ni se ha desbloqueado DEVAGENT-001. No se ha realizado inferencia, escritura automática en GitHub ni gasto.
 - Pendiente: crear provisionamiento seguro/rotación de credencial del agente, conexión cliente de ingestión al runner y lectura/listado Owner Control Plane. Antes de habilitar, probar la firma end-to-end con credenciales sintéticas en entorno aislado y revisar retención/limpieza del ledger de nonces.
+
+
+## 51. Cliente firmante del agente y validación CI (2026-12-29)
+
+- Añadido `scripts/development-agent/proposal_ingest_client.cjs`: construye el envelope JSON y firma HMAC-SHA256 conforme al contrato de `platform-proposal-ingest`. Restringe destinos a subdominios Supabase HTTPS o localhost HTTP de pruebas, ruta exacta de función, clave de al menos 32 bytes, timestamp de 10 dígitos, nonce aleatorio de 256 bits y tamaño máximo del body.
+- El cliente es deliberadamente offline: solo prepara URL/headers/body; no hace fetch, no lee variables de entorno, no obtiene secretos y devuelve explícitamente `networkPerformed=false`, `executionAllowed=false`, `sideEffectsPerformed=false`.
+- Test Node con 6 assertions para firma, body, nonce, endpoint permitido y rechazos de credenciales/URL/timestamp/registro. Incluido en CI.
+- Se añadió type-check explícito de `proposal_ingest_handler.ts` y `platform-proposal-ingest/index.ts`.
+- CI #1173, run `52498106204`, SHA de código `079470977f365753671a874aab039e9a460f85b8`: 3/3 success. El test de cliente, Edge Function security tests, type-check Edge Function, migraciones locales, suite PostgreSQL y smoke AUTONOMIQ-TEST pasaron.
+- HEAD de main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
+- El cliente no está conectado al runner. No hay credencial de agente provisionada, endpoint sigue apagado, no hay deploy ni llamadas de red. La tarea DEVAGENT-001 sigue blocked. La pausa de la automatización ChatGPT AUTONOMIQ Desarrollo Autónomo se mantiene; el CI Watch permanece separado.
+- Siguiente: diseñar y probar el provisionamiento/rotación de una credencial HMAC del agente con almacenamiento server-side y acceso mínimo, sin crear el secreto ni habilitar el endpoint. Después conectar cliente y runner en modo dry-run, con aprobación humana obligatoria.
