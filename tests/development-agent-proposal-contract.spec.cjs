@@ -70,6 +70,19 @@ for (const [candidate, context] of rejects) {
   assert.equal(result.sideEffectsPerformed, false);
 }
 
+const protectedHostModuleProposal = validateDevelopmentChangeProposal({
+  ...proposal,
+  path: ".github/agent-runner/sandbox_host_observation.cjs",
+  unifiedDiff: diff.replaceAll("scripts/development-agent/example.cjs", ".github/agent-runner/sandbox_host_observation.cjs"),
+}, {
+  repository: "ikerato/Autonomiq",
+  branch: "feature/auth-recovery-test",
+  baseSha,
+  task,
+});
+assert.equal(protectedHostModuleProposal.accepted, false,
+  "worker proposal allowlists must not permit changes to the host trust root");
+
 assert.equal(parseSingleFileUnifiedDiff(diff.replaceAll("scripts/development-agent/example.cjs", "../.env")).valid, false);
 assert.equal(parseSingleFileUnifiedDiff(diff.replace("index 1111111..2222222 100644", "new file mode 100755")).valid, false);
 assert.equal(parseSingleFileUnifiedDiff(diff.replace(" const value = 1;", "?const value = 1;")).valid, false);
