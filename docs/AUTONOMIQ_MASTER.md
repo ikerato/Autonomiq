@@ -15448,3 +15448,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se mantiene la discrepancia abierta: migración 006 y workflow dedicado exigen `workflow_dispatch`; la prueba OIDC previa #1422 fue `push` en otro workflow. No se conectan ambos flujos.
 - Estado de seguridad: cola `enabled=false`, workers/writer e ingesta desactivados, `executionAllowed=false`; sin secretos nuevos, migraciones remotas, deploy, merge ni cambios en `main`.
 - Siguiente bloque: implementar y probar un verificador host de evidencia basado en inspección Docker real, con procedencia no controlada por worker y vínculo inequívoco a la identidad OIDC del workflow dedicado. Antes de integrar, resolver la disponibilidad real del evento `workflow_dispatch` sin modificar `main`.
+
+
+## 91. Handoff contract hardening — 2026-12-29
+
+- Corregido `pathAllowed` para rechazar cualquier barra invertida individual, no solo pares de barras invertidas.
+- Endurecida la validación del `workflowRef`: el punto de `.github` ahora se trata como literal y no como comodín regex.
+- El handoff ahora exige que la evidencia OIDC verificada declare `eventName=workflow_dispatch`; un token válido de un evento `push` ya no puede satisfacer el contrato del workflow dedicado.
+- Añadidas pruebas negativas para evento `push`, ruta de workflow parecida pero no exacta y path con una barra invertida.
+- CI #1448 (SHA `0dd89a0865d7beea57c47ea4cd4cdce585cd3240`): `deployed-test-smoke` success; en `static-checks` todos los pasos ejecutados hasta Playwright/Chromium avanzaron correctamente y el test del handoff pasó. `static-checks` y `resend-postgres-isolated` siguen en curso al registrar esta nota; no declarar CI completo.
+- El job OIDC opcional está `skipped`, por lo que la identidad real `workflow_dispatch` sigue sin validarse. El sistema continúa sin permisos de escritura ni ejecución autónoma.
