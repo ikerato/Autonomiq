@@ -346,3 +346,6 @@ The full delivery sequence, task dependencies, acceptance criteria and approval 
 The OCP remains design-only. The roadmap adds OCP-01 (private read-only web console) and OCP-02 (hash-bound approvals, audit and emergency controls). The first console must be separate from the customer dashboard, use platform identity and server-side read models, and never expose service-role keys or provider tokens. No privileged UI or endpoint is created by the roadmap itself.
 
 The new manual OIDC workflow is only an identity proof; it does not ingest proposals or execute tasks. Its job has contents: read and id-token: write; no write, deploy or secret permissions. It is not yet live-tested because it has not been dispatched. No merge to main was performed.
+
+
+CI #1368 (commit 48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105) passed 3/3 jobs. The workflow contract and Deno type-check passed. This does not represent a live OIDC token run; the manual workflow has not been dispatched.
