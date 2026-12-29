@@ -15639,3 +15639,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - A draft migration was attempted but its generated SQL did not pass source inspection and was immediately deleted in the same feature branch. It must not be treated as an implemented migration. No remote database was touched.
 - Next safe step: author a clean migration from a manually reviewed SQL source, add a static migration contract test covering exact function signature, parameter bindings, JSON identity claims, storage columns, grants and atomic rollback, then run local PostgreSQL migration tests and full CI. Only after that may this branch be considered internally consistent. No remote `supabase db push` without explicit authorization.
 - Existing standalone TypeScript verifier and handler tests remain CI-tested; the database persistence path is not yet validated. All OIDC/policy/attestation flags and the autonomous task queue remain disabled; no execution is authorized.
+
+
+## OIDC sandbox evidence persistence migration prepared — 2026-12-29
+
+- Added `supabase/migrations/202612290009_platform_oidc_sandbox_evidence.sql` on the feature branch only. It adds `sandbox_attestation` and `sandbox_inspection_sha256` to `platform_development_proposal_reviews`, replaces the old OIDC ingestion RPC signature with the parameter set already sent by `proposal_ingest_handler.ts`, validates digest and identity-field equality, stores the evidence in the same transaction as the one-use runner attestation and proposal review, and retains service_role-only execution.
+- Added `tests/platform-oidc-sandbox-evidence-migration-contract.spec.cjs` and wired it into static CI. It checks the Edge Function/RPC parameter contract, persistence columns, identity binding, privilege restrictions and transaction structure.
+- CI also runs `supabase db reset --local` in its disposable Supabase job, which will apply the full migration chain to a local ephemeral database. This is the required SQL syntax/integration check; no remote Supabase database was touched.
+- Status is pending CI. No production changes, remote migration, deployment, secret creation, paid service or autonomous worker activation. Execution remains disabled.
