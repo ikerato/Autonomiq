@@ -1,7 +1,7 @@
 # AUTONOMIQ Development Agent — política de sandbox
 
 Última revisión: 2026-12-29
-Estado: sandbox de validación read-only implementada; el runner comprueba también la configuración real con `docker inspect` desde el host. CI #1282 está validando la nueva atestación; no existe todavía un runner escritor ni ejecución de tareas de IA.
+Estado: sandbox de validación read-only implementada; el runner comprueba también la configuración real con `docker inspect` desde el host. CI #1282 terminó con 3/3 jobs success, incluida la inspección real del contenedor; no existe todavía un runner escritor ni ejecución de tareas de IA.
 
 ## Objetivo y límites
 
@@ -123,3 +123,6 @@ Las acciones de inspección/lectura/prueba usan la allowlist de lectura. Las pro
 El runner ya no elimina automáticamente el contenedor antes de inspeccionarlo. Lee el ID generado por Docker en `--cidfile`, ejecuta `docker inspect` desde el host y rechaza el resultado si no coincide con la política exacta: imagen por ID/digest, usuario, comando, variables de entorno (configuración heredada de la imagen pinned más las variables autorizadas), red `none`, rootfs read-only, capabilities eliminadas, no-new-privileges, límites CPU/memoria/PIDs, tmpfs, único mount del checkout en read-only, ausencia de credenciales/dispositivos/namespaces host y estado/código de salida. Calcula un SHA-256 del objeto inspeccionado y produce un resumen `hostAttestation` fuera del worker. El contenedor se elimina en `finally` tras la inspección.
 
 La atestación es evidencia local obtenida del daemon Docker; el hash no es una firma ni una identidad remota. No es verificable por sí sola desde Supabase y no habilita ejecución. La siguiente capa pendiente es una identidad OIDC/claims del workflow GitHub Actions validada server-side, con repo/ref/SHA/event/run ligados a la política. `executionAllowed` permanece false.
+
+
+Validación final: CI #1282, commit `12249c33a918635a4c7d0d5b5d970fb109b1d21d`, completó `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` con éxito. El resultado de la sandbox se aceptó únicamente tras la inspección del host y el contenedor se eliminó después. No se concedió permiso de escritura.
