@@ -43,8 +43,9 @@
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": null,
-    "lastCiRunInProgress": null
+    "lastCodeCommitUnderValidation": "95064798d955e5b710ee6252371ac569d1e89876",
+    "lastCiRunInProgress": "pending",
+    "runnerSandboxHandoffContract": "implemented_offline_fail_closed_contract_and_tests; CI registration added; awaiting CI; does not authenticate evidence provenance or authorize execution"
   },
   "phases": [
     {
@@ -64,7 +65,7 @@
         "No repository write permission",
         "No Supabase endpoint call or side effect"
       ],
-      "ownerGate": "Real GitHub Actions OIDC identity verified for exact feature branch/SHA/workflow/event in CI #1422, with no token logging or persistence and no side effects. This does not authorize task execution. Dedicated workflow_dispatch remains blocked by default-branch registration; do not modify main or merge without owner approval. Continue only with offline contract work on replay-resistant runner-to-sandbox handoff."
+      "ownerGate": "Runner-to-sandbox handoff contract implemented and wired into branch CI. Await CI result. Contract is offline-only and never authorizes execution; trusted server-side evidence provenance and atomic replay consumption remain future gates. Keep queue paused, execution disabled, and do not touch main."
     },
     {
       "id": "AGENT-02",
