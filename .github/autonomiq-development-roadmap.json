@@ -37,7 +37,8 @@
     "productionDeployments": false,
     "roadmapPlanner": "implemented_and_validated_in_ci_1376",
     "lastCodeCommitValidated": "5a60a692c4c922ba06ede33baba2bf3f17f15fcb",
-    "lastSuccessfulCiRun": 1376
+    "lastSuccessfulCiRun": 1382,
+    "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated"
   },
   "phases": [
     {
@@ -233,9 +234,8 @@
       ],
       "ownerGate": null,
       "knownGaps": [
-        "Playwright i18n tests passed on CI #1376 (19 tests); the expanded primary-navigation and accessible-attribute audit is awaiting the next CI run.",
-        "The authenticated AUTONOMIQ-TEST preference persistence test was skipped because live test credentials were not configured; do not claim remote persistence verified.",
-        "The deployed-user-preferences cleanup deletes a preference row when no previous row existed; the original RLS migration had no own-row DELETE policy. A follow-up migration and pgTAP test were added on the feature branch only; remote TEST migration has not been applied."
+        "The authenticated AUTONOMIQ-TEST preference persistence test remains skipped because live test credentials are not configured; do not claim remote persistence verified.",
+        "The new own-row DELETE policy migration passed isolated local PostgreSQL/pgTAP tests but has not been applied to AUTONOMIQ-TEST or production."
       ]
     },
     {
