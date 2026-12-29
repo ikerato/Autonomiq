@@ -2,6 +2,7 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const {
   BRANCH, IMAGE, PROFILE, REPOSITORY, buildDockerArgs, validateRunContext,
@@ -83,7 +84,7 @@ try {
   invocations = 0;
   const blocked = runProfile(PROFILE, {
     root: tempRoot,
-    spawnSyncImpl: () => { invocations += 1; return { status: 0, stdout: "", stderr: ""; },
+    spawnSyncImpl: () => { invocations += 1; return { status: 0, stdout: "", stderr: "" }; },
   });
   assert.equal(blocked.success, false);
   assert.equal(blocked.error, "task_queue_not_safely_paused");
