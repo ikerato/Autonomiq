@@ -25,19 +25,51 @@ async function main() {
       !/^[a-f0-9]{40}$/.test(sha)) throw new Error("runner_workflow_context_not_allowed");
 
   const requestUrl = new URL(required("ACTIONS_ID_TOKEN_REQUEST_URL"));
+  if (requestUrl.protocol !== "https:" || requestUrl.hostname !== "pipelines.actions.githubusercontent.com" ||
+      requestUrl.port !== "" || requestUrl.username !== "" || requestUrl.password !== "" ||
+      requestUrl.hash !== "") throw new Error("github_oidc_token_request_url_not_trusted");
   requestUrl.searchParams.set("audience", EXPECTED.audience);
   const response = await fetch(requestUrl, {
     method: "GET",
-    headers: { Authorization: "Bearer " + required("ACTIONS_ID_TOKEN_REQUEST_TOKEN"), Accept: "application/json" },
     redirect: "error",
+    headers: { Authorization: "Bearer " + required("ACTIONS_ID_TOKEN_REQUEST_TOKEN"), Accept: "application/json" },
   });
-  if (!response.ok) throw new Error("github_oidc_token_request_failed:" + response.status);
-  const payload = await response.json();
-  if (!payload || typeof payload.value !== "string" || payload.value.length < 100) {
+  if (!response.ok || !response.body) throw new Error("github_oidc_token_request_failed:" + response.status);
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength !== null && (!/^\d+$/.test(declaredLength) || Number(declaredLength) > 32768)) {
+    await response.body.cancel();
+    throw new Error("github_oidc_token_response_too_large");
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > 32768) {
+        await reader.cancel();
+        throw new Error("github_oidc_token_response_too_large");
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  let payload: unknown;
+  try { payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
+  catch { throw new Error("github_oidc_token_response_invalid"); }
+  if (!payload || typeof payload !== "object" || typeof (payload as { value?: unknown }).value !== "string" ||
+      (payload as { value: string }).value.length < 100) {
     throw new Error("github_oidc_token_response_invalid");
   }
 
-  const result = await verifyGitHubActionsOidcToken(payload.value, { ...EXPECTED, sha });
+  const tokenValue = (payload as { value: string }).value;
+  const result = await verifyGitHubActionsOidcToken(tokenValue, { ...EXPECTED, sha });
   if (!result.verified || !result.identity) {
     throw new Error("github_oidc_identity_verification_failed:" + String(result.reason ?? "unknown"));
   }
