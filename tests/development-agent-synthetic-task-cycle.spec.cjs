@@ -84,7 +84,7 @@ try {
     [{ branch: "main" }, "branch_not_allowed"],
     [{ repository: "attacker/repo" }, "repository_not_allowed"],
     [{ fixture: { ...fixture, task: { ...task, id: "DEVAGENT-REAL-001" } } }, "synthetic_cycle_task_must_be_synthetic"],
-    [{ fixture: { ...fixture, task: { ...task, status: "blocked" } } }, "synthetic_cycle_task_contract_invalid"],
+    [{ fixture: { ...fixture, task: { ...task, status: "blocked" } } }, "synthetic_cycle_no_pending_synthetic_task"],
     [{ fixture: { ...fixture, task: { ...task, allowedPaths: ["supabase/"] } } }, "synthetic_cycle_task_contract_invalid"],
     [{ fixture: { ...fixture, proposalPath: ".env" } }, "proposal_path_outside_task_allowlist"],
     [{ fixture: { ...fixture, oldLine: "missing" } }, "synthetic_target_line_not_found"],
