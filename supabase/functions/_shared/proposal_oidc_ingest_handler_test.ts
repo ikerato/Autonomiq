@@ -6,7 +6,7 @@ const ownerId = "11111111-1111-4111-8111-111111111111";
 const signingKey = "synthetic-autonomy-policy-signing-key-with-at-least-32-bytes";
 const audience = "autonomiq-development-agent";
 const workflowRef = "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test";
-const fields = ["version","policyId","repository","branch","ownerSubject","issuedAt","expiresAt","maxTasksPerRun","maxFilesPerTask","maxChangedLines","maxRetries","allowedPathPrefixes","allowedOperations"];
+const fields = ["version","policyId","repository","branch","sourceCommitSha","ownerSubject","issuedAt","expiresAt","maxTasksPerRun","maxFilesPerTask","maxChangedLines","maxRetries","allowedPathPrefixes","allowedOperations"];
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
 function base64Url(bytes: Uint8Array) { let binary = ""; for (const byte of bytes) binary += String.fromCharCode(byte); return btoa(binary).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_"); }
 function encodeJson(value: unknown) { return base64Url(new TextEncoder().encode(JSON.stringify(value))); }
@@ -14,7 +14,7 @@ function hex(bytes: Uint8Array) { return Array.from(bytes,(b)=>b.toString(16).pa
 async function digest(algorithm: AlgorithmIdentifier,value: string) { return hex(new Uint8Array(await crypto.subtle.digest(algorithm,new TextEncoder().encode(value)))); }
 function ordered(value: Record<string,unknown>,keys: string[]) { return Object.fromEntries(keys.map((key)=>[key,value[key]])); }
 async function policyFixture() {
- const policy: Record<string,unknown> = {version:1,policyId:"AUP-ABCDEF0123456789ABCDEF0123456789",repository:"ikerato/Autonomiq",branch:"feature/auth-recovery-test",ownerSubject:ownerId,issuedAt:now-1000,expiresAt:now+3600000,maxTasksPerRun:1,maxFilesPerTask:1,maxChangedLines:40,maxRetries:1,allowedPathPrefixes:["docs/","tests/","scripts/development-agent/"],allowedOperations:["isolated_patch","run_tests","generate_report"]};
+ const policy: Record<string,unknown> = {version:1,policyId:"AUP-ABCDEF0123456789ABCDEF0123456789",repository:"ikerato/Autonomiq",branch:"feature/auth-recovery-test",sourceCommitSha:"a".repeat(40),ownerSubject:ownerId,issuedAt:now-1000,expiresAt:now+3600000,maxTasksPerRun:1,maxFilesPerTask:1,maxChangedLines:40,maxRetries:1,allowedPathPrefixes:["docs/","tests/","scripts/development-agent/"],allowedOperations:["isolated_patch","run_tests","generate_report"]};
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(signingKey),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  policy.signature=hex(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(JSON.stringify(ordered(policy,fields))))));
  const raw=JSON.stringify({...ordered(policy,fields),signature:policy.signature});
