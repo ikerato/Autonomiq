@@ -71,6 +71,9 @@ jobs:
       - name: Verify read-only development task snapshot contract
         run: node tests/development-agent-read-only-task-snapshot.spec.cjs
 
+      - name: Verify multi-agent dispatch planner remains paused
+        run: node tests/development-agent-multi-agent-dispatch-plan.spec.cjs
+
       - name: Verify isolated development-agent runner policy
         run: node tests/development-agent-isolated-validation-runner.spec.cjs
 
