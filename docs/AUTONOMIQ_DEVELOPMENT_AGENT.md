@@ -1,6 +1,6 @@
 # AUTONOMIQ Development Agent — diseño de ejecución autónoma
 
-Última revisión: 2026-12-28  
+Última revisión: 2026-12-29  
 Repositorio: `ikerato/Autonomiq`  
 Rama de desarrollo autorizada: `feature/auth-recovery-test`
 
@@ -456,6 +456,6 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Solo acepta `node-contract-only`, repo `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, SHA exacto y working tree limpio. Kill switch desactivado por defecto.
 - Prepara un checkout efímero desde `git archive` del SHA, sin `.git` ni credenciales; rechaza symlinks y hardlinks.
 - Ejecuta 18 tests contractuales allowlisted dentro de imagen Node fijada por digest, sin red, sin credenciales, sin Docker socket, con rootfs y checkout read-only, usuario no root, capabilities eliminadas, límites de recursos y limpieza del contenedor.
-- CI #1072: el paso del runner aislado terminó success; el smoke de TEST también. En la actualización, los otros dos jobs aún estaban en curso.
+- CI #1072, SHA `1abb752a02cd5c08990fe5e23740084a44af2f11`: 3/3 jobs success. El paso de validación aislada de 18 tests terminó success.
 - Esto es un validador aislado, no un agente que implemente tareas: no llama a modelos, no reclama tareas, no usa ni consume aprobaciones, no aplica diffs y no hace commits. Cola disabled y DEVAGENT-001 blocked.
 - No se habilitaron secretos, escritura GitHub, despliegues ni servicios de pago. Próximo paso: modelar la ejecución de una tarea en modo lectura y la validación del recibo de aprobación en el host, antes de considerar cualquier capacidad de escritura.
