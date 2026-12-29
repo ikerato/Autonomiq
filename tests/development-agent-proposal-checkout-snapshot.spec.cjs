@@ -71,7 +71,7 @@ try {
   fs.unlinkSync(hardlinkPath);
 
   assert.equal(fs.readFileSync(target, "utf8"), content);
-  console.log("Development agent checkout snapshot: 31 assertions passed.");
+  console.log("Development agent checkout snapshot: 38 assertions passed.");
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }
