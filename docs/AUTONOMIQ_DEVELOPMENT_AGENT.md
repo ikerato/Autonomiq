@@ -468,3 +468,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - `DEVAGENT-001` sigue blocked y la cola disabled. Incluso una tarea pending no se selecciona.
 - CI #1084, SHA `09467ce9b3c0af51ae3a9cad400cb4344a9f9c42`: 3/3 jobs success; snapshot, contrato y runner aislado con 19 tests success.
 - La automatización programada AUTONOMIQ Desarrollo Autónomo permanece pausada; el desarrollo continúa manualmente en esta conversación bajo controles read-only.
+
+
+## 35. Planificador multiagente: preview sin ejecución
+
+- Implementado `multi_agent_dispatch_plan.cjs`: genera un plan determinista para hasta tres workers con roles architect, developer, QA, security, DevOps y product.
+- Permite lectura paralela de scopes compartidos, pero no asigna escrituras concurrentes con rutas solapadas. Respeta dependencias y detecta referencias inválidas y ciclos.
+- El módulo exige `enabled: false` y produce siempre `executionAllowed: false` y `sideEffectsPerformed: false`.
+- Pruebas sintéticas cubren asignación paralela, conflicto de escritura, dependencias, ciclo, límites y rutas fuera de allowlist.
+- No hay instancias de bots adicionales ejecutándose ni coordinación conectada a la cola real. No se ha usado modelo, cuota, token o servicio externo.
+- Próximo: validar CI y construir aprobación vinculada a tarea/hash/scope antes de conectar ejecutores reales.
