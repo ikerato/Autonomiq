@@ -11,11 +11,16 @@ const endpoint = fs.readFileSync(path.join("supabase", "functions", "platform-pr
 
 assert.match(migration, /create or replace function public\.ingest_platform_development_proposal_review_oidc/);
 assert.match(migration, /public\.record_platform_autonomy_runner_attestation\(/);
+assert.match(migration, /baseSha[\s\S]*is distinct from p_commit_sha/);
+assert.match(migration, /executionAllowed[\s\S]*is distinct from 'false'/);
 assert.match(migration, /insert into public\.platform_development_proposal_reviews/);
 assert.match(migration, /exception\s+when unique_violation or check_violation then[\s\S]*return false/);
 assert.match(migration, /revoke all on function public\.ingest_platform_development_proposal_review_oidc[\s\S]*from public, anon, authenticated/);
 assert.match(migration, /grant execute on function public\.ingest_platform_development_proposal_review_oidc[\s\S]*to service_role/);
 assert.match(handler, /PLATFORM_AGENT_OIDC_INGEST_ENABLED/);
+assert.match(handler, /PLATFORM_AUTONOMY_POLICY_ENABLED/);
+assert.match(handler, /PLATFORM_AUTONOMY_OIDC_ATTESTATION_ENABLED/);
+assert.match(handler, /identity\.sha !== \(body as any\)\.record\.proposal\.baseSha/);
 assert.match(handler, /verifyGitHubActionsOidcToken/);
 assert.match(handler, /verifyStoredPolicy/);
 assert.match(handler, /validateProposalReviewRecord/);
