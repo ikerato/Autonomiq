@@ -1,8 +1,8 @@
 # AUTONOMIQ — Documento maestro de continuidad
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
-> Última actualización: 2026-12-28 (UTC/fecha del repositorio).
-> Bloque actual: motor con worker SQL + Edge Function `automation-worker` implementado y validado en rama. CI run `52276412905`: 3/3 jobs success; 324 pruebas PostgreSQL PASS, concurrencia real `SKIP LOCKED` PASS, 277 tests Deno PASS (10 del worker), smoke AUTONOMIQ-TEST PASS. Endpoint sin deploy, sin secreto configurado y `AUTOMATION_WORKER_ENABLED` no activado.
+> Última actualización: 2026-12-29 (UTC/fecha del repositorio).
+> Bloque actual: endurecimiento del agente interno de desarrollo en fase de validación offline. Sandbox desechable y contratos de cola/propuestas pasan en CI; la cola permanece `enabled: false`, `DEVAGENT-001` bloqueada y no existe ejecución autónoma ni writer. CI run `52415783702` (commit `f3ac20a5`): `static-checks=success`, `deployed-test-smoke=success`; `resend-postgres-isolated` seguía en ejecución en la última consulta. No se desplegó nada.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -14498,3 +14498,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se endurece `isSafeRepoPath` de la cola con alfabeto ASCII, rechazo de Unicode confusable, comparación case-insensitive y bloqueo de segmentos `.git`, `.env*`, `credentials*`, `secret*`, `node_modules`, `dist` y `build`. Se mantiene la ruta especial exacta `.github/autonomiq-development-tasks.json`; no se abre acceso a otros `.github`.
 - Se añaden casos negativos al test de cola. Commits: guard `aa7934abf15db24d8f0340c68a30fdc168d07f26`; tests `f3ac20a5fcc15e46f5bc4776348ab21a9efd3c12`. CI pendiente.
 - Nota de diseño: `validateDevelopmentTaskQueue` exige `enabled:false`; por tanto `selectNextDevelopmentTask` no puede seleccionar tareas actualmente. Esto es intencional como kill switch permanente en esta fase, y los tests verifican que intentar activar la cola se rechaza.
+
+
+## 13. Continuidad y auditoría de rama — 2026-12-29
+
+- Lectura directa de GitHub: repositorio `ikerato/Autonomiq`, rama de trabajo `feature/auth-recovery-test`, HEAD `70a2d1da110dbaa9f506a75cd41767dda1bb2fdd` (`docs: record queue path hardening and CI results`). Repositorio público; rama por defecto `main`.
+- Comparación GitHub `main...feature/auth-recovery-test`: estado `diverged`, 1674 commits ahead y 1 behind en el momento de la consulta. No hacer merge ni rebase como parte de esta continuidad; revisar la divergencia antes de cualquier PR.
+- CI más reciente observado para código: run `52415783702` (#1010), SHA `f3ac20a5fcc15e46f5bc4776348ab21a9efd3c12`. `static-checks=success` (incluye Playwright/AI Manager, contratos de cola, bootstrap, sandbox, benchmark, Deno/Edge Functions); `deployed-test-smoke=success`; `resend-postgres-isolated` seguía en ejecución, con los tests de Stripe webhook recovery aún en curso. Por tanto, el CI global todavía no se declara completo. Los workflows de despliegue Resend/email para TEST aparecen `skipped`.
+- Cambios recientes de seguridad ya presentes en la rama: allowlist ASCII/canónica para rutas, rechazo de Unicode confusable y segmentos sensibles; parser estricto de diff de un solo archivo; esquema cerrado de propuestas; separación de rutas de lectura frente a escritura (las propuestas se limitan a `docs/` y `tests/`); cola con esquema cerrado y máximo una tarea por ejecución; harness Docker con imagen por digest, red deshabilitada, límites cgroup, ausencia de credenciales, preflight symlink/hardlink, checkout temporal y limpieza ante fallo/interrupción simulada.
+- Estado de control confirmado leyendo `.github/autonomiq-development-tasks.json`: `enabled: false`, rama fijada a `feature/auth-recovery-test`, `maxTasksPerRun: 1`; `DEVAGENT-001` sigue `blocked`. El documento `docs/DEVELOPMENT_AGENT_SANDBOX.md` confirma que el bootstrap es solo lectura, `executionAllowed: false`, `selectedTask: null`, `sideEffectsPerformed: false`; no hay writer ni sandbox de ejecución de tareas.
+- Decisión de seguridad: no activar la cola, no desbloquear la tarea, no añadir tokens/permisos, no habilitar llamadas de modelo ni aplicar diffs automáticamente. Los tests del harness son sintéticos y no prueban todavía un ciclo real de ejecución del agente.
+- Siguiente paso: esperar la conclusión del job PostgreSQL aislado del run #1010 y registrar sus resultados exactos. Después, revisar el contrato del futuro despachador/checkout para asegurar validación de repositorio, rama y SHA fijado antes de cualquier montaje; mantener el agente y la cola desactivados. En paralelo, conservar Resend en modo borrador y sin secretos/envíos hasta que se complete la aprobación y validación de consentimiento descritas en las secciones anteriores.
+- Seguridad/alcance: esta actualización es documental en la rama de pruebas. No se ha modificado `main`, no se ha fusionado, no se ha desplegado, no se han aplicado migraciones remotas, no se han añadido secretos y no se ha enviado ninguna comunicación externa.
