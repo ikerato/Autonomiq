@@ -14665,3 +14665,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La clave HMAC debe existir solo en un servicio server-side de confianza; nunca en navegador, prompt/modelo, repositorio ni logs. El helper de firma no debe exponerse a agentes ni clientes. El nonce requiere almacenamiento transaccional para impedir replay real.
 - Incluso una aprobación verificada devuelve executionAllowed: false; no habilita runner, writer, cola ni aplicación de parches. Sigue siendo necesario implementar identidad de propietario, almacenamiento de nonces, auditoría y revisión independiente antes de cualquier ejecución.
 - Cola enabled: false; DEVAGENT-001 blocked; sin inferencia real, token de proveedor, efectos externos ni cambios en producción. main continúa en 2cdcaa15d6a18c5ba29013d7f9d86d929895aea0.
+
+
+## 30. Identidad privada de plataforma y ledger persistente de nonces — 2026-12-29
+
+- Añadida migración local `202612290001_platform_owner_identity_and_approval_nonces.sql` (todavía NO aplicada a ningún Supabase remoto): crea `platform_memberships` como allowlist privada de UUIDs de Auth con rol único `platform_owner` y estado activo/revocado; se crea vacía, sin conceder privilegios automáticamente a ninguna cuenta.
+- Crea `platform_approval_nonces`, ledger con hash SHA-256 del nonce (no el nonce en claro), ID de aprobación único, hash de propuesta, UUID propietario, expiración y fecha de consumo. RLS activado; `anon` y `authenticated` sin acceso directo.
+- RPC `consume_platform_approval_nonce` es SECURITY DEFINER, solo ejecutable por `service_role`, comprueba el claim de rol del JWT, membresía activa, formato/hash, ventana de máximo 15 minutos y consume nonce/approval ID mediante INSERT atómico con restricciones únicas. Repeticiones fallan cerradas.
+- Test pgTAP `supabase/tests/platform_owner_approval_nonces.test.sql` cubre tablas, RLS/grants, función, no-miembro, propietario activo, replay de nonce/approval, expiración, duración excesiva, rol no permitido y propietario revocado.
+- CI #1052 corresponde al SHA del test corregido `4a0ac2e6bfcb670734ca58200304de53b6e36cd3`; los contratos de propuesta/aprobación offline ya aparecen success. PostgreSQL aislado sigue ejecutándose al registrar esta nota; no declarar aún el bloque completo.
+- Provisionamiento inicial de propietario queda deliberadamente pendiente: se deberá verificar la cuenta Auth y añadir su UUID por un procedimiento administrativo confiable. No se autoriza inferir el propietario por email, empresa ni metadata.
+- Aún no existe Edge Function que autentique al usuario final, compare `ownerSubject` con `auth.getUser()` y llame al RPC con service-role en backend. La migración no está aplicada; no hay secretos añadidos, despliegues ni cambios remotos.
+- `main` permanece intacta en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; todos los cambios están en `feature/auth-recovery-test`. Cola interna sigue desactivada y `DEVAGENT-001` bloqueada.
