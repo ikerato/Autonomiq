@@ -8,11 +8,11 @@ const {
 const nowMs = 1_800_000_000_000;
 const oidcEvidence = {
   verified: true,
-  audience: "autonomiq-development-runner",
+  audience: "autonomiq-development-agent",
   repository: "ikerato/Autonomiq",
   ref: "refs/heads/feature/auth-recovery-test",
   sha: "a".repeat(40),
-  workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-checks.yml@refs/heads/feature/auth-recovery-test",
+  workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test",
   runId: "52595127811",
   runAttempt: "1",
   jti: "github-oidc-jti-123456789",
@@ -31,7 +31,7 @@ const sandboxEvidence = {
 };
 const policy = {
   verified: true,
-  policyId: "AUP-0123456789ABCDEF",
+  policyId: "AUP-0123456789ABCDEF0123456789ABCDEF",
   repository: "ikerato/Autonomiq",
   branch: "feature/auth-recovery-test",
   maxTasksPerRun: 1,
@@ -48,8 +48,8 @@ const handoff = {
   workflowRef: oidcEvidence.workflowRef,
   runId: "52595127811",
   runAttempt: 1,
-  audience: "autonomiq-development-runner",
-  policyId: "AUP-0123456789ABCDEF",
+  audience: "autonomiq-development-agent",
+  policyId: "AUP-0123456789ABCDEF0123456789ABCDEF",
   oidcJti: oidcEvidence.jti,
   sandboxAttestationId: "SBOX-HOST-001",
   sandboxCommitSha: "a".repeat(40),
