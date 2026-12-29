@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: atestación local del contenedor Docker desde el host ya implementada y validándose en CI #1282. La sandbox sigue siendo read-only; `executionAllowed` false. Próximo: identidad GitHub Actions verificable server-side y workspace efímero aislado. No hay writer ni autonomía continua.
+> Bloque activo: atestación local del contenedor Docker desde el host implementada y validada en CI #1282 (3/3 jobs success). La sandbox sigue siendo read-only; `executionAllowed` false. Próximo: identidad GitHub Actions verificable server-side y workspace efímero aislado. No hay writer ni autonomía continua.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15135,3 +15135,5 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1282, commit `12249c33a918635a4c7d0d5b5d970fb109b1d21d`: el paso `Run bounded read-only development-agent validation in disposable sandbox` pasó; `deployed-test-smoke` pasó. `static-checks` y `resend-postgres-isolated` seguían en curso al actualizar este registro. Los intentos previos #1278–#1280 detectaron y permitieron corregir fallos reales de verificación del entorno (conteo del perfil y variables heredadas de la imagen); no se relajaron controles.
 - Esta evidencia es una atestación local del host, **no una firma remota ni una identidad verificable por Supabase**. No habilita `executionAllowed`, writer, aplicación de diffs, commits, push, inferencia real, programación ni ejecución autónoma. Sigue pendiente una identidad OIDC/claims de workflow verificada server-side.
 - Siguiente bloque: comprobar cómo fijar y validar la identidad del runner GitHub Actions (workflow, run ID, repository, ref, SHA, event, environment) sin añadir secretos ni permisos de escritura; después diseñar un workspace efímero escribible separado del checkout de origen, aún sin activar ejecución de modelos.
+
+- Cierre de CI #1282 (commit `12249c33a918635a4c7d0d5b5d970fb109b1d21d`): **3/3 jobs success** (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). La comprobación del host `docker inspect` y el perfil read-only de 31 contratos pasaron; la ejecución siguió bloqueada para escritura y sin efectos secundarios.
