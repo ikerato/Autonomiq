@@ -76,6 +76,21 @@ async function main() {
   });
   assert.deepEqual(invalidRequest, { ok: false, reason: "usage_request_invalid" });
 
+  const modelDenied = await controller.reserve({
+    model: "@cf/unknown/model", promptChars: 20, maxOutputTokens: 100, dataClass: "synthetic",
+  });
+  assert.deepEqual(modelDenied, { ok: false, reason: "usage_model_not_allowlisted" });
+
+  const promptDenied = await createUsageBudgetController({
+    store: { ...store, readPolicy: async () => ({ ...basePolicy, maxPromptChars: 10 }) },
+  }).reserve({ model: basePolicy.allowedModels[0], promptChars: 20, maxOutputTokens: 100, dataClass: "synthetic" });
+  assert.deepEqual(promptDenied, { ok: false, reason: "usage_prompt_limit_exceeded" });
+
+  const outputDenied = await createUsageBudgetController({
+    store: { ...store, readPolicy: async () => ({ ...basePolicy, maxOutputTokens: 50 }) },
+  }).reserve({ model: basePolicy.allowedModels[0], promptChars: 20, maxOutputTokens: 100, dataClass: "synthetic" });
+  assert.deepEqual(outputDenied, { ok: false, reason: "usage_output_limit_exceeded" });
+
   const policyFailure = createUsageBudgetController({
     store: { ...store, readPolicy: async () => ({ ...basePolicy, plan: "workers_paid" }) },
   });
