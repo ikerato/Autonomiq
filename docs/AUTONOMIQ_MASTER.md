@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29 (UTC/fecha del repositorio).
-> Bloque actual: endurecimiento del agente interno de desarrollo en fase de validación offline. CI run `52415783702` (#1010, commit `f3ac20a5`) completado con 3/3 jobs success: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. Cola `enabled: false`, `DEVAGENT-001` bloqueada; no existe ejecución autónoma ni writer. No se desplegó nada.
+> Bloque actual: diseño v1 e inventario inicial de permisos de Owner Control Plane documentados en `docs/OWNER_CONTROL_PLANE_DESIGN.md`. La consola aún no está implementada; no existe rol `platform_owner` ni API admin. Se ha confirmado RLS tenant-scoped; no se han cambiado permisos. Bot interno sigue sin writer, cola `enabled: false` y `DEVAGENT-001` bloqueada. Último CI de código verificado: `52415783702`, 3/3 success. Sin despliegues ni cambios de producción.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
