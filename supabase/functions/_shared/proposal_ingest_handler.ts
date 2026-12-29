@@ -1,6 +1,7 @@
 import { buildCorsHeaders, parseRequiredAllowedOrigins } from "./security.ts";
 import { verifyGitHubActionsOidcToken } from "./github_actions_oidc_verifier.ts";
 import { verifyStoredPolicy } from "./autonomy_policy_handler.ts";
+import { verifySandboxInspectionEvidence } from "./sandbox_attestation_verifier.ts";
 
 type AdminClient = {
   rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: any }>;
@@ -251,8 +252,9 @@ export function createOidcProposalIngestHandler(deps: OidcProposalIngestDependen
     }
     const body = await readBoundedBody(request);
     if (!body || typeof body !== "object" || Array.isArray(body) ||
-        Object.keys(body).length !== 2 || !Object.hasOwn(body, "token") ||
-        !Object.hasOwn(body, "record") || typeof (body as any).token !== "string" ||
+        Object.keys(body).length !== 3 || !Object.hasOwn(body, "token") ||
+        !Object.hasOwn(body, "record") || !Object.hasOwn(body, "sandboxEvidence") ||
+        typeof (body as any).token !== "string" ||
         (body as any).token.length < 1 || (body as any).token.length > 16 * 1024) {
       return respond({ error: "Invalid OIDC proposal envelope" }, 400);
     }
@@ -285,6 +287,12 @@ export function createOidcProposalIngestHandler(deps: OidcProposalIngestDependen
       const policyCheck = await verifyStoredPolicy(activePolicy, ownerId, signingKey, cryptoImpl, now);
       if (!policyCheck.verified) return respond({ error: "Active owner policy integrity check failed" }, 409);
       const identity = identityResult.identity;
+      const sandboxCheck = await verifySandboxInspectionEvidence((body as any).sandboxEvidence, {
+        repository: identity.repository, ref: identity.ref, sha: identity.sha,
+        workflowRef: identity.workflowRef, runId: identity.runId,
+        runAttempt: identity.runAttempt, eventName: identity.eventName,
+      }, cryptoImpl);
+      if (!sandboxCheck.verified) return respond({ error: "Sandbox inspection evidence rejected", reason: sandboxCheck.reason }, 401);
       if (identity.sha !== (body as any).record.proposal.baseSha) {
         return respond({ error: "Proposal base commit does not match the attested runner commit" }, 409);
       }
@@ -308,6 +316,8 @@ export function createOidcProposalIngestHandler(deps: OidcProposalIngestDependen
         p_run_attempt: Number(identity.runAttempt),
         p_token_issued_at: new Date(identity.issuedAt * 1000).toISOString(),
         p_token_expires_at: new Date(identity.expiresAt * 1000).toISOString(),
+        p_sandbox_attestation: (body as any).sandboxEvidence,
+        p_sandbox_inspection_sha256: sandboxCheck.inspectionSha256,
         p_record: (body as any).record,
       });
       if (error || data !== true) return respond({ error: "OIDC proposal replay, policy or review rejected" }, 409);
