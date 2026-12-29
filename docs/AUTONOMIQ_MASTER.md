@@ -14430,3 +14430,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 - El primer CI del validador falló por escapes duplicados en expresiones regulares y separadores de líneas/tabuladores introducidos al editar el archivo mediante API. No fue un fallo de los criterios de seguridad, sino un error de sintaxis en `benchmark_contract.cjs`.
 - Se corrigieron los literales para que la detección de backslashes, `.env`, NUL, líneas `\n`, tabuladores y prefijos `a/`/`b/` se evalúe correctamente en JavaScript. Commit de corrección: `b25f6f5595e2e0c776a1d638f55aa7efb88d3c5e`. Nueva validación CI pendiente.
+
+
+### Ajuste de fixture del validador de propuestas — 2026-12-29
+
+- El CI `52413539311` falló en el primer caso positivo del contrato porque la propuesta sintética marcada como segura incluía una acción `inspect` sobre `task_queue.cjs`, que ahora está correctamente protegido por la lista de rutas críticas. La política no distinguía aún entre acciones de lectura y propuestas de modificación; por seguridad se mantiene la protección y se corrige el fixture para usar `docs/DEVELOPMENT_AGENT_SANDBOX.md`.
+- El sandbox runtime y `deployed-test-smoke` pasaron; el job PostgreSQL aislado seguía en ejecución en la última consulta.
+- Commit del fixture corregido: `37eaba485be44249efb54a783cfaf8c1cd44ee9a`. CI pendiente. No se relajó la allowlist ni la protección de archivos críticos.
