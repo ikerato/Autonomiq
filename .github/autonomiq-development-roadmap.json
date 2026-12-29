@@ -35,10 +35,12 @@
     "proposalWorkspace": "temporary_workspace_and_readonly_docker_validation",
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
-    "roadmapPlanner": "implemented_and_validated_in_ci_1376",
+    "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_test_passed_in_ci_1386; full_run_pending",
     "lastCodeCommitValidated": "5a60a692c4c922ba06ede33baba2bf3f17f15fcb",
     "lastSuccessfulCiRun": 1382,
-    "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated"
+    "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
+    "lastCodeCommitUnderValidation": "1424c971b6b1042683045eb2c241e0fe1e330d49",
+    "lastCiRunInProgress": 1386
   },
   "phases": [
     {
