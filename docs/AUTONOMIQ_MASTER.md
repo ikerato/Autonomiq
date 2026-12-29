@@ -14490,3 +14490,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Revisión del evaluador detectó que su comprobación de rutas no rechazaba explícitamente caracteres Unicode confundibles ni segmentos `.git`, `.env`, `credentials`, `node_modules` y rutas reservadas. Se endureció `isWithinAllowedPaths` con alfabeto ASCII, comparación case-insensitive para segmentos protegidos y rechazo de rutas sensibles.
 - Se añadieron tests negativos para confusables Unicode, metadata Git, `.env`, credenciales y dependencias. Commits: evaluador `5ab14e035e6e52836058c5e3027b102466e40b6d`; tests `c0c30f8c70e7143d401cbc89d4db629f34470853`. CI pendiente.
 - La cola sigue desactivada (`enabled:false`), tarea `DEVAGENT-001` bloqueada y no hay ejecución del modelo ni cambios automáticos.
+
+
+### Resultado CI y hardening de rutas de la cola — 2026-12-29
+
+- CI `52415408577` completado con `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` en success (3/3). Los workflows de deploy Resend/email fueron omitidos.
+- Se endurece `isSafeRepoPath` de la cola con alfabeto ASCII, rechazo de Unicode confusable, comparación case-insensitive y bloqueo de segmentos `.git`, `.env*`, `credentials*`, `secret*`, `node_modules`, `dist` y `build`. Se mantiene la ruta especial exacta `.github/autonomiq-development-tasks.json`; no se abre acceso a otros `.github`.
+- Se añaden casos negativos al test de cola. Commits: guard `aa7934abf15db24d8f0340c68a30fdc168d07f26`; tests `f3ac20a5fcc15e46f5bc4776348ab21a9efd3c12`. CI pendiente.
+- Nota de diseño: `validateDevelopmentTaskQueue` exige `enabled:false`; por tanto `selectNextDevelopmentTask` no puede seleccionar tareas actualmente. Esto es intencional como kill switch permanente en esta fase, y los tests verifican que intentar activar la cola se rechaza.
