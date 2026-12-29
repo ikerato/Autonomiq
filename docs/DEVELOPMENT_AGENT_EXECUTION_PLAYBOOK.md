@@ -261,3 +261,8 @@ Run #1454 (`52600178726`), code SHA `31cd31f49ccf44762162301f8c0e1c9c4d427694`, 
 ## CI #1457 final result — 2026-12-29
 
 Run #1457 (`52600746581`), code SHA `af36c811b554a62dff146f71c3ee14a202201855`, completed `success`. All three required jobs passed: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`. This includes the new `push` OIDC endpoint host/redirect/response-size guards, Deno type-check and server-side OIDC tests, browser validation, local PostgreSQL concurrency checks for Stripe/WhatsApp/automation/AI usage, Stripe recovery tests, and Resend Auth/RLS integration. The optional real OIDC identity proof remained `skipped`; no live dedicated `workflow_dispatch` identity was exercised. The final docs-only commit may start a new CI run; the code SHA above is the one validated by #1457.
+
+
+## CI #1459 final result — 2026-12-29
+
+Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, completed `success` with all three required jobs green: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`. This run includes the parity tests for both `workflow_dispatch` and `push` OIDC token endpoint hardening. The optional real OIDC identity proof remained `skipped`; this is not evidence that the dedicated manual workflow identity has been exercised.
