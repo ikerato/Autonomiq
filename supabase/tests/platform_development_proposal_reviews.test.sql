@@ -58,7 +58,10 @@ select throws_ok($sql$
     proposal_sha256, record_sha256, status, record_payload
   ) select review_id || '-DUP', task_id, repository, branch, base_sha, path,
     proposal_sha256, repeat('f',64), status,
-    jsonb_set(record_payload,'{reviewId}',to_jsonb(review_id || '-DUP'))
+    jsonb_set(
+      jsonb_set(record_payload,'{reviewId}',to_jsonb(review_id || '-DUP')),
+      '{proposal,proposalId}',to_jsonb('PROP-' || substring((review_id || '-DUP') from 5))
+    )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
 $sql$,'23505','duplicate proposal hash for one task is rejected');
 
@@ -69,7 +72,10 @@ select throws_ok($sql$
   ) select 'REV-DB-002',task_id,repository,branch,base_sha,
     'scripts/unauthorized/file.cjs',repeat('1',64),repeat('2',64),status,
     jsonb_set(
-      jsonb_set(record_payload,'{reviewId}',to_jsonb('REV-DB-002')),
+      jsonb_set(
+        jsonb_set(record_payload,'{reviewId}',to_jsonb('REV-DB-002')),
+        '{proposal,proposalId}',to_jsonb('PROP-DB-002')
+      ),
       '{proposal,path}',to_jsonb('scripts/unauthorized/file.cjs')
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
@@ -81,7 +87,13 @@ select throws_ok($sql$
     proposal_sha256, record_sha256, status, record_payload
   ) select 'REV-DB-003',task_id,repository,branch,base_sha,path,
     repeat('3',64),repeat('4',64),'awaiting_owner_review',
-    jsonb_set(record_payload,'{executionAllowed}', 'true'::jsonb)
+    jsonb_set(
+      jsonb_set(
+        jsonb_set(record_payload,'{reviewId}',to_jsonb('REV-DB-003')),
+        '{proposal,proposalId}',to_jsonb('PROP-DB-003')
+      ),
+      '{executionAllowed}', 'true'::jsonb
+    )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
 $sql$,'23514','database rejects a review record that claims execution permission');
 
@@ -92,7 +104,10 @@ select throws_ok($sql$
   ) select 'REV-DB-004',task_id,repository,branch,base_sha,path,
     repeat('5',64),repeat('6',64),'approved',
     jsonb_set(
-      jsonb_set(record_payload,'{reviewId}',to_jsonb('REV-DB-004')),
+      jsonb_set(
+        jsonb_set(record_payload,'{reviewId}',to_jsonb('REV-DB-004')),
+        '{proposal,proposalId}',to_jsonb('PROP-DB-004')
+      ),
       '{status}',to_jsonb('approved')
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
