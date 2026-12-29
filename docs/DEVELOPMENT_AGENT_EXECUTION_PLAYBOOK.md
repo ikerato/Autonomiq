@@ -376,3 +376,12 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Static-checks step evidence confirms both `Verify fail-closed Docker pre-start inspection gate` and `Verify disposable development agent container sandbox` completed successfully, along with bounded read-only sandbox validation.
 - Therefore the new host-controlled local lifecycle is validated in GitHub CI: create → inspect actual container → validate fail-closed → start → wait/logs, with cleanup in `finally`. This is not a cryptographically authenticated host attestation and does not authorize agent execution.
 - `trustLevel` remains `host_observed_unverified`; server-side trusted-host verification and the dedicated workflow_dispatch OIDC proof remain blocked/pending. No remote migrations, production writes, deployments, paid services or worker activation.
+
+
+## OIDC-bound sandbox attestation design recorded — 2026-12-29
+
+- Added `docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md` defining the trust boundary and evidence contract for binding actual host-side Docker pre-start inspection to the same server-verified GitHub OIDC identity (repository/ref/SHA/workflow/run ID/attempt/JTI).
+- Design explicitly keeps the worker untrusted and without OIDC/GitHub/Supabase credentials, Docker socket or network. The host coordinator alone creates, inspects, validates, starts and submits the evidence with the short-lived OIDC token.
+- Server must derive identity from verified JWT claims; request-body fields such as `trustLevel`, `verifiedBy` and `verified=true` are never authoritative. Digest integrity alone is not authentication.
+- This is a design document only. No handler, migration, secret, remote Supabase state, workflow registration on default branch, worker, writer or execution flag was changed. Existing local evidence remains `host_observed_unverified`.
+- CI #1499 on branch head `24140717b81b7bc5e4bf193d2bae57ae450083f8` completed successfully (AUTONOMIQ branch checks). The design-only commit does not constitute a new code validation.
