@@ -276,3 +276,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Nueva migración local `supabase/migrations/202612290008_bind_autonomy_policy_to_commit.sql`: refuerza el RPC de emisión y el RPC de attestation con el mismo binding exacto. **No se ha aplicado a Supabase remoto**; requiere validación local/CI y autorización explícita antes de cualquier aplicación remota.
 - CI #1464, #1465 y #1466 estaban `in_progress` al documentar este bloque. No declarar el cambio validado hasta un run de código posterior a todos los cambios que termine con los tres jobs obligatorios en `success`.
 - La cola `.github/autonomiq-development-tasks.json` permanece `enabled=false`. No se han activado workers, writer, ingesta ni side effects.
+
+
+## Commit-binding test correction — 2026-12-29
+
+- El primer CI del binding detectó dos fixtures incompletos: una política firmada de verificación y una fixture de proposal-ingest no incluían `sourceCommitSha` en su payload/orden de firma. No se relajó la validación de producción.
+- Corregidos ambos fixtures para incluir el SHA exacto `a…a` usado por sus tokens OIDC sintéticos, y la firma HMAC se calcula ahora sobre el campo de commit incluido.
+- CI #1467/#1468 registraron los fallos de esos fixtures; CI #1470 (SHA `b213eb85381204611b117ed1bc776fcbeabb7ab8`) está validando la corrección. `deployed-test-smoke` success; `static-checks` y `resend-postgres-isolated` siguen en curso al cierre de esta nota.
+- Mantener la migración 008 exclusivamente local hasta obtener CI verde y autorización explícita para cualquier cambio remoto.
