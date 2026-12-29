@@ -165,3 +165,6 @@ The new \`platform-proposal-ingest-oidc\` Edge Function validates a GitHub Actio
 ## Manual OIDC identity workflow — 2026-12-29
 
 A manual-only GitHub Actions workflow now requests a short-lived OIDC token and verifies it using the existing RS256 verifier. Its only elevated permission is job-scoped id-token: write; repository contents remain read-only, checkout credentials are not persisted, and the token is neither printed nor stored. The token is not passed into Docker or any worker. The workflow does not invoke Supabase, run a proposal writer, or grant execution. It has not yet been run against a live token.
+
+
+CI #1368 (commit 48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105) passed 3/3 jobs. The workflow contract and Deno type-check passed. This does not represent a live OIDC token run; the manual workflow has not been dispatched.
