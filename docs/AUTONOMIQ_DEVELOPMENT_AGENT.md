@@ -459,3 +459,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - CI #1072, SHA `1abb752a02cd5c08990fe5e23740084a44af2f11`: 3/3 jobs success. El paso de validación aislada de 18 tests terminó success.
 - Esto es un validador aislado, no un agente que implemente tareas: no llama a modelos, no reclama tareas, no usa ni consume aprobaciones, no aplica diffs y no hace commits. Cola disabled y DEVAGENT-001 blocked.
 - No se habilitaron secretos, escritura GitHub, despliegues ni servicios de pago. Próximo paso: modelar la ejecución de una tarea en modo lectura y la validación del recibo de aprobación en el host, antes de considerar cualquier capacidad de escritura.
+
+
+## 34. Snapshot read-only de tareas integrado
+
+- Nuevo módulo `read_only_task_snapshot.cjs`: valida la cola y devuelve estado/contadores sin seleccionar ni reclamar tareas.
+- El runner aislado ahora se niega a ejecutar el perfil si la cola no está validada y pausada; devuelve el snapshot con `selectedTask: null`.
+- `DEVAGENT-001` sigue blocked y la cola disabled. Incluso una tarea pending no se selecciona.
+- El test de snapshot y el paso del runner dentro de Docker pasan en CI #1084. CI global aún en curso al actualizar.
+- La automatización programada AUTONOMIQ Desarrollo Autónomo permanece pausada; el desarrollo continúa manualmente en esta conversación bajo controles read-only.
