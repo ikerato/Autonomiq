@@ -15359,3 +15359,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El workflow_dispatch dedicado sigue bloqueado por la regla de rama predeterminada; no cambiar `main` ni mergear para resolverlo sin aprobación expresa.
 - Compare observado: 2309 ahead / 5 behind, diverged. No rebase/merge automático.
 - Siguiente paso: especificar y testear un handoff de tarea efímero ligado al token OIDC y al sandbox attestation, con replay guard, expiración, audience y separación de autorización. Debe permanecer en modo de contrato/prueba offline hasta que la confianza y los gates estén completos. Owner Control Plane sigue design-only.
+
+
+
+## 85. Verificación de identidad OIDC real y límites de ejecución (2026-12-29)
+
+- CI #1422 para HEAD `5bccd27ebd35cf90da5580f6a77f6b1ce6988750` terminó 4/4 jobs success: static-checks, OIDC real push, deployed-test-smoke y resend-postgres-isolated.
+- El job OIDC verificó un token efímero para repo/IDs/ref/SHA/workflow/event. El token no se imprimió ni persistió; no se llamó a Supabase y el job no tiene contents write.
+- Queda verificada la identidad del runner en el flujo push; NO se habilita ejecución. `executionAllowed=false`, ingesta protegida por flags apagadas, cola `enabled=false`, sin writer GitHub ni loop continuo.
+- workflow_dispatch dedicado sigue bloqueado por la regla de rama predeterminada; no cambiar `main` ni mergear para resolverlo sin aprobación.
+- Compare observado: 2309 ahead / 5 behind, diverged. No rebase/merge automático.
+- Siguiente paso: definir/testear handoff efímero ligado a token OIDC y evidencia de sandbox, con anti-replay, expiración, audience y SHA exacto. Contrato offline y fail-closed. Owner Control Plane sigue design-only.
