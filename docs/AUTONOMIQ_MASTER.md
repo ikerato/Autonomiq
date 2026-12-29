@@ -14905,3 +14905,17 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de código validado: `9605103f18b9e8ececde71d62a1b93af6cad2ad4`. HEAD de main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
 - Pendiente antes de poder usar el flujo: construir un canal de ingestión de propuestas confiable del agente hacia la tabla (sin exponer service_role al navegador), lectura/listado para Owner Control Plane y un mecanismo de provisionamiento del propietario. No habilitar endpoint ni desplegar sin revisar primero autenticación de agente y autorización.
 - No se ha configurado secreto, desplegado función, activado inferencia, desbloqueado DEVAGENT-001 ni ejecutado cambios autónomos. No se ha aplicado migración remota.
+
+
+## 50. Canal de ingestión privada de propuestas del agente (2026-12-29)
+
+- Añadido `supabase/functions/platform-proposal-ingest` con handler aislado y fail-closed. La función exige `PLATFORM_AGENT_INGEST_ENABLED=true`, `PLATFORM_AGENT_INGEST_SIGNING_KEY` de al menos 32 bytes, Supabase URL y service_role únicamente en el entorno Edge.
+- Autenticación propia del agente mediante HMAC-SHA256 sobre timestamp Unix, nonce de 256 bits y SHA-256 del cuerpo raw. Ventana máxima de 60 segundos; validación de firma, límite de 1.1 MB, origen permitido, esquema cerrado y comprobación de hashes SHA-256 de propuesta/registro y Git blob SHA-1 del preview.
+- La Edge Function no recibe ni expone service_role al agente ni al navegador. Inserta solo mediante RPC atómica `ingest_platform_development_proposal_review`.
+- Migración `202612290004_platform_agent_proposal_ingest.sql`: ledger privado de nonces con RLS, sin grants directos, RPC SECURITY DEFINER solo ejecutable por service_role. Consume nonce e inserta la review en una única transacción; unicidad/replay y scope de tarea se aplican en PostgreSQL.
+- Añadidos 6 tests Deno para feature flag off, ingestión firmada, firma inválida, timestamp expirado, origen inválido, registro manipulado y conflicto/replay. El workflow incluye el nuevo archivo. Type-check y Edge Function security tests pasaron.
+- Añadido test pgTAP de 13 assertions para permisos, replay, persistencia, rollback atómico y rechazo de ruta fuera del allowlist. Migraciones aplicadas solo a Supabase local efímero; suite PostgreSQL completa terminó correctamente.
+- CI #1169, run `52497309375`, SHA de código `b4b4dc186fe0bcc3dee3a870cad7f23d6a329040`: 3/3 jobs success (static-checks, resend-postgres-isolated, deployed-test-smoke). Smoke AUTONOMIQ-TEST success. El job PostgreSQL aplicó migraciones localmente y todos los tests DB pasaron.
+- HEAD de main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
+- La función está registrada con `verify_jwt=false` porque autentica con HMAC propio, pero sigue desactivada por feature flag y sin secreto configurado. No se ha desplegado ni ejecutado contra Supabase remoto. El agente no está conectado ni se ha desbloqueado DEVAGENT-001. No se ha realizado inferencia, escritura automática en GitHub ni gasto.
+- Pendiente: crear provisionamiento seguro/rotación de credencial del agente, conexión cliente de ingestión al runner y lectura/listado Owner Control Plane. Antes de habilitar, probar la firma end-to-end con credenciales sintéticas en entorno aislado y revisar retención/limpieza del ledger de nonces.
