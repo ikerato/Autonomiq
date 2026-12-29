@@ -112,7 +112,9 @@ function runIsolatedValidation(context, dependencies = {}) {
   };
 
   let report;
+  let failureStage = "checkout_initialization";
   try {
+    failureStage = "verify_source_repository";
     const gitRoot = run("git", ["rev-parse", "--show-toplevel"]);
     if (fs.realpathSync.native(gitRoot) !== sourceRoot) throw new Error("repository_root_mismatch");
     const actualSha = run("git", ["rev-parse", "HEAD"]);
@@ -120,9 +122,13 @@ function runIsolatedValidation(context, dependencies = {}) {
     const dirty = run("git", ["status", "--porcelain", "--untracked-files=all"]);
     if (dirty !== "") throw new Error("working_tree_not_clean");
 
+    failureStage = "initialize_ephemeral_git_checkout";
     run("git", ["init", "--quiet", checkout]);
+    failureStage = "disable_checkout_hooks";
     run("git", ["-C", checkout, "config", "core.hooksPath", "/dev/null"]);
+    failureStage = "fetch_local_commit_objects";
     run("git", ["-C", checkout, "-c", "fetch.unpackLimit=1000000", "fetch", "--no-tags", "--no-recurse-submodules", sourceRoot, context.commitSha]);
+    failureStage = "detach_checkout_at_verified_sha";
     run("git", ["-C", checkout, "checkout", "--detach", "--force", "FETCH_HEAD"]);
     const isolatedHead = run("git", ["-C", checkout, "rev-parse", "--verify", "HEAD^{commit}"]);
     if (isolatedHead !== context.commitSha) throw new Error("isolated_checkout_sha_mismatch");
@@ -130,8 +136,10 @@ function runIsolatedValidation(context, dependencies = {}) {
     if (run("git", ["-C", checkout, "status", "--porcelain", "--untracked-files=all"]) !== "") {
       throw new Error("isolated_checkout_not_clean");
     }
+    failureStage = "validate_ephemeral_checkout_files";
     assertNoLinksOrHardlinks(checkout);
 
+    failureStage = "verify_pinned_sandbox_image";
     const imageId = run("docker", ["image", "inspect", "--format", "{{.Id}}", IMAGE]);
     if (!/^sha256:[a-f0-9]{64}$/.test(imageId)) throw new Error("sandbox_image_id_invalid");
     const digestText = run("docker", ["image", "inspect", "--format", "{{json .RepoDigests}}", imageId]);
@@ -145,6 +153,7 @@ function runIsolatedValidation(context, dependencies = {}) {
     const gid = typeof process.getgid === "function" ? process.getgid() : 0;
     if (uid === 0) throw new Error("sandbox_host_must_not_run_as_root");
     const args = buildDockerArgs({ imageId, checkoutPath: checkout, cidFile, uid, gid });
+    failureStage = "execute_read_only_sandbox";
     const docker = spawn("docker", args, {
       cwd: sourceRoot, encoding: "utf8", timeout: 240000, maxBuffer: MAX_CONTAINER_OUTPUT,
       windowsHide: true,
@@ -154,6 +163,7 @@ function runIsolatedValidation(context, dependencies = {}) {
     if (docker.error || docker.signal || (docker.status !== 0 && !output)) {
       throw new Error("sandbox_validation_execution_failed");
     }
+    failureStage = "validate_sandbox_report";
     try { report = JSON.parse(output); } catch { throw new Error("sandbox_validation_report_invalid"); }
     if (!report || report.profile !== PROFILE || typeof report.success !== "boolean" ||
         !Array.isArray(report.tests) || report.tests.length > 30 ||
@@ -186,7 +196,7 @@ function runIsolatedValidation(context, dependencies = {}) {
     report = {
       success: false, state: "blocked", repository: REPOSITORY, branch: BRANCH,
       commitSha: context.commitSha, profile: PROFILE,
-      errors: ["isolated_validation_failed"],
+      errors: ["isolated_validation_failed", failureStage],
       executionAllowed: false, diffsApplied: false, commitsCreated: false, sideEffectsPerformed: false,
     };
   } finally {
