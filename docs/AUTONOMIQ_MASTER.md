@@ -14632,3 +14632,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se reactivó la automatización existente **AUTONOMIQ Desarrollo Autónomo**, frecuencia cada 4 horas, con siguiente ejecución comunicada por Automations como `2026-12-29T05:00:00+01:00`. Su prompt se reforzó para exigir `branch=feature/auth-recovery-test` explícito en cada create/update/delete y verificar que `main` no cambie.
 - Incidencia de rama: dos archivos del observador llegaron brevemente a `main` por omitir `branch` en la operación de creación. Se borraron inmediatamente con commits correctivos; contenido recreado en feature. `main` termina en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; rama feature en `ea9e6eeab4fa5f98baba85e761cad4f9a9d37e6b`. No hubo despliegues, cambios de datos, secretos ni configuraciones de producción. Mantener verificación de rama después de cada escritura.
 - Cola sigue `enabled: false`; `DEVAGENT-001` `blocked`; sin writer, inferencia real ni permisos de escritura del agente. Próximo paso: cerrar CI #1041 y diseñar el runner read-only ejecutable desde el ciclo programado, sin tocar main ni activar ejecución de tareas.
+
+
+## 27. Coherencia entre CI y HEAD de rama — 2026-12-29
+
+- Endurecido `github_readonly_observer.cjs`: primero obtiene el HEAD real de `feature/auth-recovery-test` mediante GET a Git refs; después obtiene runs CI y solo acepta el workflow `autonomiq-checks.yml` cuyo `head_sha` coincide exactamente con ese HEAD.
+- Árbol Git y cola de tareas se leen ahora desde el SHA del HEAD, no desde el último commit que casualmente tenga un CI satisfactorio. Si no existe un run de CI para ese mismo SHA, el colector devuelve CI desconocido y el planificador espera; no propone acciones basadas en resultados obsoletos.
+- Añadido límite explícito de 5.000 entradas al árbol (se bloquea si se excede, sin truncar silenciosamente). Pruebas añadidas para SHA exacto y para rechazar un CI satisfactorio de un commit anterior.
+- Commits de implementación y test: `2cabf566c5e98313b8ded61ffb4af0923db68158` y `b605bfe6dc29aa91b123e2c9c47f26094aa32b26`, ambos en `feature/auth-recovery-test`. HEAD de `main` verificado sin cambios: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+- CI principal #1043 para el SHA final `b605bfe6dc29aa91b123e2c9c47f26094aa32b26` está en curso; no declarar validación completa hasta que terminen los tres jobs.
+- El CI anterior #1041 terminó 3/3 success en SHA `ea9e6eeab4fa5f98baba85e761cad4f9a9d37e6b`, pero no se usa como prueba del HEAD actual.
+- Cola sigue desactivada, `DEVAGENT-001` bloqueada, sin writer, token ni llamadas reales a modelo. Próximo paso: cerrar CI #1043 y validar el observador real en modo GET público; no activar ejecución autónoma ni cambiar `main`.
