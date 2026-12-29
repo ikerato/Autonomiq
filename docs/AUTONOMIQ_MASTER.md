@@ -15339,3 +15339,6 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 
 - Segundo intento OIDC real (#1413): el broker usó `run-actions-2-azure-eastus.actions.githubusercontent.com`; la allowlist exacta anterior no cubría subdominios rotatorios. Se cambió a `*.actions.githubusercontent.com` en los dos workflows y se añadió test de contrato. El job falló antes de completar la verificación criptográfica; no se registró token ni se llamó a Supabase. CI #1416 valida el cambio de allowlist y tests antes de repetir la prueba live.
+
+
+- Tercer intento OIDC real (#1418): el token se solicitó correctamente, pero el verificador rechazó el `Content-Length` numérico del documento discovery por una expresión regular escapada incorrectamente. Se corrigió el parser y se reforzaron los fixtures para incluir `Content-Length` tanto en discovery como en JWKS. CI #1420 está validando la corrección antes de repetir la prueba live. El token nunca se imprimió, guardó ni envió a Supabase.
