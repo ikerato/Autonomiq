@@ -385,3 +385,14 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - La prueba no realiza llamadas reales a GitHub; la ejecución del observador contra API pública sigue pendiente. No existe schedule/daemon habilitado.
 - Incidencia operativa: dos archivos nuevos se crearon inicialmente sin indicar `branch`, por lo que GitHub los añadió al default branch `main`. Se revirtió inmediatamente borrando ambos archivos con commits correctivos y se recrearon en la rama autorizada con `branch: feature/auth-recovery-test`. No hubo cambios de workflow/configuración ni despliegue. En adelante, todas las escrituras deben incluir branch explícito y verificarse por SHA/ref después de cada operación.
 - Estado de seguridad: cola `enabled: false`, `DEVAGENT-001` `blocked`, sin token, writer, inferencia real ni despliegue. Siguiente paso: CI verde, prueba read-only real y revisión del scheduling sin modificar `main`.
+
+
+## 28. Observador fijado a SHA y automatización periódica reactivada — 2026-12-29
+
+- El observador ahora filtra exclusivamente workflow `.github/workflows/autonomiq-checks.yml` y rama autorizada; ordena por `created_at`. Árbol Git y cola se leen a partir del `head_sha` del último run, para que ambos snapshots correspondan al mismo commit y no a un estado posterior de la rama.
+- La prueba de observador simulado pasa en CI #1041. El paso específico del observador y los contratos de bootstrap/planificador/colector aparecen `success`; los jobs globales aún no han concluido al documentar.
+- CI #1037 terminó 3/3 success. CI #1040 falló únicamente en el test de observador por fixtures incompletos tras añadir filtrado por workflow canónico; fixtures corregidos y #1041 ya ejecuta la versión actual.
+- Se reactivó la automatización guardada `AUTONOMIQ Desarrollo Autónomo` (cada 4 horas). Se actualizó el prompt para exigir branch explícito en todas las operaciones GitHub de escritura y verificar la rama tras cada commit. La automatización no concede por sí misma permisos nuevos ni habilita writer.
+- Corrección de seguridad de rama: dos ficheros nuevos fueron creados inicialmente en default branch por omitir parámetro branch; ambos se borraron inmediatamente mediante commits correctivos y se recrearon en `feature/auth-recovery-test`. HEAD de main verificado en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no hubo despliegue ni cambios de datos/configuración.
+- El observador no está todavía desplegado como daemon ni su módulo se ha ejecutado en producción/TEST. Sus pruebas usan fetch simulado; API pública se inspeccionó separadamente. No se ha habilitado scheduling GitHub desde main, no se ha usado token de escritura, no se ha llamado a modelo.
+- Cola permanece desactivada, `DEVAGENT-001` bloqueada. Próximo paso: completar CI #1041 y construir una ejecución programada read-only que alimente planificador; writer y ejecución autónoma de tareas requieren fase de seguridad independiente.
