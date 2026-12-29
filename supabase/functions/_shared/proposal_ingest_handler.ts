@@ -264,7 +264,7 @@ export function createOidcProposalIngestHandler(deps: OidcProposalIngestDependen
         return respond({ error: "Proposal review record invalid" }, 400);
       }
       const identityResult = await verifyGitHubActionsOidcToken((body as any).token, OIDC_EXPECTATION, {
-        fetchImpl: deps.fetchImpl, now, cryptoImpl,
+        fetchImpl: deps.fetchImpl, now: () => now, cryptoImpl,
       });
       if (!identityResult.verified || !identityResult.identity) {
         return respond({ error: "GitHub Actions identity rejected", reason: identityResult.reason }, 401);
