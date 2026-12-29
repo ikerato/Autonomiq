@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29 (UTC/fecha del repositorio).
-> Bloque activo: agente interno de desarrollo. Primer runner de validación read-only aislado implementado y validado en CI #1072 (3/3 jobs). No hay inferencias reales, selección/ejecución de tareas ni writer; cola `enabled: false`, `DEVAGENT-001` bloqueada y Owner Approval no provisionado/desplegado. Sin despliegues ni cambios de producción.
+> Bloque activo: agente interno de desarrollo. Runner read-only aislado y snapshot de cola validados en CI #1084 (3/3 jobs). Planificador multiagente en preview, sin workers reales. No hay inferencias reales, selección/ejecución de tareas ni writer; cola `enabled: false`, `DEVAGENT-001` bloqueada y Owner Approval no provisionado/desplegado. Sin despliegues ni cambios de producción.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -14715,3 +14715,17 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Estado real de cola: `enabled: false`; `DEVAGENT-001: blocked`; 0 pendientes y 1 bloqueada. Una tarea marcada pending tampoco se selecciona mientras la cola esté desactivada.
 - Añadido test de snapshot al CI y al inventario del observador. CI #1084, SHA `09467ce9b3c0af51ae3a9cad400cb4344a9f9c42`: los tres jobs (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`) finalizaron `success` (3/3). El snapshot de tareas, el contrato del runner y la ejecución aislada de los 19 tests finalizaron `success`.
 - No se ha habilitado la cola, seleccionado tareas, consumido aprobaciones ni permitido escritura. No se han creado secretos ni tokens. La automatización programada de desarrollo sigue pausada.
+
+
+## 34. Planificador de equipo multiagente (2026-12-29)
+
+- Añadidos `scripts/development-agent/multi_agent_dispatch_plan.cjs` y `tests/development-agent-multi-agent-dispatch-plan.spec.cjs`.
+- El planificador modela un equipo de hasta 3 workers especializados (architect, developer, QA, security, DevOps y product) y genera asignaciones deterministas de tareas independientes.
+- Rechaza roles/estados/prioridades/modos/rutas/campos no permitidos, IDs duplicados, dependencias inexistentes y ciclos.
+- Puede planificar lectura concurrente sobre una misma ruta; evita asignar en paralelo tareas cuando existe solapamiento de rutas y al menos una escribe. Respeta dependencias completadas y capacidad máxima.
+- El modo está fijado a `enabled: false`; devuelve `executionAllowed: false` y `sideEffectsPerformed: false`. Los tests usan tareas sintéticas y no activan agentes.
+- El planificador todavía no está conectado a la cola real, a un coordinador persistente ni a instancias de modelos. No se han duplicado ni ejecutado bots reales, no hay paralelismo de desarrollo activo y no se ha consumido cuota de IA.
+- La cola real sigue desactivada y `DEVAGENT-001` bloqueada. Las rutas permitidas siguen limitadas a documentación/tests/scripts del agente; no se ha ampliado acceso al código funcional ni a Supabase.
+- CI de este bloque: ejecuciones #1085–#1090 lanzadas por commits sucesivos; la #1090 corresponde al HEAD actual `9c3b18bd1c575a1fc36699457f4d125eb5cfdfb5` y estaba queued en la última comprobación. No declarar aún validación CI del HEAD.
+- Diseño recomendado: varios agentes especializados no clones sin coordinación. El coordinador asignará tareas con scopes exclusivos, workspaces/branches aislados, dependencias, límites de concurrencia y revisión de integración. Paralelizar solo acelera trabajo independiente; puede ser más lento/caro si compiten por los mismos archivos, runners o cuotas.
+- Siguiente bloque: comprobar CI #1090 y reforzar el contrato de aprobación/aislamiento antes de conectar cualquier worker ejecutable. Sin activar cola, inferencias, secretos, permisos de escritura ni servicios de pago.
