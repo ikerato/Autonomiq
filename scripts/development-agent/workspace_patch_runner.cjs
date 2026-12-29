@@ -136,10 +136,17 @@ function writeWorkspaceFile(workspaceRoot, relativePath, expectedBaseBlobSha, co
         before.dev !== beforePath.dev || before.size !== beforePath.size) {
       throw new Error("workspace_target_changed_before_write");
     }
-    const existing = fs.readFileSync(target, "utf8");
+    const existing = fs.readFileSync(descriptor).toString("utf8");
     if (gitBlobSha1(existing) !== expectedBaseBlobSha) throw new Error("workspace_base_blob_changed");
+    const bytes = Buffer.from(content, "utf8");
     fs.ftruncateSync(descriptor, 0);
-    fs.writeFileSync(descriptor, content, { encoding: "utf8" });
+    let offset = 0;
+    while (offset < bytes.length) {
+      const written = fs.writeSync(descriptor, bytes, offset, bytes.length - offset, offset);
+      if (written <= 0) throw new Error("workspace_write_incomplete");
+      offset += written;
+    }
+    fs.ftruncateSync(descriptor, bytes.length);
     fs.fsyncSync(descriptor);
     const after = fs.fstatSync(descriptor);
     if (!after.isFile() || after.nlink !== 1 || after.ino !== before.ino ||
