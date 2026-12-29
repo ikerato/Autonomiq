@@ -14572,3 +14572,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Workers Free dispone de 10.000 Neurons/día según Cloudflare, pero el consumo depende del modelo y puede agotar el límite; el código no puede verificar plan ni prometer coste cero. No ejecutar inferencias hasta confirmar plan/cuota en dashboard y autorización expresa.
 - Cola sigue desactivada; DEVAGENT-001 bloqueada; sin writer, autoaplicación, deploy ni producción.
 - Detalle: `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md`, sección 22.
+
+
+## 22. Puente de respuesta Workers AI al evaluador — 2026-12-29
+
+- Run CI #1018 (`52417126053`, SHA `c41c94affec3676e3d362f2de26c6b0e36a17c45`) terminó **3/3 success**: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. El transporte Workers AI con fetch simulado pasó. Las pruebas autenticadas de Resend, preferencias y Gemini quedaron `skipped`; no se consideran revalidadas.
+- Añadido `scripts/development-agent/workers_ai_benchmark_pipeline.cjs`, puente que convierte la respuesta normalizada del transporte en entrada del adaptador/evaluador existente. No duplica reglas de seguridad ni ejecuta diffs.
+- Añadido test sintético para respuesta aceptada, fallo del proveedor, transporte no invocado, respuesta insegura y JSON/modelo inválido. Integrado en `.github/workflows/autonomiq-checks.yml`; CI del nuevo cambio pendiente.
+- La integración es una función evaluadora aislada: no invoca el transporte, no llama a modelos, no lee secretos ni activa la cola. Todo resultado permanece `executable: false` y `approvalRequired: true`.
+- Cola sigue `enabled: false`; `DEVAGENT-001` sigue `blocked`; no existe writer ni ejecución autónoma real. No se ha habilitado plan, cuota, facturación, token, despliegue o producción.
+- Próximo paso: cerrar CI del puente y después diseñar el bootstrap read-only del runner y su despacho de una tarea acotada, manteniendo la cola apagada y sin credenciales de escritura.
+- Detalle: `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md`, sección 23.
