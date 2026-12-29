@@ -14,6 +14,21 @@ const queuePath = path.join(__dirname, "..", ".github", "autonomiq-development-t
 const queue = JSON.parse(fs.readFileSync(queuePath, "utf8"));
 
 assert.deepEqual(validateDevelopmentTaskQueue(queue), [], "checked-in queue must satisfy the fail-closed contract");
+const unknownQueueField = { ...structuredClone(queue), command: "node unsafe.js" };
+assert.ok(validateDevelopmentTaskQueue(unknownQueueField).some((error) => error.includes("unsupported field")));
+
+const unknownTaskField = structuredClone(queue);
+unknownTaskField.tasks[0].environment = { SECRET: "must-not-be-accepted" };
+assert.ok(validateDevelopmentTaskQueue(unknownTaskField).some((error) => error.includes("unsupported field")));
+
+const duplicateAllowedPaths = structuredClone(queue);
+duplicateAllowedPaths.tasks[0].allowedPaths = ["docs/", "docs/"];
+assert.ok(validateDevelopmentTaskQueue(duplicateAllowedPaths).some((error) => error.includes("allowedPaths")));
+
+const duplicateDependencies = structuredClone(queue);
+duplicateDependencies.tasks[0].dependencies = ["DEVAGENT-000", "DEVAGENT-000"];
+assert.ok(validateDevelopmentTaskQueue(duplicateDependencies).some((error) => error.includes("dependencies is invalid")));
+
 assert.equal(ALLOWED_BRANCH, "feature/auth-recovery-test");
 assert.equal(MAX_TASKS_PER_RUN, 1);
 
