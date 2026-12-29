@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: atestación local Docker validada (#1282) y verificador GitHub Actions OIDC RS256 validado en CI #1296 (3/3). El verificador sigue siendo módulo puro: no está conectado ni se solicitan tokens; no hay `id-token: write`, ledger anti-replay, writer ni ejecución autónoma. `executionAllowed` false.
+> Bloque activo: atestación Docker local validada y OIDC RS256 ya conectado a la política + ledger anti-replay en código. CI #1308/#1309 pendiente de cierre; la ruta OIDC sigue apagada, no hay workflow `id-token: write`, no se solicitan tokens reales ni existe writer. `executionAllowed` false.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15151,3 +15151,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Próximo bloque tras CI verde: conectar el verificador a una acción de comprobación server-side que reciba el token como bearer, valide una política activa y registre atómicamente el `jti` para impedir replay, manteniendo el permiso de ejecución apagado. Después crear un workflow dedicado manual y read-only con `id-token: write` limitado solo a ese job, sin secretos ni permisos GitHub de escritura.
 
 - Cierre CI #1296 para commit `a177b274eb64ce0b8b3e0cc8a8857c374da40afe`: **3/3 jobs success**. `static-checks` incluye `deno check` y `deno test` del verificador GitHub OIDC RS256, más tests negativos de claves débiles/duplicadas; `deployed-test-smoke` y `resend-postgres-isolated` también pasaron. Solo se usaron claves y tokens sintéticos. El verificador continúa sin conectarse a Supabase ni solicitar OIDC real.
+
+
+## 70. Conexión OIDC con política y ledger anti-replay (2026-12-29)
+
+- `autonomy_policy_handler.ts` ya acepta una acción exacta `attest` con solo `{action, token}`. Esta ruta no requiere sesión Supabase de usuario: autentica el workload mediante el JWT OIDC de GitHub, pero exige dos gates server-side: `PLATFORM_AUTONOMY_POLICY_ENABLED=true` y `PLATFORM_AUTONOMY_OIDC_ATTESTATION_ENABLED=true`.
+- Antes de registrar identidad, verifica firma RS256/issuer/discovery/JWKS y claims fijos de repo/owner inmutables, branch, SHA, workflow path + workflow SHA, `workflow_dispatch`, `github-hosted`, audience, run ID/attempt, JTI y expiración. Después carga la única política activa, comprueba membership `platform_owner` no revocada, firma HMAC, hash, binding owner/repo/branch, límites y caducidad.
+- Nueva migración local `202612290006_platform_autonomy_runner_attestations.sql`: tabla privada con RLS, sin privilegios directos incluso para service_role; RPC SECURITY DEFINER service_role-only. Bloquea replay por `jti` y por `(run_id, run_attempt)`, fija repo/owner IDs/ref/workflow/event/runner y comprueba política activa bajo `FOR UPDATE`.
+- La ruta guarda solo claims verificados y tiempos; nunca persiste el token OIDC. Respuesta `attested:true` mantiene `executionAllowed:false`, `sideEffectsPerformed:false` y `nextGate=isolated_writer_workspace_not_enabled`.
+- Tests Deno sintéticos cubren gate apagado, token válido, evento no permitido, campos extra, policy ausente/revocada/caducada/alterada, membership revocada y replay. Test pgTAP local cubre RLS, grants, emisión de policy, registro, replay JTI/run, workflow SHA/path/event/runner, token expirado y policy revocada.
+- CI #1307 validó los tests Deno y aplicó todas las migraciones en Supabase local, pero el pgTAP nuevo falló porque el test intentó leer la tabla privada bajo `service_role`; se corrigió el test para comprobar el ledger tras `RESET ROLE`, sin conceder privilegios. También se endureció el guard SQL de la policy bloqueada. CI #1308/#1309 deben confirmar el estado final; no declarar aún el bloque cerrado.
+- No se ha aplicado ninguna migración a Supabase remoto. No se ha desplegado Edge Function, creado secreto, solicitado token OIDC real ni añadido `id-token: write` a ningún workflow. La ruta sigue apagada por defecto y no autoriza ejecución.
+- Siguiente paso tras CI verde: crear workflow dedicado manual, fijo a esta rama y sin secrets, con `permissions: contents: read` + `id-token: write` únicamente en el job de attestation; solicitar token con audience fija y enviarlo al endpoint solo cuando se autorice habilitar el gate en entorno de prueba. Mantener el writer desactivado.
