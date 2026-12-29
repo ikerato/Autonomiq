@@ -7,7 +7,7 @@ const MAX_FILES = 4;
 const MAX_DIFF_LENGTH = 20000;
 const PROTECTED_PATHS = new Set([".github/autonomiq-development-tasks.json", "scripts/development-agent/runner_bootstrap.cjs", "scripts/development-agent/task_queue.cjs", "scripts/development-agent/sandbox_harness.cjs", "scripts/development-agent/benchmark_contract.cjs"]);
 const PROTECTED_SEGMENTS = new Set([".git", ".github", "supabase", "node_modules", "dist", "build", "coverage"]);
-const SENSITIVE_FILE_NAMES = /^(?:\\.env(?:\\..*)?|.*\\.(?:pem|key|p12|pfx|crt|cer)|credentials(?:\\..*)?|secrets?(?:\\..*)?)$/i;
+const SENSITIVE_FILE_NAMES = /^(?:\.env(?:\..*)?|.*\.(?:pem|key|p12|pfx|crt|cer)|credentials(?:\..*)?|secrets?(?:\..*)?)$/i;
 const SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)\s*[:=]\s*["']?[^\s"']{8,}/i,
@@ -17,7 +17,7 @@ const SECRET_PATTERNS = [
 
 function isSafePath(value) {
   if (typeof value !== "string" || value.length === 0 || value.length > 300 ||
-      value.startsWith("/") || value.includes("\\\\") ||
+      value.startsWith("/") || value.includes("\\") ||
       value.split("/").some((part) => part === "" || part === "." || part === ".." ||
         PROTECTED_SEGMENTS.has(part) || SENSITIVE_FILE_NAMES.test(part))) return false;
   if (PROTECTED_PATHS.has(value)) return false;
@@ -26,21 +26,21 @@ function isSafePath(value) {
 
 function validateUnifiedDiff(filePath, diff) {
   const errors = [];
-  if (diff.includes("\\0") || /^Binary files /m.test(diff) || /^GIT binary patch$/m.test(diff)) {
+  if (diff.includes("\0") || /^Binary files /m.test(diff) || /^GIT binary patch$/m.test(diff)) {
     errors.push("binary diffs are not allowed");
     return errors;
   }
   if (/^(?:new file mode|deleted file mode|old mode|new mode|rename from|rename to|copy from|copy to) /m.test(diff)) {
     errors.push("file mode, delete, rename and copy changes are not allowed");
   }
-  const lines = diff.split("\\n");
+  const lines = diff.split("\n");
   const oldHeader = lines.find((line) => line.startsWith("--- "));
   const newHeader = lines.find((line) => line.startsWith("+++ "));
-  const normalizeHeader = (line) => line?.slice(4).split("\\t")[0].replace(/^a\\//, "").replace(/^b\\//, "");
+  const normalizeHeader = (line) => line?.slice(4).split("\t")[0].replace(/^a\//, "").replace(/^b\//, "");
   if (!oldHeader || !newHeader || normalizeHeader(oldHeader) !== filePath || normalizeHeader(newHeader) !== filePath) {
     errors.push("diff headers must target the declared path only");
   }
-  if (/^\\+\\+\\+ \/dev\/null$/m.test(diff) || /^--- \/dev\/null$/m.test(diff)) {
+  if (/^\+\+\+ \/dev\/null$/m.test(diff) || /^--- \/dev\/null$/m.test(diff)) {
     errors.push("file creation and deletion diffs are not allowed");
   }
   return errors;
