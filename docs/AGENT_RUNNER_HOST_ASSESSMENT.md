@@ -57,3 +57,11 @@ Disadvantages:
 Use a dedicated GitHub-hosted standard runner for the first controlled pilot because the repository is public and the standard hosted runner is free. Begin with a manually dispatched, read-only/dry-run workflow. Only after it passes the security review should a narrowly scoped environment secret be considered. Scheduled autonomous operation is a later phase.
 
 This is a host recommendation, not authorization to create a secret, add a credential, enable a workflow, or activate the ingestion endpoint.
+
+
+## Current implementation checkpoint — 2026-12-29
+
+- GitHub-hosted standard runners are now used by the ordinary branch-check workflow to run the disposable **read-only validation sandbox**. This is not a dedicated unattended development-agent workflow.
+- The current job has `permissions: contents: read`, checkout credentials are not persisted, and the runner receives no repository secrets. It validates the fixed `feature/auth-recovery-test` commit and runs an allowlisted test profile in a disposable Docker container.
+- CI #1272 completed with 3/3 jobs success. This proves the read-only validation path and existing checks, not autonomous task selection, model inference, file editing, proposal submission, or continuous scheduling.
+- No `workflow_dispatch`-only credential-bearing workflow, OIDC trust, signing secret, ingestion activation, schedule, or persistent agent process exists. The host recommendation remains a candidate design, not an activated service.
