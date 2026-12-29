@@ -154,8 +154,11 @@ async function verifyHmac(keyText: string, payload: string, signatureHex: string
   const signature = Uint8Array.from(signatureHex.match(/.{2}/g)!, (part) => parseInt(part, 16));
   return cryptoImpl.subtle.verify("HMAC", key, signature, new TextEncoder().encode(payload));
 }
-function fromHex(value: string): Uint8Array {
-  return Uint8Array.from(value.match(/.{2}/g)!, (part) => parseInt(part, 16));
+function fromHex(value: string): Uint8Array<ArrayBuffer> {
+  const parts = value.match(/.{2}/g)!;
+  const bytes = new Uint8Array(parts.length);
+  parts.forEach((part, index) => { bytes[index] = parseInt(part, 16); });
+  return bytes;
 }
 export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
   return async (request: Request): Promise<Response> => {
