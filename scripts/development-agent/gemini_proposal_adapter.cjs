@@ -10,6 +10,15 @@ const MAX_SOURCE_CHARS = 8000;
 const MAX_MODEL_OUTPUT_CHARS = 100000;
 const REPOSITORY = "ikerato/Autonomiq";
 const BRANCH = "feature/auth-recovery-test";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent";
+const SECRET_PATTERNS = [
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)\\s*[:=]\\s*["']?[^\\s"']{8,}/i,
+  /sb_secret_[A-Za-z0-9_-]{12,}/,
+  /sk_live_[A-Za-z0-9]{12,}/,
+  /Bearer\\s+[A-Za-z0-9._-]{24,}/i,
+];
 
 function reject(reason) {
   return { accepted: false, reason, proposal: null, preview: null, networkPerformed: false,
@@ -30,8 +39,8 @@ function validateContext(input) {
   if (!task || typeof task !== "object" || Array.isArray(task) || task.status !== "pending" ||
       typeof task.id !== "string" || !/^[A-Z][A-Z0-9-]{2,63}$/.test(task.id) ||
       typeof task.title !== "string" || task.title.trim().length < 5 || task.title.length > 160 ||
-      !Array.isArray(task.allowedPaths) || task.allowedPaths.length === 0 ||
-      !Array.isArray(task.acceptanceCriteria) || task.acceptanceCriteria.length === 0 ||
+      !Array.isArray(task.allowedPaths) || task.allowedPaths.length === 0 || task.allowedPaths.length > 8 ||
+      !Array.isArray(task.acceptanceCriteria) || task.acceptanceCriteria.length === 0 || task.acceptanceCriteria.length > 8 ||
       !task.acceptanceCriteria.every((item) => typeof item === "string" && item.trim().length > 0 && item.length <= 300)) return "task_not_eligible";
   if (typeof input.proposalPath !== "string" || !isSafeRepoPath(input.proposalPath) ||
       !task.allowedPaths.some((allowed) => allowed.endsWith("/")
@@ -69,6 +78,43 @@ function buildGeminiProposalPrompt(input) {
   return { accepted: true, prompt, promptChars: prompt.length, dataClass: "repository_source",
     networkPerformed: false, credentialsRead: false, filesWritten: 0, approvalRequired: true,
     executionAllowed: false, sideEffectsPerformed: false };
+}
+
+
+function buildGeminiGenerateContentRequest(input) {
+  const prompt = buildGeminiProposalPrompt(input);
+  if (!prompt.accepted) return prompt;
+  return {
+    ...prompt,
+    provider: "gemini",
+    model: GEMINI_MODEL,
+    request: {
+      method: "POST",
+      url: GEMINI_ENDPOINT,
+      headers: { "content-type": "application/json" },
+      body: {
+        contents: [{ role: "user", parts: [{ text: prompt.prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              summary: { type: "STRING" },
+              unifiedDiff: { type: "STRING" },
+            },
+            required: ["summary", "unifiedDiff"],
+          },
+          temperature: 0,
+          maxOutputTokens: 4096,
+        },
+      },
+      timeoutMs: 20000,
+    },
+    modelCallsAllowed: false,
+    modelCallPerformed: false,
+    executionAllowed: false,
+    sideEffectsPerformed: false,
+  };
 }
 
 function extractCandidateText(payload) {
@@ -121,4 +167,5 @@ function parseGeminiProposalResponse(payload, context) {
 }
 
 module.exports = { MAX_PROMPT_CHARS, MAX_SOURCE_CHARS, MAX_MODEL_OUTPUT_CHARS,
-  buildGeminiProposalPrompt, parseGeminiProposalResponse };
+  GEMINI_MODEL, GEMINI_ENDPOINT, buildGeminiProposalPrompt, buildGeminiGenerateContentRequest,
+  parseGeminiProposalResponse };
