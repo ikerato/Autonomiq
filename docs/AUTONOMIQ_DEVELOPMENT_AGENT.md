@@ -577,3 +577,9 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Los runs #1146-#1149 detectaron sucesivamente expresiones SQL truncadas y una función inexistente (jsonb_object_length). Se corrigieron; el archivo se reescribió de forma limpia y usa jsonb - text[] junto con ?& para exigir las claves exactas.
 - El test pgTAP se afinó para aislar las causas de rechazo. CI #1152 está pendiente de completar la migración y el test DB; no se declara validado hasta el resultado.
 - No hay cambios remotos ni ejecución habilitada. La tarea inicial permanece bloqueada.
+
+
+## 47. Corrección de precedencia JSONB
+
+- CI #1152 detectó que las operaciones jsonb - text[] sobre claves anidadas necesitaban paréntesis alrededor de `record_payload->'proposal'` y `record_payload->'preview'`.
+- Corregido en SHA `594cb8bd4472c942a857fc684e3d9d4f2345639a`. CI #1153 está en curso; smoke TEST pasó, falta validación PostgreSQL aislada.
