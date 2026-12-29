@@ -72,3 +72,8 @@ Verifier tests passed in CI #1296 (3/3 jobs); all signatures and claims were syn
 The policy handler now contains a gated `attest` route using the short-lived GitHub OIDC token directly; it checks the active signed policy and records `jti`/run identity in a private replay ledger. This replaces any need for a long-lived runner HMAC secret for workload identity. Both server gates remain off unless explicitly configured; no OIDC token, secret, or `id-token: write` permission has been activated. The route never authorizes task execution.
 
 CI #1310 validates the gated OIDC attestation handler and private replay ledger (3/3 jobs; 23 pgTAP checks). This is still code/test-only; the OIDC gate is off and no GitHub token permission or real token was activated.
+
+
+## Credential lifecycle update — 2026-12-29
+
+The new OIDC proposal-ingestion path does not require the legacy long-lived HMAC ingest signing key. It verifies short-lived GitHub Actions identity tokens and consumes their \`jti\`/run identity atomically with proposal insertion. The legacy HMAC endpoint and its active/previous-key rotation contract remain in the code for compatibility, but are not the preferred path for future runner integration. No OIDC workflow permission, new secret, provider credential, or endpoint activation has been added. Synthetic CI tests are not proof of a real GitHub OIDC exchange.
