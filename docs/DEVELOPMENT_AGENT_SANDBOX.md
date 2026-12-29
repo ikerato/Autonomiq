@@ -138,3 +138,10 @@ The policy handler now supports a separately gated `attest` action. It accepts o
 `workspace_patch_runner.cjs` crea un export temporal del commit fijado sin `.git`, valida una propuesta de un único archivo contra el blob base y la allowlist, escribe solo en el workspace mediante `O_NOFOLLOW` y verifica el árbol completo para confirmar que no cambió ningún otro archivo ni el checkout original. La carpeta se limpia mediante una función con prefijo/ruta restringidos. CI #1316 valida el contrato con un repositorio sintético.
 
 Esto no es todavía un contenedor writer: el proceso host aplica un diff previamente validado y no ejecuta comandos ni código generado por IA. La carpeta temporal todavía no se entrega al runner Docker para pruebas; el siguiente bloque es montarla read-only en el contenedor de validación, ejecutar el perfil allowlisted y limpiar al terminar. No hay generación Gemini, cola activa, commits ni push.
+
+
+## Validación Docker del workspace temporal
+
+`workspace_patch_cycle.cjs` ya conecta el parche temporal con el validador read-only existente: exporta el workspace, crea un repositorio Git sintético local sin remotos para fijar el snapshot, ejecuta el perfil allowlisted en el contenedor Docker read-only y verifica la configuración real con `docker inspect` desde el host. Ambos directorios temporales se eliminan en `finally`; si falla la limpieza, el ciclo se marca como bloqueado. CI #1322 pasó el E2E real (31/31 tests) y confirmó que el checkout original conserva el mismo SHA y contenido.
+
+El contenedor nunca recibe permisos de escritura ni red. La escritura determinista sucede en un directorio temporal del host; no se ejecuta código de IA. No hay Gemini, llamadas de modelo, push, commit real ni ejecución autónoma.
