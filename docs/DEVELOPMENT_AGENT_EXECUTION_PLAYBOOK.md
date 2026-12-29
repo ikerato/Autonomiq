@@ -458,3 +458,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Removed the duplicate migration draft created in this block. Renamed the two colliding migration files to unique versions `202612290010_bind_autonomy_policy_to_commit.sql` and `202612290011_platform_sandbox_attestation_ingest.sql`, preserving their contents. Updated the static contract test to validate the existing implementation rather than duplicate it.
 - The current Edge Function already passes `p_sandbox_attestation` and `p_sandbox_inspection_sha256`, matching the 22-argument RPC signature in the consolidated migration.
 - CI must now verify the complete migration chain from scratch. Previous failures were caused by duplicate migration versions and an earlier signature draft; no remote Supabase database was touched.
+
+
+## OIDC sandbox persistence migration CI passed — 2026-12-29
+
+- CI #1537 (`52624382237`) completed successfully for code SHA `db9b16fdb656244e7775f52a7d6e45e3e5b69191`: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke` all passed.
+- Crucially, `resend-postgres-isolated` completed `supabase db reset --local` successfully across the complete migration chain, including the renamed OIDC policy binding and sandbox attestation ingest migrations. The static migration contract test also passed.
+- Optional real GitHub OIDC identity proof was skipped; this does not prove a live workflow_dispatch token-to-database end-to-end run. Evidence persistence schema and SQL migration are validated locally in disposable CI only.
+- No remote Supabase migration, deployment, secret change, worker activation or production write occurred. Autonomous queue remains disabled.
