@@ -583,3 +583,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 
 - CI #1152 detectó que las operaciones jsonb - text[] sobre claves anidadas necesitaban paréntesis alrededor de `record_payload->'proposal'` y `record_payload->'preview'`.
 - Corregido en SHA `594cb8bd4472c942a857fc684e3d9d4f2345639a`. CI #1153 está en curso; smoke TEST pasó, falta validación PostgreSQL aislada.
+
+
+## 48. Registro persistente: pruebas de base de datos superadas
+
+- Se corrigió el grant para que service_role tenga únicamente SELECT e INSERT; se usan casts explícitos pgTAP y fixtures consistentes en las pruebas de errores.
+- CI #1157 terminó 3/3 success. El job PostgreSQL local efímero aplicó todas las migraciones y ejecutó 19 archivos / 428 tests pgTAP, PASS. Las 18 assertions del registro de propuestas pasan.
+- Concurrencia de Stripe, WhatsApp, automation worker y AI usage ledger también success; smoke AUTONOMIQ-TEST success.
+- Sin migraciones remotas, deploy, secretos ni ejecución autónoma. La tarea inicial continúa bloqueada.
+- Siguiente: hacer que el endpoint de aprobación consuma únicamente un review_id persistido y validado.
