@@ -621,3 +621,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - CI #1173 terminó 3/3 success; smoke AUTONOMIQ-TEST, Edge tests, type-check y suite PostgreSQL local pasaron.
 - Sin credencial, sin deploy, sin secreto, sin llamada de red, sin ejecución automática. DEVAGENT-001 sigue blocked.
 - Próximo bloque: diseñar provisionamiento y rotación de credencial HMAC; después integración dry-run del cliente con el runner.
+
+
+## 52. Credencial HMAC versionada y rotación
+
+- El endpoint requiere `x-autonomiq-key-id`; el HMAC vincula key ID + timestamp + nonce + hash del cuerpo.
+- El servidor acepta una clave activa y, opcionalmente, una anterior durante rotación. Configuración incompleta, ID desconocido, ID duplicado o claves inferiores a 32 bytes fallan cerrados.
+- El cliente sigue siendo offline; no lee ni persiste secretos y no realiza llamadas de red.
+- CI #1179: 3/3 jobs success. Tests cubren clave anterior, key ID desconocido, configuración incompleta y firma del cliente.
+- Procedimiento de rotación y almacenamiento: `docs/DEVELOPMENT_AGENT_CREDENTIAL_LIFECYCLE.md`.
+- Ninguna credencial real creada, ningún secreto cambiado, sin deploy ni activación. Host del runner y secret manager todavía sin seleccionar. DEVAGENT-001 sigue blocked.
