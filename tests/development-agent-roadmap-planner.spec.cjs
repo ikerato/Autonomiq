@@ -23,7 +23,7 @@ assert.ok(gatedPlan.blockedTasks.some((task) => task.id === "AGENT-01" && task.r
 const dependency = structuredClone(roadmap);
 dependency.phases.find((phase) => phase.id === "PRODUCT-01").dependsOn = ["AGENT-01"];
 const dependencyPlan = buildRoadmapPlan(dependency);
-assert.equal(dependencyPlan.selected.id, null);
+assert.equal(dependencyPlan.selected, null);
 assert.equal(dependencyPlan.state, "waiting_for_owner_or_dependency");
 
 const cycle = structuredClone(roadmap);
