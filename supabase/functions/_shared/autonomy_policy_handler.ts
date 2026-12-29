@@ -50,11 +50,11 @@ function orderedPayload(policy: Record<string, unknown>) {
 function policyRecord(policy: Record<string, unknown>) {
   return JSON.stringify({ ...Object.fromEntries(POLICY_FIELDS.map((field) => [field, policy[field]])), signature: policy.signature });
 }
-function requestBodyValid(value: unknown): value is { action: "issue" | "status" | "revoke" } {
+function requestBodyValid(value: unknown): value is { action: "issue" | "status" | "revoke" | "verify" } {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const keys = Object.keys(value);
   return keys.length === 1 && keys[0] === "action" &&
-    ["issue", "status", "revoke"].includes(String((value as Record<string, unknown>).action));
+    ["issue", "status", "revoke", "verify"].includes(String((value as Record<string, unknown>).action));
 }
 async function readJson(request: Request) {
   if (!request.body) return null;
@@ -165,6 +165,64 @@ export function createAutonomyPolicyHandler(deps: AutonomyPolicyDependencies) {
         return respond({
           success: true, revoked: data === true,
           executionAllowed: false, sideEffectsPerformed: false,
+        });
+      }
+
+      if (body.action === "verify") {
+        // This is a server-side policy-ledger check only. It deliberately does not
+        // accept runtime/sandbox claims from the caller and never authorizes a runner.
+        const { data: activePolicy, error: policyError } = await admin.from("platform_autonomy_policies")
+          .select("policy_id, owner_user_id, policy_sha256, policy_payload, issued_at, expires_at, status, revoked_at")
+          .eq("owner_user_id", ownerId).eq("status", "active").maybeSingle();
+        if (policyError) return respond({ error: "Autonomy policy verification unavailable" }, 503);
+        if (!activePolicy || activePolicy.status !== "active" || activePolicy.revoked_at !== null) {
+          return respond({
+            success: true, verified: false, reason: "active_policy_not_found",
+            executionAllowed: false, sideEffectsPerformed: false,
+          });
+        }
+
+        const storedPolicy = activePolicy.policy_payload;
+        const expiresAt = Date.parse(String(activePolicy.expires_at ?? ""));
+        const issuedAt = Date.parse(String(activePolicy.issued_at ?? ""));
+        const storedIssuedAt = Number(storedPolicy?.issuedAt);
+        const storedExpiresAt = Number(storedPolicy?.expiresAt);
+        const policyId = String(activePolicy.policy_id ?? "");
+        const recordHash = await sha256(policyRecord(storedPolicy ?? {}), cryptoImpl);
+        const expectedSignature = await sign(orderedPayload(storedPolicy ?? {}), signingKey, cryptoImpl);
+        const signatureMatches = typeof storedPolicy?.signature === "string" &&
+          storedPolicy.signature.length === 64 &&
+          storedPolicy.signature === expectedSignature;
+        const policyShapeValid = storedPolicy && typeof storedPolicy === "object" &&
+          !Array.isArray(storedPolicy) &&
+          POLICY_FIELDS.every((field) => Object.prototype.hasOwnProperty.call(storedPolicy, field)) &&
+          Object.keys(storedPolicy).length === POLICY_FIELDS.length + 1 &&
+          storedPolicy.version === 1 && storedPolicy.policyId === policyId &&
+          storedPolicy.ownerSubject === ownerId &&
+          storedPolicy.repository === REPOSITORY && storedPolicy.branch === BRANCH &&
+          storedPolicy.maxTasksPerRun === 1 && storedPolicy.maxFilesPerTask === 1 &&
+          storedPolicy.maxChangedLines === 40 && storedPolicy.maxRetries === 1 &&
+          JSON.stringify(storedPolicy.allowedPathPrefixes) === JSON.stringify(PATH_PREFIXES) &&
+          JSON.stringify(storedPolicy.allowedOperations) === JSON.stringify(OPERATIONS) &&
+          Number.isSafeInteger(storedIssuedAt) && Number.isSafeInteger(storedExpiresAt) &&
+          storedIssuedAt <= now && storedExpiresAt > now &&
+          storedExpiresAt - storedIssuedAt <= MAX_POLICY_MS &&
+          Number.isFinite(issuedAt) && Number.isFinite(expiresAt) &&
+          Math.abs(issuedAt - storedIssuedAt) < 1000 &&
+          Math.abs(expiresAt - storedExpiresAt) < 1000 &&
+          activePolicy.owner_user_id === ownerId;
+        if (!policyShapeValid || recordHash !== activePolicy.policy_sha256 || !signatureMatches) {
+          return respond({
+            success: true, verified: false, reason: "active_policy_integrity_check_failed",
+            policyId: null, executionAllowed: false, sideEffectsPerformed: false,
+          });
+        }
+        return respond({
+          success: true, verified: true, policyId,
+          ownerMembershipVerified: true, revocationChecked: true,
+          expiresAt: activePolicy.expires_at,
+          executionAllowed: false, sideEffectsPerformed: false,
+          nextGate: "trusted_sandbox_attestation_required",
         });
       }
 
