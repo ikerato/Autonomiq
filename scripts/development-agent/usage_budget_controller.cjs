@@ -2,7 +2,6 @@
 
 const EXECUTION_HARD_LOCKED = true;
 const MAX_DAILY_MODEL_CALLS = 3;
-const MAX_POLICY_AGE_MS = 24 * 60 * 60 * 1000;
 
 const POLICY_KEYS = new Set([
   "enabled", "provider", "plan", "billingEnabled", "ownerVerified",
@@ -10,7 +9,7 @@ const POLICY_KEYS = new Set([
   "allowedModels",
 ]);
 
-function validateAuthoritativePolicy(policy, now = Date.now()) {
+function validateAuthoritativePolicy(policy) {
   if (!policy || typeof policy !== "object" || Array.isArray(policy) ||
       Object.keys(policy).some((key) => !POLICY_KEYS.has(key))) return ["usage_policy_invalid"];
   const errors = [];
@@ -60,6 +59,9 @@ function createUsageBudgetController({ store, now = Date.now } = {}) {
       }
       const errors = validateAuthoritativePolicy(policy, now());
       if (errors.length) return { ok: false, reason: "usage_policy_not_verified", errors };
+      if (!policy.allowedModels.includes(request.model)) return { ok: false, reason: "usage_model_not_allowlisted" };
+      if (request.promptChars > policy.maxPromptChars) return { ok: false, reason: "usage_prompt_limit_exceeded" };
+      if (request.maxOutputTokens > policy.maxOutputTokens) return { ok: false, reason: "usage_output_limit_exceeded" };
       if (EXECUTION_HARD_LOCKED) return { ok: false, reason: "model_execution_hard_locked" };
       return { ok: false, reason: "model_execution_not_enabled" };
     },
@@ -91,7 +93,6 @@ function createUsageBudgetController({ store, now = Date.now } = {}) {
 module.exports = {
   EXECUTION_HARD_LOCKED,
   MAX_DAILY_MODEL_CALLS,
-  MAX_POLICY_AGE_MS,
   validateAuthoritativePolicy,
   createUsageBudgetController,
 };
