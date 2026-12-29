@@ -135,9 +135,11 @@ function validateRunnerSandboxHandoff({
       sandboxEvidence.branch !== handoff.branch ||
       sandboxEvidence.commitSha !== handoff.sandboxCommitSha ||
       sandboxEvidence.evidenceSha256 !== handoff.sandboxEvidenceSha256 ||
+      sandboxEvidence.source !== "docker_inspect_host_prestart" ||
       sandboxEvidence.trustLevel !== "host_authenticated" ||
       sandboxEvidence.verifiedBy !== "trusted_host_verifier" ||
-      !isDigest(sandboxEvidence.hostEvidenceSha256) ||
+      !isDigest(sandboxEvidence.inspectionSha256) ||
+      sandboxEvidence.hostEvidenceSha256 !== sandboxEvidence.inspectionSha256 ||
       sandboxEvidence.rootless !== true ||
       sandboxEvidence.credentialsAbsent !== true ||
       sandboxEvidence.networkDisabled !== true ||
