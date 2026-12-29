@@ -42,6 +42,16 @@ assert.equal(result.filesWritten, 0);
 assert.equal(result.executionAllowed, false);
 assert.equal(result.approvalRequired, true);
 
+const validText = JSON.stringify({ summary: "Valid output.", unifiedDiff: diff });
+const incompleteCandidate = {
+  candidates: [{ content: { parts: [{ text: validText }] } }],
+};
+const multipleCandidates = {
+  candidates: [
+    { finishReason: "STOP", content: { parts: [{ text: validText }] } },
+    { finishReason: "STOP", content: { parts: [{ text: "{}" }] } },
+  ],
+};
 const invalid = [
   providerPayload("not json"),
   providerPayload("json fenced content"),
@@ -53,8 +63,8 @@ const invalid = [
   providerPayload(JSON.stringify({ summary: "x", unifiedDiff: diff })),
   providerPayload(JSON.stringify({ summary: "Valid output.", unifiedDiff: diff }), "MAX_TOKENS"),
   providerPayload(JSON.stringify({ summary: "Valid output.", unifiedDiff: diff }), "SAFETY"),
-  { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: "Valid output.", unifiedDiff: diff }) }] } }] },
-  { candidates: [
+  incompleteCandidate,
+  multipleCandidates,
     { finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ summary: "Valid output.", unifiedDiff: diff }) }] } },
     { finishReason: "STOP", content: { parts: [{ text: "{}" }] } },
   ] },
