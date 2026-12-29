@@ -56,7 +56,9 @@ function buildReadOnlyDevelopmentPlan({ repository, branch, queue, ci, signals }
   recommendations.sort((a, b) => PRIORITY[a.priority] - PRIORITY[b.priority] || a.signalId.localeCompare(b.signalId));
   const selected = ci.status === "success"
     ? (recommendations.find((item) => item.requiresOwnerApproval === false) ?? null)
-    : null;
+    : ci.status === "failure"
+      ? (recommendations.find((item) => item.kind === "ci_failure") ?? null)
+      : null;
   const ownerActions = recommendations.filter((item) => item.requiresOwnerApproval);
   const state = ci.status !== "success"
     ? "waiting_for_ci"
@@ -69,7 +71,7 @@ function buildReadOnlyDevelopmentPlan({ repository, branch, queue, ci, signals }
     ciStatus: ci.status,
     executionAllowed: false,
     sideEffectsPerformed: false,
-    ownerApprovalRequired: ownerActions.length > 0,
+    ownerApprovalRequired: !selected && ownerActions.length > 0,
     ownerActions,
     errors: [],
   };
