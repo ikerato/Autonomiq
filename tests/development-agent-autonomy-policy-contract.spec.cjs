@@ -27,6 +27,7 @@ const policy = {
 policy.signature = signAutonomyPolicyForTrustedServer(policy, signingKey);
 assert.equal(verifyAutonomyPolicy({ policy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test" }).verified, true);
 assert.equal(verifyAutonomyPolicy({ policy, signingKey, nowMs, expectedOwnerSubject: "owner:someone-else" }).verified, false);
+assert.equal(verifyAutonomyPolicy({ policy, signingKey, nowMs }).verified, false);
 
 
 const task = {
@@ -115,12 +116,12 @@ assert.equal(verifyAutonomyPolicy({
   signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test",
 }).verified, false);
 assert.equal(verifyAutonomyPolicy({
-  policy, signingKey: "wrong-key-with-more-than-thirty-two-bytes", nowMs,
+  policy, signingKey: "wrong-key-with-more-than-thirty-two-bytes", nowMs, expectedOwnerSubject: "owner:synthetic-test",
 }).verified, false);
 
 const extraField = { ...policy, autoApproveEverything: true };
 extraField.signature = signAutonomyPolicyForTrustedServer(extraField, signingKey);
-assert.equal(verifyAutonomyPolicy({ policy: extraField, signingKey, nowMs }).verified, false);
+assert.equal(verifyAutonomyPolicy({ policy: extraField, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test" }).verified, false);
 
 assert.throws(() => signAutonomyPolicyForTrustedServer(policy, "short"), /signing_key_invalid/);
 assert.equal(evaluateAutonomyTask({
