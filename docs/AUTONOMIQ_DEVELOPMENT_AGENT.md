@@ -533,3 +533,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - La prueba corre únicamente en Supabase local efímero; limpia sus datos y restaura la policy disabled.
 - Los fallos de test iniciales se corrigieron (claim JWT explícito y salida no contaminada); el runner #1117 falló aparte al iniciar Docker por puerto 54322 ocupado. El CI final #1118 pasó todos los jobs.
 - No se ha habilitado el agente: hard lock true, sin llamadas al modelo, secretos, gasto ni cambios remotos.
+
+
+## 42. Prueba end-to-end del presupuesto: bloqueado como se espera
+
+- CI #1123: 3/3 success para SHA `ade341b156506cd7b8ec5d288a91eb0a5770b518`.
+- Nuevo test integra con mocks el store Supabase, el controlador y el transporte Cloudflare. Confirma que el hard lock detiene la petición antes de RPC de reserva y antes de cualquier HTTP al proveedor.
+- El transporte propaga códigos de denegación permitidos y no interpreta un bloqueo como reserva válida.
+- El test de concurrencia PostgreSQL también pasó en #1123, igual que la suite pgtap y el smoke TEST.
+- Ninguna inferencia real, secreto o cambio remoto. El controlador sigue permanentemente hard-locked en esta versión.
