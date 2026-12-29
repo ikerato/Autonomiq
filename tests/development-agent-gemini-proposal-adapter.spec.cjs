@@ -96,4 +96,8 @@ assert.equal(buildGeminiProposalPrompt({ ...context, task: { ...context.task, st
 assert.equal(buildGeminiProposalPrompt({ ...context, baseFile: { ...context.baseFile, baseBlobSha: "b".repeat(40) } }).accepted, false);
 assert.equal(buildGeminiProposalPrompt({ ...context, baseFile: { ...context.baseFile, content: "x".repeat(9000), baseBlobSha: gitBlobSha1("x".repeat(9000)) } }).accepted, false);
 assert.equal(buildGeminiProposalPrompt({ ...context, baseFile: { ...context.baseFile, content: "api_key=abcdefgh123456", baseBlobSha: gitBlobSha1("api_key=abcdefgh123456") } }).accepted, false);
+const secretOutput = parseGeminiProposalResponse(providerPayload(JSON.stringify({
+  summary: "Do not expose a credential.", unifiedDiff: diff + "\n+api_key=abcdefgh123456",
+})), context);
+assert.equal(secretOutput.accepted, false);
 console.log("Gemini development proposal adapter contract passed (offline only)");
