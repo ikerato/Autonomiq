@@ -14848,3 +14848,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - No se ha habilitado la Edge Function, no se han creado secretos ni tokens, no hay inferencia, llamadas a proveedores, reservas de cuota, diffs aplicados, escrituras del agente ni cambios en Supabase remoto.
 - HEAD de código: c05f4a5adc8285f70b85bdacbdc4e2d7584df29f. HEAD de main: 2cdcaa15d6a18c5ba29013d7f9d86d929895aea0, sin cambios.
 - Próximo bloque: diseñar persistencia privada de propuestas en backend con estado separado de la elegibilidad de tareas, RLS/grants server-only y tests de replay/tampering/cross-owner. Mantener la tarea bloqueada; persistir una propuesta nunca debe desbloquearla ni autorizar ejecución.
+
+
+## 45. Persistencia privada de propuestas para Owner Control Plane (2026-12-29)
+
+- Nueva migración local/CI `202612290003_platform_development_proposal_reviews.sql`: crea `platform_development_proposal_reviews`, tabla privada con RLS, sin grants a anon/authenticated, solo service_role SELECT/INSERT. Registro append-only; no hay DELETE/UPDATE concedido.
+- La tabla conserva review_id, task_id, repo/rama/SHA/path, hashes SHA-256 de propuesta y registro, estado limitado a awaiting_owner_review/rejected/withdrawn/stale y el JSON de revisión. Constraints verifican esquema cerrado, correspondencia entre columnas y payload, hashes/formatos, límites de contenido y que executionAllowed=false/sideEffectsPerformed=false.
+- Trigger server-side valida que la tarea exista, pertenezca al repo/rama autorizados, esté pending o blocked y que la ruta esté dentro de allowed_paths. Permite guardar una propuesta informativa para una tarea bloqueada, pero nunca cambia su estado ni habilita aprobación.
+- Nuevo test pgTAP `supabase/tests/platform_development_proposal_reviews.test.sql` con 18 assertions: permisos, RLS, inserción para tarea bloqueada, append-only, duplicados, path fuera de scope y rechazo de registros que reclamen ejecución/aprobación.
+- CI #1146 falló al aplicar la migración local por una línea de constraint timestamp truncada. Se corrigió usando validación numeric/integer de createdAt. CI #1147 está en curso para validar la migración corregida; smoke AUTONOMIQ-TEST ya success, test del registro en static-checks success. No declarar migración pgTAP validada hasta que termine el job PostgreSQL aislado.
+- CI #1142 terminó 3/3 success: registro en memoria, perfil aislado 21 tests y smoke TEST para el SHA anterior.
+- La persistencia es solo un registro de revisión, no una aprobación. DEVAGENT-001 sigue blocked; el Edge Function owner approval sigue disabled, no hay owner membership provisionada y la función no ejecuta nada.
+- No se ha aplicado migración remota, desplegado función, configurado secreto, llamado modelo ni gastado cuota. No se ha escrito ningún diff del agente.
+- HEAD de código: 247ccef143dfd5f73078cf4b8013daf24103a0d5. HEAD de main: 2cdcaa15d6a18c5ba29013d7f9d86d929895aea0, sin cambios.
