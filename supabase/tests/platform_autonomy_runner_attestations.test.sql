@@ -1,0 +1,144 @@
+begin;
+create extension if not exists pgtap;
+select plan(20);
+
+insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at)
+values ('95000000-0000-4000-8000-000000000001','authenticated','authenticated','runner-attestation-owner@test.invalid','',now(),now(),now());
+insert into public.platform_memberships(user_id,role,status,revoked_at)
+values ('95000000-0000-4000-8000-000000000001','platform_owner','active',null);
+
+select has_table('public','platform_autonomy_runner_attestations','private runner attestation ledger exists');
+select ok((select relrowsecurity from pg_class where oid='public.platform_autonomy_runner_attestations'::regclass),'runner attestation ledger has RLS enabled');
+select ok(not has_table_privilege('authenticated','public.platform_autonomy_runner_attestations','select'),'authenticated cannot inspect runner attestations');
+select ok(not has_table_privilege('anon','public.platform_autonomy_runner_attestations','select'),'anon cannot inspect runner attestations');
+select ok(not has_table_privilege('service_role','public.platform_autonomy_runner_attestations','insert'),'service role cannot bypass the atomic attestation RPC');
+select has_function('public','record_platform_autonomy_runner_attestation',ARRAY[
+ 'text','uuid','text','text','text','text','text','text','text','text','text','text','text','text','text','text','integer','timestamp with time zone','timestamp with time zone'
+],'atomic OIDC attestation RPC exists');
+select ok(not has_function_privilege('authenticated','public.record_platform_autonomy_runner_attestation(text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz)','execute'),'authenticated cannot record runner attestations');
+select ok(has_function_privilege('service_role','public.record_platform_autonomy_runner_attestation(text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz)','execute'),'service role can record runner attestations');
+
+set local role service_role;
+select set_config('request.jwt.claim.role','service_role',true);
+
+with expiry as (
+  select date_trunc('milliseconds', now()+interval '1 day') as ts
+)
+select is(public.issue_platform_autonomy_policy(
+  '95000000-0000-4000-8000-000000000001',
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  repeat('a',64),
+  jsonb_build_object(
+    'version',1,
+    'policyId','AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    'repository','ikerato/Autonomiq',
+    'branch','feature/auth-recovery-test',
+    'ownerSubject','95000000-0000-4000-8000-000000000001',
+    'issuedAt',(extract(epoch from date_trunc('milliseconds',now()))*1000)::bigint,
+    'expiresAt',(extract(epoch from expiry.ts)*1000)::bigint,
+    'maxTasksPerRun',1,'maxFilesPerTask',1,'maxChangedLines',40,'maxRetries',1,
+    'allowedPathPrefixes',jsonb_build_array('docs/','tests/','scripts/development-agent/'),
+    'allowedOperations',jsonb_build_array('isolated_patch','run_tests','generate_report')
+  ),
+  expiry.ts
+),true,'active owner can issue a bounded policy for runner attestation') from expiry;
+
+select is(public.record_platform_autonomy_runner_attestation(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-123456789','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'workflow_dispatch','github-hosted','52550000000',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
+),true,'valid signed-runner claims can be recorded by the service-only RPC');
+
+select is((select count(*)::integer from public.platform_autonomy_runner_attestations),1,'one attestation is stored without the raw OIDC token');
+
+select is(public.record_platform_autonomy_runner_attestation(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-123456789','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'workflow_dispatch','github-hosted','52550000000',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
+),false,'replayed OIDC jti is rejected');
+
+select is(public.record_platform_autonomy_runner_attestation(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-223456789','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'workflow_dispatch','github-hosted','52550000000',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
+),false,'a second token for the same workflow run attempt is rejected');
+
+select is(public.record_platform_autonomy_runner_attestation(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-323456789','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('b',40),'workflow_dispatch','github-hosted','52550000001',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
+),false,'workflow SHA must match the commit SHA');
+
+select is(public.record_platform_autonomy_runner_attestation(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-423456789','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'push','github-hosted','52550000002',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
+),false,'only manually dispatched workflow runs are accepted in the initial pilot');
+
+select is(public.record_platform_autonomy_runner_attestation(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-523456789','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/main',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'workflow_dispatch','github-hosted','52550000003',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
+),false,'only the exact development branch is accepted');
+
+select is(public.record_platform_autonomy_runner_attestation(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-623456789','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/other.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'workflow_dispatch','github-hosted','52550000004',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
+),false,'only the dedicated workflow path is accepted');
+
+select is(public.record_platform_autonomy_runner_attestation(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-723456789','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'workflow_dispatch','self-hosted','52550000005',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
+),false,'only GitHub-hosted runners are accepted');
+
+select is(public.record_platform_autonomy_runner_attestation(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-823456789','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'workflow_dispatch','github-hosted','52550000006',1,
+  clock_timestamp()-interval '20 minutes',clock_timestamp()-interval '10 minutes'
+),false,'expired OIDC tokens are rejected');
+
+select is(public.revoke_platform_autonomy_policy('95000000-0000-4000-8000-000000000001'),true,'owner policy can be revoked');
+
+select is(public.record_platform_autonomy_runner_attestation(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-923456789','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'workflow_dispatch','github-hosted','52550000007',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
+),false,'revoked policy cannot attest a runner');
+
+select is((select count(*)::integer from public.platform_autonomy_runner_attestations),1,'failed and replayed attestations do not add ledger rows');
+
+reset role;
+select * from finish();
+rollback;
