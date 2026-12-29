@@ -92,7 +92,7 @@ async function readJson(request: Request) {
     return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch { return null; }
 }
-async function verifyStoredPolicy(
+export async function verifyStoredPolicy(
   activePolicy: any,
   ownerId: string,
   signingKey: string,
