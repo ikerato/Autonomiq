@@ -36,12 +36,10 @@
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_test_passed_in_ci_1386; full_run_pending",
-    "lastCodeCommitValidated": "5a60a692c4c922ba06ede33baba2bf3f17f15fcb",
-    "lastSuccessfulCiRun": 1382,
+    "lastCodeCommitValidated": "c70119249e48038e1aca3596fab65c417e52c878",
+    "lastSuccessfulCiRun": 1391,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
-    "lastCodeCommitUnderValidation": "c70119249e48038e1aca3596fab65c417e52c878",
-    "lastCiRunInProgress": 1391,
-    "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_implemented; host trust module isolated under .github/agent-runner; CI_1391_pending"
+    "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391"
   },
   "phases": [
     {
