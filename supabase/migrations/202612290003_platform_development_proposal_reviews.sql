@@ -39,7 +39,7 @@ create table if not exists public.platform_development_proposal_reviews (
   check (record_payload->>'sideEffectsPerformed' = 'false'),
 
   check (jsonb_typeof(record_payload->'proposal') = 'object'),
-  check ((record_payload->'proposal' - array[
+  check (((record_payload->'proposal') - array[
     'version','proposalId','repository','branch','baseSha','taskId',
     'summary','path','baseBlobSha','unifiedDiff'
   ]::text[]) = '{}'::jsonb),
@@ -60,7 +60,7 @@ create table if not exists public.platform_development_proposal_reviews (
   check (octet_length(record_payload->'proposal'->>'unifiedDiff') between 1 and 100000),
 
   check (jsonb_typeof(record_payload->'preview') = 'object'),
-  check ((record_payload->'preview' - array[
+  check (((record_payload->'preview') - array[
     'path','baseBlobSha','proposedBlobSha','content','changedLines','diffHunks'
   ]::text[]) = '{}'::jsonb),
   check (record_payload->'preview' ?& array[
