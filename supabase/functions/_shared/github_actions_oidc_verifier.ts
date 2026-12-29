@@ -12,7 +12,8 @@ export type GitHubActionsIdentityExpectation = {
   repositoryOwnerId: "371124626";
   ref: "refs/heads/feature/auth-recovery-test";
   sha?: string;
-  workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test";
+  workflowRef: string;
+  eventName?: "workflow_dispatch" | "push";
 };
 
 export type GitHubActionsOidcDependencies = {
@@ -206,7 +207,7 @@ export async function verifyGitHubActionsOidcToken(
   if (claims.ref !== expected.ref || claims.ref_type !== "branch") return rejected("oidc_ref_mismatch");
   if (typeof claims.sha !== "string" || !/^[a-f0-9]{40}$/.test(claims.sha) ||
       (expected.sha !== undefined && claims.sha !== expected.sha)) return rejected("oidc_commit_mismatch");
-  if (claims.event_name !== "workflow_dispatch") return rejected("oidc_event_not_allowed");
+  if (claims.event_name !== (expected.eventName ?? "workflow_dispatch")) return rejected("oidc_event_not_allowed");
   if (claims.workflow_ref !== expected.workflowRef || claims.workflow_sha !== claims.sha) {
     return rejected("oidc_workflow_mismatch");
   }
