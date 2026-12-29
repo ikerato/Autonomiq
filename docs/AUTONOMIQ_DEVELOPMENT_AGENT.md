@@ -335,3 +335,14 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Importante sobre coste: Cloudflare publica una asignación de 10.000 Neurons/día en Workers Free, con reinicio diario; el consumo de cada modelo depende de tokens y puede agotar esa asignación. El adaptador no puede verificar el plan ni garantizar por sí solo coste cero. No se realizará inferencia real hasta confirmar en el dashboard el plan Free, cuota disponible y ausencia de facturación/upgrade, y recibir autorización expresa para una prueba sintética única. No se activa ningún plan de pago.
 - CI del commit que incorpora el transporte pendiente de finalizar. La ejecución anterior `52416922626` seguía en curso al último sondeo; no se declara CI completo.
 - Siguiente paso: verificar el nuevo CI. Si pasa, mantener el transporte aislado y diseñar el validador de respuesta JSON/benchmark contra salidas adversariales, antes de considerar cualquier conexión al runner.
+
+
+## 23. Puente del transporte Workers AI al evaluador — 2026-12-29
+
+- CI run #1018 (`52417126053`, SHA `c41c94affec3676e3d362f2de26c6b0e36a17c45`) finalizó **3/3 success**: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. El test del transporte con fetch simulado pasó. Las pruebas autenticadas de Resend, preferencias y Gemini aparecieron `skipped` y no se consideran validadas.
+- Añadido `scripts/development-agent/workers_ai_benchmark_pipeline.cjs`: recibe el resultado del transporte, falla de forma cerrada si el proveedor falla/no fue invocado/la respuesta está mal formada y, cuando hay contenido, reutiliza `normalizeModelResponse` y el evaluador existente. No vuelve a implementar las reglas de allowlist, evidencia o hard gates.
+- El pipeline nunca convierte una propuesta en acción ejecutable: fuerza `executable: false` y `approvalRequired: true`. No conecta ni llama por sí mismo al transporte.
+- Test `tests/development-agent-workers-ai-benchmark-pipeline.spec.cjs` cubre resultado válido, fallo del proveedor, transporte no invocado, hard gate de efecto externo, JSON inválido y suplantación del modelo. Añadido al job `static-checks` con un paso explícito sin llamadas al proveedor. CI de este nuevo commit pendiente.
+- No se ha realizado inferencia real, petición HTTP, lectura de secretos, creación de token, gasto, despliegue ni escritura automática. El test usa una respuesta sintética en memoria.
+- Estado de ejecución sin cambios: cola `enabled: false`, rama fijada a `feature/auth-recovery-test`, máximo una tarea por ejecución; `DEVAGENT-001` `blocked`; bootstrap read-only; sin writer ni permisos de escritura del agente.
+- Próximo paso técnico: verificar el CI del puente y, si pasa, completar el bootstrap read-only/dispatcher de una tarea acotada y sus controles de cancelación, timeout y auditoría. La cola seguirá apagada hasta completar revisión de seguridad independiente y autorización.
