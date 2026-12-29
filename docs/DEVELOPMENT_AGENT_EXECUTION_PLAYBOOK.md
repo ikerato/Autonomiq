@@ -243,3 +243,8 @@ Run #1448 (`52599140556`), commit `0dd89a0865d7beea57c47ea4cd4cdce585cd3240`, co
 - En CI #1454 (SHA `31cd31f49ccf44762162301f8c0e1c9c4d427694`), el type-check y test server-side OIDC/proposal-ingest terminó `success`; el job `static-checks` seguía ejecutando validaciones de navegador/Chromium y `resend-postgres-isolated` seguía aplicando migraciones únicamente a Supabase local al registrar esta nota. `deployed-test-smoke` terminó `success`. No declarar CI completo todavía.
 - El job opcional de identidad OIDC real sigue `skipped`; no se ha ejecutado `workflow_dispatch` ni se ha probado la identidad real del workflow dedicado.
 - No se ha añadido ni activado una fuente de attestation host. El digest Docker por sí solo no autentica el host; la evidencia host continúa sin confianza criptográfica independiente. No habilitar ingesta, workers, writer ni side effects.
+
+
+## CI #1454 final result — 2026-12-29
+
+Run #1454 (`52600178726`), code SHA `31cd31f49ccf44762162301f8c0e1c9c4d427694`, completed `success`. All three required jobs passed: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`. This validates the OIDC token endpoint hardening and Deno type-check correction alongside the existing branch checks and isolated database tests. The optional real OIDC identity proof remained `skipped`; no live `workflow_dispatch` identity was exercised. The latest documentation-only commit may start a new CI run; the code SHA above is the one validated by #1454.
