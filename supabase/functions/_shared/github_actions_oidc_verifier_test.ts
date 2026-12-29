@@ -61,12 +61,20 @@ async function fixture(claimOverrides: Record<string, unknown> = {}) {
   ));
   const token = signingInput + "." + base64Url(signature);
   const fetchImpl = async (input: RequestInfo | URL) => {
-    if (String(input) !== "https://token.actions.githubusercontent.com/.well-known/jwks") {
-      return new Response("not found", { status: 404 });
+    const url = String(input);
+    if (url === "https://token.actions.githubusercontent.com/.well-known/openid-configuration") {
+      return new Response(JSON.stringify({
+        issuer: "https://token.actions.githubusercontent.com",
+        jwks_uri: "https://token.actions.githubusercontent.com/.well-known/jwks",
+        id_token_signing_alg_values_supported: ["RS256"],
+      }), { status: 200, headers: { "content-type": "application/json" } });
     }
-    return new Response(JSON.stringify({ keys: [publicJwk] }), {
-      status: 200, headers: { "content-type": "application/json" },
-    });
+    if (url === "https://token.actions.githubusercontent.com/.well-known/jwks") {
+      return new Response(JSON.stringify({ keys: [publicJwk] }), {
+        status: 200, headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response("not found", { status: 404 });
   };
   return { token, pair, kid, publicJwk, fetchImpl };
 }
@@ -149,9 +157,32 @@ Deno.test("GitHub Actions OIDC verifier fails closed when JWKS cannot be retriev
   const f = await fixture();
   const result = await verifyGitHubActionsOidcToken(f.token, expected, {
     now,
-    fetchImpl: async () => new Response("unavailable", { status: 503 }),
+    fetchImpl: async (input: RequestInfo | URL) => String(input).endsWith("openid-configuration")
+      ? new Response(JSON.stringify({
+        issuer: "https://token.actions.githubusercontent.com",
+        jwks_uri: "https://token.actions.githubusercontent.com/.well-known/jwks",
+        id_token_signing_alg_values_supported: ["RS256"],
+      }), { status: 200 })
+      : new Response("unavailable", { status: 503 }),
   });
   if (result.verified || result.reason !== "oidc_jwks_unavailable") {
     throw new Error("JWKS outage must fail closed");
+  }
+});
+
+Deno.test("GitHub Actions OIDC verifier rejects a discovery document that redirects trust or changes algorithms", async () => {
+  const f = await fixture();
+  const result = await verifyGitHubActionsOidcToken(f.token, expected, {
+    now,
+    fetchImpl: async (input: RequestInfo | URL) => String(input).endsWith("openid-configuration")
+      ? new Response(JSON.stringify({
+        issuer: "https://attacker.example",
+        jwks_uri: "https://attacker.example/keys",
+        id_token_signing_alg_values_supported: ["ES256"],
+      }), { status: 200 })
+      : new Response(JSON.stringify({ keys: [f.publicJwk] }), { status: 200 }),
+  });
+  if (result.verified || result.reason !== "oidc_discovery_trust_mismatch") {
+    throw new Error("untrusted OIDC discovery metadata must be rejected");
   }
 });
