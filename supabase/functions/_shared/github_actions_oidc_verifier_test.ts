@@ -63,16 +63,22 @@ async function fixture(claimOverrides: Record<string, unknown> = {}) {
   const fetchImpl = async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url === "https://token.actions.githubusercontent.com/.well-known/openid-configuration") {
-      return new Response(JSON.stringify({
+      const body = JSON.stringify({
         issuer: "https://token.actions.githubusercontent.com",
         jwks_uri: "https://token.actions.githubusercontent.com/.well-known/jwks",
         id_token_signing_alg_values_supported: ["RS256"],
-      }), { status: 200, headers: { "content-type": "application/json" } });
+      });
+      return new Response(body, { status: 200, headers: {
+        "content-type": "application/json",
+        "content-length": String(new TextEncoder().encode(body).length),
+      } });
     }
     if (url === "https://token.actions.githubusercontent.com/.well-known/jwks") {
-      return new Response(JSON.stringify({ keys: [publicJwk] }), {
-        status: 200, headers: { "content-type": "application/json" },
-      });
+      const body = JSON.stringify({ keys: [publicJwk] });
+      return new Response(body, { status: 200, headers: {
+        "content-type": "application/json",
+        "content-length": String(new TextEncoder().encode(body).length),
+      } });
     }
     return new Response("not found", { status: 404 });
   };
