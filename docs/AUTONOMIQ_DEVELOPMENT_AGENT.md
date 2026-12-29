@@ -15290,4 +15290,8 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La cola autónoma permanece disabled y executionAllowed=false. No se añadieron tokens, permisos GitHub write, OIDC activo, secrets, despliegues ni migraciones remotas.
 
 
-- CI #1391: static-checks success y deployed-test-smoke success; el job resend-postgres-isolated falló al iniciar Supabase local por un error externo del registry (Data limit exceeded) y conflicto de puerto 54324. Se reintentó únicamente ese job; su resultado sigue pendiente. No es un fallo de la nueva prueba host-side.
+- CI #1391: static-checks success y deployed-test-smoke success; el primer intento de resend-postgres-isolated falló por registry/puerto. Se reintentó solo ese job y pasó; resultado final 3/3 success. No fue un fallo de la nueva prueba host-side.
+
+
+- Reintento de CI #1391 completado: resend-postgres-isolated success. El run #1391 queda **3/3 jobs success** (static-checks, deployed-test-smoke, resend-postgres-isolated). El fallo inicial fue infraestructura transitoria de registry/puerto y no persistió al reintentar únicamente el job fallido.
+- La suite static-checks ejecutó con éxito el runner Docker real con el flujo create → inspect pre-start → start --attach → inspect post-run → cleanup, además de los tests de rechazo y el contrato que protege .github/agent-runner/sandbox_host_observation.cjs.
