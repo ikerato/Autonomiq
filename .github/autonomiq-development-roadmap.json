@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-30",
   "repository": "ikerato/Autonomiq",
   "workingBranch": "feature/auth-recovery-test",
   "productionBranch": "main",
@@ -50,16 +50,13 @@
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
-      "run": 1537,
-      "id": 52624382237,
-      "sha": "db9b16fdb656244e7775f52a7d6e45e3e5b69191",
+      "run": 1539,
+      "id": 52625097838,
+      "sha": "a2f9c906c8d48b8a9f0b45e830956e218ab5e5fa",
       "staticChecks": "success",
       "resendPostgresIsolated": "success",
       "deployedTestSmoke": "success",
-      "optionalRealOidcProof": "skipped",
-      "executionAllowed": false,
-      "remoteMigrationApplied": false,
-      "queueEnabled": false
+      "optionalRealOidcProof": "skipped"
     },
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
@@ -73,7 +70,8 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "6db1eedc96e1ef2721dcbd4cda25e64b901dde43"
+    "latestBranchHead": "9950c06c7beb2f31e8d7b7b7bbb98b640403e0cf",
+    "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim."
   },
   "phases": [
     {
