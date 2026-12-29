@@ -15409,3 +15409,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El contrato sigue siendo puro/offline y fail-closed. La alineación no autentica sandbox evidence, no consume nonce en una autoridad server-side y no concede ejecución.
 - La prueba actualizada debe pasar CI antes de considerar cerrado este bloque. No se ha habilitado la cola, worker, writer ni ingesta; no se han añadido secretos ni llamado a Supabase.
 - Siguiente paso: inspeccionar el formato de attestation host-side y crear pruebas de binding con identidad OIDC verificada y evidencia host observada, manteniendo `host_observed_unverified` como no confiable hasta verificación independiente.
+
+
+## Continuidad — trust gate de sandbox y evento OIDC (2026-12-29)
+
+- El handoff exige ahora evidencia sandbox autenticada por un verificador host de confianza: `host_authenticated`, `trusted_host_verifier` y digest SHA-256 host. La observación Docker existente sigue `host_observed_unverified` y debe ser rechazada; no se confía en claims del worker.
+- El test incorpora una regresión negativa para la observación no verificada. La inspección actual es pre-start y no prueba por sí sola el aislamiento completo del workspace de escritura ni dispone de autenticación server-side.
+- La migración OIDC 006 admite únicamente `workflow_dispatch`. El OIDC real verificado en CI #1422 fue `push` en `autonomiq-checks.yml`, no el workflow dedicado `autonomiq-development-agent.yml`; no considerar ambos intercambiables.
+- CI #1436 estaba en curso al registrar esta nota; el nuevo endurecimiento requiere CI posterior. No activar ingesta, workers, writer, secretos ni migraciones remotas.
+- Siguiente: diseñar verificador host-side autenticado ligado al OIDC dedicado y resolver explícitamente el evento permitido antes de integrar.
