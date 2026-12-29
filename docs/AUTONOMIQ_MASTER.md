@@ -15458,3 +15458,8 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Añadidas pruebas negativas para evento `push`, ruta de workflow parecida pero no exacta y path con una barra invertida.
 - CI #1448 (SHA `0dd89a0865d7beea57c47ea4cd4cdce585cd3240`): `deployed-test-smoke` success; en `static-checks` todos los pasos ejecutados hasta Playwright/Chromium avanzaron correctamente y el test del handoff pasó. `static-checks` y `resend-postgres-isolated` siguen en curso al registrar esta nota; no declarar CI completo.
 - El job OIDC opcional está `skipped`, por lo que la identidad real `workflow_dispatch` sigue sin validarse. El sistema continúa sin permisos de escritura ni ejecución autónoma.
+
+
+## CI #1448 final result — 2026-12-29
+
+Run #1448 (`52599140556`), commit `0dd89a0865d7beea57c47ea4cd4cdce585cd3240`, completed `success`. All three required jobs passed: `static-checks`, `resend-postgres-isolated` and `deployed-test-smoke`. This includes the new handoff negative tests and local isolated Supabase/PostgreSQL concurrency/RLS checks. The optional real OIDC identity proof was `skipped`, so the dedicated `workflow_dispatch` identity has not been validated. No production changes, remote migrations, deployment, secrets, worker activation or repository writes by the agent were performed.
