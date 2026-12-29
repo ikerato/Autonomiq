@@ -323,3 +323,14 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Base del contrato contrastada con documentación oficial de Cloudflare Workers AI, que publica el endpoint `/ai/v1/chat/completions`, los modelos y `options.rejectIfBusy`. Esto no verifica la cuota real de la cuenta AUTONOMIQ ni garantiza disponibilidad.
 - Estado: cambio de código y test añadidos; CI del nuevo commit pendiente. No se ha hecho ninguna petición HTTP, inferencia, lectura de secretos, creación de cuenta/token, gasto ni cambio de facturación. Cola sigue desactivada y DEVAGENT-001 bloqueada.
 - Siguiente paso: verificar CI completo. Si pasa, preparar el transporte real como módulo separado y no ejecutarlo hasta que el propietario confirme cuenta/cuota gratuita y autorice una única inferencia con caso sintético.
+
+
+## 22. Transporte aislado y protegido para Workers AI — 2026-12-29
+
+- Añadido `scripts/development-agent/cloudflare_workers_ai_transport.cjs`. Separa el transporte HTTP del constructor puro: recibe `fetchImpl` inyectado (sin hacer lectura de secretos ni importar credenciales), API token explícito y solo admite modelos allowlist, prompts sintéticos, autorización explícita y confirmación explícita de cuota gratuita.
+- El transporte impone timeout con AbortController, límite de respuesta de 64 KiB, no streaming, `rejectIfBusy`, salida normalizada, errores sin incluir mensajes del proveedor ni token y rechazo antes de red si falta autorización, clasificación sintética o confirmación de cuota.
+- Añadido test con fetch simulado que comprueba no invocar red en ausencia de autorizaciones, rechazo de datos no sintéticos, petición correcta, respuesta 429 sin filtrar el texto del proveedor y JSON inválido. Integrado en CI como `Verify gated Cloudflare Workers AI transport with mock fetch`.
+- El test usa exclusivamente un token ficticio y un fetch simulado: no se ha enviado ninguna petición real ni leído secretos. El módulo no está conectado al runner ni a la cola.
+- Importante sobre coste: Cloudflare publica una asignación de 10.000 Neurons/día en Workers Free, con reinicio diario; el consumo de cada modelo depende de tokens y puede agotar esa asignación. El adaptador no puede verificar el plan ni garantizar por sí solo coste cero. No se realizará inferencia real hasta confirmar en el dashboard el plan Free, cuota disponible y ausencia de facturación/upgrade, y recibir autorización expresa para una prueba sintética única. No se activa ningún plan de pago.
+- CI del commit que incorpora el transporte pendiente de finalizar. La ejecución anterior `52416922626` seguía en curso al último sondeo; no se declara CI completo.
+- Siguiente paso: verificar el nuevo CI. Si pasa, mantener el transporte aislado y diseñar el validador de respuesta JSON/benchmark contra salidas adversariales, antes de considerar cualquier conexión al runner.
