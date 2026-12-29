@@ -74,7 +74,7 @@ try {
   });
   assert.equal(result.success, true);
   assert.equal(result.tests.length, 22);
-  assert.equal(invocations, 21);
+  assert.equal(invocations, 22);
   assert.equal(result.taskQueue.state, "paused");
   assert.equal(result.taskQueue.selectedTask, null);
   assert.equal(result.taskQueue.blockedCount, 1);
