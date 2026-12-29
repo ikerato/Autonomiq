@@ -365,3 +365,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Devuelve solo recomendaciones y un `selected` informativo; siempre `executionAllowed: false` y `sideEffectsPerformed: false`. No confundir selección de recomendación con ejecución de tarea.
 - Test `development-agent-read-only-planner.spec.cjs` cubre ordenación, CI en curso/fallido, rutas sensibles, campos no permitidos, rama incorrecta y cola malformada. Añadido a `.github/workflows/autonomiq-checks.yml`; CI pendiente.
 - Todavía no obtiene snapshots automáticamente ni funciona como daemon. Próxima fase: colector read-only que recopile evidencia limitada de CI y documentos del repo y entregue señales al planificador. Sin token de escritura, sin activar cola y sin llamadas de modelo reales.
+
+
+## 26. Colector de señales y priorización de trabajo accionable — 2026-12-29
+
+- El planificador ahora separa recomendaciones ejecutables bajo límites (p. ej. añadir tests/documentación) de `ownerActions` protegidas. Un bloqueo de propietario no secuestra la selección de trabajo seguro. Si no hay acción segura, queda `awaiting_owner` o `idle`.
+- Nuevo módulo `read_only_signal_collector.cjs`: recibe snapshots inmutables de runs CI, archivos versionados y pruebas requeridas; valida esquemas cerrados, rama/repo exactos, cola desactivada, límites y rutas. Produce señales solo para CI fallido, test requerido ausente y tareas en estado blocked.
+- Test `development-agent-read-only-signal-collector.spec.cjs` añadido a CI; también se reforzó `development-agent-read-only-planner.spec.cjs` para comprobar que una dependencia protegida no bloquea la siguiente tarea técnica segura.
+- Los módulos son puros y no acceden a red, filesystem, shell, variables de entorno ni secretos. El colector todavía no obtiene snapshots por sí mismo; la integración con una API read-only y la ejecución recurrente quedan pendientes.
+- CI de los nuevos commits pendiente. Cola sigue `enabled: false`, `DEVAGENT-001` `blocked`, sin writer, sin llamadas a modelo reales y sin permisos de escritura.
+- Siguiente paso: verificar CI completo; luego añadir un observador de solo lectura para recopilar datos de GitHub y archivos del repo y generar el snapshot. La recurrencia no se declarará activa hasta resolver la limitación de schedule en la rama por defecto y sus permisos, sin tocar main sin autorización.
