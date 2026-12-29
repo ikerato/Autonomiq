@@ -12,12 +12,13 @@ assert.equal(plan.selected.id, "PRODUCT-01");
 assert.equal(plan.selected.nextAction, "audit_existing_implementation_and_ci");
 assert.equal(plan.executionAllowed, false);
 assert.equal(plan.sideEffectsPerformed, false);
-assert.ok(plan.blockedTasks.some((task) => task.id === "AGENT-01" && task.reason === "owner_approval_required"));
+assert.notEqual(plan.selected.id, "AGENT-01", "an in-progress or blocked phase must not be reselected");
 
 const gated = structuredClone(roadmap);
 gated.phases[0].ownerGate = "owner decision required";
 const gatedPlan = buildRoadmapPlan(gated);
 assert.equal(gatedPlan.selected.id, "PRODUCT-01", "planner should continue with an independent safe task");
+assert.ok(gatedPlan.blockedTasks.some((task) => task.id === "AGENT-01" && task.reason === "owner_approval_required"));
 
 const dependency = structuredClone(roadmap);
 dependency.phases.find((phase) => phase.id === "PRODUCT-01").dependsOn = ["AGENT-01"];
