@@ -14943,3 +14943,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de main verificado: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacto.
 - No se ha generado ni guardado ninguna clave real. No se han cambiado secretos Supabase, no hay runner secret store elegido, no se ha desplegado ni activado el endpoint. Los tests usan únicamente claves sintéticas. `DEVAGENT-001` sigue blocked.
 - Decisión pendiente antes de conexión real: seleccionar el host del runner y su gestor de secretos. No copiar una clave al repositorio ni a archivos versionados. La automatización de ChatGPT AUTONOMIQ Desarrollo Autónomo permanece pausada.
+
+
+## 53. Evaluación del host gratuito del agente (2026-12-29)
+
+- Verificada vía GitHub API la visibilidad del repositorio: público; rama de desarrollo `feature/auth-recovery-test`, default `main`.
+- Evaluado GitHub-hosted standard Ubuntu runner como primera opción: GitHub confirma uso gratuito e ilimitado de runners estándar en repositorios públicos. No aplica a runners grandes ni cubre costes de modelos/APIs externas.
+- Recomendación técnica: runner efímero dedicado, workflow manual `workflow_dispatch` en primera fase, sin triggers PR, sin refs arbitrarias, checkout fijo, `GITHUB_TOKEN` solo `contents: read`, actions de terceros fijadas por SHA, secreto limitado a un Environment y solo al paso firmante, sin logs/artifacts ni escritura GitHub.
+- Comparado con Mac local: Keychain es opción segura para piloto local, pero depende de que el equipo esté encendido y conectado; menos apto para autonomía continua.
+- Evaluación detallada: [docs/AGENT_RUNNER_HOST_ASSESSMENT.md](AGENT_RUNNER_HOST_ASSESSMENT.md).
+- No se ha creado workflow nuevo, Environment, secret, token ni runner; no se ha habilitado schedule ni activado el endpoint. Es recomendación, no autorización.
