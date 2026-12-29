@@ -188,6 +188,19 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       if (membershipError || !membership) return respond({ error: "Platform owner access denied" }, 403);
 
       const proposal = body.proposal as Record<string, unknown>;
+      const { data: task, error: taskError } = await admin.from("platform_development_tasks")
+        .select("task_id, repository, branch, status, allowed_paths")
+        .eq("task_id", proposal.taskId).maybeSingle();
+      const allowedPaths = task?.allowed_paths;
+      const pathAllowed = Array.isArray(allowedPaths) && allowedPaths.some((allowed: unknown) =>
+        typeof allowed === "string" && (allowed.endsWith("/")
+          ? (proposal.path as string).startsWith(allowed)
+          : proposal.path === allowed)
+      );
+      if (taskError || !task || task.status !== "pending" ||
+          task.repository !== REPOSITORY || task.branch !== BRANCH || !pathAllowed) {
+        return respond({ error: "Development task is not eligible for owner approval" }, 403);
+      }
       const canonical = JSON.stringify(proposalHashPayload(proposal));
       const digest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
       const proposalSha256 = hex(new Uint8Array(digest));
@@ -205,7 +218,7 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
         path: proposal.path, ownerSubject: ownerId, issuedAt, expiresAt, nonce,
       };
       approval.signature = await hmacHex(signingKey, approvalPayload(approval), cryptoImpl);
-      const nonceDigest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(nonce));
+      const nonceDigest = await cryptoImpl.subtle.digest("SHA-256", nonceBytes);
       const { data: issued, error: issueError } = await admin.rpc("issue_platform_approval", {
         p_owner_user_id: ownerId,
         p_nonce_sha256: "\\x" + hex(new Uint8Array(nonceDigest)),
