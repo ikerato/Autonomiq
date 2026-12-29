@@ -15349,3 +15349,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El job OIDC solicitó un token real a GitHub Actions y verificó firma RS256, issuer, audience, repositorio/IDs, owner ID, rama, SHA, workflow ref/SHA, evento `push`, runner environment, run ID/attempt, JTI y ventana temporal. La salida confirmó `verified: true`, `executionAllowed: false`, `sideEffectsPerformed: false`, `tokenPrinted: false` y `tokenPersisted: false`.
 - Esto valida identidad del workflow GitHub-hosted para el SHA `5bccd27...`; no acredita todavía el sandbox de forma criptográfica, no comprueba replay porque el resultado indica `replayChecked: false`, no invoca Supabase y no autoriza ejecución ni escritura.
 - La ruta manual `workflow_dispatch` continúa bloqueada por la exigencia de registro en la rama por defecto. No se modificó `main`, no se habilitó el endpoint de ingesta ni se configuraron secretos.
+
+
+## 85. Validación de identidad OIDC real y estado de ejecución (2026-12-29)
+
+- GitHub Actions run #1422 para HEAD `5bccd27ebd35cf90da5580f6a77f6b1ce6988750` finalizó 4/4 jobs success: static-checks, prueba OIDC real, deployed-test-smoke y resend-postgres-isolated.
+- El job OIDC push verificó un token real efímero para repo/IDs/ref/SHA/workflow/event; no imprimió ni persistió el token. El job no llamó a Supabase y no tiene contents write.
+- Se cierra la incertidumbre de la identidad del runner para el flujo push; NO se habilita ejecución. `executionAllowed=false`, ingestión protegida por flags apagadas, cola `enabled=false`, sin writer GitHub ni loop continuo.
+- El workflow_dispatch dedicado sigue bloqueado por la regla de rama predeterminada; no cambiar `main` ni mergear para resolverlo sin aprobación expresa.
+- Compare observado: 2309 ahead / 5 behind, diverged. No rebase/merge automático.
+- Siguiente paso: especificar y testear un handoff de tarea efímero ligado al token OIDC y al sandbox attestation, con replay guard, expiración, audience y separación de autorización. Debe permanecer en modo de contrato/prueba offline hasta que la confianza y los gates estén completos. Owner Control Plane sigue design-only.
