@@ -1,11 +1,11 @@
 # AUTONOMIQ Development Agent — política de sandbox
 
 Última revisión: 2026-12-29
-Estado: diseño preventivo; no existe todavía un runner escritor.
+Estado: sandbox de validación read-only implementada y validada en CI; no existe todavía un runner escritor ni ejecución de tareas de IA.
 
 ## Objetivo y límites
 
-Aislar cualquier futuro agente de desarrollo para que solo pueda modificar un checkout efímero de `feature/auth-recovery-test`, sin acceso a producción, secretos, credenciales Git, datos de clientes ni servicios externos. Esta política no activa ejecución ni concede permisos.
+Aislar cualquier futuro agente de desarrollo para que trabaje únicamente sobre un checkout efímero de `feature/auth-recovery-test`, sin acceso a producción, secretos, credenciales Git, datos de clientes ni servicios externos. La sandbox read-only ya se ejecuta en CI para validar contratos; todavía no permite modificar archivos ni ejecutar tareas reales del agente.
 
 ## Separación obligatoria de jobs
 
@@ -31,7 +31,7 @@ El diseño objetivo para una ejecución Linux efímera:
 - No ejecutar comandos arbitrarios proporcionados por el modelo. Las pruebas permitidas se seleccionan desde perfiles versionados y allowlisted fuera de la respuesta del modelo.
 - El contenedor se destruye al terminar; solo se exporta un diff como artefacto no confiable, nunca se aplica automáticamente.
 
-Estos flags son requisitos de diseño, no una afirmación de que exista ya una sandbox desplegada.
+Distinción de implementación: el runner actual `scripts/development-agent/isolated_validation_runner.cjs` crea un contenedor efímero con imagen fijada por digest, red `none`, raíz read-only, usuario no-root, `cap-drop ALL`, `no-new-privileges`, límites de CPU/memoria/PIDs, `/tmp` limitado y checkout montado como `readonly`. El perfil `node-contract-only` ejecuta únicamente tests allowlisted. El bind mount escribible descrito arriba pertenece a una futura fase de writer y NO existe en el runner actual. Esta validación ocurre en GitHub Actions; no implica un servicio persistente ni un despliegue en Supabase/producción.
 
 ## Flujo futuro de una tarea
 
@@ -69,7 +69,9 @@ Estos flags son requisitos de diseño, no una afirmación de que exista ya una s
 
 - Cola `enabled: false`; `DEVAGENT-001` `blocked`.
 - Bootstrap solo lectura: `executionAllowed: false`, `selectedTask: null`, `sideEffectsPerformed: false`.
-- No hay sandbox contenedorizada ni writer implementado.
+- Existe sandbox contenedorizada **read-only** en GitHub Actions. Verifica checkout efímero ligado al SHA, imagen fijada por digest, red deshabilitada, rootfs y mount de checkout read-only, usuario no-root, capacidades eliminadas, no-new-privileges, límites de recursos, ausencia de socket Docker/credenciales y limpieza del contenedor.
+- El perfil `node-contract-only` ejecuta 30 pruebas del agente desde una allowlist. No ejecuta comandos propuestos por un modelo.
+- No existe writer: no hay mount escribible, aplicación de diff, commit ni push. La atestación Docker inspeccionada y verificable server-side todavía no está implementada.
 - No se han añadido secretos, permisos de escritura, llamadas de modelo, despliegues, migraciones remotas ni cambios en producción.
 
 
@@ -83,7 +85,7 @@ El harness `scripts/development-agent/sandbox_harness.cjs` añade ahora pruebas 
 - Verifica después con `docker inspect` que ambos IDs ya no existen.
 - El contenedor principal conserva `--rm` y el `finally` intenta limpiar cualquier contenedor registrado antes de borrar el fixture temporal.
 
-La validación CI está pendiente. La cancelación abrupta de todo el runner depende además del aislamiento efímero del runner/daemon; no se afirma que `finally` pueda ejecutarse tras una terminación forzada del host.
+El harness de ciclo de vida y el perfil read-only se validaron en CI #1272, con 3/3 jobs globales success (static-checks, resend-postgres-isolated y deployed-test-smoke). La cancelación abrupta de todo el runner depende además del aislamiento efímero del runner/daemon; no se afirma que `finally` pueda ejecutarse tras una terminación forzada del host.
 
 
 ## Exportación de checkout efímero
