@@ -21,6 +21,7 @@ assert.match(checksWorkflow, /oidc-identity-proof:/);
 assert.match(checksWorkflow, /contains\(github\.event\.head_commit\.message, '\[run-oidc-check\]'\)/);
 assert.match(checksWorkflow, /id-token:\s*write/);
 assert.match(checksWorkflow, /verify-live-oidc-push\.ts/);
+assert.match(checksWorkflow, /--allow-net=actions\.githubusercontent\.com,pipelines\.actions\.githubusercontent\.com,token\.actions\.githubusercontent\.com/);
 assert.match(pushVerifier, /eventName: "push"/);
 assert.match(pushVerifier, /executionAllowed:\s*false/);
 assert.match(pushVerifier, /tokenPrinted:\s*false/);
