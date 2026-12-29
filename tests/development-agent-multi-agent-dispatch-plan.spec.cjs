@@ -64,4 +64,13 @@ const duplicate = buildMultiAgentDispatchPlan({
 });
 assert.ok(duplicate.errors.includes("task_schema_invalid"));
 
+const cycle = buildMultiAgentDispatchPlan({
+  enabled: false, maxWorkers: 2,
+  tasks: [
+    { id: "TASK-DEV-007", role: "developer", status: "pending", priority: "high", mode: "write", allowedPaths: ["docs/"], dependencies: ["TASK-QA-007"] },
+    { id: "TASK-QA-007", role: "qa", status: "pending", priority: "normal", mode: "read", allowedPaths: ["tests/"], dependencies: ["TASK-DEV-007"] },
+  ],
+});
+assert.ok(cycle.errors.includes("task_dependency_cycle"));
+
 console.log("Multi-agent dispatch planner contract passed");
