@@ -44,11 +44,12 @@
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
     "lastCodeCommitUnderValidation": "acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf",
-    "lastCiRunInProgress": null,
-    "runnerSandboxHandoffContract": "offline_fail_closed_contract_aligned_to_server_side_oidc_audience_policy_and_exact_workflow; updated_ci_pending",
-    "latestBranchHead": "8f8e8166678acb085c6e122ed2bb991a7404cb3c",
-    "sandboxAttestation": "host_observed_unverified; no trusted server-side binding or atomic consumption",
-    "handoffIntegrationDrift": "canonical_audience_policy_id_and_exact_workflow_ref_aligned_in_offline_contract; updated_ci_pending"
+    "lastCiRunInProgress": 1436,
+    "runnerSandboxHandoffContract": "canonical OIDC/policy/workflow alignment plus authenticated-host-evidence gate; regression added; CI pending",
+    "latestBranchHead": "74b98dd0b902ae44756d15810035312f55fec914",
+    "sandboxAttestation": "host_observed_unverified; handoff now rejects it; trusted host verifier and authenticated evidence digest required",
+    "handoffIntegrationDrift": "canonical_audience_policy_id_and_exact_workflow_ref_aligned_in_offline_contract; updated_ci_pending",
+    "oidcEventBinding": "migration_006_requires_workflow_dispatch; CI_1422_verified_push_on_autonomiq-checks_not_dedicated_agent_workflow"
   },
   "phases": [
     {
@@ -68,7 +69,7 @@
         "No repository write permission",
         "No Supabase endpoint call or side effect"
       ],
-      "ownerGate": "Offline handoff contract values now match server-side OIDC audience, exact workflow ref and SQL policy ID format. Await CI on updated contract; no execution authority."
+      "ownerGate": "Dedicated agent workflow is workflow_dispatch-only; migration 006 accepts workflow_dispatch. CI #1422 proved push OIDC on autonomiq-checks, not the dedicated workflow. Dedicated workflow identity proof remains unverified."
     },
     {
       "id": "AGENT-02",
@@ -110,7 +111,7 @@
         "Cleanup verified",
         "Worker cannot mint or alter trust evidence"
       ],
-      "ownerGate": "Host-side Docker observation is currently host_observed_unverified. Must bind independently verified host evidence to exact OIDC identity/SHA/run/attempt and consume replay atomically; worker evidence is never trusted."
+      "ownerGate": "Handoff rejects host_observed_unverified evidence. Implement an authenticated host verifier bound to the dedicated workflow OIDC identity and exact sandbox inspection; worker-supplied evidence is never trusted."
     },
     {
       "id": "AGENT-04",
