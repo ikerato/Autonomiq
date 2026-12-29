@@ -1,0 +1,171 @@
+const ISSUER = "https://token.actions.githubusercontent.com";
+const JWKS_URL = "https://token.actions.githubusercontent.com/.well-known/jwks";
+const MAX_TOKEN_BYTES = 16 * 1024;
+const MAX_TOKEN_LIFETIME_SECONDS = 10 * 60;
+const CLOCK_SKEW_SECONDS = 60;
+
+export type GitHubActionsIdentityExpectation = {
+  audience: string;
+  repository: "ikerato/Autonomiq";
+  repositoryId: "1503359773";
+  ref: "refs/heads/feature/auth-recovery-test";
+  sha: string;
+  workflowRef: ".github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test";
+};
+
+export type GitHubActionsOidcDependencies = {
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+  cryptoImpl?: Crypto;
+};
+
+function decodeBase64Url(value: string): Uint8Array {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error("jwt_segment_invalid");
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(base64 + "=".repeat((4 - base64.length % 4) % 4));
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function decodeJsonSegment(value: string): Record<string, unknown> {
+  const decoded = new TextDecoder().decode(decodeBase64Url(value));
+  const parsed = JSON.parse(decoded);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("jwt_json_object_required");
+  return parsed as Record<string, unknown>;
+}
+
+function exactAudience(value: unknown, expected: string): boolean {
+  if (typeof value === "string") return value === expected;
+  return Array.isArray(value) && value.length === 1 && value[0] === expected;
+}
+
+function safeIdentityClaims(claims: Record<string, unknown>) {
+  return {
+    repository: String(claims.repository),
+    repositoryId: String(claims.repository_id),
+    ref: String(claims.ref),
+    sha: String(claims.sha),
+    workflowRef: String(claims.workflow_ref),
+    eventName: String(claims.event_name),
+    runId: String(claims.run_id),
+    runAttempt: String(claims.run_attempt),
+    runnerEnvironment: String(claims.runner_environment),
+    jti: String(claims.jti),
+  };
+}
+
+export async function verifyGitHubActionsOidcToken(
+  token: string,
+  expected: GitHubActionsIdentityExpectation,
+  dependencies: GitHubActionsOidcDependencies = {},
+) {
+  const cryptoImpl = dependencies.cryptoImpl ?? crypto;
+  const fetchImpl = dependencies.fetchImpl ?? fetch;
+  const nowSeconds = Math.floor((dependencies.now?.() ?? Date.now()) / 1000);
+  const rejected = (reason: string) => ({
+    verified: false,
+    reason,
+    identity: null,
+    replayChecked: false,
+    executionAllowed: false,
+    sideEffectsPerformed: false,
+  });
+
+  if (typeof token !== "string" || token.length === 0 || token.length > MAX_TOKEN_BYTES) {
+    return rejected("oidc_token_size_invalid");
+  }
+  if (!expected || typeof expected.audience !== "string" || expected.audience.length < 8 ||
+      !/^[a-f0-9]{40}$/.test(expected.sha)) return rejected("oidc_expectation_invalid");
+
+  const parts = token.split(".");
+  if (parts.length !== 3) return rejected("oidc_token_format_invalid");
+
+  let header: Record<string, unknown>;
+  let claims: Record<string, unknown>;
+  let signature: Uint8Array;
+  try {
+    header = decodeJsonSegment(parts[0]);
+    claims = decodeJsonSegment(parts[1]);
+    signature = decodeBase64Url(parts[2]);
+  } catch {
+    return rejected("oidc_token_encoding_invalid");
+  }
+  if (header.alg !== "ES256" || typeof header.kid !== "string" || header.kid.length < 1 ||
+      header.kid.length > 256 || (header.typ !== undefined && header.typ !== "JWT") ||
+      header.crit !== undefined || signature.length !== 64) {
+    return rejected("oidc_token_header_invalid");
+  }
+
+  let jwks: Record<string, unknown>;
+  try {
+    const response = await fetchImpl(JWKS_URL, { method: "GET", headers: { Accept: "application/json" } });
+    if (!response.ok) return rejected("oidc_jwks_unavailable");
+    const payload = await response.json();
+    if (!payload || typeof payload !== "object" || !Array.isArray((payload as Record<string, unknown>).keys) ||
+        (payload as Record<string, unknown>).keys.length > 20) return rejected("oidc_jwks_invalid");
+    jwks = payload as Record<string, unknown>;
+  } catch {
+    return rejected("oidc_jwks_unavailable");
+  }
+
+  const key = (jwks.keys as Record<string, unknown>[]).find((candidate) =>
+    candidate && candidate.kid === header.kid && candidate.kty === "EC" &&
+    candidate.crv === "P-256" && candidate.use === "sig" &&
+    (candidate.alg === undefined || candidate.alg === "ES256"));
+  if (!key) return rejected("oidc_signing_key_not_found");
+
+  let signatureValid = false;
+  try {
+    const publicKey = await cryptoImpl.subtle.importKey(
+      "jwk", key as JsonWebKey, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"],
+    );
+    signatureValid = await cryptoImpl.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" },
+      publicKey,
+      signature,
+      new TextEncoder().encode(parts[0] + "." + parts[1]),
+    );
+  } catch {
+    return rejected("oidc_signature_verification_failed");
+  }
+  if (!signatureValid) return rejected("oidc_signature_invalid");
+
+  if (claims.iss !== ISSUER) return rejected("oidc_issuer_mismatch");
+  if (!exactAudience(claims.aud, expected.audience)) return rejected("oidc_audience_mismatch");
+  if (claims.sub !== "repo:ikerato/Autonomiq:ref:refs/heads/feature/auth-recovery-test") {
+    return rejected("oidc_subject_mismatch");
+  }
+  if (claims.repository !== expected.repository || String(claims.repository_id) !== expected.repositoryId) {
+    return rejected("oidc_repository_mismatch");
+  }
+  if (claims.ref !== expected.ref || claims.ref_type !== "branch") return rejected("oidc_ref_mismatch");
+  if (claims.sha !== expected.sha) return rejected("oidc_commit_mismatch");
+  if (claims.event_name !== "workflow_dispatch") return rejected("oidc_event_not_allowed");
+  if (claims.workflow_ref !== expected.workflowRef) return rejected("oidc_workflow_mismatch");
+  if (claims.runner_environment !== "github-hosted") return rejected("oidc_runner_environment_not_allowed");
+  if (typeof claims.run_id !== "string" || !/^\d{1,20}$/.test(claims.run_id) ||
+      typeof claims.run_attempt !== "string" || !/^[1-9]\d{0,3}$/.test(claims.run_attempt) ||
+      typeof claims.jti !== "string" || claims.jti.length < 8 || claims.jti.length > 256) {
+    return rejected("oidc_run_identity_invalid");
+  }
+  if (typeof claims.iat !== "number" || typeof claims.nbf !== "number" || typeof claims.exp !== "number" ||
+      !Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.nbf) || !Number.isSafeInteger(claims.exp)) {
+    return rejected("oidc_time_claims_invalid");
+  }
+  if (claims.iat > nowSeconds + CLOCK_SKEW_SECONDS ||
+      claims.nbf > nowSeconds + CLOCK_SKEW_SECONDS ||
+      claims.exp <= nowSeconds - CLOCK_SKEW_SECONDS ||
+      claims.exp <= claims.iat ||
+      claims.exp - claims.iat > MAX_TOKEN_LIFETIME_SECONDS) {
+    return rejected("oidc_token_expired_or_time_invalid");
+  }
+
+  return {
+    verified: true,
+    reason: null,
+    identity: safeIdentityClaims(claims),
+    replayChecked: false,
+    executionAllowed: false,
+    sideEffectsPerformed: false,
+    nextGate: "one_time_oidc_jti_ledger_required",
+  };
+}
