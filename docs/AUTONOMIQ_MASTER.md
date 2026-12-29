@@ -14691,3 +14691,17 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Todas las respuestas fuerzan `executionAllowed: false` y `sideEffectsPerformed: false`. No hay writer, ejecución de tareas ni aplicación de diffs. No se ha desplegado la función, aplicado la migración remotamente ni tocado secretos/producción.
 - CI #1061 falló por fixture de test anterior al nuevo registro de tareas; #1063 falló por la estructura SQL mal formada. Ambas causas se corrigieron y la validación posterior #1064 pasó la migración; #1068 valida el handler actualizado.
 - Rama `feature/auth-recovery-test`; `main` permanece intacta. Cola general desactivada y `DEVAGENT-001` bloqueada.
+
+
+## 32. Primer runner de validación aislada ejecutable (2026-12-29)
+
+- Añadidos `scripts/development-agent/isolated_validation_runner.cjs` (orquestador host) y `scripts/development-agent/sandbox_validation_entrypoint.cjs` (ejecutor dentro del contenedor), más `tests/development-agent-isolated-validation-runner.spec.cjs`.
+- El runner exige kill switch explícito `AUTONOMIQ_VALIDATION_RUNNER_ENABLED=true`, repo exacto `ikerato/Autonomiq`, rama exacta `feature/auth-recovery-test`, SHA de 40 caracteres coincidente con `git rev-parse HEAD`, checkout limpio y perfil único `node-contract-only`.
+- Crea un archivo tar del commit exacto con `git archive`, lo extrae en un directorio temporal efímero y rechaza symlinks/hardlinks. No monta `.git`, configuración de Git ni credenciales.
+- Reutiliza únicamente la imagen Node 22 fijada por digest que ya verifica el harness. No hace pull desde el runner; si la imagen no está disponible o el digest no coincide, falla cerrado.
+- Ejecuta 18 tests contractuales predefinidos, uno por uno, dentro de Docker: red desactivada, rootfs read-only, usuario no root, capabilities eliminadas, `no-new-privileges`, límites de CPU/memoria/PIDs, `/tmp` temporal y solo el checkout montado en read-only. No se monta Docker socket ni se pasan tokens.
+- El entrypoint no admite comandos/rutas arbitrarias; solo el perfil allowlisted. Aplica timeout por test, límite de salida y sanitización de logs.
+- Integrado en `.github/workflows/autonomiq-checks.yml` con permisos globales `contents: read`, checkout `persist-credentials: false`, y sin secrets. El kill switch se activa solo para este paso de validación CI.
+- CI #1072, SHA `1abb752a02cd5c08990fe5e23740084a44af2f11`: el paso del contrato del runner y la ejecución de validación aislada finalizaron `success`; en el momento de documentar, `static-checks` y `resend-postgres-isolated` seguían en curso; `deployed-test-smoke` había pasado. No declarar aún CI global 3/3.
+- Alcance deliberadamente limitado: este runner valida código existente, no reclama ni ejecuta tareas de la cola, no invoca modelos, no consume aprobaciones, no genera/aplica diffs, no crea commits y no despliega. La cola permanece `enabled: false`, `DEVAGENT-001` bloqueada y Owner Approval no provisionado/desplegado.
+- No se ha usado token de escritura, secreto, inferencia real, servicio de pago ni entorno remoto. `main` permanece intacta. Próximo bloque: integrar un contrato de tarea de solo lectura y un recibo de aprobación verificable en el host, manteniendo el contenedor sin red ni credenciales; cualquier ejecución que pudiera escribir seguirá fuera de alcance hasta revisión independiente.
