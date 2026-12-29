@@ -15666,3 +15666,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Added `tests/platform-oidc-sandbox-evidence-migration-contract.spec.cjs` and wired it into static CI. It checks the Edge Function/RPC parameter contract, persistence columns, identity binding, privilege restrictions and transaction structure.
 - CI also runs `supabase db reset --local` in its disposable Supabase job, which will apply the full migration chain to a local ephemeral database. This is the required SQL syntax/integration check; no remote Supabase database was touched.
 - Status is pending CI. No production changes, remote migration, deployment, secret creation, paid service or autonomous worker activation. Execution remains disabled.
+
+
+## SQL migration CI correction — 2026-12-29
+
+- First disposable local Supabase migration attempt exposed a PostgreSQL function identity-signature mismatch in the new migration: the REVOKE/GRANT/COMMENT signature listed one extra jsonb argument. The function itself had 22 arguments; the permission statements incorrectly described 23.
+- Corrected the permission/comment identity signature to exactly match the function declaration and Edge Function RPC arguments. No remote database was involved; the failure occurred during CI's ephemeral `supabase db reset --local`.
+- Re-run is pending. Do not mark the migration validated until local database reset completes successfully.
