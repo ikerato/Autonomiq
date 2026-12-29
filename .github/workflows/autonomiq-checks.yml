@@ -73,6 +73,9 @@ jobs:
       - name: Verify checkout-to-owner-review dry-run pipeline
         run: node tests/development-agent-proposal-checkout-dry-run.spec.cjs
 
+      - name: Verify deterministic synthetic proposal producer
+        run: node tests/development-agent-deterministic-proposal-producer.spec.cjs
+
       - name: Verify scoped owner approval contract without execution
         run: node tests/development-agent-owner-approval-contract.spec.cjs
 
