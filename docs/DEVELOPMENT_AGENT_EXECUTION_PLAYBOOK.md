@@ -134,6 +134,8 @@ La primera versión debe ser read-only. Antes de exponer datos internos se neces
 
 La fuente de estados exactos y dependencias es el roadmap JSON; esta lista explica el orden estratégico.
 
+La auditoría inicial de i18n confirmó los cinco diccionarios y la suite Playwright, pero la prueba real de persistencia AUTONOMIQ-TEST fue omitida por falta de credenciales. Se añadió una migración local de política DELETE propia para permitir el cleanup del test; no aplicarla remotamente sin autorización.
+
 ## 10. Criterios de calidad y pruebas
 
 - Cada cambio tiene test de regresión o explicación verificable de por qué no aplica.
