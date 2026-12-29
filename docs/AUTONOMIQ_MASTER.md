@@ -15244,3 +15244,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 - CI #1368, run 52567436207, validó el commit de código 48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105: 3/3 jobs success (static-checks, deployed-test-smoke, resend-postgres-isolated). El contrato del workflow/roadmap pasó y Deno check del verificador live OIDC junto al verificador y handlers OIDC pasó. El primer run de integración detectó TS2345 por widening de literales; se corrigió con as const y el CI final quedó verde.
 - CI no ejecutó el nuevo workflow manual ni solicitó un token OIDC real. No se debe marcar AGENT-01 como completo hasta obtener una ejecución real autorizada; el código/contratos están listos, pero la prueba live sigue pendiente por el requisito de registro del workflow_dispatch en la rama predeterminada.
+
+
+## 77. Selector de siguiente tarea desde el roadmap (2026-12-29)
+
+- Se añadió scripts/development-agent/roadmap_planner.cjs, selector determinista read-only que valida versión, repositorio, rama, fases, dependencias, IDs únicos y ciclos. Selecciona la primera fase pending/needs_audit con dependencias complete y sin ownerGate; si una tarea está bloqueada, busca otra tarea independiente segura.
+- La salida incluye tarea seleccionada, criterios de aceptación, dependencias pendientes, gates, estado planned_paused, executionAllowed=false y sideEffectsPerformed=false. No modifica la cola, no escribe archivos, no crea commits y no ejecuta la tarea.
+- Se añadió tests/development-agent-roadmap-planner.spec.cjs y se integró en CI. El primer resultado de CI #1368 sigue validando el workflow OIDC y el playbook; el selector se añadirá a la siguiente validación.
+- La primera selección prevista es PRODUCT-01: auditar la cobertura i18n y su evidencia actual antes de decidir si hay trabajo pendiente. AGENT-01 queda bloqueada para la prueba live OIDC por la necesidad de registrar workflow_dispatch en la rama predeterminada; no se toca main.
+- El selector reduce la necesidad de que el propietario proporcione contexto, pero no convierte aún el agente en ejecutor autónomo. Sigue siendo necesario conectar selección, generador, workspace, sandbox, revisión y persistencia bajo gates independientes.
