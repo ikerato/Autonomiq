@@ -62,7 +62,10 @@ function createProposalReviewRecord({ proposal, previewResult, repository, branc
   }
   if (errors.length) return reject(errors);
 
-  const normalizedProposal = validated.proposal;
+  const normalizedProposal = Object.fromEntries([
+    "version", "proposalId", "repository", "branch", "baseSha", "taskId",
+    "summary", "path", "baseBlobSha", "unifiedDiff",
+  ].map((key) => [key, validated.proposal[key]]));
   const normalizedPreview = Object.fromEntries(PREVIEW_KEYS.map((key) => [key, previewResult.preview[key]]));
   const record = {
     version: 1,
