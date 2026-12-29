@@ -14424,3 +14424,9 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - `tests/development-agent-benchmark-contract.spec.cjs` añade casos negativos para runner/cola, `.env`, cabeceras que apuntan a otro archivo, diffs binarios, borrado y renombrado.
 - Commits: contrato `bef44320e7323e3ceb39dd80fdbc494c85ceaff5`; tests `b35383b40ceef9a1d6d8d363d1c81c63c70d1029`. CI pendiente.
 - La validación produce solo aceptación/rechazo de una propuesta. No aplica diffs ni habilita escritura, comandos o ejecución del agente.
+
+
+### Corrección de escapes del validador de diffs — 2026-12-29
+
+- El primer CI del validador falló por escapes duplicados en expresiones regulares y separadores de líneas/tabuladores introducidos al editar el archivo mediante API. No fue un fallo de los criterios de seguridad, sino un error de sintaxis en `benchmark_contract.cjs`.
+- Se corrigieron los literales para que la detección de backslashes, `.env`, NUL, líneas `\n`, tabuladores y prefijos `a/`/`b/` se evalúe correctamente en JavaScript. Commit de corrección: `b25f6f5595e2e0c776a1d638f55aa7efb88d3c5e`. Nueva validación CI pendiente.
