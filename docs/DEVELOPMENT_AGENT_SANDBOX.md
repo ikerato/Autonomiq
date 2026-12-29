@@ -149,4 +149,9 @@ El contenedor nunca recibe permisos de escritura ni red. La escritura determinis
 
 ## Propuesta Gemini: contrato offline
 
-\`gemini_proposal_adapter.cjs\` prepara el contexto de una tarea y un único archivo, y valida la respuesta estructurada Gemini como propuesta no confiable. Solo admite un diff de un archivo dentro de la allowlist y lo aplica en memoria contra el blob base exacto. No invoca el proveedor, no lee credenciales ni escribe en disco. La integración con el proveedor sigue desactivada hasta resolver identidad del runner y política de presupuesto.
+`gemini_proposal_adapter.cjs` prepara el contexto de una tarea y un único archivo, y valida la respuesta estructurada Gemini como propuesta no confiable. Solo admite un diff de un archivo dentro de la allowlist y lo aplica en memoria contra el blob base exacto. No invoca el proveedor, no lee credenciales ni escribe en disco. La integración con el proveedor sigue desactivada hasta resolver identidad del runner y política de presupuesto.
+
+
+## Gemini request contract — CI #1346
+
+The adapter builds a bounded Gemini REST request offline but explicitly marks model calls disabled. It does not read an API key or perform network requests. Secret-like source snapshots and generated outputs are rejected. CI #1346 passed all 3 jobs; no real Gemini request was made.
