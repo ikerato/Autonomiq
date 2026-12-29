@@ -516,3 +516,11 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Nuevo test estático de migración, ya pasado en CI #1108. Test del adaptador integrado al workflow y al inventario read-only; CI #1113 pendiente.
 - Migración pgtap con 28 assertions se ejecuta en Supabase local efímero; el resultado aún debe verificarse.
 - Adaptador no conectado a transporte/runner. `EXECUTION_HARD_LOCKED = true` sigue vigente. Sin inferencias, secretos, despliegues ni cambios remotos.
+
+
+## 40. Prueba PostgreSQL real de concurrencia de reservas
+
+- CI #1113: 3/3 success. La migración y el test pgtap de 28 assertions pasaron en Supabase local efímero (confirmado en CI #1107).
+- Se añade `test-platform-ai-usage-ledger-concurrency.sh`, que fuerza una pausa dentro del insert de una reserva para probar dos sesiones concurrentes y comprobar que el límite diario no se puede superar. Solo usa la DB_URL de Supabase local de CI y restaura la policy a disabled.
+- CI #1115 debe ejecutar el nuevo script; aún pendiente de resultado.
+- No se ha tocado Supabase remoto. El adaptador sigue sin conectar al runner y el hard lock sigue activo.
