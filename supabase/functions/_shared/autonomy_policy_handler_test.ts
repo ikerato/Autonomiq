@@ -21,7 +21,7 @@ function request(action: string, auth = true, origin = "https://app.example.test
       ...(auth ? { Authorization: "Bearer synthetic-owner-jwt" } : {}),
       Origin: origin, "Content-Type": "application/json",
     },
-    body: JSON.stringify({ action }),
+    body: JSON.stringify(action === "issue" ? { action, commitSha: "a".repeat(40) } : { action }),
   });
 }
 function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; env?: Record<string,string>; active?: any } = {}) {
@@ -147,7 +147,7 @@ Deno.test("autonomy policy issuance creates a bounded owner-bound signed policy 
   assert(policy.expiresAt - policy.issuedAt === 30 * 24 * 60 * 60 * 1000 &&
     /^[A-F0-9]{32}$/.test(policy.policyId.slice(4)) && /^[a-f0-9]{64}$/.test(policy.signature),
     "policy has a bounded lifetime and cryptographic identifiers");
-  const fields = ["version","policyId","repository","branch","ownerSubject","issuedAt","expiresAt",
+  const fields = ["version","policyId","repository","branch","sourceCommitSha","ownerSubject","issuedAt","expiresAt",
     "maxTasksPerRun","maxFilesPerTask","maxChangedLines","maxRetries","allowedPathPrefixes","allowedOperations"];
   const payload = JSON.stringify(Object.fromEntries(fields.map((key) => [key, policy[key]])));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(signingKey),
@@ -205,6 +205,7 @@ Deno.test("autonomy policy verification checks persisted owner binding, active m
     policyId: "AUP-ABCDEF0123456789ABCDEF0123456789",
     repository: "ikerato/Autonomiq",
     branch: "feature/auth-recovery-test",
+    sourceCommitSha: "a".repeat(40),
     ownerSubject: ownerId,
     issuedAt: now - 1000,
     expiresAt: now + 60_000,
