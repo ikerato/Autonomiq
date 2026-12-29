@@ -68,6 +68,14 @@ jobs:
       - name: Verify disposable development agent container sandbox
         run: node scripts/development-agent/sandbox_harness.cjs
 
+      - name: Verify isolated development-agent runner policy
+        run: node tests/development-agent-isolated-validation-runner.spec.cjs
+
+      - name: Run bounded read-only development-agent validation in disposable sandbox
+        env:
+          AUTONOMIQ_VALIDATION_RUNNER_ENABLED: "true"
+        run: node scripts/development-agent/isolated_validation_runner.cjs
+
       - name: Verify offline development agent benchmark contract
         run: node tests/development-agent-benchmark-contract.spec.cjs
 
