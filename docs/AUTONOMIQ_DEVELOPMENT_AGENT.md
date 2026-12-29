@@ -15661,3 +15661,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - The next ephemeral Supabase reset reached the migration but failed because `202612290009` was already used by `202612290009_bind_autonomy_policy_to_commit.sql`. This was a migration-version collision, not a SQL logic failure.
 - Renamed the sandbox evidence migration to `202612290010_platform_oidc_sandbox_evidence.sql` and updated its static contract test. The SQL signature now matches the declared function and its GRANT/REVOKE identity arguments.
 - CI must rerun the full local migration chain; until that passes, the migration is not validated. No remote migration was applied.
+
+
+## OIDC sandbox persistence consolidated with existing migration — 2026-12-29
+
+- CI exposed that two different migrations already used version `202612290009`. Inspection found an existing, more complete `202612290009_platform_sandbox_attestation_ingest.sql` which already implements the required RPC signature, binds evidence to the one-use runner attestation, validates attestation ID/container hash/image/digest/inspection time, and stores the evidence in `platform_autonomy_runner_attestations`.
+- Removed the duplicate migration draft created in this block. Renamed the two colliding migration files to unique versions `202612290010_bind_autonomy_policy_to_commit.sql` and `202612290011_platform_sandbox_attestation_ingest.sql`, preserving their contents. Updated the static contract test to validate the existing implementation rather than duplicate it.
+- The current Edge Function already passes `p_sandbox_attestation` and `p_sandbox_inspection_sha256`, matching the 22-argument RPC signature in the consolidated migration.
+- CI must now verify the complete migration chain from scratch. Previous failures were caused by duplicate migration versions and an earlier signature draft; no remote Supabase database was touched.
