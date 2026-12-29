@@ -15516,3 +15516,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - CI #1475 still reported a migration parse error at the `sourceCommitSha` predicate. The migration now avoids the negated regex operator and checks exact length plus absence of non-hex characters, while separately rejecting NULL. This preserves the same 40-character lowercase hexadecimal requirement.
 - Corrected code commit: `0eb05dc45d9f9f4290f16f5d3038487d669abc5c`. CI #1477 is running the full local migration and test suite; deployed TEST smoke has passed, but local database and static jobs were still in progress at the time of this note.
 - No remote Supabase migration, deployment, secrets, worker activation or production writes.
+
+
+## Policy expiry check simplification — 2026-12-29
+
+- CI #1477 seguía fallando al parsear la comparación redundante `policy_payload.expiresAt` dentro del RPC SQL de emisión. Se ha retirado únicamente esa comparación duplicada de la migración 008. La comprobación de igualdad entre timestamps persistidos y payload firmado sigue realizándose en `verifyStoredPolicy`; el RPC conserva la vigencia máxima de 30 días y el SHA de commit exacto. La migración no concede permisos adicionales.
+- Código corregido en `76a05ba88013bdd1e6759531f12101ffc5458c83`; CI #1479 está ejecutándose con `deployed-test-smoke` success y los jobs estático y PostgreSQL aislado en curso. Aún no declarar el bloque validado.
+- Sin cambios remotos: migración 008 permanece local/CI-only.
