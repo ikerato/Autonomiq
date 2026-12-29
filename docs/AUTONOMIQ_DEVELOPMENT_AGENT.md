@@ -15275,3 +15275,6 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El selector de roadmap se amplió para considerar fases in_progress además de pending/needs_audit. Así el agente retoma la tarea interrumpida en vez de quedarse sin selección o saltar prematuramente a otra fase.
 - La acción propuesta para in_progress es resume_in_progress_task_and_close_acceptance_gaps; para needs_audit sigue siendo audit_existing_implementation_and_ci. El selector continúa read-only y devuelve executionAllowed=false.
 - Tests ampliados para cubrir reanudación, auditoría, dependencias, ciclos y owner gates. Pendiente de CI.
+
+
+- CI #1386 (run 52570693356, commit 1424c971b6b1042683045eb2c241e0fe1e330d49) has passed the dedicated dependency-aware roadmap planner step, including automatic resumption of PRODUCT-01 in_progress and separate needs_audit handling. PostgreSQL and deployed-test-smoke jobs are success. At documentation time static-checks is still running at Chromium installation, so the overall CI is not yet declared green.
