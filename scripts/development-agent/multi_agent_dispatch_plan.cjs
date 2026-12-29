@@ -48,8 +48,29 @@ function buildMultiAgentDispatchPlan(input) {
     ids.add(task.id);
     byId.set(task.id, task);
   }
+  const graph = new Map();
   for (const task of byId.values()) {
     if (task.dependencies.some((id) => !ids.has(id) || id === task.id)) errors.push("task_dependency_invalid");
+    graph.set(task.id, task.dependencies);
+  }
+  const visiting = new Set();
+  const visited = new Set();
+  function visit(taskId) {
+    if (visiting.has(taskId)) return false;
+    if (visited.has(taskId)) return true;
+    visiting.add(taskId);
+    for (const dependency of graph.get(taskId) ?? []) {
+      if (graph.has(dependency) && !visit(dependency)) return false;
+    }
+    visiting.delete(taskId);
+    visited.add(taskId);
+    return true;
+  }
+  for (const taskId of graph.keys()) {
+    if (!visit(taskId)) {
+      errors.push("task_dependency_cycle");
+      break;
+    }
   }
   if (errors.length) return { state: "blocked", assignments: [], deferred: [], conflicts: [], executionAllowed: false, sideEffectsPerformed: false, errors };
 
