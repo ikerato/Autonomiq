@@ -291,3 +291,34 @@ La primera consola que se implemente debe ser útil aunque el agente siga apagad
 ## Registro de cambios
 
 - 2026-12-29: primera especificación funcional y de seguridad de Owner Control Plane. Solo documentación; no se ha creado código de ejecución, UI, migraciones, roles, secretos ni integraciones nuevas.
+
+
+## 14. Inventario read-only de permisos y fuentes existentes — 2026-12-29
+
+### Hallazgos confirmados en migraciones de la rama
+
+- `companies`: RLS activado. El usuario autenticado solo ve/actualiza su propia empresa mediante `owner_id = auth.uid()`; puede crear una empresa únicamente con su propio UID.
+- `customers`, `service_requests` y `appointments`: RLS activado y políticas tenant-scoped mediante relación con `companies.owner_id`. Un usuario de una empresa no puede consultar registros de otra empresa con las políticas revisadas.
+- `automation_rules`: el propietario de la empresa puede leer y gestionar reglas mediante políticas/RPC; la gestión directa de tabla está restringida en la migración posterior y se expone `save_automation_rule` con validación server-side.
+- `automation_runs`, `automation_action_approvals` y `automation_audit_events`: usuarios autenticados solo tienen SELECT filtrado por empresa propia. Las escrituras de worker/ejecución se reservan a service_role.
+- `automation_control_state` y `automation_company_controls`: RLS activado; no se concede acceso directo a authenticated. El estado se consulta mediante RPC `get_automation_control_status(company_id)`, que solo responde si el UID es propietario de esa empresa. La pausa por empresa usa `set_automation_company_pause` con la misma comprobación. Esto no constituye autorización de plataforma.
+- `automation_follow_up_tasks`: lectura tenant-scoped; las escrituras quedan en service_role/RPC controlada.
+- El motor de automatizaciones actual es seguro por defecto: control global inicializado pausado, ausencia de control por empresa equivale a pausa y las RPC del worker son service_role-only.
+
+### Consecuencia para Owner Control Plane
+
+- Las políticas existentes sirven al panel de cada empresa, no a una consola de plataforma. No reutilizar `companies.owner_id` ni el RPC de pausa por empresa para dar privilegios globales.
+- No existe en las migraciones revisadas una membresía/rol `platform_owner` ni un endpoint administrativo OCP. No se debe construir la consola privilegiada directamente en el navegador ni consultar tablas con service_role desde cliente.
+- La primera versión OCP requiere definir y probar un mecanismo de identidad administrativa separado y una frontera server-side que devuelva agregados/DTO mínimos. Mientras eso no exista, la consola puede mostrar únicamente datos públicos/no sensibles de CI obtenidos por una fuente de solo lectura ya autorizada, o permanecer en diseño.
+- Los datos de negocio agregados no deben ser expuestos globalmente hasta implementar agregación server-side y tests cross-tenant. El acceso a detalle de un tenant requerirá permiso y evento de auditoría con motivo.
+
+### Inventario aún pendiente
+
+- Revisar RLS/grants de todas las tablas de billing/Stripe, Resend, WhatsApp y Google Calendar antes de incluir indicadores de integración/ingresos.
+- Confirmar qué endpoints/Edge Functions existentes pueden devolver estado sin revelar configuración o PII.
+- Definir mecanismo concreto de membresía de plataforma y recuperación/revocación antes de cualquier migración.
+- Crear tests negativos de usuario cliente, usuario autenticado sin rol y acceso cruzado entre tenants.
+
+### Decisión de seguridad
+
+No se crea ahora ninguna tabla de roles ni endpoint admin: faltan la decisión de identidad y el inventario completo de integraciones. No se añade service_role al frontend, no se relajan políticas RLS y no se cambian permisos existentes.

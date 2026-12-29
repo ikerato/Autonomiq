@@ -14533,3 +14533,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se define implementación por fases: inventario read-only → consola read-only → roles/auditoría/controles → conexión bot → acciones limitadas → operaciones internas de negocio.
 - Siguiente paso: inventario read-only de RLS/privilegios y contrato DTO, seguido de tests de aislamiento; no crear migraciones ni UI hasta confirmar identidad administrativa y fuentes de datos.
 - Alcance: cambio documental solamente en `feature/auth-recovery-test`. Sin cambios en `main`, merges, deploys, migraciones remotas, secretos, servicios de pago, comunicaciones externas ni gasto.
+
+
+### Inventario inicial de permisos para Owner Control Plane — 2026-12-29
+
+- Revisadas directamente las migraciones baseline y del motor de automatizaciones. `companies`, `customers`, `service_requests` y `appointments` aplican RLS tenant-scoped por `companies.owner_id = auth.uid()`.
+- El propietario de tenant puede leer sus `automation_runs`, approvals y audit events; las tablas de control global/empresa no conceden acceso directo a authenticated. Las RPC de control verifican que el usuario sea dueño de la empresa indicada. El worker usa RPC service_role-only.
+- No existe todavía membresía/rol `platform_owner` ni API administrativa OCP en las migraciones revisadas. Conclusión: no reutilizar la identidad de propietario de tenant para privilegios de plataforma ni consultar service_role desde navegador.
+- OCP necesitará identidad administrativa separada y una frontera server-side con DTO agregados; antes de migrar hay que auditar RLS/grants de billing, Resend, WhatsApp y Google Calendar y crear tests negativos cross-tenant/unauthorized.
+- No se ha modificado ninguna política, tabla, endpoint, secreto ni entorno remoto. Fase de inventario solo lectura parcialmente completada.
