@@ -137,10 +137,12 @@ export async function verifyGitHubActionsOidcToken(
     const publicKey = await cryptoImpl.subtle.importKey(
       "jwk", key as JsonWebKey, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"],
     );
+    const signatureBuffer = new ArrayBuffer(signature.byteLength);
+    new Uint8Array(signatureBuffer).set(signature);
     signatureValid = await cryptoImpl.subtle.verify(
       { name: "RSASSA-PKCS1-v1_5" },
       publicKey,
-      signature,
+      signatureBuffer,
       new TextEncoder().encode(parts[0] + "." + parts[1]),
     );
   } catch {
