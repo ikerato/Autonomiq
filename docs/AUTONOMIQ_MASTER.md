@@ -15376,3 +15376,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - `.github/autonomiq-development-tasks.json` mantiene `enabled=false`; automatización programada pausada. Ingesta OIDC protegida por flags apagadas; writer y ejecución autónoma siguen desactivados.
 - Siguiente trabajo seguro: formalizar contrato de handoff efímero runner→sandbox con anti-replay, expiración, audience y hash/SHA exacto, siempre offline/fail-closed. Owner Control Plane sigue como diseño.
 - Sin escrituras en `main`, merge, deploy, migraciones remotas, cambios de secretos, pagos ni comunicaciones externas. Presupuesto 0 €.
+
+
+
+## 86. Contrato fail-closed de handoff runner→sandbox (2026-12-29)
+
+- Añadido `scripts/development-agent/runner_sandbox_handoff_contract.cjs` y su prueba `tests/development-agent-runner-sandbox-handoff-contract.spec.cjs`.
+- El contrato enlaza repositorio, rama, SHA, workflow, run ID/attempt, audience, policy ID, OIDC `jti`, attestation ID/digest del sandbox, tarea, worker, paths, límites, caducidad y nonce.
+- Rechaza divergencias entre evidencia OIDC, evidencia del sandbox y política, replays (nonce distinto de `unused`), expiración, audience incorrecta, workers fuera de 1–3, paths fuera de allowlist y límites superiores.
+- La función es pura/offline: no tiene red, DB, filesystem ni escritura. Su resultado siempre conserva `executionAllowed=false`, `approvalRequired=true` y `sideEffectsPerformed=false`.
+- Importante: los objetos `oidcEvidence`, `sandboxEvidence` y `policy` deben proceder de verificadores/server-side confiables; este contrato de forma aislada no demuestra su procedencia ni constituye autorización de ejecución.
+- Integrada una prueba nueva en `.github/workflows/autonomiq-checks.yml`. Pendiente CI post-cambio; no declarar validado hasta resultado verde.
+- No se han activado los workers, la cola, OIDC→Supabase, el writer, servicios, secretos, deploys ni producción. No se ha tocado `main`.
+- Siguiente gate: probar contrato en CI y, después, diseñar la carga de evidencias verificadas desde una autoridad server-side con consumo atómico anti-replay; mantener Owner Approval como gate independiente.
