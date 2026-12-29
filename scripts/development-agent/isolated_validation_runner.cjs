@@ -122,7 +122,7 @@ function runIsolatedValidation(context, dependencies = {}) {
 
     run("git", ["init", "--quiet", checkout]);
     run("git", ["-C", checkout, "config", "core.hooksPath", "/dev/null"]);
-    run("git", ["-C", checkout, "fetch", "--no-tags", "--no-recurse-submodules", sourceRoot, context.commitSha]);
+    run("git", ["-C", checkout, "-c", "fetch.unpackLimit=1000000", "fetch", "--no-tags", "--no-recurse-submodules", sourceRoot, context.commitSha]);
     run("git", ["-C", checkout, "checkout", "--detach", "--force", "FETCH_HEAD"]);
     const isolatedHead = run("git", ["-C", checkout, "rev-parse", "--verify", "HEAD^{commit}"]);
     if (isolatedHead !== context.commitSha) throw new Error("isolated_checkout_sha_mismatch");
