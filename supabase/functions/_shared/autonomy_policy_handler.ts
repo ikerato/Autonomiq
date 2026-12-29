@@ -1,8 +1,10 @@
 import { buildCorsHeaders, parseRequiredAllowedOrigins } from "./security.ts";
+import { verifyGitHubActionsOidcToken } from "./github_actions_oidc_verifier.ts";
 
 type Query = PromiseLike<{ data: any; error: any }> & {
   select(columns: string): Query;
   eq(column: string, value: unknown): Query;
+  is(column: string, value: null): Query;
   maybeSingle(): PromiseLike<{ data: any; error: any }>;
 };
 type AdminClient = {
@@ -18,9 +20,14 @@ export type AutonomyPolicyDependencies = {
   createAdmin(url: string, key: string): AdminClient;
   now?: () => number;
   crypto?: Crypto;
+  fetchImpl?: typeof fetch;
 };
 const REPOSITORY = "ikerato/Autonomiq";
 const BRANCH = "feature/auth-recovery-test";
+const REPOSITORY_ID = "1503359773";
+const REPOSITORY_OWNER_ID = "371124626";
+const OIDC_AUDIENCE = "autonomiq-development-agent";
+const OIDC_WORKFLOW_REF = "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test";
 const MAX_POLICY_MS = 30 * 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const POLICY_FIELDS = [
@@ -50,16 +57,20 @@ function orderedPayload(policy: Record<string, unknown>) {
 function policyRecord(policy: Record<string, unknown>) {
   return JSON.stringify({ ...Object.fromEntries(POLICY_FIELDS.map((field) => [field, policy[field]])), signature: policy.signature });
 }
-function requestBodyValid(value: unknown): value is { action: "issue" | "status" | "revoke" | "verify" } {
+function requestBodyValid(value: unknown): value is Record<string, any> & { action: string } {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const keys = Object.keys(value);
+  if (value.action === "attest") {
+    return keys.length === 2 && keys.includes("action") && keys.includes("token") &&
+      typeof value.token === "string" && value.token.length > 0 && value.token.length <= 16 * 1024;
+  }
   return keys.length === 1 && keys[0] === "action" &&
-    ["issue", "status", "revoke", "verify"].includes(String((value as Record<string, unknown>).action));
+    ["issue", "status", "revoke", "verify"].includes(String(value.action));
 }
 async function readJson(request: Request) {
   if (!request.body) return null;
   const declaredLength = Number(request.headers.get("content-length") || "0");
-  if (declaredLength > 1024) return null;
+  if (declaredLength > 20 * 1024) return null;
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -68,7 +79,7 @@ async function readJson(request: Request) {
       const part = await reader.read();
       if (part.done) break;
       total += part.value.byteLength;
-      if (total > 1024) { await reader.cancel(); return null; }
+      if (total > 20 * 1024) { await reader.cancel(); return null; }
       chunks.push(part.value);
     }
   } catch { return null; }
@@ -79,6 +90,51 @@ async function readJson(request: Request) {
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
     return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch { return null; }
+}
+async function verifyStoredPolicy(
+  activePolicy: any,
+  ownerId: string,
+  signingKey: string,
+  cryptoImpl: Crypto,
+  now: number,
+) {
+  if (!activePolicy || activePolicy.status !== "active" || activePolicy.revoked_at !== null ||
+      activePolicy.owner_user_id !== ownerId || typeof activePolicy.policy_id !== "string") {
+    return { verified: false, policyId: null, expiresAt: null };
+  }
+  const storedPolicy = activePolicy.policy_payload;
+  if (!storedPolicy || typeof storedPolicy !== "object" || Array.isArray(storedPolicy)) {
+    return { verified: false, policyId: null, expiresAt: null };
+  }
+  const expiresAt = Date.parse(String(activePolicy.expires_at ?? ""));
+  const issuedAt = Date.parse(String(activePolicy.issued_at ?? ""));
+  const storedIssuedAt = Number(storedPolicy.issuedAt);
+  const storedExpiresAt = Number(storedPolicy.expiresAt);
+  const policyId = activePolicy.policy_id;
+  const recordHash = await sha256(policyRecord(storedPolicy), cryptoImpl);
+  const expectedSignature = await sign(orderedPayload(storedPolicy), signingKey, cryptoImpl);
+  const signatureMatches = typeof storedPolicy.signature === "string" &&
+    storedPolicy.signature.length === 64 && storedPolicy.signature === expectedSignature;
+  const policyShapeValid =
+    POLICY_FIELDS.every((field) => Object.prototype.hasOwnProperty.call(storedPolicy, field)) &&
+    Object.keys(storedPolicy).length === POLICY_FIELDS.length + 1 &&
+    storedPolicy.version === 1 && storedPolicy.policyId === policyId &&
+    storedPolicy.ownerSubject === ownerId &&
+    storedPolicy.repository === REPOSITORY && storedPolicy.branch === BRANCH &&
+    storedPolicy.maxTasksPerRun === 1 && storedPolicy.maxFilesPerTask === 1 &&
+    storedPolicy.maxChangedLines === 40 && storedPolicy.maxRetries === 1 &&
+    JSON.stringify(storedPolicy.allowedPathPrefixes) === JSON.stringify(PATH_PREFIXES) &&
+    JSON.stringify(storedPolicy.allowedOperations) === JSON.stringify(OPERATIONS) &&
+    Number.isSafeInteger(storedIssuedAt) && Number.isSafeInteger(storedExpiresAt) &&
+    storedIssuedAt <= now && storedExpiresAt > now &&
+    storedExpiresAt - storedIssuedAt <= MAX_POLICY_MS &&
+    Number.isFinite(issuedAt) && Number.isFinite(expiresAt) &&
+    Math.abs(issuedAt - storedIssuedAt) < 1000 &&
+    Math.abs(expiresAt - storedExpiresAt) < 1000;
+  if (!policyShapeValid || recordHash !== activePolicy.policy_sha256 || !signatureMatches) {
+    return { verified: false, policyId: null, expiresAt: null };
+  }
+  return { verified: true, policyId, expiresAt: activePolicy.expires_at };
 }
 export function createAutonomyPolicyHandler(deps: AutonomyPolicyDependencies) {
   return async (request: Request): Promise<Response> => {
@@ -93,35 +149,112 @@ export function createAutonomyPolicyHandler(deps: AutonomyPolicyDependencies) {
     if (deps.env("PLATFORM_AUTONOMY_POLICY_ENABLED") !== "true") {
       return respond({ error: "Autonomy policy management is disabled" }, 503);
     }
-    const authorization = request.headers.get("Authorization");
-    if (!authorization?.startsWith("Bearer ") || authorization.length <= 7) {
-      return respond({ error: "Authentication required" }, 401);
-    }
     const body = await readJson(request);
     if (!requestBodyValid(body)) return respond({ error: "Invalid autonomy policy request" }, 400);
     const url = deps.env("SUPABASE_URL");
-    const anonKey = deps.env("SUPABASE_ANON_KEY");
     const serviceKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
     const signingKey = deps.env("PLATFORM_AUTONOMY_POLICY_SIGNING_KEY");
-    if (!url || !anonKey || !serviceKey || !signingKey ||
-        new TextEncoder().encode(signingKey).length < 32) {
+    if (!url || !serviceKey || !signingKey || new TextEncoder().encode(signingKey).length < 32) {
       return respond({ error: "Autonomy policy service is not configured" }, 503);
     }
     try {
+      const admin = deps.createAdmin(url, serviceKey);
+      const cryptoImpl = deps.crypto ?? crypto;
+      const now = (deps.now ?? Date.now)();
+      if (!Number.isSafeInteger(now) || now < 0) return respond({ error: "Policy clock unavailable" }, 503);
+
+      if (body.action === "attest") {
+        if (deps.env("PLATFORM_AUTONOMY_OIDC_ATTESTATION_ENABLED") !== "true") {
+          return respond({ error: "Runner identity attestation is disabled" }, 503);
+        }
+        const identityResult = await verifyGitHubActionsOidcToken(body.token, {
+          audience: OIDC_AUDIENCE,
+          repository: REPOSITORY,
+          repositoryId: REPOSITORY_ID,
+          repositoryOwnerId: REPOSITORY_OWNER_ID,
+          ref: "refs/heads/" + BRANCH,
+          workflowRef: OIDC_WORKFLOW_REF,
+        }, { fetchImpl: deps.fetchImpl, now: deps.now, cryptoImpl });
+        if (!identityResult.verified || !identityResult.identity) {
+          return respond({
+            success: true, attested: false, reason: identityResult.reason ?? "oidc_identity_invalid",
+            executionAllowed: false, sideEffectsPerformed: false,
+          }, 401);
+        }
+        const { data: activePolicy, error: policyError } = await admin.from("platform_autonomy_policies")
+          .select("policy_id, owner_user_id, policy_sha256, policy_payload, issued_at, expires_at, status, revoked_at")
+          .eq("status", "active").maybeSingle();
+        if (policyError) return respond({ error: "Autonomy policy verification unavailable" }, 503);
+        const ownerId = activePolicy?.owner_user_id;
+        if (typeof ownerId !== "string" || !UUID.test(ownerId)) {
+          return respond({ success: true, attested: false, reason: "active_policy_not_found",
+            executionAllowed: false, sideEffectsPerformed: false }, 409);
+        }
+        const { data: membership, error: membershipError } = await admin.from("platform_memberships")
+          .select("user_id").eq("user_id", ownerId).eq("role", "platform_owner")
+          .eq("status", "active").is("revoked_at", null).maybeSingle();
+        if (membershipError || !membership) {
+          return respond({ success: true, attested: false, reason: "platform_owner_membership_inactive",
+            executionAllowed: false, sideEffectsPerformed: false }, 403);
+        }
+        const policyCheck = await verifyStoredPolicy(activePolicy, ownerId, signingKey, cryptoImpl, now);
+        if (!policyCheck.verified) {
+          return respond({ success: true, attested: false, reason: "active_policy_integrity_check_failed",
+            executionAllowed: false, sideEffectsPerformed: false }, 409);
+        }
+        const identity = identityResult.identity;
+        const { data, error } = await admin.rpc("record_platform_autonomy_runner_attestation", {
+          p_policy_id: policyCheck.policyId,
+          p_owner_user_id: ownerId,
+          p_jti: identity.jti,
+          p_audience: identity.audience,
+          p_repository: identity.repository,
+          p_repository_id: identity.repositoryId,
+          p_repository_owner: identity.repositoryOwner,
+          p_repository_owner_id: identity.repositoryOwnerId,
+          p_repository_visibility: identity.repositoryVisibility,
+          p_ref: identity.ref,
+          p_commit_sha: identity.sha,
+          p_workflow_ref: identity.workflowRef,
+          p_workflow_sha: identity.sha,
+          p_event_name: identity.eventName,
+          p_runner_environment: identity.runnerEnvironment,
+          p_run_id: identity.runId,
+          p_run_attempt: Number(identity.runAttempt),
+          p_token_issued_at: new Date(identity.issuedAt * 1000).toISOString(),
+          p_token_expires_at: new Date(identity.expiresAt * 1000).toISOString(),
+        });
+        if (error || data !== true) {
+          return respond({ success: true, attested: false, reason: "oidc_replay_or_policy_rejected",
+            executionAllowed: false, sideEffectsPerformed: false }, 409);
+        }
+        return respond({
+          success: true, attested: true, policyId: policyCheck.policyId,
+          identity: {
+            repository: identity.repository, branch: BRANCH, commitSha: identity.sha,
+            workflowRef: identity.workflowRef, runId: identity.runId, runAttempt: identity.runAttempt,
+          },
+          replayChecked: true, executionAllowed: false, sideEffectsPerformed: false,
+          nextGate: "isolated_writer_workspace_not_enabled",
+        }, 201);
+      }
+
+      const authorization = request.headers.get("Authorization");
+      if (!authorization?.startsWith("Bearer ") || authorization.length <= 7) {
+        return respond({ error: "Authentication required" }, 401);
+      }
+      const anonKey = deps.env("SUPABASE_ANON_KEY");
+      if (!anonKey) return respond({ error: "Autonomy policy service is not configured" }, 503);
       const userClient = deps.createUserClient(url, anonKey, authorization);
       const { data: userData, error: authError } = await userClient.auth.getUser();
       const ownerId = userData.user?.id;
       if (authError || typeof ownerId !== "string" || !UUID.test(ownerId)) {
         return respond({ error: "Invalid session" }, 401);
       }
-      const admin = deps.createAdmin(url, serviceKey);
       const { data: membership, error: membershipError } = await admin.from("platform_memberships")
         .select("user_id").eq("user_id", ownerId).eq("role", "platform_owner")
-        .eq("status", "active").maybeSingle();
+        .eq("status", "active").is("revoked_at", null).maybeSingle();
       if (membershipError || !membership) return respond({ error: "Platform owner access denied" }, 403);
-      const cryptoImpl = deps.crypto ?? crypto;
-      const now = (deps.now ?? Date.now)();
-      if (!Number.isSafeInteger(now) || now < 0) return respond({ error: "Policy clock unavailable" }, 503);
 
       if (body.action === "issue") {
         const nonce = new Uint8Array(16);
@@ -169,58 +302,21 @@ export function createAutonomyPolicyHandler(deps: AutonomyPolicyDependencies) {
       }
 
       if (body.action === "verify") {
-        // This is a server-side policy-ledger check only. It deliberately does not
-        // accept runtime/sandbox claims from the caller and never authorizes a runner.
         const { data: activePolicy, error: policyError } = await admin.from("platform_autonomy_policies")
           .select("policy_id, owner_user_id, policy_sha256, policy_payload, issued_at, expires_at, status, revoked_at")
           .eq("owner_user_id", ownerId).eq("status", "active").maybeSingle();
         if (policyError) return respond({ error: "Autonomy policy verification unavailable" }, 503);
-        if (!activePolicy || activePolicy.status !== "active" || activePolicy.revoked_at !== null) {
-          return respond({
-            success: true, verified: false, reason: "active_policy_not_found",
-            executionAllowed: false, sideEffectsPerformed: false,
-          });
-        }
-
-        const storedPolicy = activePolicy.policy_payload;
-        const expiresAt = Date.parse(String(activePolicy.expires_at ?? ""));
-        const issuedAt = Date.parse(String(activePolicy.issued_at ?? ""));
-        const storedIssuedAt = Number(storedPolicy?.issuedAt);
-        const storedExpiresAt = Number(storedPolicy?.expiresAt);
-        const policyId = String(activePolicy.policy_id ?? "");
-        const recordHash = await sha256(policyRecord(storedPolicy ?? {}), cryptoImpl);
-        const expectedSignature = await sign(orderedPayload(storedPolicy ?? {}), signingKey, cryptoImpl);
-        const signatureMatches = typeof storedPolicy?.signature === "string" &&
-          storedPolicy.signature.length === 64 &&
-          storedPolicy.signature === expectedSignature;
-        const policyShapeValid = storedPolicy && typeof storedPolicy === "object" &&
-          !Array.isArray(storedPolicy) &&
-          POLICY_FIELDS.every((field) => Object.prototype.hasOwnProperty.call(storedPolicy, field)) &&
-          Object.keys(storedPolicy).length === POLICY_FIELDS.length + 1 &&
-          storedPolicy.version === 1 && storedPolicy.policyId === policyId &&
-          storedPolicy.ownerSubject === ownerId &&
-          storedPolicy.repository === REPOSITORY && storedPolicy.branch === BRANCH &&
-          storedPolicy.maxTasksPerRun === 1 && storedPolicy.maxFilesPerTask === 1 &&
-          storedPolicy.maxChangedLines === 40 && storedPolicy.maxRetries === 1 &&
-          JSON.stringify(storedPolicy.allowedPathPrefixes) === JSON.stringify(PATH_PREFIXES) &&
-          JSON.stringify(storedPolicy.allowedOperations) === JSON.stringify(OPERATIONS) &&
-          Number.isSafeInteger(storedIssuedAt) && Number.isSafeInteger(storedExpiresAt) &&
-          storedIssuedAt <= now && storedExpiresAt > now &&
-          storedExpiresAt - storedIssuedAt <= MAX_POLICY_MS &&
-          Number.isFinite(issuedAt) && Number.isFinite(expiresAt) &&
-          Math.abs(issuedAt - storedIssuedAt) < 1000 &&
-          Math.abs(expiresAt - storedExpiresAt) < 1000 &&
-          activePolicy.owner_user_id === ownerId;
-        if (!policyShapeValid || recordHash !== activePolicy.policy_sha256 || !signatureMatches) {
+        const policyCheck = await verifyStoredPolicy(activePolicy, ownerId, signingKey, cryptoImpl, now);
+        if (!policyCheck.verified) {
           return respond({
             success: true, verified: false, reason: "active_policy_integrity_check_failed",
             policyId: null, executionAllowed: false, sideEffectsPerformed: false,
           });
         }
         return respond({
-          success: true, verified: true, policyId,
+          success: true, verified: true, policyId: policyCheck.policyId,
           ownerMembershipVerified: true, revocationChecked: true,
-          expiresAt: activePolicy.expires_at,
+          expiresAt: policyCheck.expiresAt,
           executionAllowed: false, sideEffectsPerformed: false,
           nextGate: "trusted_sandbox_attestation_required",
         });
