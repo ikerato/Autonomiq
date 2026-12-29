@@ -425,3 +425,15 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Test sintético: tests/development-agent-owner-approval-contract.spec.cjs, integrado en static-checks. Workflow #1049 en cola para validar el contrato y el bloque.
 - La clave de firma debe permanecer exclusivamente en backend de confianza. Nunca compartirla con navegador, agente/modelo, logs ni repo. El helper de firma es para uso interno del servicio autorizado, no para el runner de desarrollo.
 - Una aprobación verificada sigue sin autorizar ejecución: executionAllowed: false, sideEffectsPerformed: false. No se conecta a writer, cola ni sandbox. Se necesita identidad de propietario, nonce store transaccional y auditoría antes de considerar un gate operativo.
+
+
+## 31. Identidad de plataforma y consumo persistente de aprobaciones
+
+- Migración local (no aplicada remotamente): `202612290001_platform_owner_identity_and_approval_nonces.sql` crea allowlist privada `platform_memberships` y ledger `platform_approval_nonces` con hash de nonce, aprobación única, hash de propuesta, UUID de propietario y expiración.
+- Solo `service_role` puede leer la membresía y ejecutar el RPC `consume_platform_approval_nonce`; usuarios `anon`/`authenticated` no tienen grants. RLS está activado y no se crean políticas de acceso cliente.
+- El RPC valida el claim JWT `service_role`, owner activo, hashes/formatos y caducidad máxima de 15 minutos; el INSERT único es atómico para bloquear replay concurrente.
+- Test pgTAP de 17 aserciones: `supabase/tests/platform_owner_approval_nonces.test.sql`, integrado en la suite `supabase test db` del job PostgreSQL aislado.
+- El registro de propietario está vacío por diseño. Falta procedimiento de provisionamiento administrativo con UUID Auth verificado. No usar email, `companies.owner_id` ni metadata editable.
+- Falta la frontera Edge Function: validar JWT con `auth.getUser()`, comparar actor autenticado con el sujeto aprobado, verificar HMAC en backend y consumir nonce mediante service-role. No se ha desplegado ni configurado secreto.
+- CI #1052 para SHA `4a0ac2e6bfcb670734ca58200304de53b6e36cd3` estaba ejecutando PostgreSQL aislado; contratos offline proposal/approval en success. No declarar suite DB validada hasta finalización.
+- Ninguna migración remota, deploy, secreto, inferencia ni writer. Cola desactivada y tarea inicial bloqueada.
