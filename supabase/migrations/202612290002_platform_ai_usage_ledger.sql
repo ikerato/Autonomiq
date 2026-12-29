@@ -28,7 +28,6 @@ create table if not exists public.platform_ai_usage_policy (
     (enabled = false) or
     (plan_status = 'workers_free' and billing_enabled = false
       and owner_verified = true and verified_at is not null
-      and verified_at > clock_timestamp() - interval '24 hours'
       and pause_reason is null)
   )
 );
@@ -95,7 +94,7 @@ declare
 begin
   if coalesce(auth.role(), '') <> 'service_role'
      or p_reservation_id is null
-     or p_model is null
+     or p_model not in ('@cf/zai-org/glm-4.7-flash', '@cf/google/gemma-4-26b-a4b-it')
      or p_prompt_chars is null or p_prompt_chars < 1
      or p_max_output_tokens is null or p_max_output_tokens < 1
      or p_data_class is distinct from 'synthetic'
@@ -177,6 +176,7 @@ declare
 begin
   if coalesce(auth.role(), '') <> 'service_role'
      or p_reservation_id is null
+     or p_outcome is null
      or p_outcome not in (
        'success','quota_or_rate_limited','provider_error','invalid_response','timeout','network_error'
      )
