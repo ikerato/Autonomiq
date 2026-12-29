@@ -15297,3 +15297,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 - Reintento de CI #1391 completado: resend-postgres-isolated success. El run #1391 queda **3/3 jobs success** (static-checks, deployed-test-smoke, resend-postgres-isolated). El fallo inicial fue infraestructura transitoria de registry/puerto y no persistió al reintentar únicamente el job fallido.
 - La suite static-checks ejecutó con éxito el runner Docker real con el flujo create → inspect pre-start → start --attach → inspect post-run → cleanup, además de los tests de rechazo y el contrato que protege .github/agent-runner/sandbox_host_observation.cjs.
+
+
+## 81. Cierre del bloque de inspección host-side y precisión de evidencia i18n (2026-12-29)
+
+- CI #1391, commit c70119249e48038e1aca3596fab65c417e52c878: 3/3 jobs success tras reintentar únicamente el job Supabase local que falló inicialmente por Data limit exceeded del registry y conflicto de puerto 54324. static-checks y deployed-test-smoke pasaron en el primer intento.
+- La validación host-side real pasó en static-checks: create -> inspect antes de start -> start --attach -> inspect post-run -> cleanup. También pasaron los casos negativos y la prueba de que el worker no puede proponer cambios al módulo .github/agent-runner/sandbox_host_observation.cjs.
+- Precisión de i18n: la persistencia real de idioma sí se validó históricamente en CI #121 (1 passed tras logout/login). CI #1382 omitió la prueba live por ausencia de credenciales de test en esa ejecución; no se debe confundir un test omitido con un fallo ni con una verificación actual. La migración 202612290008 aún no está aplicada a AUTONOMIQ-TEST y requiere autorización para hacerlo.
+- No se ha habilitado el agente, ni OIDC live, ni escritura GitHub, ni se ha tocado main/producción. El Owner Control Plane sigue siendo diseño.
