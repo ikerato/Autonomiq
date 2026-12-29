@@ -11,8 +11,8 @@ const endpoint = fs.readFileSync(path.join("supabase", "functions", "platform-pr
 
 assert.match(migration, /create or replace function public\.ingest_platform_development_proposal_review_oidc/);
 assert.match(migration, /public\.record_platform_autonomy_runner_attestation\(/);
-assert.match(migration, /baseSha[\s\S]*is distinct from p_commit_sha/);
-assert.match(migration, /executionAllowed[\s\S]*is distinct from 'false'/);
+assert.match(migration, /basesha[\s\S]*is distinct from p_commit_sha/);
+assert.match(migration, /executionallowed[\s\S]*is distinct from 'false'/);
 assert.match(migration, /insert into public\.platform_development_proposal_reviews/);
 assert.match(migration, /exception\s+when unique_violation or check_violation then[\s\S]*return false/);
 assert.match(migration, /revoke all on function public\.ingest_platform_development_proposal_review_oidc[\s\S]*from public, anon, authenticated/);
