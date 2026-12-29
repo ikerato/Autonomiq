@@ -14563,3 +14563,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La documentación oficial confirma el formato OpenAI-compatible de Workers AI y el endpoint usado; aún no se ha verificado cuenta/cuota concreta ni se ha consumido inferencia.
 - Cola sigue desactivada, DEVAGENT-001 bloqueada, sin writer ni aplicación de diffs. Próximo paso: esperar CI; después, diseñar transporte aislado sin ejecutarlo hasta autorización expresa de una prueba sintética gratuita.
 - Detalle: `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md`, sección 21.
+
+
+## 21. Transporte aislado de inferencia del bot — 2026-12-29
+
+- Añadido `scripts/development-agent/cloudflare_workers_ai_transport.cjs` separado del request builder. Requiere autorización explícita, confirmación de cuota gratuita, clasificación sintética, modelo allowlist y token inyectado; timeout, límite de respuesta y errores redactados. No está conectado al runner ni a la cola.
+- Test con fetch simulado integrado en CI. Solo token ficticio; no se ha realizado llamada de red ni leído secretos. CI nuevo pendiente de finalizar.
+- Workers Free dispone de 10.000 Neurons/día según Cloudflare, pero el consumo depende del modelo y puede agotar el límite; el código no puede verificar plan ni prometer coste cero. No ejecutar inferencias hasta confirmar plan/cuota en dashboard y autorización expresa.
+- Cola sigue desactivada; DEVAGENT-001 bloqueada; sin writer, autoaplicación, deploy ni producción.
+- Detalle: `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md`, sección 22.
