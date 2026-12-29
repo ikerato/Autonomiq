@@ -28,21 +28,23 @@
     "mainHead": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
     "oidcProposalIngest": "implemented_but_feature_gated_off",
     "liveGitHubOidc": "not_yet_exercised_workflow_dispatch_default_branch_gate",
-    "developmentAgentWorkflow": "manual_identity_check_workflow_on_feature_branch_static_ci_passed_live_dispatch_blocked_by_default_branch_requirement",
+    "developmentAgentWorkflow": "manual_identity_check_workflow_on_feature_branch_static_ci_passed_live_dispatch_blocked_by_default_branch_requirement; push_triggered_real_OIDC_proof_passed_CI_1422",
     "taskQueueEnabled": false,
     "ownerControlPlane": "design_only_not_implemented",
     "proposalGeneration": "offline_contract_only_no_model_calls",
     "proposalWorkspace": "temporary_workspace_and_readonly_docker_validation",
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
-    "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_test_passed_in_ci_1386; full_run_pending",
+    "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
     "lastCodeCommitValidated": "5bccd27ebd35cf90da5580f6a77f6b1ce6988750",
     "lastSuccessfulCiRun": 1422,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
-    "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green"
+    "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
+    "lastCodeCommitUnderValidation": null,
+    "lastCiRunInProgress": null
   },
   "phases": [
     {
@@ -62,7 +64,7 @@
         "No repository write permission",
         "No Supabase endpoint call or side effect"
       ],
-      "ownerGate": "A real GitHub-hosted push-triggered OIDC token has been verified for the exact feature branch, workflow and SHA with no side effects. workflow_dispatch path remains blocked by default-branch registration; do not modify main or merge without owner approval. Next: persist replay protection and bind host sandbox evidence before enabling any ingestion."
+      "ownerGate": "The push-triggered workflow has now verified a real GitHub Actions OIDC identity for the exact repository/branch/SHA/workflow/event without token logging or persistence. This is identity proof only; executionAllowed remains false. workflow_dispatch still requires registration on the default branch. Do not modify main or merge without owner approval. Next safe step: formalize a replay-resistant, least-privilege worker handoff contract and keep all execution disabled."
     },
     {
       "id": "AGENT-02",
