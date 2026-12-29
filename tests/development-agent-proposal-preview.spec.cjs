@@ -101,7 +101,7 @@ const emptyDiff = [
   `+++ b/${path}`,
   "@@ -0,0 +1 @@",
   "+first line",
-].join("\\n");
+].join("\n");
 const emptyProposal = {
   ...proposal,
   baseBlobSha: gitBlobSha1(""),
