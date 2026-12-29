@@ -76,6 +76,9 @@ jobs:
       - name: Verify deterministic synthetic proposal producer
         run: node tests/development-agent-deterministic-proposal-producer.spec.cjs
 
+      - name: Verify synthetic task-to-owner-review cycle end to end
+        run: node tests/development-agent-synthetic-task-cycle.spec.cjs
+
       - name: Verify actual Git HEAD attestation from checkout
         run: node tests/development-agent-checkout-git-attestation.spec.cjs
 
