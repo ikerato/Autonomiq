@@ -36,11 +36,12 @@ function request(body: unknown = { action: "issue", proposal }, auth = true, ori
     body: JSON.stringify(body),
   });
 }
-function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; task?: boolean; issue?: boolean; env?: Record<string,string> } = {}) {
+function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; env?: Record<string,string> } = {}) {
   const values = { ...baseEnv, ...(options.env ?? {}) };
   if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
   const calls: string[] = [];
   let issuedArgs: Record<string, unknown> | null = null;
+  let consumed = false;
   const deps = {
     env: (name: string) => values[name],
     now: () => 1800000000000,
@@ -64,6 +65,11 @@ function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean;
       rpc: async (name: string, args: Record<string, unknown>) => {
         calls.push("rpc:" + name);
         issuedArgs = args;
+        if (name === "consume_platform_approval_nonce") {
+          if (options.consume === false || consumed) return { data: false, error: null };
+          consumed = true;
+          return { data: true, error: null };
+        }
         return { data: options.issue === false ? false : true, error: null };
       },
     }) as any,
@@ -135,6 +141,49 @@ Deno.test("platform owner approval issues a signed, scoped, non-executable appro
     (args.p_nonce_sha256 as string).startsWith("\\x"),
     "only nonce hash and authenticated owner identity must be persisted");
   assert(!(args?.p_nonce_sha256 as string).includes(approval.nonce), "raw nonce must never be persisted");
+});
+Deno.test("platform owner approval consumes a valid signed approval exactly once without executing it", async () => {
+  const f = fixture();
+  const handler = createOwnerApprovalHandler(f.deps as any);
+  const issuedResponse = await handler(request());
+  const issued = await issuedResponse.json();
+  assert(issuedResponse.status === 200, "owner approval should be issued first");
+  const consumeBody = { action: "consume", proposal, approval: issued.approval };
+  const consumedResponse = await handler(request(consumeBody));
+  const consumed = await consumedResponse.json();
+  assert(consumedResponse.status === 200 && consumed.approvalVerified === true &&
+    consumed.approvalConsumed === true, "valid signed approval should be consumed");
+  assert(consumed.executionAllowed === false && consumed.sideEffectsPerformed === false,
+    "consuming an approval must not execute a change");
+  const replayResponse = await handler(request(consumeBody));
+  assert(replayResponse.status === 409, "a consumed approval must be rejected on replay");
+});
+Deno.test("platform owner approval rejects tampered signatures before consuming the nonce", async () => {
+  const f = fixture();
+  const handler = createOwnerApprovalHandler(f.deps as any);
+  const issued = await (await handler(request())).json();
+  const tampered = { ...issued.approval, signature: "0".repeat(64) };
+  const response = await handler(request({ action: "consume", proposal, approval: tampered }));
+  assert(response.status === 403 && !f.calls.includes("rpc:consume_platform_approval_nonce"),
+    "invalid signature must not consume the persisted nonce");
+});
+Deno.test("platform owner approval rejects a proposal changed after issuance", async () => {
+  const f = fixture();
+  const handler = createOwnerApprovalHandler(f.deps as any);
+  const issued = await (await handler(request())).json();
+  const changedProposal = { ...proposal, summary: "A different but valid proposal summary." };
+  const response = await handler(request({ action: "consume", proposal: changedProposal, approval: issued.approval }));
+  assert(response.status === 403 && !f.calls.includes("rpc:consume_platform_approval_nonce"),
+    "approval cannot be transferred to a changed proposal");
+});
+Deno.test("platform owner approval rejects owner-subject substitution", async () => {
+  const f = fixture();
+  const handler = createOwnerApprovalHandler(f.deps as any);
+  const issued = await (await handler(request())).json();
+  const substituted = { ...issued.approval, ownerSubject: "22222222-2222-4222-8222-222222222222" };
+  const response = await handler(request({ action: "consume", proposal, approval: substituted }));
+  assert(response.status === 403 && !f.calls.includes("rpc:consume_platform_approval_nonce"),
+    "approval cannot be consumed by another owner subject");
 });
 Deno.test("platform owner approval reports ledger issuance conflicts without returning a capability", async () => {
   const f = fixture({ issue: false });
