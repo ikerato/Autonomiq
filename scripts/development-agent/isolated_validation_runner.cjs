@@ -128,8 +128,12 @@ function runIsolatedValidation(context, dependencies = {}) {
     run("git", ["-C", checkout, "config", "core.hooksPath", "/dev/null"]);
     failureStage = "fetch_local_commit_objects";
     run("git", ["-C", checkout, "-c", "fetch.unpackLimit=1000000", "fetch", "--no-tags", "--no-recurse-submodules", sourceRoot, context.commitSha]);
+    failureStage = "verify_fetched_commit";
+    const fetchedSha = run("git", ["-C", checkout, "rev-parse", "--verify", "FETCH_HEAD^{commit}"]);
+    if (fetchedSha !== context.commitSha) throw new Error("isolated_checkout_sha_mismatch");
     failureStage = "detach_checkout_at_verified_sha";
-    run("git", ["-C", checkout, "checkout", "--detach", "--force", "FETCH_HEAD"]);
+    run("git", ["-C", checkout, "update-ref", "--no-deref", "HEAD", fetchedSha]);
+    run("git", ["-C", checkout, "reset", "--hard", fetchedSha]);
     const isolatedHead = run("git", ["-C", checkout, "rev-parse", "--verify", "HEAD^{commit}"]);
     if (isolatedHead !== context.commitSha) throw new Error("isolated_checkout_sha_mismatch");
     if (run("git", ["-C", checkout, "remote"]) !== "") throw new Error("isolated_checkout_remote_not_allowed");
