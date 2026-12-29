@@ -94,3 +94,8 @@ El harness exporta `HEAD` mediante `git archive` a un directorio temporal nuevo.
 ### Normalización de hardlinks en exportación Git
 
 `git archive` puede producir hardlinks internos para blobs idénticos. La copia temporal rechaza primero cualquier symlink, independiza los archivos regulares con `nlink > 1` y después exige `nlink=1` en el árbol completo. Esto solo modifica el checkout efímero exportado; el checkout de CI queda intacto.
+
+
+## Validación de diffs como artefactos no confiables
+
+El validador de propuestas acepta únicamente rutas de la allowlist y bloquea rutas de credenciales, configuración CI, producción, dependencias y componentes críticos del agente. Los encabezados `---`/`+++` deben coincidir exactamente con la ruta declarada. Se rechazan cambios binarios, altas/bajas, renombrados, copias y cambios de modo. La comprobación de patrones de secretos es defensa adicional, no detector exhaustivo. Un diff aceptado sigue siendo no confiable y requiere revisión humana; nunca se aplica automáticamente.
