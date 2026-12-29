@@ -24,6 +24,9 @@ const sandboxEvidence = {
   branch: "feature/auth-recovery-test",
   commitSha: "a".repeat(40),
   evidenceSha256: "b".repeat(64),
+  trustLevel: "host_authenticated",
+  verifiedBy: "trusted_host_verifier",
+  hostEvidenceSha256: "d".repeat(64),
   rootless: true,
   credentialsAbsent: true,
   networkDisabled: true,
@@ -105,5 +108,20 @@ assert.ok(validateRunnerSandboxHandoff({
 assert.ok(validateRunnerSandboxHandoff({
   ...context, policy: { ...policy, allowedPathPrefixes: ["supabase/"] },
 }).errors.includes("owner_policy_binding_failed"));
+
+
+const untrustedHostEvidence = {
+  ...sandboxEvidence,
+  trustLevel: "host_observed_unverified",
+  verifiedBy: "local_docker_inspect_only",
+};
+const untrustedResult = validateRunnerSandboxHandoff({
+  ...context,
+  sandboxEvidence: untrustedHostEvidence,
+});
+assert.equal(untrustedResult.accepted, false);
+assert.ok(untrustedResult.errors.includes("sandbox_evidence_binding_failed"));
+assert.equal(untrustedResult.executionAllowed, false);
+assert.equal(untrustedResult.sideEffectsPerformed, false);
 
 console.log("Runner-to-sandbox handoff contract passed");
