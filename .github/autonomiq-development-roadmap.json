@@ -25,7 +25,6 @@
     "humanApprovalRequiredForExternalSideEffects": true
   },
   "currentVerifiedState": {
-    "branchHead": "d87f4d42efdd6db8e12c663fb9196bb618e20867",
     "mainHead": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
     "oidcProposalIngest": "implemented_but_feature_gated_off",
     "liveGitHubOidc": "not_yet_exercised_workflow_dispatch_default_branch_gate",
@@ -36,7 +35,9 @@
     "proposalWorkspace": "temporary_workspace_and_readonly_docker_validation",
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
-    "roadmapPlanner": "implemented_and_validated_in_ci_1376"
+    "roadmapPlanner": "implemented_and_validated_in_ci_1376",
+    "lastCodeCommitValidated": "d87f4d42efdd6db8e12c663fb9196bb618e20867",
+    "lastSuccessfulCiRun": 1376
   },
   "phases": [
     {
