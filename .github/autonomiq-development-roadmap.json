@@ -42,9 +42,9 @@
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
-    "pushTriggeredOidcIdentityProof": "retrying_with_wildcard_actions_githubusercontent_com_allowlist; CI_1416_green; no_supabase_call",
-    "lastCodeCommitUnderValidation": "bd3834235d222ba4c48360cc57ac9f8461db2c36",
-    "lastCiRunInProgress": 1416
+    "pushTriggeredOidcIdentityProof": "discovery_and_jwks_content_length_parser_fixed; fixture now covers numeric content-length; CI_1420_pending",
+    "lastCodeCommitUnderValidation": "2aabb2815e2238e805874daa2a144149faf7657a",
+    "lastCiRunInProgress": 1420
   },
   "phases": [
     {
