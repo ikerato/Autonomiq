@@ -107,6 +107,30 @@ Deno.test("autonomy policy endpoint fails closed without a server signing key", 
   assert(response.status === 503 && !f.calls.some((call) => call.type === "rpc"),
     "missing server signing key prevents policy issuance");
 });
+Deno.test("OIDC runner attestation remains disabled by default and rejects extra client claims", async () => {
+  const f = fixture();
+  const handler = createAutonomyPolicyHandler(f.deps as any);
+  const disabled = await handler(new Request(
+    "https://project.supabase.co/functions/v1/platform-autonomy-policy", {
+      method: "POST",
+      headers: { Origin: "https://app.example.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "attest", token: "synthetic-token" }),
+    },
+  ));
+  assert(disabled.status === 503 && f.calls.length === 0,
+    "OIDC attestation must remain disabled and must not query or mutate policy state");
+
+  const extraClaim = await handler(new Request(
+    "https://project.supabase.co/functions/v1/platform-autonomy-policy", {
+      method: "POST",
+      headers: { Origin: "https://app.example.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "attest", token: "synthetic-token", sandboxVerified: true }),
+    },
+  ));
+  assert(extraClaim.status === 400 && f.calls.length === 0,
+    "client-supplied sandbox claims must be rejected before any database access");
+});
+
 Deno.test("autonomy policy issuance creates a bounded owner-bound signed policy without enabling execution", async () => {
   const f = fixture();
   const response = await createAutonomyPolicyHandler(f.deps as any)(request("issue"));
