@@ -159,7 +159,31 @@ try {
   cleanupContainer(failedCid);
   assertContainerAbsent(failedId);
 
-  const output = run(args);
+  const createArgs = ["create", "--cidfile", containerIdFile, ...args.slice(args.indexOf("--network"))];
+  const createdId = run(createArgs);
+  assert.match(createdId, /^[a-f0-9]{64}$/, "Docker create must return a full container ID");
+  const inspected = JSON.parse(run(["inspect", createdId]));
+  const { validateSandboxPreStart } = require("./sandbox_prestart_gate.cjs");
+  const imageArgIndex = args.lastIndexOf(imageId);
+  assert.notEqual(imageArgIndex, -1, "pinned image must be present in sandbox arguments");
+  const preStart = validateSandboxPreStart(inspected, {
+    containerId: createdId,
+    imageId,
+    user: `${hostUid}:${hostGid}`,
+    workspacePath: workspace,
+    command: args.slice(imageArgIndex + 1),
+  });
+  if (!preStart.accepted) {
+    throw new Error(`Sandbox pre-start inspection rejected: ${preStart.errors.join(", ")}`);
+  }
+  // The host has now inspected the actual Docker object while it is still created.
+  // No container code runs before this gate succeeds.
+  run(["start", createdId]);
+  const exitCode = run(["wait", createdId]);
+  if (exitCode !== "0") {
+    throw new Error(`Sandbox probe exited with status ${exitCode}: ${run(["logs", createdId]).slice(-3000)}`);
+  }
+  const output = run(["logs", createdId]);
   assert.match(output, /"workspaceWrite":true/);
   assert.match(output, /"rootfsWriteDenied":true/);
   assert.match(output, /"dockerSocketAbsent":true/);
