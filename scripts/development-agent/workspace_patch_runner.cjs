@@ -269,7 +269,7 @@ function createIsolatedPatchWorkspace(input) {
 
     return {
       accepted: true, state: "awaiting_isolated_validation", errors: [], failureStage: null,
-      workspaceRoot, workspaceId: path.basename(workspaceRoot),
+      workspaceRoot, workspaceTreeRoot: treeRoot, workspaceId: path.basename(workspaceRoot),
       changedFile: {
         path: preview.preview.path, baseBlobSha: preview.preview.baseBlobSha,
         proposedBlobSha: preview.preview.proposedBlobSha,
