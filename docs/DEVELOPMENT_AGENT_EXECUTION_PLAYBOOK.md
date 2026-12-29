@@ -174,3 +174,8 @@ El agente podrá considerarse autónomo para desarrollo de bajo riesgo cuando:
 El selector actual solo propone una tarea y devuelve executionAllowed=false. CI #1376 validó el selector y su test; la primera tarea elegible es PRODUCT-01 (auditoría i18n). No ejecuta por sí mismo el trabajo; la ejecución autónoma requiere completar las fases de identidad, sandbox, writer, presupuesto, persistencia y OCP.
 
 Esto não significa autonomia irrestricta: acciones económicas, externas, de producción o privilegiadas siguen bajo control del propietario.
+
+
+### Sandbox host observation (2026-12-29)
+
+The trusted host-side inspection module is .github/agent-runner/sandbox_host_observation.cjs, outside the worker proposal allowlist. The runner must use create -> inspect (state created) -> validate -> start --attach -> inspect (state exited) -> cleanup. Never replace this with docker run. The pre-start observation is local evidence only (trustLevel host_observed_unverified); it does not authorize execution or satisfy the server-side OIDC/attestation gate. CI #1391 passed all 3 jobs after retrying a transient Supabase local-registry/port infrastructure failure.
