@@ -22,6 +22,34 @@ permissions:
   contents: read
 
 jobs:
+  oidc-identity-proof:
+    name: Optional real GitHub OIDC identity proof (no Supabase call)
+    if: github.ref == 'refs/heads/feature/auth-recovery-test' && contains(github.event.head_commit.message, '[run-oidc-check]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out feature branch without persisted credentials
+        uses: actions/checkout@v4
+        with:
+          ref: feature/auth-recovery-test
+          persist-credentials: false
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check push-triggered OIDC proof
+        run: deno check .github/agent-runner/verify-live-oidc-push.ts
+      - name: Verify short-lived GitHub OIDC token locally
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: deno run --allow-env=ACTIONS_ID_TOKEN_REQUEST_URL,ACTIONS_ID_TOKEN_REQUEST_TOKEN,GITHUB_REPOSITORY,GITHUB_REF,GITHUB_SHA,GITHUB_EVENT_NAME --allow-net=pipelines.actions.githubusercontent.com,token.actions.githubusercontent.com .github/agent-runner/verify-live-oidc-push.ts
+
   static-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
