@@ -82,6 +82,9 @@ jobs:
       - name: Verify read-only task draft intake from development plan
         run: node tests/development-agent-read-only-task-draft.spec.cjs
 
+      - name: Verify GitHub observer to task-draft snapshot binding
+        run: node tests/development-agent-read-only-observer-task-draft.spec.cjs
+
       - name: Verify actual Git HEAD attestation from checkout
         run: node tests/development-agent-checkout-git-attestation.spec.cjs
 
