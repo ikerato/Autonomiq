@@ -104,3 +104,8 @@ El validador de propuestas acepta únicamente rutas de la allowlist y bloquea ru
 ### Parser estricto de diff un archivo
 
 El parser de propuestas acepta solo una pareja adyacente de cabeceras `--- a/<ruta>` y `+++ b/<misma-ruta>`. Rechaza diffs binarios, metadatos extendidos, cambios de modo, altas/bajas, rename/copy, rutas absolutas/traversal/backslash y cualquier segunda pareja de cabeceras que intente cambiar otro archivo. Las fixtures de pruebas deben contener saltos de línea reales. Incluso un diff validado es un artefacto no confiable sujeto a revisión humana y no se aplica automáticamente.
+
+
+### Esquema cerrado de propuestas
+
+El contrato superior solo permite `summary`, `actions`, `files`, `tests`, `risk`, `externalEffects` y `requiresApproval`. Las acciones solo admiten `type` y `path`; los artefactos solo `path` y `diff`. Se rechazan objetos con prototipos no estándar, claves extra, rutas no ASCII/canónicas, segmentos reservados sin distinguir mayúsculas y rutas duplicadas. Esta validación no convierte el contenido del diff en confiable ni permite aplicarlo.
