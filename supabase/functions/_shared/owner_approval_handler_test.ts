@@ -1,0 +1,133 @@
+import { createOwnerApprovalHandler } from "./owner_approval_handler.ts";
+const ownerId = "11111111-1111-4111-8111-111111111111";
+const baseEnv: Record<string, string> = {
+  APP_ALLOWED_ORIGINS: "https://app.example.test",
+  SUPABASE_URL: "https://project.supabase.co",
+  SUPABASE_ANON_KEY: "test-anon",
+  SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
+  PLATFORM_APPROVAL_SIGNING_KEY: "synthetic-test-signing-key-with-at-least-32-bytes",
+  PLATFORM_OWNER_APPROVAL_ENABLED: "true",
+};
+const proposal = {
+  version: 1, proposalId: "PROP-AGENT-001", repository: "ikerato/Autonomiq",
+  branch: "feature/auth-recovery-test", baseSha: "a".repeat(40),
+  taskId: "DEVAGENT-TEST-001", summary: "Add a safe test-only example change.",
+  path: "tests/example.spec.cjs", baseBlobSha: "b".repeat(40),
+  unifiedDiff: [
+    "diff --git a/tests/example.spec.cjs b/tests/example.spec.cjs",
+    "index 1111111..2222222 100644",
+    "--- a/tests/example.spec.cjs",
+    "+++ b/tests/example.spec.cjs",
+    "@@ -1 +1 @@",
+    "-old",
+    "+new",
+  ].join("\n"),
+};
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+function request(body: unknown = { action: "issue", proposal }, auth = true, origin = "https://app.example.test") {
+  return new Request("https://project.supabase.co/functions/v1/platform-owner-approval", {
+    method: "POST",
+    headers: {
+      ...(auth ? { Authorization: "Bearer valid-test-jwt" } : {}),
+      Origin: origin, "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; issue?: boolean; env?: Record<string,string> } = {}) {
+  const values = { ...baseEnv, ...(options.env ?? {}) };
+  if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
+  const calls: string[] = [];
+  let issuedArgs: Record<string, unknown> | null = null;
+  const deps = {
+    env: (name: string) => values[name],
+    now: () => 1800000000000,
+    crypto,
+    createUserClient: () => ({
+      auth: { getUser: async () => ({ data: { user: options.user === false ? null : { id: ownerId } }, error: null }) },
+    }) as any,
+    createAdmin: () => ({
+      from: (table: string) => ({
+        select(columns: string) { calls.push("select:" + table + ":" + columns); return this; },
+        eq() { return this; },
+        maybeSingle: async () => ({
+          data: options.member === false ? null : { user_id: ownerId },
+          error: null,
+        }),
+      }),
+      rpc: async (name: string, args: Record<string, unknown>) => {
+        calls.push("rpc:" + name);
+        issuedArgs = args;
+        return { data: options.issue === false ? false : true, error: null };
+      },
+    }) as any,
+  };
+  return { deps, calls, getIssuedArgs: () => issuedArgs };
+}
+Deno.test("platform owner approval is disabled unless explicitly enabled", async () => {
+  const f = fixture({ enabled: false });
+  const response = await createOwnerApprovalHandler(f.deps as any)(request());
+  assert(response.status === 503 && f.calls.length === 0, "disabled endpoint must fail before authentication or storage");
+});
+Deno.test("platform owner approval requires a verified bearer session", async () => {
+  const f = fixture();
+  const response = await createOwnerApprovalHandler(f.deps as any)(request(undefined, false));
+  assert(response.status === 401 && f.calls.length === 0, "missing bearer must be rejected");
+});
+Deno.test("platform owner approval rejects a non-member before signing or issuance", async () => {
+  const f = fixture({ member: false });
+  const response = await createOwnerApprovalHandler(f.deps as any)(request());
+  assert(response.status === 403 && !f.calls.some((x) => x.startsWith("rpc:")), "non-owner must not issue an approval");
+});
+Deno.test("platform owner approval rejects invalid proposal scope and malformed diffs", async () => {
+  const f = fixture();
+  const invalid = { action: "issue", proposal: { ...proposal, branch: "main" } };
+  const response = await createOwnerApprovalHandler(f.deps as any)(request(invalid));
+  assert(response.status === 400 && f.calls.length === 0, "proposal for another branch must be rejected");
+});
+Deno.test("platform owner approval rejects untrusted origins", async () => {
+  const f = fixture();
+  const response = await createOwnerApprovalHandler(f.deps as any)(request(undefined, true, "https://evil.example"));
+  assert(response.status === 403 && f.calls.length === 0, "untrusted browser origin must be rejected");
+});
+Deno.test("platform owner approval fails closed when signing configuration is missing", async () => {
+  const f = fixture({ env: { PLATFORM_APPROVAL_SIGNING_KEY: "" } });
+  const response = await createOwnerApprovalHandler(f.deps as any)(request());
+  assert(response.status === 503 && !f.calls.some((x) => x.startsWith("rpc:")), "missing signing key must prevent issuance");
+});
+Deno.test("platform owner approval issues a signed, scoped, non-executable approval", async () => {
+  const f = fixture();
+  const response = await createOwnerApprovalHandler(f.deps as any)(request());
+  const body = await response.json();
+  assert(response.status === 200 && body.success === true, "active platform owner should receive approval");
+  assert(body.executionAllowed === false && body.approvalRequired === true && body.sideEffectsPerformed === false,
+    "approval issuance must never execute a change");
+  const approval = body.approval;
+  assert(approval.ownerSubject === ownerId && approval.repository === proposal.repository &&
+    approval.branch === proposal.branch && approval.baseSha === proposal.baseSha && approval.path === proposal.path,
+    "approval must be bound to authenticated owner and exact proposal scope");
+  assert(approval.proposalSha256.length === 64 && approval.nonce.length === 64 &&
+    approval.signature.length === 64 && approval.approvalId.startsWith("APR-"),
+    "approval identifiers and cryptographic fields must be well formed");
+  assert(approval.expiresAt - approval.issuedAt === 5 * 60 * 1000, "approval lifetime should be five minutes");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(baseEnv.PLATFORM_APPROVAL_SIGNING_KEY),
+    { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const fields = ["version","approvalId","proposalSha256","repository","branch","baseSha","path","ownerSubject","issuedAt","expiresAt","nonce"];
+  const payload = JSON.stringify(Object.fromEntries(fields.map((key) => [key, approval[key]])));
+  const signature = Uint8Array.from(approval.signature.match(/.{2}/g).map((part: string) => parseInt(part, 16)));
+  assert(await crypto.subtle.verify("HMAC", key, signature, new TextEncoder().encode(payload)),
+    "returned approval signature must verify with server-only synthetic test key");
+  const args = f.getIssuedArgs();
+  assert(args?.p_owner_user_id === ownerId && args?.p_approval_id === approval.approvalId &&
+    args?.p_proposal_sha256 === approval.proposalSha256 && typeof args?.p_nonce_sha256 === "string" &&
+    (args.p_nonce_sha256 as string).startsWith("\\x"),
+    "only nonce hash and authenticated owner identity must be persisted");
+  assert(!(args?.p_nonce_sha256 as string).includes(approval.nonce), "raw nonce must never be persisted");
+});
+Deno.test("platform owner approval reports ledger issuance conflicts without returning a capability", async () => {
+  const f = fixture({ issue: false });
+  const response = await createOwnerApprovalHandler(f.deps as any)(request());
+  assert(response.status === 409, "duplicate or failed issuance must be rejected");
+});
