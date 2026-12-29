@@ -15418,3 +15418,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La migración OIDC 006 admite únicamente `workflow_dispatch`. El OIDC real verificado en CI #1422 fue `push` en `autonomiq-checks.yml`, no el workflow dedicado `autonomiq-development-agent.yml`; no considerar ambos intercambiables.
 - CI #1436 estaba en curso al registrar esta nota; el nuevo endurecimiento requiere CI posterior. No activar ingesta, workers, writer, secretos ni migraciones remotas.
 - Siguiente: diseñar verificador host-side autenticado ligado al OIDC dedicado y resolver explícitamente el evento permitido antes de integrar.
+
+
+### Digest de inspección Docker ligado al handoff (2026-12-29)
+
+- El contrato exige `source=docker_inspect_host_prestart`, un `inspectionSha256` válido y `hostEvidenceSha256` idéntico. Se añadió test negativo para digest manipulado.
+- El digest no demuestra autenticidad por sí solo; el verificador host de confianza debe autenticar el origen y elevar la evidencia. La observación local sigue sin ser confiable y el handoff mantiene `executionAllowed=false`.
+- CI de este cambio pendiente. No se activan endpoints, workers, writer ni migraciones remotas.
