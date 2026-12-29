@@ -15434,3 +15434,8 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Los tests autenticados de Resend, preferencias y Gemini dentro de `deployed-test-smoke` también fueron `skipped`. No afirmar que esas rutas quedaron verificadas en vivo.
 - El resultado no autentica por sí mismo la evidencia host Docker ni habilita ejecución. La cola, workers, writer e ingesta permanecen desactivados; no hay autorización para side effects.
 - Próximo bloque: verificador host de inspección Docker auténtica y binding a identidad OIDC del workflow dedicado, sin aceptar claims de worker y sin modificar `main`.
+
+
+## Handoff contract hardening — 2026-12-29
+
+Se cerraron tres defectos del contrato offline: (1) rechazo de barras invertidas individuales en `allowedPaths`, (2) coincidencia literal del punto en `.github` dentro de `workflowRef`, y (3) binding obligatorio de `oidcEvidence.eventName === workflow_dispatch`. Se añadieron tests negativos para los tres casos. En CI #1448 (SHA `0dd89a0865d7beea57c47ea4cd4cdce585cd3240`), el smoke de TEST está success y el test estático del handoff pasó; `static-checks` y `resend-postgres-isolated` permanecen en curso. La prueba OIDC real opcional está skipped. No habilitar workers, writer ni ingesta.
