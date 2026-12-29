@@ -72,6 +72,7 @@ assert.equal(result.sideEffectsPerformed, false);
 const tampered = { ...result.observationRecord, branchHeadSha: "b".repeat(40) };
 assert.equal(verifyObservationRecord(tampered).error, "observation_record_hash_mismatch");
 assert.equal(verifyObservationRecord(null).error, "observation_record_schema_invalid");
+assert.equal(verifyObservationRecord([]).error, "observation_record_schema_invalid");
 
 const stale = createReadOnlyObserverTaskDraft({
   ...input,
