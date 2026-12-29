@@ -15391,3 +15391,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Initial CI execution found the new handoff test rejected a valid allowlisted directory prefix ending in `/`.
 - Fixed in `acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf` by normalizing the trailing slash before path-segment validation, while retaining traversal/protected-segment rejection.
 - The failed run is not validation. A fresh CI run on the corrected HEAD is required.
+
+
+## Continuidad del agente — cierre CI #1430 y siguiente gate (2026-12-29)
+
+- CI #1430 (`52596297078`) validó el contrato fail-closed runner→sandbox en `acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf`: static checks, PostgreSQL aislado y smoke de TEST terminaron success (3/3). El job OIDC opcional fue skipped. HEAD documental actual: `4f90982506095f5aeb181b931b87743a0afcb01d`.
+- Antes de conectar el handoff con Supabase, resolver discrepancias de audience (`autonomiq-development-runner` vs `autonomiq-development-agent`), formato de policy ID (16–64 vs exactamente 32 hex) y workflowRef (genérico vs workflow `autonomiq-development-agent.yml` exacto). Añadir tests de contrato cruzado y mantener fail-closed.
+- La ingesta OIDC server-side ya verifica JWT de GitHub, política firmada y consumo único de JTI/run mediante migraciones 006/007. No demuestra todavía aislamiento del sandbox; falta una attestation independiente de rootless, credenciales ausentes, red deshabilitada y workspace aislado, ligada al SHA/run/policy y consumida atómicamente.
+- No confiar en campos de sandbox enviados por worker/cliente. La evidencia debe originarse en un observador/verificador server-side de confianza. Mantener Owner Approval separado.
+- Cola `enabled=false`; no habilitar workers, writer, programación, secretos ni flags. No aplicar migraciones remotas ni desplegar. No tocar `main`.
+- Próxima tarea: diseñar contrato y pruebas offline de sandbox attestation + replay consume; revisar si existe ya un mecanismo host-side verificable reutilizable antes de crear tablas/RPC nuevas.
