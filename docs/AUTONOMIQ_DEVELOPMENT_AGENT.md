@@ -611,3 +611,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - 6 tests Deno del handler y 13 assertions pgTAP. CI #1169 terminó 3/3 success; type-check y Edge security tests pasaron. PostgreSQL local efímero aplicó migraciones y suite DB completa success; smoke AUTONOMIQ-TEST success.
 - No se ha conectado al runner ni a Supabase remoto. DEVAGENT-001 continúa blocked; no hay ejecución ni escritura autónoma.
 - Próximo: provisionamiento y rotación seguros de la credencial HMAC, cliente de ingestión en runner aislado y lectura/listado OCP, manteniendo el endpoint apagado hasta pruebas end-to-end y autorización.
+
+
+## 51. Cliente offline de firma del agente
+
+- Nuevo `proposal_ingest_client.cjs` que genera el envelope HMAC para el endpoint privado. Solo admite destinos Supabase HTTPS/localhost de pruebas y la ruta exacta; valida clave mínima, timestamp, nonce de 256 bits y tamaño.
+- Es un constructor offline: no realiza fetch ni lee secretos. Mantiene networkPerformed/executionAllowed/sideEffectsPerformed en false. No conectado al runner.
+- 6 assertions Node y type-check explícito del endpoint/handler incluidos en CI.
+- CI #1173 terminó 3/3 success; smoke AUTONOMIQ-TEST, Edge tests, type-check y suite PostgreSQL local pasaron.
+- Sin credencial, sin deploy, sin secreto, sin llamada de red, sin ejecución automática. DEVAGENT-001 sigue blocked.
+- Próximo bloque: diseñar provisionamiento y rotación de credencial HMAC; después integración dry-run del cliente con el runner.
