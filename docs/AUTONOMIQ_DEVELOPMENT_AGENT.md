@@ -446,5 +446,5 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - `action=consume`: vuelve a comprobar usuario, hash exacto de propuesta, repositorio/rama/SHA/path, expiración y firma; consume el nonce con RPC atómico. La misma aprobación no puede usarse dos veces.
 - La tabla de tareas tiene RLS y grants privados. DEVAGENT-001 se conserva bloqueada; no existe tarea pending ni membresía de propietario provisionada.
 - Feature flag desactivado por defecto. Clave de firma no creada ni configurada. Migración no aplicada en Supabase remoto. Función no desplegada.
-- CI #1068: test Deno de seguridad del handler success. CI #1064: migración local + pgTAP success 3/3. CI #1068 completo aún en ejecución al documentar.
+- CI #1068: test Deno de seguridad del handler y suite PostgreSQL aislada (incluidas 26 pruebas pgTAP) success; 3/3 jobs success.
 - El handler no ejecuta el runner ni concede escritura: `executionAllowed: false`, `sideEffectsPerformed: false`. La siguiente fase será una frontera de ejecución aislada que vuelva a validar la aprobación y el HEAD actual, sin token de escritura GitHub.
