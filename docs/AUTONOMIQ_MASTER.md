@@ -14705,3 +14705,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1072, SHA `1abb752a02cd5c08990fe5e23740084a44af2f11`: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` finalizaron `success` (3/3). El paso del contrato del runner y la ejecución aislada de los 18 tests también finalizaron `success`.
 - Alcance deliberadamente limitado: este runner valida código existente, no reclama ni ejecuta tareas de la cola, no invoca modelos, no consume aprobaciones, no genera/aplica diffs, no crea commits y no despliega. La cola permanece `enabled: false`, `DEVAGENT-001` bloqueada y Owner Approval no provisionado/desplegado.
 - No se ha usado token de escritura, secreto, inferencia real, servicio de pago ni entorno remoto. `main` permanece intacta. Próximo bloque: integrar un contrato de tarea de solo lectura y un recibo de aprobación verificable en el host, manteniendo el contenedor sin red ni credenciales; cualquier ejecución que pudiera escribir seguirá fuera de alcance hasta revisión independiente.
+
+
+## 33. Runner conectado a snapshot read-only de la cola (2026-12-29)
+
+- Añadido `scripts/development-agent/read_only_task_snapshot.cjs`, que reutiliza el validador estricto de la cola y devuelve únicamente IDs/estados, contadores y un estado fail-closed.
+- El snapshot nunca selecciona una tarea: `selectedTask: null`, `executionAllowed: false`, `sideEffectsPerformed: false`. Si la cola está habilitada, tiene campos/rutas inválidos o la rama no coincide, devuelve `blocked`.
+- El entrypoint del sandbox carga el JSON desde el checkout read-only y exige que la cola sea válida y esté pausada antes de ejecutar cualquiera de los 19 tests. El runner host valida también el snapshot recibido.
+- Estado real de cola: `enabled: false`; `DEVAGENT-001: blocked`; 0 pendientes y 1 bloqueada. Una tarea marcada pending tampoco se selecciona mientras la cola esté desactivada.
+- Añadido test de snapshot al CI y al inventario del observador. En CI #1084, los pasos `Verify read-only development task snapshot contract` y `Run bounded read-only development-agent validation in disposable sandbox` terminaron `success`; el resto de jobs seguía en curso al documentar.
+- No se ha habilitado la cola, seleccionado tareas, consumido aprobaciones ni permitido escritura. No se han creado secretos ni tokens. La automatización programada de desarrollo sigue pausada.
