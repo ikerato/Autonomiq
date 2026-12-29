@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: agente interno de desarrollo. Generador determinista de propuestas sintéticas desde un checkout y pipeline de revisión hash-bound implementados; CI #1202 (SHA `c347925d59470d6955340ac504dcef977c8e677e`) pasó 3/3 jobs. No hay inferencia real ni conexión del productor al despachador/cola; `enabled: false`, `DEVAGENT-001` bloqueada, endpoints de ingestión/aprobación sin activar ni desplegar. El SHA del checkout se recibe como dato del caller y aún no se acredita leyendo el Git HEAD desde el propio checkout. No hay escritura ni cambios de producción.
+> Bloque activo: agente interno de desarrollo. Productor sintético enlazado a HEAD, commit, árbol y blob Git verificados dentro del contenedor read-only; CI #1228 (SHA `b9d984f5283740368e43d94e213fb10baafff044`) pasó 3/3 jobs. No hay inferencia IA ni conexión a la cola/dispatcher; cola `enabled: false`, `DEVAGENT-001` bloqueada. Sin writer, commits, deploys ni cambios de producción.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -14990,3 +14990,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Límites explícitos: esto no es todavía generación mediante IA. La sustitución la proporciona la entrada de prueba; no hay comprensión autónoma del repositorio, selección desde la cola ni conexión al runner/dispatcher. El SHA de checkout es un valor recibido por el caller y comparado con `baseSha`; el módulo aún no verifica por sí mismo el Git HEAD del checkout. No se escribe ningún archivo, no se aplica ningún diff, no se crea commit ni se realiza red.
 - Cola sigue desactivada, `DEVAGENT-001` bloqueada, sin llamadas a modelo ni gasto, sin despliegues o cambios de producción.
 - Siguiente bloque: añadir una atestación local de checkout que obtenga el HEAD real de Git de forma acotada y lo vincule a la tarea/snapshot; después construir un adaptador de tarea sintética desde el runner efímero. Mantener el pipeline sin modelo y sin writer.
+
+
+## 57. Atestación del checkout Git dentro del sandbox (2026-12-29)
+
+- Nuevo `scripts/development-agent/checkout_git_attestation.cjs`: valida el `.git/HEAD` detached del checkout efímero contra el SHA esperado, comprueba el hash criptográfico del objeto commit y del árbol, rechaza metadatos Git simbólicos, remotos y objetos manipulados. No depende del binario Git dentro del contenedor: verifica objetos Git loose con Node crypto/zlib.
+- Añadida `verifyGitPathBlob`: recorre el árbol Git y comprueba que la ruta propuesta está realmente versionada como blob regular y que su SHA coincide con el contenido leído por `proposal_checkout_snapshot.cjs`. Esto impide proponer cambios sobre un archivo no rastreado o alterado respecto al commit base.
+- El productor `deterministic_proposal_producer.cjs` ya no acepta un `checkoutCommitSha` proporcionado por el caller. Obtiene la atestación desde el checkout, valida el blob rastreado y solo entonces prepara el expediente `awaiting_owner_review`.
+- El runner `isolated_validation_runner.cjs` crea una copia Git efímera desde el commit fijado, sin remotos ni credenciales, verifica su SHA, elimina enlaces simbólicos/físicos, y la monta en Docker como solo lectura y sin red. Pasa el SHA esperado al contenedor; `sandbox_validation_entrypoint.cjs` vuelve a verificar dentro del contenedor HEAD/commit/tree antes de ejecutar el perfil. El host valida que el SHA atestado coincida con el contexto original.
+- El perfil de pruebas del agente queda en 26 tests. CI #1228, run `52523528284`, SHA `b9d984f5283740368e43d94e213fb10baafff044`: 3/3 jobs success (static-checks, resend-postgres-isolated, deployed-test-smoke). La ejecución real del runner aislado y la atestación dentro del contenedor pasaron; PostgreSQL se levantó solo en entorno efímero y smoke AUTONOMIQ-TEST success.
+- Durante el endurecimiento, CI detectó fallos de preparación/checkout Git en varias ejecuciones; se corrigió el flujo hasta obtener una ejecución final 3/3 verde. No se ocultaron ni se consideraron válidas las ejecuciones fallidas anteriores.
+- HEAD de `feature/auth-recovery-test`: `b9d984f5283740368e43d94e213fb10baafff044`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta.
+- Límites: el productor continúa siendo determinista y sintético; todavía no razona sobre tareas ni genera una modificación mediante IA. No está conectado al selector/dispatcher de la cola ni a la ingestión Supabase. No realiza inferencias, red externa, escrituras, aplicación de diffs ni commits. Cola disabled y `DEVAGENT-001` blocked.
+- Siguiente: conectar una tarea sintética acotada con el productor y el expediente de revisión en un único ciclo de extremo a extremo dentro del sandbox; mantener selección explícita de tarea, sin modelo real ni writer. Después validar presupuesto y autorización antes de cualquier inferencia.
