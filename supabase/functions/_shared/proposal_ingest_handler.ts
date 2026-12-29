@@ -1,4 +1,6 @@
 import { buildCorsHeaders, parseRequiredAllowedOrigins } from "./security.ts";
+import { verifyGitHubActionsOidcToken } from "./github_actions_oidc_verifier.ts";
+import { verifyStoredPolicy } from "./autonomy_policy_handler.ts";
 
 type AdminClient = {
   rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: any }>;
@@ -46,7 +48,7 @@ function fromHex(value: string) {
 async function digest(algorithm: AlgorithmIdentifier, value: string, cryptoImpl: Crypto) {
   return hex(new Uint8Array(await cryptoImpl.subtle.digest(algorithm, new TextEncoder().encode(value))));
 }
-async function validRecord(record: unknown, cryptoImpl: Crypto): Promise<boolean> {
+export async function validateProposalReviewRecord(record: unknown, cryptoImpl: Crypto): Promise<boolean> {
   if (!exactKeys(record, RECORD_KEYS)) return false;
   if (record.version !== 1 || typeof record.reviewId !== "string" ||
       !/^REV-[A-Z0-9-]{3,48}$/.test(record.reviewId) ||
@@ -163,7 +165,7 @@ export function createProposalIngestHandler(deps: ProposalIngestDependencies) {
       if (!await verifySignature(keyText, signedPayload, signature, cryptoImpl)) {
         return respond({ error: "Agent signature invalid" }, 401);
       }
-      if (!await validRecord(body.record, cryptoImpl)) return respond({ error: "Proposal review record invalid" }, 400);
+      if (!await validateProposalReviewRecord(body.record, cryptoImpl)) return respond({ error: "Proposal review record invalid" }, 400);
       const admin = deps.createAdmin(url, serviceKey);
       const { data, error } = await admin.rpc("ingest_platform_development_proposal_review", {
         p_nonce: nonce, p_record: body.record,
@@ -175,6 +177,142 @@ export function createProposalIngestHandler(deps: ProposalIngestDependencies) {
       }, 201);
     } catch {
       return respond({ error: "Agent ingestion temporarily unavailable" }, 503);
+    }
+  };
+}
+
+
+type OidcAdminClient = {
+  from(table: string): {
+    select(columns: string): any;
+    eq(column: string, value: unknown): any;
+    is(column: string, value: null): any;
+    maybeSingle(): PromiseLike<{ data: any; error: any }>;
+  };
+  rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: any }>;
+};
+export type OidcProposalIngestDependencies = {
+  env(name: string): string | undefined;
+  createAdmin(url: string, key: string): OidcAdminClient;
+  now?: () => number;
+  crypto?: Crypto;
+  fetchImpl?: typeof fetch;
+};
+const OIDC_EXPECTATION = {
+  audience: "autonomiq-development-agent",
+  repository: "ikerato/Autonomiq" as const,
+  repositoryId: "1503359773" as const,
+  repositoryOwnerId: "371124626" as const,
+  ref: "refs/heads/feature/auth-recovery-test" as const,
+  workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test" as const,
+};
+async function readBoundedBody(request: Request): Promise<unknown> {
+  const declaredLength = Number(request.headers.get("content-length") || "0");
+  if (declaredLength > MAX_BODY_BYTES + 20 * 1024 || !request.body) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > MAX_BODY_BYTES + 20 * 1024) { await reader.cancel(); return null; }
+      chunks.push(part.value);
+    }
+  } catch { return null; }
+  finally { reader.releaseLock(); }
+  try {
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch { return null; }
+}
+export function createOidcProposalIngestHandler(deps: OidcProposalIngestDependencies) {
+  return async (request: Request): Promise<Response> => {
+    const origins = parseRequiredAllowedOrigins(deps.env("APP_ALLOWED_ORIGINS"));
+    const cors = buildCorsHeaders(request, origins);
+    const respond = (body: unknown, status = 200) => json(body, status, cors);
+    if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
+    if (request.method !== "POST") return respond({ error: "Method not allowed" }, 405);
+    const origin = request.headers.get("Origin");
+    if (origin && !origins.includes(origin)) return respond({ error: "Origin not allowed" }, 403);
+    if (deps.env("PLATFORM_AGENT_OIDC_INGEST_ENABLED") !== "true") {
+      return respond({ error: "OIDC proposal ingestion is disabled" }, 503);
+    }
+    const url = deps.env("SUPABASE_URL");
+    const serviceKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
+    const signingKey = deps.env("PLATFORM_AUTONOMY_POLICY_SIGNING_KEY");
+    if (!url || !serviceKey || !signingKey || new TextEncoder().encode(signingKey).length < 32) {
+      return respond({ error: "OIDC proposal ingestion is not configured" }, 503);
+    }
+    const body = await readBoundedBody(request);
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        Object.keys(body).length !== 2 || !Object.hasOwn(body, "token") ||
+        !Object.hasOwn(body, "record") || typeof (body as any).token !== "string" ||
+        (body as any).token.length < 1 || (body as any).token.length > 16 * 1024) {
+      return respond({ error: "Invalid OIDC proposal envelope" }, 400);
+    }
+    try {
+      const cryptoImpl = deps.crypto ?? crypto;
+      const now = (deps.now ?? Date.now)();
+      if (!Number.isSafeInteger(now) || now < 0) return respond({ error: "OIDC ingestion clock unavailable" }, 503);
+      if (!await validateProposalReviewRecord((body as any).record, cryptoImpl)) {
+        return respond({ error: "Proposal review record invalid" }, 400);
+      }
+      const identityResult = await verifyGitHubActionsOidcToken((body as any).token, OIDC_EXPECTATION, {
+        fetchImpl: deps.fetchImpl, now, cryptoImpl,
+      });
+      if (!identityResult.verified || !identityResult.identity) {
+        return respond({ error: "GitHub Actions identity rejected", reason: identityResult.reason }, 401);
+      }
+      const admin = deps.createAdmin(url, serviceKey);
+      const { data: activePolicy, error: policyError } = await admin.from("platform_autonomy_policies")
+        .select("policy_id, owner_user_id, policy_sha256, policy_payload, issued_at, expires_at, status, revoked_at")
+        .eq("status", "active").maybeSingle();
+      if (policyError) return respond({ error: "Autonomy policy verification unavailable" }, 503);
+      const ownerId = activePolicy?.owner_user_id;
+      if (typeof ownerId !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(ownerId)) {
+        return respond({ error: "Active owner policy not found" }, 409);
+      }
+      const { data: membership, error: membershipError } = await admin.from("platform_memberships")
+        .select("user_id").eq("user_id", ownerId).eq("role", "platform_owner")
+        .eq("status", "active").is("revoked_at", null).maybeSingle();
+      if (membershipError || !membership) return respond({ error: "Platform owner membership inactive" }, 403);
+      const policyCheck = await verifyStoredPolicy(activePolicy, ownerId, signingKey, cryptoImpl, now);
+      if (!policyCheck.verified) return respond({ error: "Active owner policy integrity check failed" }, 409);
+      const identity = identityResult.identity;
+      const { data, error } = await admin.rpc("ingest_platform_development_proposal_review_oidc", {
+        p_policy_id: policyCheck.policyId,
+        p_owner_user_id: ownerId,
+        p_jti: identity.jti,
+        p_audience: identity.audience,
+        p_repository: identity.repository,
+        p_repository_id: identity.repositoryId,
+        p_repository_owner: identity.repositoryOwner,
+        p_repository_owner_id: identity.repositoryOwnerId,
+        p_repository_visibility: identity.repositoryVisibility,
+        p_ref: identity.ref,
+        p_commit_sha: identity.sha,
+        p_workflow_ref: identity.workflowRef,
+        p_workflow_sha: identity.sha,
+        p_event_name: identity.eventName,
+        p_runner_environment: identity.runnerEnvironment,
+        p_run_id: identity.runId,
+        p_run_attempt: Number(identity.runAttempt),
+        p_token_issued_at: new Date(identity.issuedAt * 1000).toISOString(),
+        p_token_expires_at: new Date(identity.expiresAt * 1000).toISOString(),
+        p_record: (body as any).record,
+      });
+      if (error || data !== true) return respond({ error: "OIDC proposal replay, policy or review rejected" }, 409);
+      return respond({
+        success: true, reviewId: (body as any).record.reviewId,
+        runnerIdentityVerified: true, replayChecked: true,
+        approvalRequired: true, executionAllowed: false, sideEffectsPerformed: false,
+      }, 201);
+    } catch {
+      return respond({ error: "OIDC proposal ingestion temporarily unavailable" }, 503);
     }
   };
 }
