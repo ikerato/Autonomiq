@@ -85,3 +85,5 @@ This is a host recommendation, not authorization to create a secret, add a crede
 - CI #1310 completed 3/3 success. Local Supabase applied migration `202612290006` and all 23 pgTAP assertions for the private OIDC replay ledger passed. OIDC remains disabled; no real token or workflow permission was used.
 
 - CI #1316 also validates the first deterministic host-side proposal writer: a single allowlisted file is applied only inside a temporary export; the source checkout remains unchanged and no model code or commands execute. The workspace is not yet mounted into Docker for tests.
+
+- CI #1322 validates the complete temporary proposal cycle: deterministic patch applied only to an ephemeral workspace, synthetic local validation commit, Docker read-only tests (31/31), host inspection and cleanup. The real branch checkout remains unchanged; no model provider is called.
