@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: atestación local Docker validada en CI #1282 (3/3). Verificador GitHub Actions OIDC RS256 implementado como módulo puro; CI #1292 pendiente. Aún no está conectado ni se solicitan tokens; no hay `id-token: write`, ledger anti-replay, writer ni ejecución autónoma. `executionAllowed` false.
+> Bloque activo: atestación local Docker validada (#1282) y verificador GitHub Actions OIDC RS256 validado en CI #1296 (3/3). El verificador sigue siendo módulo puro: no está conectado ni se solicitan tokens; no hay `id-token: write`, ledger anti-replay, writer ni ejecución autónoma. `executionAllowed` false.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15151,3 +15151,5 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1292, commit `b5c73c3ff534de434e3956d693a47c97daefc6dc`: pendiente de ejecución al registrar este bloque. El intento #1290 detectó y documentó errores de tipos (BufferSource, reloj inyectado y narrowing de resultado); corregidos en el commit actual. No declarar el verificador validado hasta CI verde.
 - Límites actuales: no se solicita ningún token OIDC; no se ha concedido `id-token: write`; no existe todavía el workflow dedicado; no se persiste ni consume `jti` en ledger (replayChecked false); no se integra la identidad con la política de autonomía. El resultado de verificación mantiene `executionAllowed: false` y `sideEffectsPerformed: false`.
 - Próximo bloque tras CI verde: conectar el verificador a una acción de comprobación server-side que reciba el token como bearer, valide una política activa y registre atómicamente el `jti` para impedir replay, manteniendo el permiso de ejecución apagado. Después crear un workflow dedicado manual y read-only con `id-token: write` limitado solo a ese job, sin secretos ni permisos GitHub de escritura.
+
+- Cierre CI #1296 para commit `a177b274eb64ce0b8b3e0cc8a8857c374da40afe`: **3/3 jobs success**. `static-checks` incluye `deno check` y `deno test` del verificador GitHub OIDC RS256, más tests negativos de claves débiles/duplicadas; `deployed-test-smoke` y `resend-postgres-isolated` también pasaron. Solo se usaron claves y tokens sintéticos. El verificador continúa sin conectarse a Supabase ni solicitar OIDC real.
