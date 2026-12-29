@@ -179,3 +179,12 @@ Esto não significa autonomia irrestricta: acciones económicas, externas, de pr
 ### Sandbox host observation (2026-12-29)
 
 The trusted host-side inspection module is .github/agent-runner/sandbox_host_observation.cjs, outside the worker proposal allowlist. The runner must use create -> inspect (state created) -> validate -> start --attach -> inspect (state exited) -> cleanup. Never replace this with docker run. The pre-start observation is local evidence only (trustLevel host_observed_unverified); it does not authorize execution or satisfy the server-side OIDC/attestation gate. CI #1391 passed all 3 jobs after retrying a transient Supabase local-registry/port infrastructure failure.
+
+
+## 84. Ruta alternativa de prueba OIDC real desde CI push (2026-12-29)
+
+- Se añadió un job opcional a `.github/workflows/autonomiq-checks.yml`, activable solo cuando el mensaje de commit contiene `[run-oidc-check]`. `id-token: write` está limitado a ese job; el workflow global mantiene `contents: read` y el job no llama a Supabase, no guarda el token y solo imprime claims no sensibles. La verificación espera exactamente repo, IDs, rama, SHA, workflow y evento `push`.
+- Se añadió `.github/agent-runner/verify-live-oidc-push.ts`; el verificador OIDC acepta ahora un `eventName` esperado explícito (por defecto sigue siendo `workflow_dispatch`, que mantiene la expectativa del endpoint server-side). Esta prueba push no concede aceptación al endpoint Supabase ni ejecución.
+- El primer intento real #1409 consiguió emitir el token, pero Deno bloqueó el host dinámico `run-actions-1-azure-eastus.actions.githubusercontent.com`; se amplió la allowlist de red a `actions.githubusercontent.com` en ambos workflows. No se imprimió ni persistió el token.
+- CI #1411 validó con éxito `static-checks` y `deployed-test-smoke`; `resend-postgres-isolated` seguía ejecutándose al registrar esta nota. El job OIDC se omitió intencionadamente porque el commit no incluía el marcador; la nueva prueba live aún debe repetirse con el allowlist corregido.
+- No se ha habilitado OIDC en Supabase ni se ha añadido secreto. La aceptación server-side sigue limitada al workflow manual dedicado y `executionAllowed=false`.
