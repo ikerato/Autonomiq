@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { validatePreStartInspection } = require("../../.github/agent-runner/sandbox_host_observation.cjs");
 
 const REPOSITORY = "ikerato/Autonomiq";
 const BRANCH = "feature/auth-recovery-test";
@@ -32,7 +33,7 @@ function buildDockerArgs({ imageId, checkoutPath, cidFile, uid, gid, commitSha }
     throw new TypeError("sandbox_mount_or_identity_invalid");
   }
   return [
-    "run", "--cidfile", cidFile,
+    "create", "--cidfile", cidFile,
     "--network", "none",
     "--read-only",
     "--user", `${uid}:${gid}`,
@@ -251,18 +252,29 @@ function runIsolatedValidation(context, dependencies = {}) {
       throw new Error("sandbox_image_environment_invalid");
     }
     const args = buildDockerArgs({ imageId, checkoutPath: checkout, cidFile, uid, gid, commitSha: context.commitSha });
-    failureStage = "execute_read_only_sandbox";
-    const docker = spawn("docker", args, {
+    failureStage = "create_unstarted_read_only_sandbox";
+    const createdId = run("docker", args, 30000, 1024 * 1024);
+    if (!/^[a-f0-9]{64}$/.test(createdId) || !fs.existsSync(cidFile)) throw new Error("sandbox_container_id_invalid");
+    const containerId = fs.readFileSync(cidFile, "utf8").trim();
+    if (containerId !== createdId) throw new Error("sandbox_container_id_mismatch");
+    failureStage = "verify_host_container_prestart_inspection";
+    const preStartText = run("docker", ["inspect", containerId], 30000, 1024 * 1024);
+    let preStartInspection;
+    try { preStartInspection = JSON.parse(preStartText); } catch { throw new Error("sandbox_docker_prestart_inspect_invalid"); }
+    const preStartVerification = validatePreStartInspection(preStartInspection, {
+      containerId, imageId, commitSha: context.commitSha,
+      checkoutPath: checkout, user: `${uid}:${gid}`, baseImageEnv,
+    });
+    if (!preStartVerification.accepted) throw new Error("sandbox_host_prestart_attestation_rejected:" + preStartVerification.errors.join(","));
+    failureStage = "execute_preinspected_read_only_sandbox";
+    const docker = spawn("docker", ["start", "--attach", containerId], {
       cwd: sourceRoot, encoding: "utf8", timeout: 240000, maxBuffer: MAX_CONTAINER_OUTPUT,
       windowsHide: true,
       env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp" },
     });
     const output = String(docker.stdout ?? "").trim();
     if (docker.error || docker.signal) throw new Error("sandbox_validation_execution_failed");
-    failureStage = "verify_host_container_inspection";
-    if (!fs.existsSync(cidFile)) throw new Error("sandbox_container_id_missing");
-    const containerId = fs.readFileSync(cidFile, "utf8").trim();
-    if (!/^[a-f0-9]{64}$/.test(containerId)) throw new Error("sandbox_container_id_invalid");
+    failureStage = "verify_host_container_postrun_inspection";
     const inspectedText = run("docker", ["inspect", containerId], 30000, 1024 * 1024);
     let inspected;
     try { inspected = JSON.parse(inspectedText); } catch { throw new Error("sandbox_docker_inspect_invalid"); }
@@ -271,6 +283,7 @@ function runIsolatedValidation(context, dependencies = {}) {
       checkoutPath: checkout, user: `${uid}:${gid}`, exitCode: docker.status, baseImageEnv,
     });
     if (!hostVerification.accepted) throw new Error("sandbox_host_attestation_rejected:" + hostVerification.errors.join(","));
+    hostVerification.attestation.preStartObservation = preStartVerification.attestation;
     failureStage = "validate_sandbox_report";
     if (docker.status !== 0 && !output) throw new Error("sandbox_validation_execution_failed");
     try { report = JSON.parse(output); } catch { throw new Error("sandbox_validation_report_invalid"); }
