@@ -66,15 +66,26 @@ function readProposalBaseFileSnapshot({ repository, branch, repositoryRoot, task
       return reject("proposal_path_outside_checkout");
     }
 
-    const content = fs.readFileSync(current, "utf8");
+    const flags = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0);
+    const descriptor = fs.openSync(current, flags);
+    let content;
+    try {
+      const before = fs.fstatSync(descriptor);
+      if (!before.isFile() || before.nlink !== 1 || before.size > MAX_BASE_CONTENT_BYTES) {
+        return reject("proposal_base_file_metadata_invalid");
+      }
+      content = fs.readFileSync(descriptor, "utf8");
+      const after = fs.fstatSync(descriptor);
+      if (!after.isFile() || after.nlink !== 1 || after.ino !== before.ino ||
+          after.dev !== before.dev || after.size !== before.size) {
+        return reject("proposal_base_changed_during_read");
+      }
+    } finally {
+      fs.closeSync(descriptor);
+    }
     if (Buffer.byteLength(content, "utf8") > MAX_BASE_CONTENT_BYTES ||
         content.includes("\0") || content.includes("\r")) {
       return reject("proposal_base_content_invalid");
-    }
-    const after = fs.lstatSync(current);
-    if (!after.isFile() || after.isSymbolicLink() || after.nlink !== 1 ||
-        after.ino !== fs.statSync(current).ino) {
-      return reject("proposal_base_changed_during_read");
     }
 
     return {
