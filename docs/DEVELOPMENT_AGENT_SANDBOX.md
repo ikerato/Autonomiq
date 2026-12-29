@@ -155,3 +155,8 @@ El contenedor nunca recibe permisos de escritura ni red. La escritura determinis
 ## Gemini request contract — CI #1346
 
 The adapter builds a bounded Gemini REST request offline but explicitly marks model calls disabled. It does not read an API key or perform network requests. Secret-like source snapshots and generated outputs are rejected. CI #1346 passed all 3 jobs; no real Gemini request was made.
+
+
+## OIDC-bound proposal ingestion — CI #1361
+
+The new \`platform-proposal-ingest-oidc\` Edge Function validates a GitHub Actions JWT, the active owner-bound policy, and the exact proposal base SHA. It calls one service-role-only SQL RPC that consumes the one-run identity and inserts the pending review in a single transaction. Tests use synthetic JWTs and mocked JWKS; no real GitHub token was issued. The endpoint remains gated off, no workflow has \`id-token: write\`, and no remote migration or deployment occurred.
