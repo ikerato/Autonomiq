@@ -106,14 +106,14 @@ end;
 $function$;
 
 revoke all on function public.ingest_platform_development_proposal_review_oidc(
-  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz,jsonb,jsonb,text,jsonb
+  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz,jsonb,text,jsonb
 ) from public, anon, authenticated;
 grant execute on function public.ingest_platform_development_proposal_review_oidc(
-  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz,jsonb,jsonb,text,jsonb
+  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz,jsonb,text,jsonb
 ) to service_role;
 
 comment on function public.ingest_platform_development_proposal_review_oidc(
-  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz,jsonb,jsonb,text,jsonb
+  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz,jsonb,text,jsonb
 ) is
   'Atomically consumes a verified one-run GitHub Actions OIDC identity and stores one pending proposal review with sandbox inspection evidence. Never grants approval or execution.';
 
