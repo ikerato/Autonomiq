@@ -63,7 +63,7 @@ try {
   assert.ok(changedBase.errors.includes("base_blob_sha_mismatch"));
   assert.equal(changedBase.executionAllowed, false);
   assert.equal(changedBase.filesWritten, 0);
-  console.log("Development agent checkout-to-review dry run: 16 assertions passed.");
+  console.log("Development agent checkout-to-review dry run: 17 assertions passed.");
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }
