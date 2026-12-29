@@ -85,6 +85,9 @@ jobs:
       - name: Verify GitHub observer to task-draft snapshot binding
         run: node tests/development-agent-read-only-observer-task-draft.spec.cjs
 
+      - name: Verify owner-signed bounded autonomy policy without execution
+        run: node tests/development-agent-autonomy-policy-contract.spec.cjs
+
       - name: Verify actual Git HEAD attestation from checkout
         run: node tests/development-agent-checkout-git-attestation.spec.cjs
 
