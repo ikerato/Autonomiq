@@ -71,7 +71,8 @@ async function observeDevelopmentRepository(options = {}) {
     }
 
     const ciRuns = runsPayload.workflow_runs
-      .filter((run) => run && run.head_branch === ALLOWED_BRANCH)
+      .filter((run) => run && run.head_branch === ALLOWED_BRANCH && run.path === ".github/workflows/autonomiq-checks.yml" && typeof run.created_at === "string" && Number.isFinite(Date.parse(run.created_at)))
+      .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
       .map((run) => ({
         id: String(run.id),
         branch: run.head_branch,
