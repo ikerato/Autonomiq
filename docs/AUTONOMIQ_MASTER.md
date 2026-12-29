@@ -14474,3 +14474,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El código del agente, su bootstrap, cola, harness, workflows, configuración CI, Supabase y runtime de negocio quedan fuera de cualquier propuesta de modificación. Se añaden tests negativos específicos.
 - Commits: contrato `fef517b365f5e1728ef58160c2fa6268869d0324`; tests `d2f210752c4e3fcce32887e39b8a07ba0c9dde5c`. CI pendiente.
 - En el CI anterior `52414495063`, los tests específicos de sandbox, benchmark, schema, adapter y runner habían pasado; `static-checks` y PostgreSQL seguían en curso al consultar. El smoke TEST había pasado.
+
+
+### Esquema cerrado de la cola de tareas — 2026-12-29
+
+- CI `52414694216` completado con los tres jobs en verde: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. No se desplegó nada: los workflows de Resend/email continúan omitidos.
+- Se endurece `task_queue.cjs`: objetos planos, claves permitidas explícitas en cola y tarea, rechazo de propiedades desconocidas, rutas permitidas duplicadas y dependencias duplicadas. Se mantiene `enabled: false`, una tarea máxima y la rama exacta de pruebas.
+- Nuevos tests negativos para campos `command`/`environment` y duplicados. Commits: cola `7c7e039c573c8c1354b26046f5d6c95e99810505`; tests `9375a91c616b7da0bae2109ce80b067642fda1fc`. CI pendiente.
+- El validador de propuestas limita los diffs a `docs/` y `tests/`; el endurecimiento manual de la cola no amplía esos permisos. No se ha habilitado escritura ni ejecución autónoma.
