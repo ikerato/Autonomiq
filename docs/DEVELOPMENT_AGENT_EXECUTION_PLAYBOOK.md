@@ -218,3 +218,8 @@ The trusted host-side inspection module is .github/agent-runner/sandbox_host_obs
 - Cola `enabled=false`; no habilitar scheduling/loop continuo. Automatización programada pausada.
 - Compare: 2309 ahead / 5 behind (diverged). No sincronizar ramas automáticamente.
 - Siguiente bloque seguro: contrato offline de handoff OIDC→sandbox, con anti-replay, expiración, audience y SHA exacto; sin side effects ni permisos de escritura.
+
+
+## Registro CI — 2026-12-29
+
+Runs #1436, #1439 y #1442 terminaron `success` en los tres jobs obligatorios (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`). En #1442, el job opcional OIDC real fue `skipped`; tampoco se ejecutaron los tests autenticados de Resend/preferencias/Gemini en el smoke de TEST. Por tanto, este CI valida los contratos offline y los jobs indicados, pero no la identidad OIDC `workflow_dispatch`, la autenticidad server-side de sandbox ni las rutas autenticadas omitidas. Mantener el sistema fail-closed y las automatizaciones de desarrollo deshabilitadas.
