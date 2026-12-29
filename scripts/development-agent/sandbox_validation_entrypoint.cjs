@@ -24,6 +24,7 @@ const PROFILES = Object.freeze({
     "tests/development-agent-synthetic-task-cycle.spec.cjs",
     "tests/development-agent-read-only-task-draft.spec.cjs",
     "tests/development-agent-read-only-observer-task-draft.spec.cjs",
+    "tests/development-agent-autonomy-policy-contract.spec.cjs",
     "tests/development-agent-checkout-git-attestation.spec.cjs",
     "tests/development-agent-owner-approval-contract.spec.cjs",
     "tests/development-agent-sandbox-policy.spec.cjs",
