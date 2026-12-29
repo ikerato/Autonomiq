@@ -15538,3 +15538,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Updated `supabase/tests/platform_autonomy_policy.test.sql` (three policy payloads) and `supabase/tests/platform_autonomy_runner_attestations.test.sql` (runner policy payload) to include the exact synthetic 40-hex source commit matching their OIDC claims.
 - The current run #1485 was started before these test-fixture commits and therefore does not validate the correction. A subsequent code-triggered CI run must pass all required jobs.
 - Migration remains local/CI-only; no remote Supabase push or deployment.
+
+
+## Commit-bound policy validation passed — CI #1487 — 2026-12-29
+
+- CI #1487 (`52606473469`), code SHA `b6adfb95f1653bcde8f6c87f9a8b5c45b0ec504d`: required jobs all succeeded — `static-checks`, `resend-postgres-isolated` (including local migrations and 485 pgTAP assertions), and `deployed-test-smoke`. Optional real GitHub OIDC identity proof was skipped, so this run does not validate the dedicated `workflow_dispatch` OIDC path.
+- The unique migration `202612290009_bind_autonomy_policy_to_commit.sql` applies in isolated PostgreSQL; SQL policy issuance and attestation fixtures now include and bind the exact approved commit SHA.
+- This confirms CI/isolated SQL and tests only. No migration was applied to remote Supabase; no worker/writer or autonomy flag was enabled; execution remains `executionAllowed=false`.
+- Next security gate: prove the dedicated workflow's real `workflow_dispatch` OIDC identity, then design and validate a trusted host-side sandbox attestation path. Do not treat the earlier `push` OIDC proof as equivalent.
