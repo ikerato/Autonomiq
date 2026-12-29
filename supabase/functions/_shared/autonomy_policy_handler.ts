@@ -1,0 +1,174 @@
+import { buildCorsHeaders, parseRequiredAllowedOrigins } from "./security.ts";
+
+type Query = PromiseLike<{ data: any; error: any }> & {
+  select(columns: string): Query;
+  eq(column: string, value: unknown): Query;
+  maybeSingle(): PromiseLike<{ data: any; error: any }>;
+};
+type AdminClient = {
+  from(table: string): Query;
+  rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: any }>;
+};
+type UserClient = {
+  auth: { getUser(): PromiseLike<{ data: { user: any }; error: any }> };
+};
+export type AutonomyPolicyDependencies = {
+  env(name: string): string | undefined;
+  createUserClient(url: string, key: string, authorization: string): UserClient;
+  createAdmin(url: string, key: string): AdminClient;
+  now?: () => number;
+  crypto?: Crypto;
+};
+const REPOSITORY = "ikerato/Autonomiq";
+const BRANCH = "feature/auth-recovery-test";
+const MAX_POLICY_MS = 30 * 24 * 60 * 60 * 1000;
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const POLICY_FIELDS = [
+  "version", "policyId", "repository", "branch", "ownerSubject",
+  "issuedAt", "expiresAt", "maxTasksPerRun", "maxFilesPerTask",
+  "maxChangedLines", "maxRetries", "allowedPathPrefixes", "allowedOperations",
+] as const;
+const PATH_PREFIXES = ["docs/", "tests/", "scripts/development-agent/"];
+const OPERATIONS = ["isolated_patch", "run_tests", "generate_report"];
+function json(body: unknown, status: number, headers: Record<string, string>) {
+  return new Response(JSON.stringify(body), { status, headers: { ...headers, "Cache-Control": "no-store" } });
+}
+function hex(bytes: Uint8Array) {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+async function sign(payload: string, keyText: string, cryptoImpl: Crypto) {
+  const key = await cryptoImpl.subtle.importKey("raw", new TextEncoder().encode(keyText),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(new Uint8Array(await cryptoImpl.subtle.sign("HMAC", key, new TextEncoder().encode(payload))));
+}
+async function sha256(payload: string, cryptoImpl: Crypto) {
+  return hex(new Uint8Array(await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(payload))));
+}
+function orderedPayload(policy: Record<string, unknown>) {
+  return JSON.stringify(Object.fromEntries(POLICY_FIELDS.map((field) => [field, policy[field]])));
+}
+function policyRecord(policy: Record<string, unknown>) {
+  return JSON.stringify({ ...Object.fromEntries(POLICY_FIELDS.map((field) => [field, policy[field]])), signature: policy.signature });
+}
+function requestBodyValid(value: unknown): value is { action: "issue" | "status" | "revoke" } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  return keys.length === 1 && keys[0] === "action" &&
+    ["issue", "status", "revoke"].includes(String((value as Record<string, unknown>).action));
+}
+async function readJson(request: Request) {
+  try {
+    const length = Number(request.headers.get("content-length") || "0");
+    if (length > 1024 || !request.body) return null;
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (bytes.byteLength > 1024) return null;
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch { return null; }
+}
+export function createAutonomyPolicyHandler(deps: AutonomyPolicyDependencies) {
+  return async (request: Request): Promise<Response> => {
+    const origins = parseRequiredAllowedOrigins(deps.env("APP_ALLOWED_ORIGINS"));
+    const cors = buildCorsHeaders(request, origins);
+    const respond = (body: unknown, status = 200) => json(body, status, cors);
+    if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
+    if (request.method !== "POST") return respond({ error: "Method not allowed" }, 405);
+    const origin = request.headers.get("Origin");
+    if (origin && !origins.includes(origin)) return respond({ error: "Origin not allowed" }, 403);
+    if (deps.env("PLATFORM_AUTONOMY_POLICY_ENABLED") !== "true") {
+      return respond({ error: "Autonomy policy management is disabled" }, 503);
+    }
+    const authorization = request.headers.get("Authorization");
+    if (!authorization?.startsWith("Bearer ") || authorization.length <= 7) {
+      return respond({ error: "Authentication required" }, 401);
+    }
+    const body = await readJson(request);
+    if (!requestBodyValid(body)) return respond({ error: "Invalid autonomy policy request" }, 400);
+    const url = deps.env("SUPABASE_URL");
+    const anonKey = deps.env("SUPABASE_ANON_KEY");
+    const serviceKey = deps.env("SUPABASE_SERVICE_ROLE_KEY");
+    const signingKey = deps.env("PLATFORM_AUTONOMY_POLICY_SIGNING_KEY");
+    if (!url || !anonKey || !serviceKey || !signingKey ||
+        new TextEncoder().encode(signingKey).length < 32) {
+      return respond({ error: "Autonomy policy service is not configured" }, 503);
+    }
+    try {
+      const userClient = deps.createUserClient(url, anonKey, authorization);
+      const { data: userData, error: authError } = await userClient.auth.getUser();
+      const ownerId = userData.user?.id;
+      if (authError || typeof ownerId !== "string" || !UUID.test(ownerId)) {
+        return respond({ error: "Invalid session" }, 401);
+      }
+      const admin = deps.createAdmin(url, serviceKey);
+      const { data: membership, error: membershipError } = await admin.from("platform_memberships")
+        .select("user_id").eq("user_id", ownerId).eq("role", "platform_owner")
+        .eq("status", "active").maybeSingle();
+      if (membershipError || !membership) return respond({ error: "Platform owner access denied" }, 403);
+      const cryptoImpl = deps.crypto ?? crypto;
+      const now = (deps.now ?? Date.now)();
+      if (!Number.isSafeInteger(now) || now < 0) return respond({ error: "Policy clock unavailable" }, 503);
+
+      if (body.action === "issue") {
+        const nonce = new Uint8Array(16);
+        cryptoImpl.getRandomValues(nonce);
+        const policy: Record<string, unknown> = {
+          version: 1,
+          policyId: "AUP-" + hex(nonce).toUpperCase(),
+          repository: REPOSITORY,
+          branch: BRANCH,
+          ownerSubject: ownerId,
+          issuedAt: now,
+          expiresAt: now + MAX_POLICY_MS,
+          maxTasksPerRun: 1,
+          maxFilesPerTask: 1,
+          maxChangedLines: 40,
+          maxRetries: 1,
+          allowedPathPrefixes: PATH_PREFIXES,
+          allowedOperations: OPERATIONS,
+        };
+        policy.signature = await sign(orderedPayload(policy), signingKey, cryptoImpl);
+        const policySha256 = await sha256(policyRecord(policy), cryptoImpl);
+        const { data, error } = await admin.rpc("issue_platform_autonomy_policy", {
+          p_owner_user_id: ownerId,
+          p_policy_id: policy.policyId,
+          p_policy_sha256: policySha256,
+          p_policy_payload: policy,
+          p_expires_at: new Date(policy.expiresAt as number).toISOString(),
+        });
+        if (error || data !== true) return respond({ error: "Could not issue autonomy policy" }, 409);
+        return respond({
+          success: true, policy, policySha256,
+          approvalRequired: false, executionAllowed: false, sideEffectsPerformed: false,
+        }, 201);
+      }
+
+      if (body.action === "revoke") {
+        const { data, error } = await admin.rpc("revoke_platform_autonomy_policy", {
+          p_owner_user_id: ownerId,
+        });
+        if (error) return respond({ error: "Could not revoke autonomy policy" }, 503);
+        return respond({
+          success: true, revoked: data === true,
+          executionAllowed: false, sideEffectsPerformed: false,
+        });
+      }
+
+      const { data: active, error: statusError } = await admin.from("platform_autonomy_policies")
+        .select("policy_id, policy_sha256, issued_at, expires_at, status")
+        .eq("owner_user_id", ownerId).eq("status", "active").maybeSingle();
+      if (statusError) return respond({ error: "Autonomy policy status unavailable" }, 503);
+      const expiresAt = active?.expires_at ? Date.parse(active.expires_at) : NaN;
+      const isActive = !!active && Number.isFinite(expiresAt) && expiresAt > now;
+      return respond({
+        success: true,
+        active: isActive,
+        policyId: isActive ? active.policy_id : null,
+        policySha256: isActive ? active.policy_sha256 : null,
+        expiresAt: isActive ? active.expires_at : null,
+        executionAllowed: false,
+        sideEffectsPerformed: false,
+      });
+    } catch {
+      return respond({ error: "Autonomy policy service is temporarily unavailable" }, 503);
+    }
+  };
+}
