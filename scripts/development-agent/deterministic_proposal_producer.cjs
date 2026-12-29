@@ -4,6 +4,7 @@ const crypto = require("node:crypto");
 const { isSafeRepoPath } = require("./task_queue.cjs");
 const { readProposalBaseFileSnapshot } = require("./proposal_checkout_snapshot.cjs");
 const { prepareProposalDryRunFromCheckout } = require("./proposal_checkout_dry_run.cjs");
+const { attestGitCheckout } = require("./checkout_git_attestation.cjs");
 
 const REPOSITORY = "ikerato/Autonomiq";
 const BRANCH = "feature/auth-recovery-test";
@@ -39,7 +40,7 @@ function buildSingleLineDiff(filePath, lineNumber, oldLine, newLine) {
 
 function produceDeterministicProposalFromCheckout(input) {
   const keys = [
-    "repository", "branch", "baseSha", "checkoutCommitSha", "repositoryRoot",
+    "repository", "branch", "baseSha", "repositoryRoot",
     "task", "proposalPath", "oldLine", "newLine", "createdAt",
   ];
   if (!input || typeof input !== "object" || Array.isArray(input) ||
@@ -49,8 +50,7 @@ function produceDeterministicProposalFromCheckout(input) {
   }
   if (input.repository !== REPOSITORY) return blocked(["repository_not_allowed"]);
   if (input.branch !== BRANCH) return blocked(["branch_not_allowed"]);
-  if (typeof input.baseSha !== "string" || !/^[a-f0-9]{40}$/.test(input.baseSha) ||
-      input.checkoutCommitSha !== input.baseSha) {
+  if (typeof input.baseSha !== "string" || !/^[a-f0-9]{40}$/.test(input.baseSha)) {
     return blocked(["checkout_base_sha_mismatch"]);
   }
   if (!Number.isSafeInteger(input.createdAt) || input.createdAt < 0) {
@@ -74,6 +74,14 @@ function produceDeterministicProposalFromCheckout(input) {
         (allowed.endsWith("/") ? input.proposalPath.startsWith(allowed) : input.proposalPath === allowed))) {
     return blocked(["proposal_path_outside_task_allowlist"]);
   }
+
+  const attestation = attestGitCheckout({
+    repository: input.repository,
+    branch: input.branch,
+    repositoryRoot: input.repositoryRoot,
+    expectedCommitSha: input.baseSha,
+  });
+  if (!attestation.accepted) return blocked([attestation.error]);
 
   const snapshot = readProposalBaseFileSnapshot({
     repository: input.repository,
@@ -120,7 +128,7 @@ function produceDeterministicProposalFromCheckout(input) {
     repository: input.repository,
     branch: input.branch,
     baseSha: input.baseSha,
-    checkoutCommitSha: input.checkoutCommitSha,
+    checkoutCommitSha: attestation.attestation.commitSha,
     repositoryRoot: input.repositoryRoot,
     task: input.task,
     proposal,
@@ -130,6 +138,7 @@ function produceDeterministicProposalFromCheckout(input) {
   return {
     ...dryRun,
     proposal,
+    checkoutAttestation: attestation.attestation,
     producer: "deterministic-synthetic",
     targetLine: lineNumber,
     networkPerformed: false,
