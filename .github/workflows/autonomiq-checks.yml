@@ -74,6 +74,9 @@ jobs:
       - name: Verify multi-agent dispatch planner remains paused
         run: node tests/development-agent-multi-agent-dispatch-plan.spec.cjs
 
+      - name: Verify single-worker zero-cost execution policy
+        run: node tests/development-agent-single-worker-execution-policy.spec.cjs
+
       - name: Verify isolated development-agent runner policy
         run: node tests/development-agent-isolated-validation-runner.spec.cjs
 
