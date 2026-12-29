@@ -40,7 +40,7 @@ function validateContext(input) {
   if (!baseFile || typeof baseFile !== "object" || Array.isArray(baseFile) ||
       Object.keys(baseFile).some((key) => !["path", "content", "baseBlobSha"].includes(key)) ||
       baseFile.path !== input.proposalPath || typeof baseFile.content !== "string" ||
-      baseFile.content.length > MAX_SOURCE_CHARS || baseFile.content.includes("\0") ||
+      Buffer.byteLength(baseFile.content, "utf8") > MAX_SOURCE_CHARS || baseFile.content.includes("\0") ||
       baseFile.content.includes("\r") || baseFile.baseBlobSha !== gitBlobSha1(baseFile.content)) return "base_file_snapshot_invalid";
   return null;
 }
@@ -76,7 +76,7 @@ function extractCandidateText(payload) {
       !Array.isArray(payload.candidates) || payload.candidates.length !== 1) return null;
   const candidate = payload.candidates[0];
   if (!candidate || typeof candidate !== "object" ||
-      (candidate.finishReason !== undefined && candidate.finishReason !== "STOP") ||
+      candidate.finishReason !== "STOP" ||
       !candidate.content || !Array.isArray(candidate.content.parts)) return null;
   const parts = candidate.content.parts;
   if (parts.length === 0 || parts.some((part) => !part || typeof part.text !== "string")) return null;
