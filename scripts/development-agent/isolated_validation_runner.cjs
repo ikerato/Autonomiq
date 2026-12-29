@@ -82,7 +82,8 @@ function validateDockerInspection(inspected, expected) {
     "HOME=/tmp",
     "AUTONOMIQ_CHECKOUT_EXPECTED_SHA=" + expected.commitSha,
   ].sort();
-  const actualEnv = [...env].sort();
+  const customEnv = env.filter((value) => !value.startsWith("PATH=")).sort();
+  const pathEntries = env.filter((value) => value.startsWith("PATH="));
   const command = ["node", "scripts/development-agent/sandbox_validation_entrypoint.cjs", PROFILE];
   const mount = mounts.length === 1 ? mounts[0] : null;
   const tmpfs = host.Tmpfs ?? {};
@@ -92,7 +93,7 @@ function validateDockerInspection(inspected, expected) {
   if (config.User !== expected.user) errors.push("docker_container_user_mismatch");
   if (config.WorkingDir !== "/repo") errors.push("docker_container_workdir_mismatch");
   if (JSON.stringify(config.Cmd) !== JSON.stringify(command)) errors.push("docker_container_command_mismatch");
-  if (JSON.stringify(actualEnv) !== JSON.stringify(expectedEnv)) errors.push("docker_container_environment_mismatch");
+  if (JSON.stringify(customEnv) !== JSON.stringify(expectedEnv) || pathEntries.length !== 1) errors.push("docker_container_environment_mismatch");
   if (host.NetworkMode !== "none") errors.push("docker_network_not_disabled");
   if (host.ReadonlyRootfs !== true) errors.push("docker_rootfs_not_readonly");
   if (host.Privileged === true) errors.push("docker_privileged_mode_forbidden");
