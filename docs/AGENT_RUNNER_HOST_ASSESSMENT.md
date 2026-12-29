@@ -81,3 +81,5 @@ This is a host recommendation, not authorization to create a secret, add a crede
 - The policy Edge Function now has an `attest` route that verifies GitHub OIDC identity, checks the active owner-bound policy and membership, and records the one-time `jti` plus run identity through a service-role-only atomic RPC. The route has a separate `PLATFORM_AUTONOMY_OIDC_ATTESTATION_ENABLED` gate and never enables execution.
 - Local migration `202612290006_platform_autonomy_runner_attestations.sql` creates a private RLS ledger and atomic replay constraints. CI #1307 applied it successfully to an isolated local Supabase database; its pgTAP test initially exposed a test-only privilege mistake, now corrected. CI #1308/#1309 pending.
 - No real OIDC token has been requested, no workflow has `id-token: write`, no remote migration/deployment/secrets, and no writer is enabled.
+
+- CI #1310 completed 3/3 success. Local Supabase applied migration `202612290006` and all 23 pgTAP assertions for the private OIDC replay ledger passed. OIDC remains disabled; no real token or workflow permission was used.
