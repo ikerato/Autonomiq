@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: atestación local del contenedor Docker desde el host implementada y validada en CI #1282 (3/3 jobs success). La sandbox sigue siendo read-only; `executionAllowed` false. Próximo: identidad GitHub Actions verificable server-side y workspace efímero aislado. No hay writer ni autonomía continua.
+> Bloque activo: atestación local Docker validada en CI #1282 (3/3). Verificador GitHub Actions OIDC RS256 implementado como módulo puro; CI #1292 pendiente. Aún no está conectado ni se solicitan tokens; no hay `id-token: write`, ledger anti-replay, writer ni ejecución autónoma. `executionAllowed` false.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15139,3 +15139,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Siguiente bloque: comprobar cómo fijar y validar la identidad del runner GitHub Actions (workflow, run ID, repository, ref, SHA, event, environment) sin añadir secretos ni permisos de escritura; después diseñar un workspace efímero escribible separado del checkout de origen, aún sin activar ejecución de modelos.
 
 - Cierre de CI #1282 (commit `12249c33a918635a4c7d0d5b5d970fb109b1d21d`): **3/3 jobs success** (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). La comprobación del host `docker inspect` y el perfil read-only de 31 contratos pasaron; la ejecución siguió bloqueada para escritura y sin efectos secundarios.
+
+
+## 69. Verificador de identidad GitHub Actions OIDC (2026-12-29)
+
+- Se añadió `github_actions_oidc_verifier.ts` como verificador puro server-side, todavía no conectado a `platform-autonomy-policy` ni a un endpoint de ingestión.
+- Se contrastó la implementación con la metadata pública oficial de GitHub: issuer `https://token.actions.githubusercontent.com`, discovery document y JWKS oficiales, algoritmo de firma **RS256**. No se confía en `jku`, `x5u` ni claves incluidas por el token; el `jwks_uri` debe coincidir con el valor oficial fijado y discovery debe declarar RS256.
+- El repositorio se creó el 19-12-2026; por la regla de subject inmutable de GitHub para repositorios creados después del 15-07-2026, el subject esperado es `repo:ikerato@371124626/Autonomiq@1503359773:ref:refs/heads/feature/auth-recovery-test`. Se fijan también owner ID `371124626` y repository ID `1503359773`.
+- La validación exige audience única `autonomiq-development-agent`, issuer, subject inmutable, repo/owner IDs, visibilidad `public`, branch/ref, SHA, evento `workflow_dispatch`, workflow path exacto `.github/workflows/autonomiq-development-agent.yml` y `workflow_sha`, runner `github-hosted`, `run_id`, `run_attempt`, `jti` y ventanas temporales acotadas.
+- Tests usan tokens y claves RSA sintéticos; incluyen firma incorrecta, key ID desconocido, JWKS/discovery no confiable, audience, repo, owner, branch, SHA, workflow, evento, runner y timestamps alterados. El workflow CI incluye `deno check` y `deno test` para ambos archivos.
+- CI #1292, commit `b5c73c3ff534de434e3956d693a47c97daefc6dc`: pendiente de ejecución al registrar este bloque. El intento #1290 detectó y documentó errores de tipos (BufferSource, reloj inyectado y narrowing de resultado); corregidos en el commit actual. No declarar el verificador validado hasta CI verde.
+- Límites actuales: no se solicita ningún token OIDC; no se ha concedido `id-token: write`; no existe todavía el workflow dedicado; no se persiste ni consume `jti` en ledger (replayChecked false); no se integra la identidad con la política de autonomía. El resultado de verificación mantiene `executionAllowed: false` y `sideEffectsPerformed: false`.
+- Próximo bloque tras CI verde: conectar el verificador a una acción de comprobación server-side que reciba el token como bearer, valide una política activa y registre atómicamente el `jti` para impedir replay, manteniendo el permiso de ejecución apagado. Después crear un workflow dedicado manual y read-only con `id-token: write` limitado solo a ese job, sin secretos ni permisos GitHub de escritura.
