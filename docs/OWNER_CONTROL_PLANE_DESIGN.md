@@ -337,3 +337,12 @@ CI #1346 also validated the offline Gemini proposal request contract and its sec
 ## OIDC ingestion status — 2026-12-29
 
 The OIDC-bound proposal ingestion endpoint and atomic database RPC are implemented in the feature branch and validated in CI #1361. The endpoint remains disabled. No real GitHub workflow identity has been exercised because the dedicated \`autonomiq-development-agent.yml\` workflow is not present and no \`id-token: write\` permission has been granted. Owner Control Plane remains a design, not a deployed web console. The console should expose only persisted read models and owner-approved actions; do not surface service-role credentials or enable execution from browser state.
+
+
+## End-to-end roadmap and implementation status — 2026-12-29
+
+The full delivery sequence, task dependencies, acceptance criteria and approval gates are now maintained in .github/autonomiq-development-roadmap.json; the operational run/resume procedure is in docs/DEVELOPMENT_AGENT_EXECUTION_PLAYBOOK.md. The agent must recover context from these sources and repository/CI evidence rather than asking the owner to restate it.
+
+The OCP remains design-only. The roadmap adds OCP-01 (private read-only web console) and OCP-02 (hash-bound approvals, audit and emergency controls). The first console must be separate from the customer dashboard, use platform identity and server-side read models, and never expose service-role keys or provider tokens. No privileged UI or endpoint is created by the roadmap itself.
+
+The new manual OIDC workflow is only an identity proof; it does not ingest proposals or execute tasks. Its job has contents: read and id-token: write; no write, deploy or secret permissions. It is not yet live-tested because it has not been dispatched. No merge to main was performed.
