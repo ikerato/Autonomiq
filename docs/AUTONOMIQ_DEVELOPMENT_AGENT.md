@@ -448,3 +448,14 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Feature flag desactivado por defecto. Clave de firma no creada ni configurada. Migración no aplicada en Supabase remoto. Función no desplegada.
 - CI #1068: test Deno de seguridad del handler y suite PostgreSQL aislada (incluidas 26 pruebas pgTAP) success; 3/3 jobs success.
 - El handler no ejecuta el runner ni concede escritura: `executionAllowed: false`, `sideEffectsPerformed: false`. La siguiente fase será una frontera de ejecución aislada que vuelva a validar la aprobación y el HEAD actual, sin token de escritura GitHub.
+
+
+## 33. Primer runner aislado: validación read-only
+
+- Implementados `isolated_validation_runner.cjs` y `sandbox_validation_entrypoint.cjs`.
+- Solo acepta `node-contract-only`, repo `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, SHA exacto y working tree limpio. Kill switch desactivado por defecto.
+- Prepara un checkout efímero desde `git archive` del SHA, sin `.git` ni credenciales; rechaza symlinks y hardlinks.
+- Ejecuta 18 tests contractuales allowlisted dentro de imagen Node fijada por digest, sin red, sin credenciales, sin Docker socket, con rootfs y checkout read-only, usuario no root, capabilities eliminadas, límites de recursos y limpieza del contenedor.
+- CI #1072: el paso del runner aislado terminó success; el smoke de TEST también. En la actualización, los otros dos jobs aún estaban en curso.
+- Esto es un validador aislado, no un agente que implemente tareas: no llama a modelos, no reclama tareas, no usa ni consume aprobaciones, no aplica diffs y no hace commits. Cola disabled y DEVAGENT-001 blocked.
+- No se habilitaron secretos, escritura GitHub, despliegues ni servicios de pago. Próximo paso: modelar la ejecución de una tarea en modo lectura y la validación del recibo de aprobación en el host, antes de considerar cualquier capacidad de escritura.
