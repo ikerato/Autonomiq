@@ -47,6 +47,9 @@ function draftPayload(draft) {
 }
 
 function verifyReadOnlyTaskDraft(draft) {
+  if (!draft || typeof draft !== "object" || Array.isArray(draft)) {
+    return { accepted: false, error: "task_draft_schema_invalid" };
+  }
   const keys = [...Object.keys(draftPayload(draft)), "draftSha256"];
   if (!draft || typeof draft !== "object" || Array.isArray(draft) ||
       Object.keys(draft).length !== keys.length ||
