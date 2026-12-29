@@ -42,7 +42,7 @@
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
-    "pushTriggeredOidcIdentityProof": "implemented_in_existing_branch_checks_workflow; id-token_write_scoped_to_opt_in_job; no_supabase_call; proof_pending"
+    "pushTriggeredOidcIdentityProof": "retrying_with_dynamic_actions_githubusercontent_com_network_allowlist; no_supabase_call; token_not_logged_or_persisted"
   },
   "phases": [
     {
