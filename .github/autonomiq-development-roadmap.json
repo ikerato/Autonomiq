@@ -37,15 +37,18 @@
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
     "lastCodeCommitValidated": "84086445ca9a275f3d09ec0902020791a249a5b7",
-    "lastSuccessfulCiRun": 1422,
+    "lastSuccessfulCiRun": 1430,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
     "lastCodeCommitUnderValidation": "acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf",
-    "lastCiRunInProgress": "awaiting_new_push_run_after_handoff_path_scope_fix",
-    "runnerSandboxHandoffContract": "implemented_offline_fail_closed_contract_and_tests; first CI caught trailing-slash directory scope validation defect; fixed in acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf; fresh CI required"
+    "lastCiRunInProgress": null,
+    "runnerSandboxHandoffContract": "implemented_offline_fail_closed_contract_and_tests; corrected_directory_scope_validation; CI_1430_green_3_of_3_jobs",
+    "latestBranchHead": "4f90982506095f5aeb181b931b87743a0afcb01d",
+    "sandboxAttestation": "not_yet_cryptographically_bound_to_verified_oidc_identity; server_side_design_and_contract_tests_pending",
+    "handoffIntegrationDrift": "offline_handoff_audience_and_policy_id_format_differ_from_existing_server_side_oidc_ingest; resolve_before_wiring"
   },
   "phases": [
     {
@@ -65,7 +68,7 @@
         "No repository write permission",
         "No Supabase endpoint call or side effect"
       ],
-      "ownerGate": "Runner-to-sandbox handoff contract implemented and wired into branch CI. Await CI result. Contract is offline-only and never authorizes execution; trusted server-side evidence provenance and atomic replay consumption remain future gates. Keep queue paused, execution disabled, and do not touch main."
+      "ownerGate": "Runner-to-sandbox offline handoff contract passed CI #1430 (3/3 jobs) for code SHA acb2d19...; branch HEAD 4f909... is documentation-only follow-up. Next: resolve audience/policy/workflow contract drift and establish trusted server-side sandbox attestation. Keep queue paused and execution disabled."
     },
     {
       "id": "AGENT-02",
@@ -107,7 +110,7 @@
         "Cleanup verified",
         "Worker cannot mint or alter trust evidence"
       ],
-      "ownerGate": "No writer or execution authority until trust chain independently validated."
+      "ownerGate": "Must be a trusted host/server-side attestation bound to verified OIDC identity, exact SHA/run/attempt and policy; worker-supplied evidence is never trusted. Resolve existing contract drift first."
     },
     {
       "id": "AGENT-04",
