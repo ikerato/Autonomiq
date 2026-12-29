@@ -291,3 +291,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - CI #1470 detected a malformed regex literal in migration `202612290008_bind_autonomy_policy_to_commit.sql` while starting isolated local Supabase. The SQL was corrected to require a non-null `sourceCommitSha`, match exactly 40 lowercase hex characters, and preserve the `expiresAt` equality check.
 - CI #1473 (SHA `542edfd7cad695f09461100d34b4a338df65f47b`) is rerunning the corrected migration and complete checks. `deployed-test-smoke` success; `static-checks` and `resend-postgres-isolated` were in progress at the time of this update. Do not mark the commit-binding block complete until #1473 or a later code run finishes with all required jobs success.
 - The migration remains local/CI-only; no remote Supabase push or deployment has been performed.
+
+
+## Migration function-boundary fix — 2026-12-29
+
+- CI #1473 reached the corrected commit-SHA validation but found a duplicated SQL fragment left between the end of the policy-issuance function and the runner-attestation function. Removed the duplicate; the actual function bodies retain the intended non-null/40-hex commit validation and exact policy-to-token SHA comparison.
+- New code commit `050a4ec0292ce97147ee6f3ca8e700c3c6dd5da4` triggers the next full validation. CI #1474 is a docs/roadmap run and is not evidence for the corrected migration.
+- No remote migration or production action has occurred.
