@@ -6,6 +6,7 @@ const ALLOWED_BRANCH = "feature/auth-recovery-test";
 const API_ROOT = "https://api.github.com/repos/ikerato/Autonomiq";
 const REQUIRED_TEST_FILES = Object.freeze([
   "tests/development-agent-task-queue.spec.cjs",
+  "tests/development-agent-read-only-task-snapshot.spec.cjs",
   "tests/development-agent-runner-bootstrap.spec.cjs",
   "tests/development-agent-read-only-planner.spec.cjs",
   "tests/development-agent-read-only-signal-collector.spec.cjs",
