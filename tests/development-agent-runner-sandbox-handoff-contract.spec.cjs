@@ -13,6 +13,7 @@ const oidcEvidence = {
   ref: "refs/heads/feature/auth-recovery-test",
   sha: "a".repeat(40),
   workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test",
+  eventName: "workflow_dispatch",
   runId: "52595127811",
   runAttempt: "1",
   jti: "github-oidc-jti-123456789",
@@ -133,5 +134,16 @@ const tamperedHostDigest = validateRunnerSandboxHandoff({
 });
 assert.equal(tamperedHostDigest.accepted, false);
 assert.ok(tamperedHostDigest.errors.includes("sandbox_evidence_binding_failed"));
+
+
+assert.ok(validateRunnerSandboxHandoff({
+  ...context, oidcEvidence: { ...oidcEvidence, eventName: "push" },
+}).errors.includes("oidc_evidence_binding_failed"));
+assert.ok(validateRunnerSandboxHandoff({
+  ...context, handoff: { ...handoff, workflowRef: "ikerato/AutonomiqXgithub/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test" },
+}).errors.includes("workflow_ref_invalid"));
+assert.ok(validateRunnerSandboxHandoff({
+  ...context, handoff: { ...handoff, allowedPaths: ["scripts\\\\development-agent/escape.cjs"] },
+}).errors.includes("handoff_paths_invalid"));
 
 console.log("Runner-to-sandbox handoff contract passed");
