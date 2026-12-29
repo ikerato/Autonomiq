@@ -127,10 +127,17 @@ export async function verifyGitHubActionsOidcToken(
     return rejected("oidc_jwks_unavailable");
   }
 
-  const key = (jwks.keys as Record<string, unknown>[]).find((candidate) =>
+  const matchingKeys = (jwks.keys as Record<string, unknown>[]).filter((candidate) =>
     candidate && candidate.kid === header.kid && candidate.kty === "RSA" &&
     candidate.use === "sig" && candidate.alg === "RS256");
-  if (!key) return rejected("oidc_signing_key_not_found");
+  if (matchingKeys.length !== 1) return rejected("oidc_signing_key_not_found");
+  const key = matchingKeys[0];
+  try {
+    if (typeof key.n !== "string" || decodeBase64Url(key.n).length < 256 ||
+        typeof key.e !== "string" || key.e !== "AQAB") return rejected("oidc_rsa_key_strength_invalid");
+  } catch {
+    return rejected("oidc_rsa_key_invalid");
+  }
 
   let signatureValid = false;
   try {
