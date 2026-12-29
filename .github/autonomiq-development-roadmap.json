@@ -36,20 +36,48 @@
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
-    "lastCodeCommitValidated": "84086445ca9a275f3d09ec0902020791a249a5b7",
-    "lastSuccessfulCiRun": 1430,
+    "lastCodeCommitValidated": "d0f4dddee3ffa8c5c13b69b8e75f3985603f20cc",
+    "lastSuccessfulCiRun": 1442,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
     "lastCodeCommitUnderValidation": "acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf",
-    "lastCiRunInProgress": 1436,
-    "runnerSandboxHandoffContract": "canonical OIDC/policy/workflow alignment; authenticated host evidence gate and exact inspection digest binding; CI pending",
-    "latestBranchHead": "d0f4dddee3ffa8c5c13b69b8e75f3985603f20cc",
+    "lastCiRunInProgress": null,
+    "runnerSandboxHandoffContract": "authenticated host evidence gate and exact Docker inspection digest binding; CI #1442 green",
+    "latestBranchHead": "db56f3cdfeab7ec51f13da0c80a4c5e243bbbb1c",
     "sandboxAttestation": "handoff requires authenticated host verifier plus exact Docker inspection digest binding; local observer remains untrusted",
-    "handoffIntegrationDrift": "canonical_audience_policy_id_and_exact_workflow_ref_aligned_in_offline_contract; updated_ci_pending",
-    "oidcEventBinding": "migration_006_requires_workflow_dispatch; CI_1422_verified_push_on_autonomiq-checks_not_dedicated_agent_workflow"
+    "handoffIntegrationDrift": "offline handoff contract CI green; host evidence still unauthenticated; dedicated workflow_dispatch OIDC proof remains unverified",
+    "oidcEventBinding": "migration_006_requires_workflow_dispatch; CI #1422 push proof is not equivalent; dedicated workflow identity still unverified",
+    "lastCiVerification": {
+      "runs": [
+        1436,
+        1439,
+        1442
+      ],
+      "requiredJobs": [
+        "static-checks",
+        "resend-postgres-isolated",
+        "deployed-test-smoke"
+      ],
+      "result": "success",
+      "optionalOidcProof": "skipped",
+      "authenticatedTestSmoke": [
+        {
+          "test": "resend_draft",
+          "result": "skipped"
+        },
+        {
+          "test": "preference_persistence",
+          "result": "skipped"
+        },
+        {
+          "test": "gemini_database",
+          "result": "skipped"
+        }
+      ]
+    }
   },
   "phases": [
     {
