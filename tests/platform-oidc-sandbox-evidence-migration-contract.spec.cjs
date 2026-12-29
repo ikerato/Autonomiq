@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 
-const migration = fs.readFileSync(path.join(process.cwd(), "supabase/migrations/202612290009_platform_oidc_sandbox_evidence.sql"), "utf8");
+const migration = fs.readFileSync(path.join(process.cwd(), "supabase/migrations/202612290010_platform_oidc_sandbox_evidence.sql"), "utf8");
 const handler = fs.readFileSync(path.join(process.cwd(), "supabase/functions/_shared/proposal_ingest_handler.ts"), "utf8");
 const original = fs.readFileSync(path.join(process.cwd(), "supabase/migrations/202612290007_platform_oidc_proposal_ingest.sql"), "utf8");
 
