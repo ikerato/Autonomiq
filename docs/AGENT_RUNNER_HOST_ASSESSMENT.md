@@ -65,3 +65,10 @@ This is a host recommendation, not authorization to create a secret, add a crede
 - The current job has `permissions: contents: read`, checkout credentials are not persisted, and the runner receives no repository secrets. It validates the fixed `feature/auth-recovery-test` commit and runs an allowlisted test profile in a disposable Docker container.
 - CI #1272 completed with 3/3 jobs success. This proves the read-only validation path and existing checks, not autonomous task selection, model inference, file editing, proposal submission, or continuous scheduling.
 - No `workflow_dispatch`-only credential-bearing workflow, OIDC trust, signing secret, ingestion activation, schedule, or persistent agent process exists. The host recommendation remains a candidate design, not an activated service.
+
+
+## OIDC identity verification checkpoint — 2026-12-29
+
+- A pure server-side GitHub Actions OIDC verifier has been added and is awaiting CI validation. It pins the official GitHub issuer/discovery/JWKS, RS256, the exact workflow/ref/SHA/event/audience, hosted-runner claim, and immutable repository/owner IDs.
+- The repository was created on 2026-12-19, so its immutable subject includes owner ID `371124626` and repository ID `1503359773`.
+- No dedicated workflow exists yet; `id-token: write` has not been granted; no token is requested; no secret is configured. The verifier is not connected to Supabase and does not check replay (`jti`) yet. It never authorizes execution.
