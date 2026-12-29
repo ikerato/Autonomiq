@@ -187,3 +187,34 @@ Deno.test("GitHub Actions OIDC verifier rejects a discovery document that redire
     throw new Error("untrusted OIDC discovery metadata must be rejected");
   }
 });
+
+Deno.test("GitHub Actions OIDC verifier rejects weak or ambiguous signing keys", async () => {
+  const f = await fixture();
+  const weakKey = { ...f.publicJwk, n: "AQAB" };
+  const weak = await verifyGitHubActionsOidcToken(f.token, expected, {
+    now: () => now,
+    fetchImpl: async (input: RequestInfo | URL) => String(input).endsWith("openid-configuration")
+      ? new Response(JSON.stringify({
+        issuer: "https://token.actions.githubusercontent.com",
+        jwks_uri: "https://token.actions.githubusercontent.com/.well-known/jwks",
+        id_token_signing_alg_values_supported: ["RS256"],
+      }), { status: 200 })
+      : new Response(JSON.stringify({ keys: [weakKey] }), { status: 200 }),
+  });
+  if (weak.verified || weak.reason !== "oidc_rsa_key_strength_invalid") {
+    throw new Error("weak RSA signing keys must be rejected");
+  }
+  const duplicate = await verifyGitHubActionsOidcToken(f.token, expected, {
+    now: () => now,
+    fetchImpl: async (input: RequestInfo | URL) => String(input).endsWith("openid-configuration")
+      ? new Response(JSON.stringify({
+        issuer: "https://token.actions.githubusercontent.com",
+        jwks_uri: "https://token.actions.githubusercontent.com/.well-known/jwks",
+        id_token_signing_alg_values_supported: ["RS256"],
+      }), { status: 200 })
+      : new Response(JSON.stringify({ keys: [f.publicJwk, f.publicJwk] }), { status: 200 }),
+  });
+  if (duplicate.verified || duplicate.reason !== "oidc_signing_key_not_found") {
+    throw new Error("ambiguous signing key IDs must be rejected");
+  }
+});
