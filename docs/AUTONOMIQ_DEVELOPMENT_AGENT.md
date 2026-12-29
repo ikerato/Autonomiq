@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: contrato de política de autonomía preautorizada por alcance. CI #1253, SHA `97b31dd089d0f69ebb03968ecf843f71613389ac`: 3/3 jobs success (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). Nuevo contrato incluido en CI y perfil aislado ampliado a 30 pruebas. La política no está firmada ni activada; cola `enabled: false`, `DEVAGENT-001` bloqueada. Sin ejecución automática, commits del bot, deploys ni cambios de producción.
+> Bloque activo: endurecimiento fail-closed de la política de autonomía preautorizada. CI #1256, SHA `cbdf0004bb35dd3b7b28ed7ce0de6b2da2ed9db1`: `static-checks` y `deployed-test-smoke` success; `resend-postgres-isolated` seguía en ejecución en la última comprobación. Contrato exige identidad de propietario esperada y atestación runtime completa. Política no firmada ni activada; cola `enabled: false`, `DEVAGENT-001` bloqueada. Sin ejecución autónoma ni escrituras del bot.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15047,3 +15047,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Integrado en GitHub Actions y en el perfil Docker aislado; el perfil pasa de 29 a 30 tests. CI #1253, SHA `97b31dd089d0f69ebb03968ecf843f71613389ac`: 3/3 jobs success (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`).
 - HEAD de `feature/auth-recovery-test` al documentar: `97b31dd089d0f69ebb03968ecf843f71613389ac`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta. Cola real sigue desactivada y `DEVAGENT-001` bloqueada. No se generó ninguna clave real, no se firmó/activó una política, no se habilitó inferencia, no se modificaron secretos ni entornos remotos.
 - Siguiente: cerrar CI #1253; después diseñar la frontera de confianza que emita/verifique la política firmada y conecte el evaluador al runner aislado, manteniendo el kill switch apagado por defecto. La autorización global solo se activará tras demostrar pruebas de aislamiento, reversión y límites; no se pedirá aprobación por cada tarea de bajo riesgo una vez activada.
+
+
+## 62. Endurecimiento fail-closed de la política de autonomía (2026-12-29)
+
+- Revisión del contrato anterior detectó un hueco: la política verificaba su firma, pero no exigía que el sujeto propietario coincidiera con la identidad autenticada que aporta la frontera de confianza. También podía aceptar una atestación de runtime incompleta porque algunos flags ausentes no equivalían explícitamente a fallo.
+- `verifyAutonomyPolicy` ahora exige `expectedOwnerSubject` y rechaza cualquier política cuyo `ownerSubject` no coincida. Ese valor debe proceder en el futuro de una identidad de propietario validada en servidor; no debe aceptarse desde un parámetro libre del agente o del navegador.
+- `evaluateAutonomyTask` ahora exige todos los campos de la tarea y de runtime, rechaza campos desconocidos y requiere tipos booleanos explícitos para aislamiento, red, credenciales, parada de emergencia y kill switch. Un flag ausente, nulo o de tipo incorrecto bloquea la evaluación.
+- Tests añadidos para propietario incorrecto/ausente, runtime incompleto, flags ausentes y validación independiente de firma. La prueba de contrato y el resto de `static-checks` de CI #1256 finalizaron correctamente; `deployed-test-smoke` también. El job `resend-postgres-isolated` seguía en ejecución al actualizar esta sección.
+- SHA de código probado: `cbdf0004bb35dd3b7b28ed7ce0de6b2da2ed9db1`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios por este bloque.
+- Limitación crítica: los datos de runtime y el sujeto esperado todavía son entradas declaradas por el llamador. Hasta conectarlos a una fuente de identidad server-side y a evidencias reales del sandbox/CI verificadas por el servidor, este evaluador no puede conceder ejecución. El contrato sigue devolviendo siempre `executionAllowed: false`, `runnerInvoked: false` y `sideEffectsPerformed: false`.
+- Cola real sigue desactivada (`enabled: false`) y `DEVAGENT-001` bloqueada. No se generaron claves reales, no se firmó/activó una política, no se habilitó inferencia, no se modificaron secretos ni entornos remotos.
+- Siguiente: diseñar una frontera server-side para resolver la identidad del propietario, emitir y verificar la política, y obtener attestations de CI/sandbox desde fuentes no controladas por la tarea. Mantener el ejecutor desactivado hasta que la cadena de confianza sea demostrable.
