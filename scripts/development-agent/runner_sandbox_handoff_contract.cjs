@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 
 const REPOSITORY = "ikerato/Autonomiq";
 const BRANCH = "feature/auth-recovery-test";
-const AUDIENCE = "autonomiq-development-runner";
+const AUDIENCE = "autonomiq-development-agent";
 const MAX_HANDOFF_LIFETIME_MS = 2 * 60 * 1000;
 const MAX_TASKS = 1;
 const MAX_FILES = 1;
@@ -92,7 +92,7 @@ function validateRunnerSandboxHandoff({
       !Number.isSafeInteger(handoff.runAttempt) || handoff.runAttempt < 1 || handoff.runAttempt > 20) {
     errors.push("workflow_run_identity_invalid");
   }
-  if (!isIdentifier(handoff.policyId, /^AUP-[A-F0-9]{16,64}$/)) errors.push("policy_id_invalid");
+  if (!isIdentifier(handoff.policyId, /^AUP-[A-F0-9]{32}$/)) errors.push("policy_id_invalid");
   if (!isIdentifier(handoff.oidcJti, /^[A-Za-z0-9_-]{8,256}$/)) errors.push("oidc_jti_invalid");
   if (!isIdentifier(handoff.sandboxAttestationId, /^SBOX-[A-Z0-9-]{3,64}$/)) errors.push("sandbox_attestation_id_invalid");
   if (!isDigest(handoff.sandboxEvidenceSha256)) errors.push("sandbox_evidence_digest_invalid");
