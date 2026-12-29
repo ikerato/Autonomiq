@@ -43,40 +43,21 @@
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": "acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf",
-    "lastCiRunInProgress": null,
-    "runnerSandboxHandoffContract": "authenticated host evidence gate and exact Docker inspection digest binding; CI #1442 green",
-    "latestBranchHead": "db56f3cdfeab7ec51f13da0c80a4c5e243bbbb1c",
+    "lastCodeCommitUnderValidation": "0dd89a0865d7beea57c47ea4cd4cdce585cd3240",
+    "lastCiRunInProgress": 1448,
+    "runnerSandboxHandoffContract": "fail-closed contract hardened: workflow_dispatch event binding, literal workflowRef, single-backslash path rejection; CI #1448 static handoff test passed, full run pending",
+    "latestBranchHead": "8ce1c292a90892a3dbb03784e1afbd9940ae7307",
     "sandboxAttestation": "handoff requires authenticated host verifier plus exact Docker inspection digest binding; local observer remains untrusted",
-    "handoffIntegrationDrift": "offline handoff contract CI green; host evidence still unauthenticated; dedicated workflow_dispatch OIDC proof remains unverified",
-    "oidcEventBinding": "migration_006_requires_workflow_dispatch; CI #1422 push proof is not equivalent; dedicated workflow identity still unverified",
+    "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
+    "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
-      "runs": [
-        1436,
-        1439,
-        1442
-      ],
-      "requiredJobs": [
-        "static-checks",
-        "resend-postgres-isolated",
-        "deployed-test-smoke"
-      ],
-      "result": "success",
-      "optionalOidcProof": "skipped",
-      "authenticatedTestSmoke": [
-        {
-          "test": "resend_draft",
-          "result": "skipped"
-        },
-        {
-          "test": "preference_persistence",
-          "result": "skipped"
-        },
-        {
-          "test": "gemini_database",
-          "result": "skipped"
-        }
-      ]
+      "run": 1448,
+      "sha": "0dd89a0865d7beea57c47ea4cd4cdce585cd3240",
+      "deployedTestSmoke": "success",
+      "staticHandoffTest": "success",
+      "staticChecks": "in_progress",
+      "resendPostgresIsolated": "in_progress",
+      "optionalRealOidcProof": "skipped"
     }
   },
   "phases": [
