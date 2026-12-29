@@ -1,6 +1,9 @@
 "use strict";
 
+const fs = require("node:fs");
+const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { buildReadOnlyTaskSnapshot } = require("./read_only_task_snapshot.cjs");
 
 const PROFILES = Object.freeze({
   "node-contract-only": Object.freeze([
@@ -49,6 +52,18 @@ function runProfile(profile, options = {}) {
   if (Object.keys(process.env).some((key) => /(TOKEN|SECRET|API_KEY|PASSWORD|CREDENTIAL)/i.test(key))) {
     return { success: false, profile, error: "credential_environment_detected", tests: [] };
   }
+  let taskQueue;
+  try {
+    const queuePath = path.join(root, ".github", "autonomiq-development-tasks.json");
+    taskQueue = buildReadOnlyTaskSnapshot(JSON.parse(fs.readFileSync(queuePath, "utf8")));
+  } catch {
+    return { success: false, profile, error: "task_queue_snapshot_unavailable", tests: [] };
+  }
+  if (taskQueue.state !== "paused" || taskQueue.queueValid !== true ||
+      taskQueue.queueEnabled !== false || taskQueue.selectedTask !== null ||
+      taskQueue.executionAllowed !== false || taskQueue.sideEffectsPerformed !== false) {
+    return { success: false, profile, error: "task_queue_not_safely_paused", tests: [], taskQueue };
+  }
 
   const results = [];
   for (const testPath of tests) {
@@ -74,6 +89,7 @@ function runProfile(profile, options = {}) {
   return {
     success: results.length === tests.length && results.every((item) => item.passed),
     profile,
+    taskQueue,
     tests: results,
     testCount: tests.length,
     passedCount: results.filter((item) => item.passed).length,
