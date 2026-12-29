@@ -10,6 +10,7 @@ const REQUIRED_TEST_FILES = Object.freeze([
   "tests/development-agent-multi-agent-dispatch-plan.spec.cjs",
   "tests/development-agent-single-worker-execution-policy.spec.cjs",
   "tests/development-agent-usage-budget-controller.spec.cjs",
+  "tests/development-agent-usage-budget-migration-contract.spec.cjs",
   "tests/development-agent-runner-bootstrap.spec.cjs",
   "tests/development-agent-read-only-planner.spec.cjs",
   "tests/development-agent-read-only-signal-collector.spec.cjs",
