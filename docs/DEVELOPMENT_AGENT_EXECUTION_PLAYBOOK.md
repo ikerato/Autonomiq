@@ -233,3 +233,13 @@ Cambios fail-closed: path validation rechaza backslash simple; `workflowRef` exi
 ## CI #1448 final result — 2026-12-29
 
 Run #1448 (`52599140556`), commit `0dd89a0865d7beea57c47ea4cd4cdce585cd3240`, completed `success`. All three required jobs passed: `static-checks`, `resend-postgres-isolated` and `deployed-test-smoke`. This includes the new handoff negative tests and local isolated Supabase/PostgreSQL concurrency/RLS checks. The optional real OIDC identity proof was `skipped`, so the dedicated `workflow_dispatch` identity has not been validated. No production changes, remote migrations, deployment, secrets, worker activation or repository writes by the agent were performed.
+
+
+## OIDC token endpoint hardening — 2026-12-29
+
+- El cliente del workflow dedicado valida que `ACTIONS_ID_TOKEN_REQUEST_URL` use HTTPS y el host exacto `pipelines.actions.githubusercontent.com`, sin puerto, credenciales URL ni fragmento. Se añadió `redirect: error` para impedir que el bearer de solicitud se reenvíe mediante redirecciones.
+- La respuesta del endpoint OIDC se lee en streaming con límite máximo de 32 KiB, validación de JSON UTF-8 y comprobación del campo `value`; no se usa `response.json()` sin límite.
+- El primer CI detectó un error de narrowing TypeScript (`TS2339`) al acceder al token parseado. Se corrigió mediante una comprobación de tipo explícita y cast estrecho, sin relajar validaciones.
+- En CI #1454 (SHA `31cd31f49ccf44762162301f8c0e1c9c4d427694`), el type-check y test server-side OIDC/proposal-ingest terminó `success`; el job `static-checks` seguía ejecutando validaciones de navegador/Chromium y `resend-postgres-isolated` seguía aplicando migraciones únicamente a Supabase local al registrar esta nota. `deployed-test-smoke` terminó `success`. No declarar CI completo todavía.
+- El job opcional de identidad OIDC real sigue `skipped`; no se ha ejecutado `workflow_dispatch` ni se ha probado la identidad real del workflow dedicado.
+- No se ha añadido ni activado una fuente de attestation host. El digest Docker por sí solo no autentica el host; la evidencia host continúa sin confianza criptográfica independiente. No habilitar ingesta, workers, writer ni side effects.
