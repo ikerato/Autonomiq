@@ -15598,3 +15598,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Reworked the primary probe in `sandbox_harness.cjs` from `docker run --rm` to `docker create` → host `docker inspect` → validate → `docker start` → `docker wait`/logs. The container command is not started until host validation passes; existing `finally` cleanup removes it on success or failure.
 - Important trust boundary: the local attestation remains `host_observed_unverified`; a digest is integrity evidence, not cryptographic host authentication. No OIDC/server-side trusted-host verification was added, and `executionAllowed` remains false. This change only establishes the missing local pre-start lifecycle gate.
 - CI for code commits `9c72935`, `ce74d6c`, `d027385` and `b4c80be` is pending. Do not mark the Docker lifecycle validated until the latest full CI run, including the actual Docker harness job, passes.
+
+
+## Docker pre-start lifecycle gate verified — CI #1497 — 2026-12-29
+
+- CI #1497 (`52612422061`), code SHA `b4c80bed21d7bda3a4c4cbdc0b186de8dd30d85f`, completed with all required jobs successful: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`. Optional real GitHub OIDC identity proof was skipped.
+- Static-checks step evidence confirms both `Verify fail-closed Docker pre-start inspection gate` and `Verify disposable development agent container sandbox` completed successfully, along with bounded read-only sandbox validation.
+- Therefore the new host-controlled local lifecycle is validated in GitHub CI: create → inspect actual container → validate fail-closed → start → wait/logs, with cleanup in `finally`. This is not a cryptographically authenticated host attestation and does not authorize agent execution.
+- `trustLevel` remains `host_observed_unverified`; server-side trusted-host verification and the dedicated workflow_dispatch OIDC proof remain blocked/pending. No remote migrations, production writes, deployments, paid services or worker activation.
