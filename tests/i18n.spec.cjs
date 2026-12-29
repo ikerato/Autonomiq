@@ -69,6 +69,31 @@ test('Google Calendar settings explain one-way sync and disconnect effects in al
   expect(source).toContain('const GOOGLE_CALENDAR_STATUS_UI_ENABLED = false;');
 });
 
+test('primary navigation and page headings use real locale-specific labels', async () => {
+  const start = source.indexOf('const interfaceTranslations =');
+  const end = source.indexOf('function tr(', start);
+  const dictionariesSource = source.slice(start, end) + '\n' +
+    'globalThis.__i18nDictionaries = { interfaceTranslations, extendedInterfaceTranslations, finalViewTranslations };';
+  const sandbox = {};
+  vm.runInNewContext(dictionariesSource, sandbox);
+  const dictionaries = sandbox.__i18nDictionaries;
+  const expected = {
+    en: { navDashboard: 'Dashboard', navCustomers: 'Customers', navRequests: 'Requests', navAiManager: 'AI Manager', navAutomations: 'Automations', navCalendar: 'Calendar', navAnalytics: 'Analytics', navSettings: 'Settings', dashboardTitle: 'Business Dashboard', settingsTitle: 'Settings' },
+    es: { navDashboard: 'Panel', navCustomers: 'Clientes', navRequests: 'Solicitudes', navAiManager: 'Gestor IA', navAutomations: 'Automatizaciones', navCalendar: 'Calendario', navAnalytics: 'Analíticas', navSettings: 'Configuración', dashboardTitle: 'Panel de empresa', settingsTitle: 'Configuración' },
+    fr: { navDashboard: 'Tableau de bord', navCustomers: 'Clients', navRequests: 'Demandes', navAiManager: 'Gestionnaire IA', navAutomations: 'Automatisations', navCalendar: 'Calendrier', navAnalytics: 'Analyses', navSettings: 'Paramètres', dashboardTitle: 'Tableau de bord entreprise', settingsTitle: 'Paramètres' },
+    it: { navDashboard: 'Dashboard', navCustomers: 'Clienti', navRequests: 'Richieste', navAiManager: 'Gestore IA', navAutomations: 'Automazioni', navCalendar: 'Calendario', navAnalytics: 'Analisi', navSettings: 'Impostazioni', dashboardTitle: 'Dashboard aziendale', settingsTitle: 'Impostazioni' },
+    de: { navDashboard: 'Übersicht', navCustomers: 'Kunden', navRequests: 'Anfragen', navAiManager: 'KI-Manager', navAutomations: 'Automatisierungen', navCalendar: 'Kalender', navAnalytics: 'Analysen', navSettings: 'Einstellungen', dashboardTitle: 'Unternehmensübersicht', settingsTitle: 'Einstellungen' }
+  };
+  for (const language of Object.keys(expected)) {
+    const merged = Object.assign({}, dictionaries.interfaceTranslations[language],
+      dictionaries.extendedInterfaceTranslations[language],
+      dictionaries.finalViewTranslations[language]);
+    for (const [key, value] of Object.entries(expected[language])) {
+      expect(merged[key], 'Incorrect primary UI translation ' + key + ' in ' + language).toBe(value);
+    }
+  }
+});
+
 test('request status controls use localized labels in all five locales', async () => {
   const start = source.indexOf('const interfaceTranslations =');
   const end = source.indexOf('function tr(', start);
@@ -183,6 +208,16 @@ test('static interface copy and user-facing attributes are translation-tagged', 
     document.querySelectorAll('[aria-label]').forEach(element => {
       if (!element.hasAttribute('data-i18n-aria-label')) {
         untranslatedAttributes.push({ attribute: 'aria-label', id: element.id, value: element.getAttribute('aria-label') });
+      }
+    });
+    document.querySelectorAll('[title]').forEach(element => {
+      if (!element.hasAttribute('data-i18n-title')) {
+        untranslatedAttributes.push({ attribute: 'title', id: element.id, value: element.getAttribute('title') });
+      }
+    });
+    document.querySelectorAll('[alt]').forEach(element => {
+      if (!element.hasAttribute('data-i18n-alt')) {
+        untranslatedAttributes.push({ attribute: 'alt', id: element.id, value: element.getAttribute('alt') });
       }
     });
     return { untranslatedText, untranslatedAttributes };
