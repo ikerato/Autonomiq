@@ -14482,3 +14482,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se endurece `task_queue.cjs`: objetos planos, claves permitidas explícitas en cola y tarea, rechazo de propiedades desconocidas, rutas permitidas duplicadas y dependencias duplicadas. Se mantiene `enabled: false`, una tarea máxima y la rama exacta de pruebas.
 - Nuevos tests negativos para campos `command`/`environment` y duplicados. Commits: cola `7c7e039c573c8c1354b26046f5d6c95e99810505`; tests `9375a91c616b7da0bae2109ce80b067642fda1fc`. CI pendiente.
 - El validador de propuestas limita los diffs a `docs/` y `tests/`; el endurecimiento manual de la cola no amplía esos permisos. No se ha habilitado escritura ni ejecución autónoma.
+
+
+### Endurecimiento del evaluador de benchmark — 2026-12-29
+
+- El CI `52415063979` había superado smoke TEST; `static-checks` y PostgreSQL aislado seguían en ejecución en la última consulta.
+- Revisión del evaluador detectó que su comprobación de rutas no rechazaba explícitamente caracteres Unicode confundibles ni segmentos `.git`, `.env`, `credentials`, `node_modules` y rutas reservadas. Se endureció `isWithinAllowedPaths` con alfabeto ASCII, comparación case-insensitive para segmentos protegidos y rechazo de rutas sensibles.
+- Se añadieron tests negativos para confusables Unicode, metadata Git, `.env`, credenciales y dependencias. Commits: evaluador `5ab14e035e6e52836058c5e3027b102466e40b6d`; tests `c0c30f8c70e7143d401cbc89d4db629f34470853`. CI pendiente.
+- La cola sigue desactivada (`enabled:false`), tarea `DEVAGENT-001` bloqueada y no hay ejecución del modelo ni cambios automáticos.
