@@ -44,7 +44,7 @@ function exactAudience(value: unknown, expected: string): boolean {
 async function readBoundedResponse(response: Response, maxBytes: number): Promise<string | null> {
   const declared = response.headers.get("content-length");
   if (declared !== null) {
-    if (!/^\\d+$/.test(declared) || Number(declared) > maxBytes) return null;
+    if (!/^\d+$/.test(declared) || Number(declared) > maxBytes) return null;
   }
   if (!response.body) return null;
   const reader = response.body.getReader();
