@@ -298,3 +298,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - CI #1473 reached the corrected commit-SHA validation but found a duplicated SQL fragment left between the end of the policy-issuance function and the runner-attestation function. Removed the duplicate; the actual function bodies retain the intended non-null/40-hex commit validation and exact policy-to-token SHA comparison.
 - New code commit `050a4ec0292ce97147ee6f3ca8e700c3c6dd5da4` triggers the next full validation. CI #1474 is a docs/roadmap run and is not evidence for the corrected migration.
 - No remote migration or production action has occurred.
+
+
+## Commit-policy SQL validation follow-up — 2026-12-29
+
+- CI #1475 still reported a migration parse error at the `sourceCommitSha` predicate. The migration now avoids the negated regex operator and checks exact length plus absence of non-hex characters, while separately rejecting NULL. This preserves the same 40-character lowercase hexadecimal requirement.
+- Corrected code commit: `0eb05dc45d9f9f4290f16f5d3038487d669abc5c`. CI #1477 is running the full local migration and test suite; deployed TEST smoke has passed, but local database and static jobs were still in progress at the time of this note.
+- No remote Supabase migration, deployment, secrets, worker activation or production writes.
