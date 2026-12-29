@@ -85,7 +85,7 @@ function validateRunnerSandboxHandoff({
       handoff.commitSha !== handoff.sandboxCommitSha) errors.push("sandbox_commit_mismatch");
   if (handoff.audience !== AUDIENCE) errors.push("handoff_audience_invalid");
   if (typeof handoff.workflowRef !== "string" ||
-      !/^ikerato\/Autonomiq\/.github\/workflows\/[A-Za-z0-9._-]+\.ya?ml@refs\/heads\/feature\/auth-recovery-test$/.test(handoff.workflowRef)) {
+      !/^ikerato\\/Autonomiq\\/.github\\/workflows\\/autonomiq-development-agent\\.yml@refs\\/heads\\/feature\\/auth-recovery-test$/.test(handoff.workflowRef)) {
     errors.push("workflow_ref_invalid");
   }
   if (!isIdentifier(handoff.runId, /^[0-9]{1,20}$/) ||
