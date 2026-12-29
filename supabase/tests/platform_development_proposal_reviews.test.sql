@@ -59,8 +59,11 @@ select throws_ok($sql$
   ) select review_id || '-DUP', task_id, repository, branch, base_sha, path,
     proposal_sha256, repeat('f',64), status,
     jsonb_set(
-      jsonb_set(record_payload,'{reviewId}',to_jsonb(review_id || '-DUP')),
-      '{proposal,proposalId}',to_jsonb('PROP-' || substring((review_id || '-DUP') from 5))
+      jsonb_set(
+        jsonb_set(record_payload,'{reviewId}',to_jsonb(review_id || '-DUP')),
+        '{proposal,proposalId}',to_jsonb('PROP-' || substring((review_id || '-DUP') from 5))
+      ),
+      '{recordSha256}',to_jsonb(repeat('f',64))
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
 $sql$,'23505','duplicate proposal hash for one task is rejected');
@@ -79,7 +82,7 @@ select throws_ok($sql$
       '{proposal,path}',to_jsonb('scripts/unauthorized/file.cjs')
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
-$sql$,'23514','task path scope trigger rejects paths outside the task allowlist');
+$sql$,'23514',NULL,'task path scope trigger rejects paths outside the task allowlist');
 
 select throws_ok($sql$
   insert into public.platform_development_proposal_reviews(
@@ -95,7 +98,7 @@ select throws_ok($sql$
       '{executionAllowed}', 'true'::jsonb
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
-$sql$,'23514','database rejects a review record that claims execution permission');
+$sql$,'23514',NULL,'database rejects a review record that claims execution permission');
 
 select throws_ok($sql$
   insert into public.platform_development_proposal_reviews(
@@ -111,7 +114,7 @@ select throws_ok($sql$
       '{status}',to_jsonb('approved')
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
-$sql$,'23514','approval is not a valid proposal review status');
+$sql$,'23514',NULL,'approval is not a valid proposal review status');
 
 reset role;
 select is((select status from public.platform_development_tasks where task_id='DEVAGENT-001'),'blocked','recording a proposal never unblocks the development task');
