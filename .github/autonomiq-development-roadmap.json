@@ -43,25 +43,23 @@
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": "54ea756161aa5104b00ee94e661f576ad67e9fe0",
-    "lastCiRunInProgress": 1466,
+    "lastCodeCommitUnderValidation": "b213eb85381204611b117ed1bc776fcbeabb7ab8",
+    "lastCiRunInProgress": 1470,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
-    "latestBranchHead": "96c1e72cfa799aa0423e0ed80a1ae137597e4c36",
+    "latestBranchHead": "991ffb0678530ff53c515a3b3a0a71ac19282b6c",
     "sandboxAttestation": "handoff requires authenticated host verifier plus exact Docker inspection digest binding; local observer remains untrusted",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
-      "runs": [
-        1464,
-        1465,
-        1466
-      ],
-      "status": "in_progress",
-      "requiredJobsPending": true,
+      "run": 1470,
+      "sha": "b213eb85381204611b117ed1bc776fcbeabb7ab8",
+      "deployedTestSmoke": "success",
+      "staticChecks": "in_progress",
+      "resendPostgresIsolated": "in_progress",
       "optionalRealOidcProof": "skipped"
     },
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
-    "ownerPolicyCommitBinding": "implemented locally: sourceCommitSha required in signed policy; OIDC identity SHA must match exactly; SQL migration 202612290008 pending CI and not applied remotely"
+    "ownerPolicyCommitBinding": "implemented locally; policy signing and OIDC attestation require exact owner-approved sourceCommitSha; fixtures corrected after CI detected omissions; CI #1470 pending"
   },
   "phases": [
     {
