@@ -36,8 +36,8 @@
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
-    "lastCodeCommitValidated": "af36c811b554a62dff146f71c3ee14a202201855",
-    "lastSuccessfulCiRun": 1457,
+    "lastCodeCommitValidated": "0a344b446bea056a8f6304e2ced4bb9a3b50a63c",
+    "lastSuccessfulCiRun": 1459,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
@@ -46,13 +46,13 @@
     "lastCodeCommitUnderValidation": "af36c811b554a62dff146f71c3ee14a202201855",
     "lastCiRunInProgress": null,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
-    "latestBranchHead": "c705653e13d19291bd709226fb5ffb876478ab9f",
+    "latestBranchHead": "a387c07233122a5a529b81a87c02c9e0b2901d43",
     "sandboxAttestation": "handoff requires authenticated host verifier plus exact Docker inspection digest binding; local observer remains untrusted",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
-      "run": 1457,
-      "sha": "af36c811b554a62dff146f71c3ee14a202201855",
+      "run": 1459,
+      "sha": "0a344b446bea056a8f6304e2ced4bb9a3b50a63c",
       "result": "success",
       "requiredJobs": {
         "staticChecks": "success",
@@ -61,7 +61,7 @@
       },
       "optionalRealOidcProof": "skipped"
     },
-    "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1457 success"
+    "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success"
   },
   "phases": [
     {
