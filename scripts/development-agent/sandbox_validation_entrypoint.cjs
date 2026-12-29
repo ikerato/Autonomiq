@@ -14,6 +14,7 @@ const PROFILES = Object.freeze({
     "tests/development-agent-read-only-signal-collector.spec.cjs",
     "tests/development-agent-github-readonly-observer.spec.cjs",
     "tests/development-agent-proposal-contract.spec.cjs",
+    "tests/development-agent-proposal-preview.spec.cjs",
     "tests/development-agent-owner-approval-contract.spec.cjs",
     "tests/development-agent-sandbox-policy.spec.cjs",
     "tests/development-agent-benchmark-contract.spec.cjs",
