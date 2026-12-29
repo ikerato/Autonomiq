@@ -49,41 +49,36 @@
     "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
-    "lastCiVerification": {
-      "latestRuns": [
-        {
-          "run": 1516,
-          "id": 52617671427,
-          "status": "queued",
-          "conclusion": null,
-          "sha": "6293f143a249c168f5e389115b1a62600e86447b"
-        },
-        {
-          "run": 1515,
-          "id": 52617577060,
-          "status": "in_progress",
-          "conclusion": null,
-          "sha": "00ff52969506010ced4676e00655849b44a6a994"
-        },
-        {
-          "run": 1514,
-          "id": 52617561034,
-          "status": "in_progress",
-          "conclusion": null,
-          "sha": "0de0103142f674a951be17885a75292ae0c8ddfe"
-        },
-        {
-          "run": 1513,
-          "id": 52617549123,
-          "status": "in_progress",
-          "conclusion": null,
-          "sha": "bc384c156ef3ef98f316a44cd3019d51c0f9e5d3"
-        }
-      ],
-      "queueEnabled": false,
-      "executionAllowed": false,
-      "remoteMigrationApplied": false
-    },
+    "lastCiVerification": [
+      {
+        "run": 1523,
+        "id": 52622334177,
+        "status": "in_progress",
+        "conclusion": null,
+        "sha": "3818e514fd2364b4810af402a022cdfdb9807cb4"
+      },
+      {
+        "run": 1522,
+        "id": 52622202369,
+        "status": "completed",
+        "conclusion": "failure",
+        "sha": "fdb276275ff48538065f7a5023da98ba983dfa47"
+      },
+      {
+        "run": 1521,
+        "id": 52622090102,
+        "status": "completed",
+        "conclusion": "failure",
+        "sha": "32bcef4fb7c806d85671e7ffab470b725904ac88"
+      },
+      {
+        "run": 1520,
+        "id": 52618197977,
+        "status": "completed",
+        "conclusion": "failure",
+        "sha": "6f64e1fccf6cf1f215b530db9b8308af31708f4f"
+      }
+    ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run",
@@ -93,8 +88,7 @@
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
     "oidcSandboxIngestion": "handler requires token+record+sandboxEvidence; validates against verified OIDC identity; local migration version corrected to 202612290009; tests corrected after CI failures; latest CI after correction pending",
-    "latestBranchHead": "de27c75338518fd902943215b2d81bc14eea1cdf",
-    "oidcSandboxPersistence": "NOT INTEGRATED: handler sends p_sandbox_attestation and p_sandbox_inspection_sha256 but migration 202612290007 RPC signature and table insert do not include them; malformed draft migration removed; remote untouched; requires clean migration and static/local PostgreSQL tests",
+    "oidcSandboxPersistence": "migration 202612290009 added on feature branch; adds evidence columns and replaces RPC signature to match Edge Function args; validates identity/digest and persists atomically; static contract test wired; awaiting CI local Supabase db reset",
     "executionAllowed": false,
     "queueEnabled": false
   },
