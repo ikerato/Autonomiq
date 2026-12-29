@@ -26,22 +26,47 @@ function isSafePath(value) {
 
 function validateUnifiedDiff(filePath, diff) {
   const errors = [];
-  if (diff.includes("\0") || /^Binary files /m.test(diff) || /^GIT binary patch$/m.test(diff)) {
+  if (typeof diff !== "string" || diff.includes("\0") ||
+      /^Binary files /m.test(diff) || /^GIT binary patch$/m.test(diff)) {
     errors.push("binary diffs are not allowed");
     return errors;
   }
-  if (/^(?:new file mode|deleted file mode|old mode|new mode|rename from|rename to|copy from|copy to) /m.test(diff)) {
-    errors.push("file mode, delete, rename and copy changes are not allowed");
+
+  const lines = diff.replace(/\r\n/g, "\n").split("\n");
+  if (lines.some((line) => /^(?:diff --git |index [0-9a-f]+\.\.|old mode |new mode |new file mode |deleted file mode |rename from |rename to |copy from |copy to )/.test(line))) {
+    errors.push("extended diff metadata, file mode, delete, rename and copy changes are not allowed");
   }
-  const lines = diff.split("\n");
-  const oldHeader = lines.find((line) => line.startsWith("--- "));
-  const newHeader = lines.find((line) => line.startsWith("+++ "));
-  const normalizeHeader = (line) => line?.slice(4).split("\t")[0].replace(/^a\//, "").replace(/^b\//, "");
-  if (!oldHeader || !newHeader || normalizeHeader(oldHeader) !== filePath || normalizeHeader(newHeader) !== filePath) {
+
+  const oldHeaders = lines.filter((line) => line.startsWith("--- "));
+  const newHeaders = lines.filter((line) => line.startsWith("+++ "));
+  if (oldHeaders.length !== 1 || newHeaders.length !== 1) {
+    errors.push("diff must contain exactly one old and one new file header");
+    return errors;
+  }
+
+  const normalizeHeader = (line) => line.slice(4).split("\t")[0];
+  const oldPath = normalizeHeader(oldHeaders[0]);
+  const newPath = normalizeHeader(newHeaders[0]);
+  if (oldPath !== "a/" + filePath || newPath !== "b/" + filePath) {
     errors.push("diff headers must target the declared path only");
   }
-  if (/^\+\+\+ \/dev\/null$/m.test(diff) || /^--- \/dev\/null$/m.test(diff)) {
-    errors.push("file creation and deletion diffs are not allowed");
+
+  const oldIndex = lines.indexOf(oldHeaders[0]);
+  const newIndex = lines.indexOf(newHeaders[0]);
+  if (newIndex !== oldIndex + 1) errors.push("diff headers must be adjacent");
+  if (oldPath === "/dev/null" || newPath === "/dev/null" ||
+      oldPath.includes("\\") || newPath.includes("\\") ||
+      oldPath.startsWith("/") || newPath.startsWith("/") ||
+      oldPath.split("/").includes("..") || newPath.split("/").includes("..")) {
+    errors.push("diff contains an unsafe path");
+  }
+
+  for (let index = newIndex + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (line.startsWith("--- ") || line.startsWith("+++ ") || line.startsWith("diff --git ")) {
+      errors.push("diff may modify only one declared file");
+      break;
+    }
   }
   return errors;
 }
