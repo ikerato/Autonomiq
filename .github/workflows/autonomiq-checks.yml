@@ -89,6 +89,9 @@ jobs:
       - name: Verify injected Supabase usage ledger adapter
         run: node tests/development-agent-supabase-usage-budget-store.spec.cjs
 
+      - name: Verify Supabase policy gates Workers AI transport end-to-end
+        run: node tests/development-agent-supabase-workers-ai-budget-gate.spec.cjs
+
       - name: Verify isolated development-agent runner policy
         run: node tests/development-agent-isolated-validation-runner.spec.cjs
 
