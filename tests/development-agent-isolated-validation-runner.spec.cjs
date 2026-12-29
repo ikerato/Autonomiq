@@ -30,7 +30,7 @@ for (const candidate of [
   assert.notDeepEqual(validateRunContext(candidate), [], "invalid runner context must fail closed");
 }
 
-assert.equal(PROFILES[PROFILE].length, 29);
+assert.equal(PROFILES[PROFILE].length, 30);
 assert.ok(PROFILES[PROFILE].every((item) => /^tests\/development-agent-[a-z0-9-]+\.spec\.cjs$/.test(item)));
 for (const testPath of PROFILES[PROFILE]) {
   assert.equal(fs.existsSync(path.join(__dirname, "..", testPath)), true, `profile test must exist: ${testPath}`);
@@ -78,8 +78,8 @@ try {
     spawnSyncImpl: () => { invocations += 1; return { status: 0, stdout: "", stderr: "" }; },
   });
   assert.equal(result.success, true);
-  assert.equal(result.tests.length, 29);
-  assert.equal(invocations, 29);
+  assert.equal(result.tests.length, 30);
+  assert.equal(invocations, 30);
   assert.equal(result.checkoutAttestation.commitSha, checkoutFixture.commitSha);
   assert.equal(result.checkoutAttestation.headVerified, true);
   assert.equal(result.taskQueue.state, "paused");
