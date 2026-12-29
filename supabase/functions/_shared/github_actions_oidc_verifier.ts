@@ -44,7 +44,10 @@ function safeIdentityClaims(claims: Record<string, unknown>) {
   return {
     repository: String(claims.repository),
     repositoryId: String(claims.repository_id),
+    repositoryOwner: String(claims.repository_owner),
     repositoryOwnerId: String(claims.repository_owner_id),
+    repositoryVisibility: String(claims.repository_visibility),
+    audience: "autonomiq-development-agent",
     ref: String(claims.ref),
     sha: String(claims.sha),
     workflowRef: String(claims.workflow_ref),
