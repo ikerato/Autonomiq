@@ -1,8 +1,8 @@
 # AUTONOMIQ — Documento maestro de continuidad
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
-> Última actualización: 2026-12-29 (UTC/fecha del repositorio).
-> Bloque activo: agente interno de desarrollo. Runner read-only aislado y snapshot de cola validados en CI #1084 (3/3 jobs). Planificador multiagente en preview, sin workers reales. No hay inferencias reales, selección/ejecución de tareas ni writer; cola `enabled: false`, `DEVAGENT-001` bloqueada y Owner Approval no provisionado/desplegado. Sin despliegues ni cambios de producción.
+> Última actualización: 2026-12-29.
+> Bloque activo: agente interno de desarrollo. Generador determinista de propuestas sintéticas desde un checkout y pipeline de revisión hash-bound implementados; CI #1202 (SHA `c347925d59470d6955340ac504dcef977c8e677e`) pasó 3/3 jobs. No hay inferencia real ni conexión del productor al despachador/cola; `enabled: false`, `DEVAGENT-001` bloqueada, endpoints de ingestión/aprobación sin activar ni desplegar. El SHA del checkout se recibe como dato del caller y aún no se acredita leyendo el Git HEAD desde el propio checkout. No hay escritura ni cambios de producción.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -14978,3 +14978,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de main verificado: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta.
 - Límite: todavía no existe un generador autónomo de propuestas ni se obtiene el SHA desde un checkout clonado por un runner de agente dedicado. El pipeline recibe tarea/propuesta como entrada; no hay inferencia, red, escritura, commits ni ejecución. DEVAGENT-001 sigue blocked, cola desactivada.
 - Siguiente: construir un productor determinista de propuesta de prueba que trabaje solo sobre una tarea sintética y un checkout efímero, genere un diff candidato acotado y lo pase a este pipeline. No conectar modelo ni activar el endpoint en esta fase.
+
+
+## 56. Generador determinista de propuesta sintética (2026-12-29)
+
+- Añadido `scripts/development-agent/deterministic_proposal_producer.cjs`. Recibe un contexto de tarea sintética pendiente, una ruta permitida y una sustitución exacta de una línea; lee el archivo desde el checkout mediante el snapshot protegido, exige que la línea objetivo aparezca exactamente una vez y construye un unified diff de un único archivo/hunk.
+- El ID de propuesta se deriva de SHA-256 de la tarea, ruta, SHA de base, blob y contenido de reemplazo; la salida es determinista para la misma entrada. La propuesta se pasa inmediatamente a `prepareProposalDryRunFromCheckout`, que vuelve a leer el archivo y valida el blob antes de crear el expediente `awaiting_owner_review`.
+- El productor rechaza ramas/repositorios incorrectos, tarea no pending, rutas fuera del allowlist, mismatch de SHA declarado, líneas ausentes/duplicadas, reemplazos multilínea, esquemas no cerrados y timestamps inválidos.
+- Tests integrados en CI y perfil Docker aislado; el perfil de agente queda en 25 tests. CI #1201 falló inicialmente por escapes de template literal en el constructor del diff; corregido antes de validar el HEAD final. CI #1202, run `52518226348`, SHA `c347925d59470d6955340ac504dcef977c8e677e`: 3/3 success (static-checks, resend-postgres-isolated, deployed-test-smoke). Las pruebas del productor y validaciones estáticas pasaron; migraciones PostgreSQL solo local efímero y smoke AUTONOMIQ-TEST success.
+- HEAD de rama `feature/auth-recovery-test`: `c347925d59470d6955340ac504dcef977c8e677e`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta.
+- Límites explícitos: esto no es todavía generación mediante IA. La sustitución la proporciona la entrada de prueba; no hay comprensión autónoma del repositorio, selección desde la cola ni conexión al runner/dispatcher. El SHA de checkout es un valor recibido por el caller y comparado con `baseSha`; el módulo aún no verifica por sí mismo el Git HEAD del checkout. No se escribe ningún archivo, no se aplica ningún diff, no se crea commit ni se realiza red.
+- Cola sigue desactivada, `DEVAGENT-001` bloqueada, sin llamadas a modelo ni gasto, sin despliegues o cambios de producción.
+- Siguiente bloque: añadir una atestación local de checkout que obtenga el HEAD real de Git de forma acotada y lo vincule a la tarea/snapshot; después construir un adaptador de tarea sintética desde el runner efímero. Mantener el pipeline sin modelo y sin writer.
