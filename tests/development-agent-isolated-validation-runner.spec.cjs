@@ -8,6 +8,7 @@ const {
   BRANCH, IMAGE, PROFILE, REPOSITORY, buildDockerArgs, validateDockerInspection, validateRunContext,
 } = require("../scripts/development-agent/isolated_validation_runner.cjs");
 const { PROFILES, runProfile } = require("../scripts/development-agent/sandbox_validation_entrypoint.cjs");
+const { validatePreStartInspection } = require("../.github/agent-runner/sandbox_host_observation.cjs");
 const { createGitCheckout } = require("./helpers/development-agent-git-fixture.cjs");
 
 const valid = {
@@ -44,6 +45,7 @@ const args = buildDockerArgs({
   gid: 1001,
   commitSha: "a".repeat(40),
 });
+assert.equal(args[0], "create", "container must be created and inspected before start");
 const joined = args.join(" ");
 assert.ok(joined.includes("--network none"));
 assert.ok(joined.includes("--read-only"));
@@ -118,6 +120,39 @@ for (const mutate of [
     "host inspection must reject tampered or weakened container settings");
 }
 assert.equal(validateDockerInspection([], expectedInspection).accepted, false);
+
+const preStartInspection = structuredClone(inspection);
+preStartInspection[0].State = { Status: "created", Running: false, ExitCode: 0 };
+const preStartExpected = {
+  containerId: "b".repeat(64),
+  imageId: "sha256:" + "d".repeat(64),
+  commitSha: "a".repeat(40),
+  checkoutPath: "/tmp/ephemeral-checkout",
+  user: "1001:1001",
+  baseImageEnv: ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"],
+};
+const preStart = validatePreStartInspection(preStartInspection, preStartExpected);
+assert.equal(preStart.accepted, true);
+assert.equal(preStart.attestation.source, "docker_inspect_host_prestart");
+assert.equal(preStart.attestation.trustLevel, "host_observed_unverified");
+assert.equal(preStart.attestation.executionAllowed, false);
+assert.match(preStart.attestation.containerIdHash, /^[a-f0-9]{64}$/);
+
+for (const mutate of [
+  (item) => { item.HostConfig.NetworkMode = "bridge"; },
+  (item) => { item.Mounts[0].RW = true; },
+  (item) => { item.HostConfig.Privileged = true; },
+  (item) => { item.HostConfig.Devices = [{ PathOnHost: "/dev/kvm" }]; },
+  (item) => { item.Config.Env.push("SUPABASE_SERVICE_ROLE_KEY=leak"); },
+  (item) => { item.State.Status = "running"; },
+  (item) => { item.HostConfig.ReadonlyRootfs = false; },
+  (item) => { item.Mounts[0].Source = "/var/run/docker.sock"; },
+]) {
+  const altered = structuredClone(preStartInspection);
+  mutate(altered[0]);
+  assert.equal(validatePreStartInspection(altered, preStartExpected).accepted, false,
+    "host must reject unsafe container settings before start");
+}
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-runner-contract-"));
 try {
