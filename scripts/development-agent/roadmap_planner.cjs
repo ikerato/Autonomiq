@@ -55,7 +55,7 @@ function buildRoadmapPlan(roadmap) {
   const byId = new Map(roadmap.phases.map((phase) => [phase.id, phase]));
   const complete = new Set(roadmap.phases.filter((phase) => phase.status === "complete").map((phase) => phase.id));
   const eligible = roadmap.phases.filter((phase) =>
-    ["needs_audit", "pending"].includes(phase.status) &&
+    ["needs_audit", "pending", "in_progress"].includes(phase.status) &&
     phase.dependsOn.every((id) => complete.has(id)) &&
     phase.ownerGate === null
   );
@@ -76,7 +76,7 @@ function buildRoadmapPlan(roadmap) {
       name: selected.name,
       domain: selected.domain,
       status: selected.status,
-      nextAction: selected.status === "needs_audit" ? "audit_existing_implementation_and_ci" : "inspect_context_then_implement",
+      nextAction: selected.status === "needs_audit" ? "audit_existing_implementation_and_ci" : selected.status === "in_progress" ? "resume_in_progress_task_and_close_acceptance_gaps" : "inspect_context_then_implement",
       dependsOn: selected.dependsOn,
       acceptance: selected.acceptance,
     } : null,
