@@ -53,6 +53,9 @@ jobs:
       - name: Verify read-only development signal collector
         run: node tests/development-agent-read-only-signal-collector.spec.cjs
 
+      - name: Verify GitHub read-only development observer with mocked API
+        run: node tests/development-agent-github-readonly-observer.spec.cjs
+
       - name: Verify development agent CI isolation and checkout credentials
         run: node tests/development-agent-sandbox-policy.spec.cjs
 
