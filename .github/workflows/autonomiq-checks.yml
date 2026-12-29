@@ -61,6 +61,8 @@ jobs:
 
       - name: Verify pure development-agent proposal preview against exact base blob
         run: node tests/development-agent-proposal-preview.spec.cjs
+      - name: Verify hash-bound development-agent proposal review record
+        run: node tests/development-agent-proposal-review-record.spec.cjs
 
       - name: Verify scoped owner approval contract without execution
         run: node tests/development-agent-owner-approval-contract.spec.cjs
