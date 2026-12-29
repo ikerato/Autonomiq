@@ -110,7 +110,8 @@ export function createProposalIngestHandler(deps: ProposalIngestDependencies) {
     const timestamp = request.headers.get("x-autonomiq-timestamp") ?? "";
     const nonce = request.headers.get("x-autonomiq-nonce") ?? "";
     const signature = request.headers.get("x-autonomiq-signature") ?? "";
-    if (!/^\d{10}$/.test(timestamp) || !/^[a-f0-9]{64}$/.test(nonce) || !SHA64.test(signature)) {
+    const keyId = request.headers.get("x-autonomiq-key-id") ?? "";
+    if (!/^[a-z0-9][a-z0-9_-]{7,31}$/.test(keyId) || !/^\d{10}$/.test(timestamp) || !/^[a-f0-9]{64}$/.test(nonce) || !SHA64.test(signature)) {
       return respond({ error: "Invalid agent authentication envelope" }, 401);
     }
     const now = (deps.now ?? Date.now)();
