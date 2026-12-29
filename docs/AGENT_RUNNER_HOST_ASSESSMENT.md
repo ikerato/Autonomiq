@@ -97,3 +97,8 @@ The Gemini proposal adapter and request body are validated offline. Model calls 
 ## OIDC proposal ingestion boundary — CI #1361
 
 An OIDC-only proposal-ingestion endpoint and atomic SQL RPC now exist in the test branch. The handler validates the signed GitHub identity, active owner policy, membership, and proposal base SHA. CI passed 3/3, including local isolated migrations and 36 Deno tests. This is not a live GitHub runner integration: the dedicated workflow file is absent, tests use synthetic JWTs/mock JWKS, and no \`id-token: write\` permission or endpoint feature flag has been enabled. No deployment, remote migration, or secret creation.
+
+
+## Manual identity workflow and end-to-end roadmap — 2026-12-29
+
+Added a manual-only identity-check workflow on the feature branch with contents: read and job-scoped id-token: write. It verifies a real GitHub Actions OIDC token locally against the pinned issuer/JWKS and expected repository/ref/workflow claims, without calling Supabase or persisting the token. The workflow has not been executed. GitHub requires workflow_dispatch workflows to be present on the default branch for manual dispatch; main remains untouched, so no live run is claimed. The complete task/dependency plan is in .github/autonomiq-development-roadmap.json and docs/DEVELOPMENT_AGENT_EXECUTION_PLAYBOOK.md.
