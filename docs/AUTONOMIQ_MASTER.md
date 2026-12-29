@@ -15437,3 +15437,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El handoff ahora exige que `sandboxEvidence.source` sea `docker_inspect_host_prestart`, que incluya `inspectionSha256` válido y que `hostEvidenceSha256` coincida exactamente con ese digest. La confianza autenticada (`host_authenticated`/`trusted_host_verifier`) sigue siendo un requisito adicional, no derivable del digest.
 - Añadida prueba negativa para un digest host manipulado y se mantiene el rechazo explícito de `host_observed_unverified`.
 - Este cambio vincula el envelope a la inspección concreta, pero no crea una firma ni un verificador real: sigue siendo contrato offline. CI #1439 está en curso para el bloque anterior; el cambio nuevo requiere otro run.
+
+
+## 90. Verificación CI del handoff endurecido (2026-12-29)
+
+- Se han comprobado en GitHub Actions los runs #1436 (`52597513885`), #1439 (`52597896402`) y #1442 (`52598016354`). Los tres terminaron `success` en sus tres jobs obligatorios: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`.
+- En #1442, el test de handoff fail-closed, los controles de runner/sandbox y el conjunto de pruebas estáticas terminaron correctamente. El job opcional de prueba OIDC real aparece `skipped`; no se considera validación de `workflow_dispatch`.
+- Los jobs de TEST ejecutaron smoke checks; los tests autenticados de Resend/preferencias/Gemini aparecen `skipped`, por lo que este resultado no demuestra esas rutas autenticadas.
+- La validación confirma los contratos offline y las comprobaciones ya incluidas en CI, no una autenticación real de sandbox ni ejecución autónoma. La evidencia Docker actual continúa sin verificar por una autoridad host independiente.
+- Se mantiene la discrepancia abierta: migración 006 y workflow dedicado exigen `workflow_dispatch`; la prueba OIDC previa #1422 fue `push` en otro workflow. No se conectan ambos flujos.
+- Estado de seguridad: cola `enabled=false`, workers/writer e ingesta desactivados, `executionAllowed=false`; sin secretos nuevos, migraciones remotas, deploy, merge ni cambios en `main`.
+- Siguiente bloque: implementar y probar un verificador host de evidencia basado en inspección Docker real, con procedencia no controlada por worker y vínculo inequívoco a la identidad OIDC del workflow dedicado. Antes de integrar, resolver la disponibilidad real del evento `workflow_dispatch` sin modificar `main`.
