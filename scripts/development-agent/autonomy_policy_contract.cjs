@@ -80,10 +80,15 @@ function validateAutonomyPolicy(policy) {
   return errors;
 }
 
-function verifyAutonomyPolicy({ policy, signingKey, nowMs } = {}) {
+function verifyAutonomyPolicy({ policy, signingKey, nowMs, expectedOwnerSubject } = {}) {
   const errors = validateAutonomyPolicy(policy);
   if (typeof signingKey !== "string" || Buffer.byteLength(signingKey, "utf8") < 32) {
     errors.push("autonomy_policy_signing_key_unavailable");
+  }
+  if (typeof expectedOwnerSubject !== "string" || !/^[A-Za-z0-9:_-]{3,128}$/.test(expectedOwnerSubject)) {
+    errors.push("autonomy_policy_authenticated_owner_unavailable");
+  } else if (policy?.ownerSubject !== expectedOwnerSubject) {
+    errors.push("autonomy_policy_owner_subject_mismatch");
   }
   if (!Number.isSafeInteger(nowMs) || !Number.isSafeInteger(policy?.issuedAt) ||
       !Number.isSafeInteger(policy?.expiresAt) || policy.issuedAt > nowMs ||
@@ -120,16 +125,18 @@ function decision(state, reason, approvalRequired = true) {
   };
 }
 
-function evaluateAutonomyTask({ policy, signingKey, nowMs, task, runtime } = {}) {
-  const verified = verifyAutonomyPolicy({ policy, signingKey, nowMs });
+function evaluateAutonomyTask({ policy, signingKey, nowMs, expectedOwnerSubject, task, runtime } = {}) {
+  const verified = verifyAutonomyPolicy({ policy, signingKey, nowMs, expectedOwnerSubject });
   if (!verified.verified) {
     return { ...decision("blocked", "autonomy_policy_not_verified"), errors: verified.errors };
   }
+  const taskFields = [
+    "taskId", "repository", "branch", "status", "operation", "path",
+    "changedFiles", "changedLines", "baseSha",
+  ];
   if (!task || typeof task !== "object" || Array.isArray(task) ||
-      Object.keys(task).some((key) => ![
-        "taskId", "repository", "branch", "status", "operation", "path",
-        "changedFiles", "changedLines", "baseSha",
-      ].includes(key))) {
+      Object.keys(task).some((key) => !taskFields.includes(key)) ||
+      taskFields.some((key) => !Object.prototype.hasOwnProperty.call(task, key))) {
     return decision("blocked", "task_descriptor_invalid");
   }
   if (task.repository !== REPOSITORY || task.branch !== BRANCH ||
@@ -153,11 +160,16 @@ function evaluateAutonomyTask({ policy, signingKey, nowMs, task, runtime } = {})
       task.changedLines > policy.maxChangedLines) {
     return decision("owner_approval_required", "change_size_outside_preauthorized_scope", true);
   }
+  const runtimeBooleanFields = [
+    "isolatedCheckout", "networkEnabled", "credentialsPresent",
+    "emergencyStopActive", "killSwitchActive",
+  ];
+  const runtimeFields = [...runtimeBooleanFields, "baseCiStatus", "baseCiSha"];
   if (!runtime || typeof runtime !== "object" || Array.isArray(runtime) ||
-      Object.keys(runtime).some((key) => ![
-        "isolatedCheckout", "networkEnabled", "credentialsPresent",
-        "baseCiStatus", "baseCiSha", "emergencyStopActive", "killSwitchActive",
-      ].includes(key))) {
+      Object.keys(runtime).some((key) => !runtimeFields.includes(key)) ||
+      runtimeFields.some((key) => !Object.prototype.hasOwnProperty.call(runtime, key)) ||
+      runtimeBooleanFields.some((key) => typeof runtime[key] !== "boolean") ||
+      typeof runtime.baseCiStatus !== "string" || typeof runtime.baseCiSha !== "string") {
     return decision("blocked", "runtime_attestation_invalid");
   }
   if (runtime.emergencyStopActive === true || runtime.killSwitchActive === true) {
