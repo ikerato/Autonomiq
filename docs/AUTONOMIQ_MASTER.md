@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: OIDC + ledger anti-replay validados (#1310); primer escritor determinista de un único archivo en workspace temporal validado (#1316, 3/3). El source no se modifica, no hay Docker writer, generación IA ni ejecución autónoma. OIDC sigue apagado, sin workflow `id-token: write`; `executionAllowed` false.
+> Bloque activo: ciclo temporal de propuesta → escritura de un archivo → validación Docker read-only → inspección host → limpieza validado en CI #1322 (3/3). El source permanece intacto. Aún no hay generación IA, OIDC real, Docker writer ni autonomía continua; `executionAllowed` false.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15179,3 +15179,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1316 para commit `e0516d012e3dbfacf33b27f40722839c736edeaa`: **3/3 jobs success**. El nuevo test de workspace pasó junto al sandbox read-only, OIDC/ledger y pruebas globales.
 - Límite importante: este primer escritor ejecuta lógica determinista del host sobre una propuesta ya validada; no ejecuta código del modelo ni comandos arbitrarios dentro de la carpeta. La carpeta escribible todavía no se monta en un contenedor writer, el workspace aún no se pasa al sandbox de tests, y no existe generación de propuestas por Gemini ni ciclo autónomo. No activar la cola.
 - Próximo bloque: conectar el workspace temporal con el validador Docker existente mediante una segunda fase read-only (sin montar el checkout fuente ni dar red al contenedor), ejecutar la suite allowlisted sobre el resultado y limpiar siempre el workspace. Después conectar el generador de propuestas IA, inicialmente con llamadas desactivadas y salida no confiable.
+
+
+## 72. Ciclo completo de parche temporal → pruebas aisladas (2026-12-29)
+
+- Se añadió `workspace_patch_cycle.cjs`, que conecta el escritor determinista con `isolated_validation_runner.cjs`.
+- Flujo: validar y aplicar un único diff en el workspace temporal; copiar el resultado a un repositorio Git sintético sin remotos; crear un commit exclusivamente temporal para fijar el snapshot de validación; ejecutar el runner Docker existente con red deshabilitada, rootfs read-only y mount de checkout read-only; verificar el contenedor desde el host; limpiar tanto el workspace como el repositorio sintético.
+- Se añadieron `development-agent-workspace-patch-cycle.spec.cjs` (orquestación con validador simulado) y `workspace_patch_cycle_e2e.cjs` (prueba real en CI sobre el checkout de la rama). El E2E modifica solo el título de un documento en un workspace temporal, ejecuta el perfil `node-contract-only` (31/31) en Docker y comprueba que el SHA y el contenido del checkout original no cambian.
+- La primera colocación del E2E falló porque se ejecutaba antes de que `sandbox_harness.cjs` descargara la imagen Docker fijada. Se reordenó el workflow para ejecutarlo después del setup de imagen y del runner read-only; no se relajó ninguna política.
+- CI #1322 para commit `c85ee551acd0f6fb245984c2dac2e5fcc46b5a36`: **3/3 jobs success**. El E2E workspace → commit temporal → Docker read-only → host inspection → cleanup pasó; `deployed-test-smoke` y `resend-postgres-isolated` también pasaron.
+- Límites: el commit creado solo existe en el repositorio temporal de validación. No hay commit/push al repo real, no se ejecuta código propuesto por IA, no se invoca Gemini/Cloudflare, no se solicita OIDC real ni se activa la cola. El writer sigue siendo un aplicador determinista de diff en host; el contenedor solo lee y prueba.
+- Próximo bloque: conectar el planificador/observador con un generador de propuestas de código provider-neutral, y preparar un adaptador Gemini server-side en TEST detrás de presupuesto y gates apagados. La salida del modelo seguirá siendo no confiable y solo podrá pasar por el validador y este ciclo temporal. No activar llamadas de modelo ni desplegar sin autorización.
