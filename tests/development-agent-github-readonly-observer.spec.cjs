@@ -7,7 +7,7 @@ const queue = {
 };
 const calls=[];
 const payloads = new Map([
- ["actions/runs?",{workflow_runs:[{id:123,head_branch:"feature/auth-recovery-test",status:"completed",conclusion:"success",head_sha:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}],
+ ["actions/runs?",{workflow_runs:[{id:123,head_branch:"feature/auth-recovery-test",path:".github/workflows/autonomiq-checks.yml",created_at:"2026-12-29T00:00:00Z",status:"completed",conclusion:"success",head_sha:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}],
  ["/git/trees/",{truncated:false,tree:REQUIRED_TEST_FILES.map(path=>({path,type:"blob"}))}],
  ["/contents/",{encoding:"base64",content:Buffer.from(JSON.stringify(queue)).toString("base64")}],
 ]);
@@ -29,7 +29,7 @@ const fetchImpl=async(url,init)=>{
  assert.ok(calls.every((call)=>!Object.keys(call.headers).some((key)=>key.toLowerCase()==="authorization")));
 
  const failureFetch=async(url)=>{
-  if(url.includes("actions/runs?")) return {ok:true,text:async()=>JSON.stringify({workflow_runs:[{id:456,head_branch:"feature/auth-recovery-test",status:"completed",conclusion:"failure",head_sha:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]})};
+  if(url.includes("actions/runs?")) return {ok:true,text:async()=>JSON.stringify({workflow_runs:[{id:456,head_branch:"feature/auth-recovery-test",path:".github/workflows/autonomiq-checks.yml",created_at:"2026-12-29T00:00:00Z",status:"completed",conclusion:"failure",head_sha:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]})};
   if(url.includes("/git/trees/")) return {ok:true,text:async()=>JSON.stringify({truncated:false,tree:REQUIRED_TEST_FILES.map(path=>({path,type:"blob"}))})};
   return {ok:true,text:async()=>JSON.stringify({encoding:"base64",content:Buffer.from(JSON.stringify(queue)).toString("base64")})};
  };
