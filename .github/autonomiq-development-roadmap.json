@@ -25,7 +25,7 @@
     "humanApprovalRequiredForExternalSideEffects": true
   },
   "currentVerifiedState": {
-    "branchHead": "48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105",
+    "branchHead": "8b1fdeef6c2adb640b021f818e35f6feb2892e73",
     "mainHead": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
     "oidcProposalIngest": "implemented_but_feature_gated_off",
     "liveGitHubOidc": "not_yet_exercised_workflow_dispatch_requires_default_branch_registration",
@@ -35,7 +35,8 @@
     "proposalGeneration": "offline_contract_only_no_model_calls",
     "proposalWorkspace": "temporary_workspace_and_readonly_docker_validation",
     "automaticRepositoryWrites": false,
-    "productionDeployments": false
+    "productionDeployments": false,
+    "roadmapPlanner": "read_only_dependency_aware_selector_added_pending_ci"
   },
   "phases": [
     {
