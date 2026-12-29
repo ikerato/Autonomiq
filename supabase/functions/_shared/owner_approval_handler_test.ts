@@ -26,7 +26,7 @@ const proposal = {
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
-function request(body: unknown = { action: "issue", proposal }, auth = true, origin = "https://app.example.test") {
+function request(body: unknown = { action: "issue", reviewId: "REV-AGENT-001" }, auth = true, origin = "https://app.example.test") {
   return new Request("https://project.supabase.co/functions/v1/platform-owner-approval", {
     method: "POST",
     headers: {
@@ -36,12 +36,33 @@ function request(body: unknown = { action: "issue", proposal }, auth = true, ori
     body: JSON.stringify(body),
   });
 }
-function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; env?: Record<string,string> } = {}) {
+function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2de9877acad275e1c265032497b08b34b47168ca0260cc3ef6") {
+  const reviewId = "REV-" + value.proposalId.slice(5);
+  const recordSha256 = "c".repeat(64);
+  const recordPayload = {
+    version: 1, reviewId, status: "awaiting_owner_review", createdAt: 1800000000000,
+    proposal: value, proposalSha256,
+    preview: {
+      path: value.path, baseBlobSha: value.baseBlobSha, proposedBlobSha: "d".repeat(40),
+      content: "safe preview content", changedLines: 2, diffHunks: 1,
+    },
+    approvalRequired: true, executionAllowed: false, sideEffectsPerformed: false,
+    recordSha256,
+  };
+  return {
+    review_id: reviewId, task_id: value.taskId, repository: value.repository,
+    branch: value.branch, base_sha: value.baseSha, path: value.path,
+    proposal_sha256: proposalSha256, record_sha256: recordSha256,
+    status: "awaiting_owner_review", record_payload: recordPayload,
+  };
+}
+function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
   const values = { ...baseEnv, ...(options.env ?? {}) };
   if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
   const calls: string[] = [];
   let issuedArgs: Record<string, unknown> | null = null;
   let consumed = false;
+  let reviewData = makeReviewRow(options.invalidReview ? { ...proposal, branch: "main" } : proposal);
   const deps = {
     env: (name: string) => values[name],
     now: () => 1800000000000,
@@ -55,12 +76,14 @@ function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean;
         eq() { return this; },
         maybeSingle: async () => table === "platform_memberships"
           ? { data: options.member === false ? null : { user_id: ownerId }, error: null }
-          : { data: options.task === false ? { task_id: proposal.taskId, status: "blocked",
-              repository: proposal.repository, branch: proposal.branch,
-              allowed_paths: ["scripts/development-agent/"] } : {
-              task_id: proposal.taskId, status: "pending", repository: proposal.repository,
-              branch: proposal.branch, allowed_paths: ["tests/"],
-            }, error: null },
+          : table === "platform_development_proposal_reviews"
+            ? { data: options.review === false ? null : reviewData, error: null }
+            : { data: options.task === false ? { task_id: proposal.taskId, status: "blocked",
+                repository: proposal.repository, branch: proposal.branch,
+                allowed_paths: ["scripts/development-agent/"] } : {
+                task_id: proposal.taskId, status: "pending", repository: proposal.repository,
+                branch: proposal.branch, allowed_paths: ["tests/"],
+              }, error: null },
       }),
       rpc: async (name: string, args: Record<string, unknown>) => {
         calls.push("rpc:" + name);
@@ -74,7 +97,7 @@ function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean;
       },
     }) as any,
   };
-  return { deps, calls, getIssuedArgs: () => issuedArgs };
+  return { deps, calls, getIssuedArgs: () => issuedArgs, setReview: (value: any, hash?: string) => { reviewData = makeReviewRow(value, hash); } };
 }
 Deno.test("platform owner approval is disabled unless explicitly enabled", async () => {
   const f = fixture({ enabled: false });
@@ -93,9 +116,10 @@ Deno.test("platform owner approval rejects a non-member before signing or issuan
 });
 Deno.test("platform owner approval rejects invalid proposal scope and malformed diffs", async () => {
   const f = fixture();
-  const invalid = { action: "issue", proposal: { ...proposal, branch: "main" } };
-  const response = await createOwnerApprovalHandler(f.deps as any)(request(invalid));
-  assert(response.status === 400 && f.calls.length === 0, "proposal for another branch must be rejected");
+  const invalid = fixture({ invalidReview: true });
+  const response = await createOwnerApprovalHandler(invalid.deps as any)(request());
+  assert(response.status === 409 && !invalid.calls.some((x) => x.startsWith("rpc:")),
+    "a persisted proposal for another branch must be rejected");
 });
 Deno.test("platform owner approval rejects blocked tasks even for an authenticated platform owner", async () => {
   const f = fixture({ task: false });
@@ -148,7 +172,7 @@ Deno.test("platform owner approval consumes a valid signed approval exactly once
   const issuedResponse = await handler(request());
   const issued = await issuedResponse.json();
   assert(issuedResponse.status === 200, "owner approval should be issued first");
-  const consumeBody = { action: "consume", proposal, approval: issued.approval };
+  const consumeBody = { action: "consume", reviewId: "REV-AGENT-001", approval: issued.approval };
   const consumedResponse = await handler(request(consumeBody));
   const consumed = await consumedResponse.json();
   assert(consumedResponse.status === 200 && consumed.approvalVerified === true &&
@@ -163,7 +187,7 @@ Deno.test("platform owner approval rejects tampered signatures before consuming 
   const handler = createOwnerApprovalHandler(f.deps as any);
   const issued = await (await handler(request())).json();
   const tampered = { ...issued.approval, signature: "0".repeat(64) };
-  const response = await handler(request({ action: "consume", proposal, approval: tampered }));
+  const response = await handler(request({ action: "consume", reviewId: "REV-AGENT-001", approval: tampered }));
   assert(response.status === 403 && !f.calls.includes("rpc:consume_platform_approval_nonce"),
     "invalid signature must not consume the persisted nonce");
 });
@@ -172,16 +196,17 @@ Deno.test("platform owner approval rejects a proposal changed after issuance", a
   const handler = createOwnerApprovalHandler(f.deps as any);
   const issued = await (await handler(request())).json();
   const changedProposal = { ...proposal, summary: "A different but valid proposal summary." };
-  const response = await handler(request({ action: "consume", proposal: changedProposal, approval: issued.approval }));
-  assert(response.status === 403 && !f.calls.includes("rpc:consume_platform_approval_nonce"),
-    "approval cannot be transferred to a changed proposal");
+  f.setReview(changedProposal, "f".repeat(64));
+  const response = await handler(request({ action: "consume", reviewId: "REV-AGENT-001", approval: issued.approval }));
+  assert(response.status === 409 && !f.calls.includes("rpc:consume_platform_approval_nonce"),
+    "approval cannot be transferred to a changed persisted proposal");
 });
 Deno.test("platform owner approval rejects owner-subject substitution", async () => {
   const f = fixture();
   const handler = createOwnerApprovalHandler(f.deps as any);
   const issued = await (await handler(request())).json();
   const substituted = { ...issued.approval, ownerSubject: "22222222-2222-4222-8222-222222222222" };
-  const response = await handler(request({ action: "consume", proposal, approval: substituted }));
+  const response = await handler(request({ action: "consume", reviewId: "REV-AGENT-001", approval: substituted }));
   assert(response.status === 403 && !f.calls.includes("rpc:consume_platform_approval_nonce"),
     "approval cannot be consumed by another owner subject");
 });
