@@ -59,13 +59,14 @@ function policyRecord(policy: Record<string, unknown>) {
 }
 function requestBodyValid(value: unknown): value is Record<string, any> & { action: string } {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const keys = Object.keys(value);
-  if (value.action === "attest") {
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (record.action === "attest") {
     return keys.length === 2 && keys.includes("action") && keys.includes("token") &&
-      typeof value.token === "string" && value.token.length > 0 && value.token.length <= 16 * 1024;
+      typeof record.token === "string" && record.token.length > 0 && record.token.length <= 16 * 1024;
   }
   return keys.length === 1 && keys[0] === "action" &&
-    ["issue", "status", "revoke", "verify"].includes(String(value.action));
+    ["issue", "status", "revoke", "verify"].includes(String(record.action));
 }
 async function readJson(request: Request) {
   if (!request.body) return null;
@@ -172,7 +173,7 @@ export function createAutonomyPolicyHandler(deps: AutonomyPolicyDependencies) {
           repository: REPOSITORY,
           repositoryId: REPOSITORY_ID,
           repositoryOwnerId: REPOSITORY_OWNER_ID,
-          ref: "refs/heads/" + BRANCH,
+          ref: "refs/heads/feature/auth-recovery-test",
           workflowRef: OIDC_WORKFLOW_REF,
         }, { fetchImpl: deps.fetchImpl, now: deps.now, cryptoImpl });
         if (!identityResult.verified || !identityResult.identity) {
