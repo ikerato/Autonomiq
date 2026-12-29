@@ -103,6 +103,12 @@ jobs:
       - name: Test isolated writable proposal workspace
         run: node tests/development-agent-workspace-patch-runner.spec.cjs
 
+      - name: Test proposal workspace cycle orchestration
+        run: node tests/development-agent-workspace-patch-cycle.spec.cjs
+
+      - name: Run end-to-end proposal workspace and read-only Docker validation
+        run: node scripts/development-agent/workspace_patch_cycle_e2e.cjs
+
       - name: Verify disposable development agent container sandbox
         run: node scripts/development-agent/sandbox_harness.cjs
 
