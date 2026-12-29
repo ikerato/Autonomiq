@@ -31,7 +31,7 @@ const OIDC_WORKFLOW_REF = "ikerato/Autonomiq/.github/workflows/autonomiq-develop
 const MAX_POLICY_MS = 30 * 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const POLICY_FIELDS = [
-  "version", "policyId", "repository", "branch", "ownerSubject",
+  "version", "policyId", "repository", "branch", "sourceCommitSha", "ownerSubject",
   "issuedAt", "expiresAt", "maxTasksPerRun", "maxFilesPerTask",
   "maxChangedLines", "maxRetries", "allowedPathPrefixes", "allowedOperations",
 ] as const;
@@ -65,8 +65,12 @@ function requestBodyValid(value: unknown): value is Record<string, any> & { acti
     return keys.length === 2 && keys.includes("action") && keys.includes("token") &&
       typeof record.token === "string" && record.token.length > 0 && record.token.length <= 16 * 1024;
   }
+  if (record.action === "issue") {
+    return keys.length === 2 && keys.includes("action") && keys.includes("commitSha") &&
+      typeof record.commitSha === "string" && /^[a-f0-9]{40}$/.test(record.commitSha);
+  }
   return keys.length === 1 && keys[0] === "action" &&
-    ["issue", "status", "revoke", "verify"].includes(String(record.action));
+    ["status", "revoke", "verify"].includes(String(record.action));
 }
 async function readJson(request: Request) {
   if (!request.body) return null;
@@ -122,6 +126,7 @@ export async function verifyStoredPolicy(
     storedPolicy.version === 1 && storedPolicy.policyId === policyId &&
     storedPolicy.ownerSubject === ownerId &&
     storedPolicy.repository === REPOSITORY && storedPolicy.branch === BRANCH &&
+    typeof storedPolicy.sourceCommitSha === "string" && /^[a-f0-9]{40}$/.test(storedPolicy.sourceCommitSha) &&
     storedPolicy.maxTasksPerRun === 1 && storedPolicy.maxFilesPerTask === 1 &&
     storedPolicy.maxChangedLines === 40 && storedPolicy.maxRetries === 1 &&
     JSON.stringify(storedPolicy.allowedPathPrefixes) === JSON.stringify(PATH_PREFIXES) &&
@@ -204,6 +209,10 @@ export function createAutonomyPolicyHandler(deps: AutonomyPolicyDependencies) {
             executionAllowed: false, sideEffectsPerformed: false }, 409);
         }
         const identity = identityResult.identity;
+        if (activePolicy.policy_payload?.sourceCommitSha !== identity.sha) {
+          return respond({ success: true, attested: false, reason: "oidc_commit_not_owner_approved",
+            executionAllowed: false, sideEffectsPerformed: false }, 409);
+        }
         const { data, error } = await admin.rpc("record_platform_autonomy_runner_attestation", {
           p_policy_id: policyCheck.policyId,
           p_owner_user_id: ownerId,
@@ -265,6 +274,7 @@ export function createAutonomyPolicyHandler(deps: AutonomyPolicyDependencies) {
           policyId: "AUP-" + hex(nonce).toUpperCase(),
           repository: REPOSITORY,
           branch: BRANCH,
+          sourceCommitSha: body.commitSha,
           ownerSubject: ownerId,
           issuedAt: now,
           expiresAt: now + MAX_POLICY_MS,
