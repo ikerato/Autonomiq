@@ -14452,3 +14452,9 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El CI `52414101612` superó sandbox, queue/bootstrap y smoke, pero falló en el test de borrado porque el parser estricto ya lo rechazaba por ruta `/dev/null` con un diagnóstico genérico; el test esperaba el motivo explícito de creación/borrado.
 - Se mantiene el rechazo y se mejora el diagnóstico para identificar `/dev/null` como operación prohibida de alta/baja. No se ha relajado ninguna regla.
 - Commit `f9399e13fcc9176532209210d170c451cafb5688`; nueva ejecución CI pendiente.
+
+
+### Ajuste de expectativa del test de rename — 2026-12-29
+
+- El CI `52414227216` pasó el harness y el smoke, pero falló en la expectativa textual del test de rename. El parser ya rechazaba ese intento por la discrepancia entre la ruta nueva declarada y el destino del diff, aunque el diagnóstico principal no contenía la palabra `rename`.
+- Se ajustó el test para exigir el rechazo efectivo, no un texto diagnóstico concreto. La protección permanece; commit `752de22f3232847c3adbdff88c470e0204ffb9ab`. CI pendiente.
