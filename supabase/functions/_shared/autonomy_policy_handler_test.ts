@@ -204,8 +204,8 @@ Deno.test("autonomy policy verification checks persisted owner binding, active m
     (byte) => byte.toString(16).padStart(2, "0")).join("");
   const active = {
     policy_id: policy.policyId, owner_user_id: ownerId, policy_sha256: digest,
-    policy_payload: policy, issued_at: new Date(policy.issuedAt).toISOString(),
-    expires_at: new Date(policy.expiresAt).toISOString(), status: "active", revoked_at: null,
+    policy_payload: policy, issued_at: new Date(Number(policy.issuedAt)).toISOString(),
+    expires_at: new Date(Number(policy.expiresAt)).toISOString(), status: "active", revoked_at: null,
   };
   const f = fixture({ active });
   const response = await createAutonomyPolicyHandler(f.deps as any)(request("verify"));
