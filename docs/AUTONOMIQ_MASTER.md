@@ -14592,3 +14592,12 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI del cambio integrado en cola; pendiente de ejecución completa. El run previo del puente (#1021, SHA `a5dcbb224766c4257cf07e35a14dce6861fb007b`) seguía en curso al registrar esta actualización; su test específico del pipeline ya había pasado.
 - Sigue siendo benchmark/evaluación offline: no se conecta a cola de tareas, no invoca Workers AI, no crea propuestas en GitHub ni aplica cambios. Cola `enabled: false`, `DEVAGENT-001` `blocked`.
 - Siguiente paso: verificar CI completo del runner integrado; después diseñar la fase de planificación autónoma read-only que identifique trabajo a partir de señales verificadas del repositorio, sin desbloquear ejecución.
+
+
+## 24. Planificador autónomo read-only — 2026-12-29
+
+- Añadido `scripts/development-agent/read_only_planner.cjs`: planificador determinista que recibe contexto de repositorio/rama, validez de cola, estado CI y señales verificadas. Ordena recomendaciones por prioridad y selecciona una siguiente acción solo cuando CI está en `success`.
+- Tipos de señal permitidos: fallo CI, hueco de validación, divergencia documental y dependencia que requiere decisión del propietario. Esquema cerrado, límites de tamaño, IDs únicos y rutas de evidencia restringidas a `docs/`, `tests/` y `scripts/development-agent/`; rechaza rutas sensibles y campos no declarados.
+- Si CI está fallando/en curso/desconocido, espera. Si el contexto o cola no valida, se bloquea. Nunca habilita cola, ejecuta acciones, altera tareas ni hace escrituras: `executionAllowed: false`, `sideEffectsPerformed: false`.
+- Añadido test de contrato e integrado en `static-checks`. La CI de este cambio está pendiente de completar.
+- Importante: es un planificador puro, no un agente continuo ni un escáner conectado aún a GitHub. Próximo paso: crear un colector read-only de señales a partir de snapshots de CI/archivos con evidencias, sin tokens de escritura; luego conectar colector y planificador en un informe programado de solo lectura.
