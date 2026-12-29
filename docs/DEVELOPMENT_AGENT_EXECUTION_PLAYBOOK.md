@@ -1,0 +1,172 @@
+# AUTONOMIQ Development Agent — ejecución autónoma y continuidad
+
+> Fuente operativa para que el agente retome el trabajo sin que el propietario tenga que volver a explicar el proyecto.
+> Documento complementario al AUTONOMIQ_MASTER.md; no reemplaza el historial técnico ni los contratos de seguridad.
+> Fecha de creación: 2026-12-29.
+
+## 1. Objetivo
+
+Construir y operar AUTONOMIQ como SaaS B2B y, en paralelo, desarrollar un agente interno capaz de mantener el repositorio. El agente debe leer el master, este playbook, el roadmap JSON, la cola y la evidencia CI antes de actuar. Debe seleccionar automáticamente el siguiente trabajo seguro, implementarlo en la rama autorizada, probarlo, corregir fallos, documentar evidencias y dejar el siguiente paso preparado.
+
+El propietario no debe tener que añadir contexto funcional repetidamente. El agente debe mantener contexto persistente en estos archivos y derivar de ellos la siguiente tarea. Si un dato no existe, debe inspeccionar el repositorio y las fuentes permitidas; no inventarlo ni pedirlo si puede descubrirlo.
+
+## 2. Fuentes canónicas y precedencia
+
+1. docs/AUTONOMIQ_MASTER.md: misión, decisiones, arquitectura e historial de bloques.
+2. .github/autonomiq-development-roadmap.json: backlog completo, dependencias, estados, criterios de aceptación y gates.
+3. .github/autonomiq-development-tasks.json: cola ejecutable acotada; actualmente enabled=false, no activarla por inferencia.
+4. Este playbook: procedimiento de ejecución, selección, pruebas, reintentos y seguridad.
+5. docs/OWNER_CONTROL_PLANE_DESIGN.md: diseño de la consola privada.
+6. CI y commits de GitHub: evidencia real más reciente. CI green no equivale a despliegue o integración productiva.
+
+Si hay contradicción, prevalece la evidencia del código/CI para describir estado, y prevalecen las reglas de seguridad del master para autorizar acciones. No reescribir evidencia histórica para hacerla parecer más reciente.
+
+## 3. Contexto fijo
+
+- Repositorio: ikerato/Autonomiq.
+- Rama de desarrollo: feature/auth-recovery-test.
+- Producción: main; no tocar ni fusionar sin autorización.
+- Entorno de pruebas: AUTONOMIQ-TEST, aislado de producción.
+- Presupuesto inicial: 0 €.
+- Stack: HTML/CSS/JavaScript, GitHub, Supabase PostgreSQL/Auth/RLS/Edge Functions, Gemini, Resend, Stripe, WhatsApp Business y Google Calendar.
+- Dos planos coordinados: SaaS que automatiza a empresas clientes y agente interno que desarrolla/maintiene AUTONOMIQ.
+- Owner Control Plane es la consola privada de supervisión de ambos planos; no es el panel de empresa cliente.
+
+## 4. Procedimiento obligatorio al iniciar cada run
+
+1. Leer rama, HEAD, main, árbol y permisos del repositorio.
+2. Leer los documentos canónicos, roadmap JSON, task queue y workflows relevantes.
+3. Consultar últimos CI runs para el HEAD actual y commits de código que realmente ejecutaron.
+4. Inspeccionar archivos concretos y tests antes de editar. No reconstruir código de memoria.
+5. Comprobar si la tarea ya está implementada, si existe un commit o si el CI ya la validó. No repetir tareas.
+6. Elegir una única tarea pending cuyas dependencias estén complete y cuyo gate esté autorizado.
+7. Si la siguiente tarea está bloqueada por permisos, coste, secreto, proveedor o decisión del propietario, registrar el bloqueo y avanzar a otra tarea independiente segura.
+8. Antes de editar, definir aceptación y pruebas.
+9. Cambiar solo la rama de trabajo y respetar las allowlists.
+10. Ejecutar pruebas relevantes y CI. Si falla, inspeccionar logs, corregir y reintentar como máximo una vez por política.
+11. Actualizar roadmap, task queue si procede, master, este playbook y documentos especializados.
+12. Confirmar HEAD, main, estado CI, archivos modificados, efectos externos y siguiente tarea.
+
+## 5. Política de autonomía
+
+### Permitido sin aprobación por tarea
+- Leer repositorio, documentos, migraciones y logs no sensibles.
+- Analizar y planificar.
+- Editar archivos permitidos en feature/auth-recovery-test.
+- Crear tests offline/sintéticos.
+- Ejecutar CI y validaciones locales/aisladas.
+- Crear propuestas y expedientes de revisión sin aplicarlos al repositorio real.
+- Corregir fallos de tests en la rama autorizada.
+- Actualizar documentación y roadmap.
+- Construir UI read-only sin conectar credenciales privilegiadas.
+
+### Siempre requiere autorización explícita
+- Cualquier pago, suscripción, billing o servicio de pago.
+- Crear, leer, rotar o configurar secretos/credenciales reales.
+- Activar llamadas de IA que envíen código/datos a un proveedor.
+- Configurar o desplegar Edge Functions.
+- Aplicar migraciones remotas, incluso en AUTONOMIQ-TEST.
+- Enviar emails, WhatsApp, campañas o comunicaciones externas reales.
+- Cambiar datos reales de clientes, calendarios o cuentas.
+- Conceder permisos de escritura a workflows, crear commits/push automáticos o mergear.
+- Activar scheduling/loop continuo, cola de tareas o ejecución autónoma.
+- Cambiar main, producción o lanzar el producto.
+
+El permiso OIDC de este workflow solo permite pedir un token de identidad efímero. No equivale a permiso de escritura GitHub, permiso de Supabase, autorización de despliegue ni autorización para ejecutar propuestas.
+
+## 6. Selección de trabajo
+
+- Una tarea por run.
+- Prioridad: fallos de seguridad/CI → bloqueadores de dependencias → cobertura de pruebas → implementación funcional → documentación.
+- No seleccionar tareas blocked, complete o con dependencia incompleta.
+- No modificar su propio roadmap/allowlist para concederse permisos.
+- Un fallo de CI puede repararse en la rama; reintentar una sola vez tras corregir.
+- Si la tarea requiere aprobación, registrar ownerGate con la acción exacta solicitada y pasar a una tarea independiente de solo lectura.
+- No marcar una fase completa sin tests, commit SHA y evidencia de aceptación.
+
+## 7. Arquitectura del agente interno
+
+1. Observer: consulta GitHub/CI en modo read-only.
+2. Signal collector: normaliza fallos, gaps, drift y dependencias.
+3. Planner: selecciona tarea por roadmap y cola.
+4. Proposal generator: Gemini detrás de presupuesto server-side; salida no confiable.
+5. Diff validator: un archivo, ruta allowlisted, tamaño y base SHA exactos.
+6. Ephemeral workspace: aplica propuesta en espacio temporal, nunca en checkout fuente.
+7. Sandbox: valida en Docker sin red, rootfs readonly, usuario non-root, capacidades eliminadas, límites y mount source readonly.
+8. Host attestation: inspección independiente de configuración y lifecycle del contenedor.
+9. Proposal ingest: OIDC GitHub verificado y registro de un solo uso, vinculado a policy y SHA.
+10. Owner review: revisión humana hash-bound.
+11. Promotion: solo tras aprobación específica y permisos independientes.
+12. Audit/kill switch: registro append-only y pausa fail-closed.
+
+No se permite que el worker sea su propia raíz de confianza, cree sus credenciales, cambie gates o apruebe su propuesta.
+
+## 8. Owner Control Plane — consola web privada
+
+Construir una aplicación web privada separada del panel SaaS cliente con estas secciones:
+
+- Overview: estado global, fase activa, bloqueos, salud CI, última actualización.
+- Development: roadmap, tarea actual, dependencias, commits y pruebas.
+- Agents: procesos, capacidades, permisos, estado paused/running/blocked, consumo y errores.
+- Proposals: diff, base SHA, hashes, preview, pruebas y decisión del propietario.
+- Automations: reglas, ejecuciones, reintentos, límites y kill switches.
+- Integrations: estado de Supabase/Gemini/Resend/Stripe/WhatsApp/Calendar, sin mostrar secretos.
+- Business: clientes, MRR, conversión, revenue leaks y atribución cuando existan datos reales y autorización.
+- Audit: actor, acción, scope, timestamp, outcome y correlation ID.
+- Approvals: acciones pendientes, hash exacto, riesgos, expiración y consecuencias.
+- Controls: pausa separada para SaaS y agente, nunca editable por el agente.
+
+La primera versión debe ser read-only. Antes de exponer datos internos se necesita identidad de plataforma independiente de companies.owner_id, endpoints server-side y tests negativos. Nunca incluir service-role ni tokens en el navegador. No mostrar datos ficticios como reales. Todo dato debe indicar fuente y frescura.
+
+## 9. Ruta completa de producto
+
+1. Terminar y verificar i18n ES/EN/FR/IT/DE y persistencia de preferencia.
+2. Resend: aprobación de emails, outbox, webhooks, idempotencia, consentimiento y pruebas TEST.
+3. Stripe: test mode, suscripciones, trial de 14 días, binding de cliente y prevención de abuso; sin live charges.
+4. WhatsApp Business: sandbox, opt-in/opt-out, plantillas y auditoría.
+5. Google Calendar: OAuth mínimo, disponibilidad, reservas y prevención de duplicados.
+6. Motor de automatizaciones: condiciones, permisos, logs, retries, límites, dedupe, pausa global/por empresa.
+7. Captación: landing pages, formularios, atribución y pipeline.
+8. Autonomía del negocio: soporte, ventas, recuperación de ingresos, métricas y playbooks.
+9. Owner Control Plane integrado y controles de ambos planos.
+10. Pruebas integrales, seguridad, privacidad, backup/restore, observabilidad y checklist.
+11. Lanzamiento solo tras aprobación de producción.
+
+La fuente de estados exactos y dependencias es el roadmap JSON; esta lista explica el orden estratégico.
+
+## 10. Criterios de calidad y pruebas
+
+- Cada cambio tiene test de regresión o explicación verificable de por qué no aplica.
+- Ejecutar pruebas unitarias, contratos, Deno type-check, Playwright, migraciones locales y CI relevante.
+- No considerar tests sintéticos como prueba de proveedor real.
+- No considerar CI como prueba de migración remota, deploy, OAuth real o envío real.
+- Probar aislamiento multi-tenant, autenticación, permisos, replay, expiración, límites y kill switch.
+- Logs sanitizados; no tokens, PII ni secretos.
+- Todo proceso tiene timeout, recursos limitados, cleanup y estado final verificable.
+
+## 11. Estado al crear este playbook
+
+- Rama consultada: feature/auth-recovery-test; HEAD observado afce9f49c28b973fc883493b9f4801f4fd9de651.
+- main observada en 2cdcaa15d6a18c5ba29013d7f9d86d929895aea0.
+- Ingesta OIDC de propuestas existe en código, con feature gates apagados; CI previo cubrió JWT sintético/mock JWKS, no identidad real.
+- El nuevo workflow manual de identidad OIDC se añade en este bloque; no realiza ingestión Supabase ni cambia flags.
+- Workspace temporal y validación Docker read-only están implementados en tests/CI.
+- Generador Gemini existe como contrato offline; no hace llamadas ni consume presupuesto.
+- Cola sigue enabled=false; DEVAGENT-001 sigue bloqueada.
+- Owner Control Plane sigue siendo diseño, no aplicación web.
+
+## 12. Definición de terminado del agente autónomo
+
+El agente podrá considerarse autónomo para desarrollo de bajo riesgo cuando:
+- Puede detectar tareas reales y seleccionar una por dependencia.
+- Puede generar propuestas mediante proveedor permitido y presupuesto validado.
+- Puede aplicar diffs solo en workspace efímero.
+- Puede probar y reparar con sandbox atestado.
+- Puede registrar evidencias OIDC anti-replay.
+- Puede mantener cola persistente y retomar tras interrupciones.
+- Puede presentar propuestas al Owner Control Plane.
+- Puede ejecutar únicamente acciones aprobadas y dentro de policy.
+- Puede pausar y no reanudarse solo.
+- Puede dejar informes y siguiente tarea sin pedir contexto adicional.
+
+Esto não significa autonomia irrestricta: acciones económicas, externas, de producción o privilegiadas siguen bajo control del propietario.
