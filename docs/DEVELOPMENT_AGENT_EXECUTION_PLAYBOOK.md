@@ -197,3 +197,13 @@ The trusted host-side inspection module is .github/agent-runner/sandbox_host_obs
 - El job OIDC solicitó un token real a GitHub Actions y verificó firma RS256, issuer, audience, repositorio/IDs, owner ID, rama, SHA, workflow ref/SHA, evento `push`, runner environment, run ID/attempt, JTI y ventana temporal. La salida confirmó `verified: true`, `executionAllowed: false`, `sideEffectsPerformed: false`, `tokenPrinted: false` y `tokenPersisted: false`.
 - Esto valida identidad del workflow GitHub-hosted para el SHA `5bccd27...`; no acredita todavía el sandbox de forma criptográfica, no comprueba replay porque el resultado indica `replayChecked: false`, no invoca Supabase y no autoriza ejecución ni escritura.
 - La ruta manual `workflow_dispatch` continúa bloqueada por la exigencia de registro en la rama por defecto. No se modificó `main`, no se habilitó el endpoint de ingesta ni se configuraron secretos.
+
+
+## 12. Auditoría de continuidad — 2026-12-29 (run #1422)
+
+- HEAD de `feature/auth-recovery-test`: `5bccd27ebd35cf90da5580f6a77f6b1ce6988750`.
+- HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; comparación 2309 ahead / 5 behind (diverged). No sincronizar ramas automáticamente.
+- CI #1422 / run `52595127811`: 4/4 jobs correctos, incluida la prueba real de identidad OIDC push.
+- La prueba live verifica identidad efímera del runner; no le confiere autorización de ejecución, acceso a Supabase ni escritura GitHub.
+- Cola `enabled=false`; no habilitar scheduling/loop continuo. Respetar pausa de automatización programada.
+- El siguiente bloque seguro puede trabajar en un contrato offline de handoff OIDC→sandbox, incluyendo replay protection, expiración y hash/SHA exacto, siempre fail-closed y sin side effects.
