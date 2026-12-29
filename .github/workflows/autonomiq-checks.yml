@@ -80,6 +80,9 @@ jobs:
       - name: Verify offline development agent benchmark runner
         run: node tests/development-agent-benchmark-runner.spec.cjs
 
+      - name: Verify Workers AI response-to-evaluator pipeline (no provider call)
+        run: node tests/development-agent-workers-ai-benchmark-pipeline.spec.cjs
+
       - name: Verify Resend webhook migration contract
         run: node tests/resend-webhook-migration-contract.spec.cjs
 
