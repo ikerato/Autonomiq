@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: atestación Docker local validada y OIDC RS256 ya conectado a la política + ledger anti-replay en código. CI #1308/#1309 pendiente de cierre; la ruta OIDC sigue apagada, no hay workflow `id-token: write`, no se solicitan tokens reales ni existe writer. `executionAllowed` false.
+> Bloque activo: atestación Docker y ruta OIDC RS256 + política + ledger anti-replay validados en CI #1310 (3/3). La ruta OIDC sigue apagada y no hay workflow `id-token: write`, tokens reales ni writer; `executionAllowed` false.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15163,3 +15163,5 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1307 validó los tests Deno y aplicó todas las migraciones en Supabase local, pero el pgTAP nuevo falló porque el test intentó leer la tabla privada bajo `service_role`; se corrigió el test para comprobar el ledger tras `RESET ROLE`, sin conceder privilegios. También se endureció el guard SQL de la policy bloqueada. CI #1308/#1309 deben confirmar el estado final; no declarar aún el bloque cerrado.
 - No se ha aplicado ninguna migración a Supabase remoto. No se ha desplegado Edge Function, creado secreto, solicitado token OIDC real ni añadido `id-token: write` a ningún workflow. La ruta sigue apagada por defecto y no autoriza ejecución.
 - Siguiente paso tras CI verde: crear workflow dedicado manual, fijo a esta rama y sin secrets, con `permissions: contents: read` + `id-token: write` únicamente en el job de attestation; solicitar token con audience fija y enviarlo al endpoint solo cuando se autorice habilitar el gate en entorno de prueba. Mantener el writer desactivado.
+
+- Cierre CI #1310 para commit `995730ce3a4df2b5284f6ed3a4589bb85bf4d2d5`: **3/3 jobs success** (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`). Los tests Deno del verificador y del handler OIDC pasaron; la migración `202612290006` se aplicó en Supabase local y los 23 checks pgTAP del ledger anti-replay pasaron. Sin cambios remotos ni tokens OIDC reales.
