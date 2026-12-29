@@ -77,3 +77,8 @@ CI #1310 validates the gated OIDC attestation handler and private replay ledger 
 ## Credential lifecycle update — 2026-12-29
 
 The new OIDC proposal-ingestion path does not require the legacy long-lived HMAC ingest signing key. It verifies short-lived GitHub Actions identity tokens and consumes their \`jti\`/run identity atomically with proposal insertion. The legacy HMAC endpoint and its active/previous-key rotation contract remain in the code for compatibility, but are not the preferred path for future runner integration. No OIDC workflow permission, new secret, provider credential, or endpoint activation has been added. Synthetic CI tests are not proof of a real GitHub OIDC exchange.
+
+
+## Short-lived GitHub OIDC request permission — 2026-12-29
+
+A manual-only feature-branch workflow requests GitHub's short-lived OIDC identity token using job-scoped id-token: write. No static GitHub PAT, Supabase key, provider key, signing secret or credential has been created. The token is verified in-memory, never printed, persisted, or passed into the Docker worker. This permission does not grant repository write, deployment, Supabase, billing, or external communication rights. The workflow has not yet been run against GitHub's live issuer.
