@@ -33,8 +33,6 @@ begin
      or p_policy_payload->>'sourceCommitSha' is null
      or length(p_policy_payload->>'sourceCommitSha') <> 40
      or p_policy_payload->>'sourceCommitSha' ~ '[^a-f0-9]'
-     or (p_policy_payload->>'expiresAt')::bigint is distinct from
-        (extract(epoch from p_expires_at) * 1000)::bigint
   then
     return false;
   end if;
