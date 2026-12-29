@@ -70,3 +70,5 @@ Verifier tests passed in CI #1296 (3/3 jobs); all signatures and claims were syn
 
 
 The policy handler now contains a gated `attest` route using the short-lived GitHub OIDC token directly; it checks the active signed policy and records `jti`/run identity in a private replay ledger. This replaces any need for a long-lived runner HMAC secret for workload identity. Both server gates remain off unless explicitly configured; no OIDC token, secret, or `id-token: write` permission has been activated. The route never authorizes task execution.
+
+CI #1310 validates the gated OIDC attestation handler and private replay ledger (3/3 jobs; 23 pgTAP checks). This is still code/test-only; the OIDC gate is off and no GitHub token permission or real token was activated.
