@@ -15313,3 +15313,6 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La prueba no activa el endpoint, no genera tokens reales, no llama a Supabase ni cambia secretos/flags. Refuerza que el navegador/worker no puede autodeclarar evidencia de sandbox.
 - Commit de código: 16aa7ed9f3d2f63c697a0897d785ff36b4f12791. CI #1395 está en curso: deployed-test-smoke success; static-checks y resend-postgres-isolated siguen ejecutándose. No declarar el run completo hasta su conclusión.
 - El flujo OIDC real sigue bloqueado por la regla de GitHub que exige que workflow_dispatch exista en la rama predeterminada. No se modifica main; no se solicita token real ni se habilita attestation en AUTONOMIQ-TEST.
+
+
+- CI #1395, commit 16aa7ed9f3d2f63c697a0897d785ff36b4f12791: 3/3 jobs success (static-checks, deployed-test-smoke, resend-postgres-isolated). La nueva cobertura OIDC fail-closed quedó incluida en static-checks. No se probó identidad OIDC real ni se habilitó el endpoint.
