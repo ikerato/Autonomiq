@@ -66,7 +66,7 @@ if [[ "$READY" != "1" ]]; then
   exit 1
 fi
 
-B_RESULT="$(psql_named autonomiq-usage-reserve-b -c "begin; set local role service_role; select set_config('request.jwt.claim.role','service_role',true); select coalesce(public.reserve_platform_ai_usage('$RESERVATION_B','@cf/zai-org/glm-4.7-flash',100,128,'synthetic',clock_timestamp()+interval '30 seconds')->>'ok','false'); commit;")"
+B_RESULT="$(psql_named autonomiq-usage-reserve-b -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select coalesce(public.reserve_platform_ai_usage('$RESERVATION_B','@cf/zai-org/glm-4.7-flash',100,128,'synthetic',clock_timestamp()+interval '30 seconds')->>'ok','false'); commit;")"
 wait "$A_PID" || { cat "$A_DIR/a.err" >&2; exit 1; }
 A_RESULT="$(grep -xE 'true|false' "$A_DIR/a.out" | head -n 1 || true)"
 COUNT="$(psql_local -c "select count(*) from public.platform_ai_usage_reservations where reservation_id in ('$RESERVATION_A','$RESERVATION_B');")"
