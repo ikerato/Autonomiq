@@ -61,38 +61,43 @@ async function observeDevelopmentRepository(options = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const runsPayload = await readJson(
-      fetchImpl,
-      `${API_ROOT}/actions/runs?branch=${encodeURIComponent(ALLOWED_BRANCH)}&per_page=20`,
-      controller.signal,
-    );
-    if (!Array.isArray(runsPayload.workflow_runs) || runsPayload.workflow_runs.length > 20) {
-      throw new Error("github_runs_snapshot_invalid");
+    const [refPayload, runsPayload] = await Promise.all([
+      readJson(fetchImpl, `${API_ROOT}/git/ref/heads/${ALLOWED_BRANCH}`, controller.signal),
+      readJson(
+        fetchImpl,
+        `${API_ROOT}/actions/runs?branch=${encodeURIComponent(ALLOWED_BRANCH)}&per_page=20`,
+        controller.signal,
+      ),
+    ]);
+    const branchHeadSha = refPayload?.object?.sha;
+    if (typeof branchHeadSha !== "string" || !/^[a-f0-9]{40}$/i.test(branchHeadSha) ||
+        !Array.isArray(runsPayload.workflow_runs) || runsPayload.workflow_runs.length > 20) {
+      throw new Error("github_branch_snapshot_invalid");
     }
 
     const ciRuns = runsPayload.workflow_runs
-      .filter((run) => run && run.head_branch === ALLOWED_BRANCH && run.path === ".github/workflows/autonomiq-checks.yml" && typeof run.created_at === "string" && Number.isFinite(Date.parse(run.created_at)))
+      .filter((run) => run && run.head_branch === ALLOWED_BRANCH &&
+        run.head_sha === branchHeadSha &&
+        run.path === ".github/workflows/autonomiq-checks.yml" &&
+        typeof run.created_at === "string" && Number.isFinite(Date.parse(run.created_at)))
       .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
       .map((run) => ({
         id: String(run.id),
         branch: run.head_branch,
         status: run.status,
         conclusion: run.conclusion ?? null,
-        headSha: run.head_sha ?? null,
+        headSha: run.head_sha,
       }))
       .slice(0, 20);
-    const latestRun = ciRuns[0];
-    if (!latestRun || !/^[a-f0-9]{40}$/i.test(latestRun.headSha ?? "")) {
-      throw new Error("github_commit_snapshot_unavailable");
-    }
 
-    const snapshotRef = latestRun.headSha;
+    const snapshotRef = branchHeadSha;
     const [treePayload, queuePayload] = await Promise.all([
       readJson(fetchImpl, `${API_ROOT}/git/trees/${snapshotRef}?recursive=1`, controller.signal),
       readJson(fetchImpl, `${API_ROOT}/contents/.github/autonomiq-development-tasks.json?ref=${snapshotRef}`, controller.signal),
     ]);
 
-    if (!Array.isArray(treePayload.tree) || treePayload.truncated === true ||
+    if (!Array.isArray(treePayload.tree) || treePayload.tree.length > 5000 ||
+        treePayload.truncated === true ||
         queuePayload.encoding !== "base64" || typeof queuePayload.content !== "string" ||
         queuePayload.content.length > 100000) {
       throw new Error("github_snapshot_shape_invalid");
@@ -100,8 +105,7 @@ async function observeDevelopmentRepository(options = {}) {
 
     const trackedFiles = treePayload.tree
       .filter((entry) => entry && entry.type === "blob" && typeof entry.path === "string" && entry.path.startsWith("tests/"))
-      .map((entry) => entry.path)
-      .slice(0, 5000);
+      .map((entry) => entry.path);
 
     let queue;
     try {
@@ -141,6 +145,7 @@ async function observeDevelopmentRepository(options = {}) {
       plan,
       snapshot: {
         ciRunCount: ciRuns.length,
+        branchHeadSha: snapshotRef,
         latestRunId: collected.ci.runId,
         latestCiStatus: collected.ci.status,
         trackedTestCount: trackedFiles.length,
