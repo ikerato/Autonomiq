@@ -6,7 +6,10 @@ const env: Record<string, string> = {
   APP_ALLOWED_ORIGINS: "https://app.example.test",
   SUPABASE_URL: "https://project.supabase.co",
   SUPABASE_SERVICE_ROLE_KEY: "synthetic-service-role",
-  PLATFORM_AGENT_INGEST_SIGNING_KEY: signingKey,
+  PLATFORM_AGENT_INGEST_ACTIVE_KEY_ID: "agent-key-2026a",
+  PLATFORM_AGENT_INGEST_ACTIVE_SIGNING_KEY: signingKey,
+  PLATFORM_AGENT_INGEST_PREVIOUS_KEY_ID: "agent-key-2025b",
+  PLATFORM_AGENT_INGEST_PREVIOUS_SIGNING_KEY: "synthetic-previous-agent-key-with-32-bytes-minimum",
   PLATFORM_AGENT_INGEST_ENABLED: "true",
 };
 function assert(condition: unknown, message: string): asserts condition {
@@ -52,13 +55,15 @@ async function makeRecord() {
   record.recordSha256 = await sha("SHA-256", JSON.stringify(ordered(record, recordKeys)));
   return record;
 }
-async function signedRequest(body: unknown, options: { timestamp?: string; nonce?: string; signature?: string; origin?: string } = {}) {
+async function signedRequest(body: unknown, options: { timestamp?: string; nonce?: string; signature?: string; origin?: string; keyId?: string } = {}) {
   const timestamp = options.timestamp ?? String(now / 1000);
   const nonce = options.nonce ?? "a".repeat(64);
+  const keyId = options.keyId ?? "agent-key-2026a";
+  const selectedKey = keyId === "agent-key-2025b" ? "synthetic-previous-agent-key-with-32-bytes-minimum" : signingKey;
   const raw = JSON.stringify(body);
   const bodyHash = await sha("SHA-256", raw);
-  const payload = timestamp + "." + nonce + "." + bodyHash;
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(signingKey),
+  const payload = keyId + "." + timestamp + "." + nonce + "." + bodyHash;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(selectedKey),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload))));
   return new Request("https://project.supabase.co/functions/v1/platform-proposal-ingest", {
@@ -68,14 +73,16 @@ async function signedRequest(body: unknown, options: { timestamp?: string; nonce
       "x-autonomiq-timestamp": timestamp,
       "x-autonomiq-nonce": nonce,
       "x-autonomiq-signature": options.signature ?? sig,
+      "x-autonomiq-key-id": keyId,
       ...(options.origin ? { Origin: options.origin } : {}),
     },
     body: raw,
   });
 }
-function fixture(options: { enabled?: boolean; rpc?: boolean } = {}) {
+function fixture(options: { enabled?: boolean; rpc?: boolean; envOverrides?: Record<string, string> } = {}) {
   const values = { ...env };
   if (options.enabled === false) values.PLATFORM_AGENT_INGEST_ENABLED = "false";
+  Object.assign(values, options.envOverrides ?? {});
   const calls: any[] = [];
   const deps = {
     env: (name: string) => values[name],
@@ -136,4 +143,26 @@ Deno.test("agent proposal ingestion reports replay and duplicate rejection from 
   const f = fixture({ rpc: false });
   const response = await createProposalIngestHandler(f.deps as any)(await signedRequest({ record: await makeRecord() }));
   assert(response.status === 409 && f.calls.length === 1, "duplicate nonce or proposal must be rejected");
+});
+
+Deno.test("agent proposal ingestion accepts the previous credential during planned rotation", async () => {
+  const f = fixture();
+  const response = await createProposalIngestHandler(f.deps as any)(await signedRequest(
+    { record: await makeRecord() }, { keyId: "agent-key-2025b", nonce: "c".repeat(64) },
+  ));
+  assert(response.status === 201 && f.calls.length === 1,
+    "the explicitly configured previous key should work during a bounded rotation window");
+});
+Deno.test("agent proposal ingestion rejects unknown key ids and incomplete rotation configuration", async () => {
+  const unknown = fixture();
+  const unknownResponse = await createProposalIngestHandler(unknown.deps as any)(await signedRequest(
+    { record: await makeRecord() }, { keyId: "agent-key-unknown", nonce: "d".repeat(64) },
+  ));
+  const partial = fixture({ envOverrides: { PLATFORM_AGENT_INGEST_PREVIOUS_KEY_ID: "" } });
+  const partialResponse = await createProposalIngestHandler(partial.deps as any)(await signedRequest(
+    { record: await makeRecord() }, { nonce: "e".repeat(64) },
+  ));
+  assert(unknownResponse.status === 401 && partialResponse.status === 401 &&
+    unknown.calls.length === 0 && partial.calls.length === 0,
+    "unknown ids and partial previous-key configuration must fail closed");
 });
