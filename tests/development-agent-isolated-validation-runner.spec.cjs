@@ -69,6 +69,7 @@ try {
   let invocations = 0;
   const result = runProfile(PROFILE, {
     root: tempRoot,
+    env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: "/tmp" },
     spawnSyncImpl: () => { invocations += 1; return { status: 0, stdout: "", stderr: "" }; },
   });
   assert.equal(result.success, true);
