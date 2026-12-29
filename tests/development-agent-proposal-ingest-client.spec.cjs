@@ -43,4 +43,4 @@ assert(rejected === 5, "invalid key, endpoint, timestamp, path and record must b
 const generated = buildSignedProposalIngestRequest({ record, endpoint, signingKey: key, timestamp: 1800000000 });
 assert(/^[a-f0-9]{64}$/.test(generated.headers["x-autonomiq-nonce"]),
 "generated nonce must contain 256 random bits");
-console.log("Proposal ingest client: 8 assertions passed.");
+console.log("Proposal ingest client: 6 assertions passed.");
