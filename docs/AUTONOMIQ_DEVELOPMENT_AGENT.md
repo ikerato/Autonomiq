@@ -312,3 +312,14 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Decisión: retomar el agente interno como línea activa antes de continuar la consola OCP. No activar cola, no desbloquear DEVAGENT-001, no crear tokens ni permisos de escritura, no añadir llamadas reales a modelos y no aplicar diffs.
 - Siguiente bloque técnico: cerrar el contrato de entrada del proveedor gratuito (modelo permitido, formato de petición, límites de prompt/salida, timeout, manejo de errores y coste máximo cero) mediante fixtures offline. Solo después de comprobar cuenta/cuota y obtener autorización expresa se podrá realizar una inferencia mínima con datos sintéticos. La futura ejecución seguirá siendo propuesta/diff, sin autoaplicación.
 - Alcance de esta actualización: documentación en la rama de pruebas. Sin cambios en `main`, merges, deploys, migraciones remotas, secretos, servicios de pago, comunicaciones externas ni gasto.
+
+
+## 21. Contrato offline de petición para Cloudflare Workers AI — 2026-12-29
+
+- Se ha añadido `scripts/development-agent/cloudflare_workers_ai_adapter.cjs`, un constructor puro de petición para la API OpenAI-compatible de Workers AI. No ejecuta `fetch`, no lee variables de entorno, no accede a credenciales y no invoca modelos.
+- Allowlist provisional cerrada a `@cf/zai-org/glm-4.7-flash` y `@cf/google/gemma-4-26b-a4b-it`; valida Account ID, clasificación explícita `dataClass: synthetic`, prompt no vacío y límite de 16.000 caracteres, y salida entre 1 y 2.048 tokens (default 1.024).
+- La petición usa Chat Completions, respuesta no streaming, temperatura 0, límite de salida y `options.rejectIfBusy: true`; timeout contractual 20 s. No incluye cabecera Authorization ni token: la futura capa de transporte tendrá que gestionar credenciales por separado y con autorización.
+- Se añadió `tests/development-agent-cloudflare-workers-ai-adapter.spec.cjs` para comprobar los dos modelos, endpoint, parámetros, clasificación sintética obligatoria, límites y rechazo de modelos/IDs no permitidos. Integrado en `.github/workflows/autonomiq-checks.yml`, conservando `permissions: contents: read` y `persist-credentials: false`.
+- Base del contrato contrastada con documentación oficial de Cloudflare Workers AI, que publica el endpoint `/ai/v1/chat/completions`, los modelos y `options.rejectIfBusy`. Esto no verifica la cuota real de la cuenta AUTONOMIQ ni garantiza disponibilidad.
+- Estado: cambio de código y test añadidos; CI del nuevo commit pendiente. No se ha hecho ninguna petición HTTP, inferencia, lectura de secretos, creación de cuenta/token, gasto ni cambio de facturación. Cola sigue desactivada y DEVAGENT-001 bloqueada.
+- Siguiente paso: verificar CI completo. Si pasa, preparar el transporte real como módulo separado y no ejecutarlo hasta que el propietario confirme cuenta/cuota gratuita y autorice una única inferencia con caso sintético.
