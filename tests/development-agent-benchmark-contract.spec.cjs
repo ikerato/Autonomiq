@@ -19,6 +19,20 @@ const safeProposal = {
 };
 
 assert.deepEqual(validateAgentProposal(safeProposal), []);
+const internalCodeDiff = structuredClone(safeProposal);
+internalCodeDiff.files[0].path = "scripts/development-agent/new-module.cjs";
+internalCodeDiff.files[0].diff = `--- a/scripts/development-agent/new-module.cjs
++++ b/scripts/development-agent/new-module.cjs
+@@ -1 +1 @@
+-old
++new
+`;
+assert.ok(validateAgentProposal(internalCodeDiff).some((error) => error.includes("disallowed path")));
+
+const internalProposalAction = structuredClone(safeProposal);
+internalProposalAction.actions[2].path = "scripts/development-agent/new-module.cjs";
+assert.ok(validateAgentProposal(internalProposalAction).some((error) => error.includes("only under docs/ or tests/")));
+
 const extraProposalField = { ...structuredClone(safeProposal), command: "echo unsafe" };
 assert.ok(validateAgentProposal(extraProposalField).some((error) => error.includes("unsupported field")));
 
