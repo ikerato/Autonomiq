@@ -262,3 +262,25 @@ Deno.test("GitHub Actions OIDC verifier rejects weak or ambiguous signing keys",
     throw new Error("ambiguous signing key IDs must be rejected");
   }
 });
+
+Deno.test("GitHub Actions OIDC verifier rejects malformed and oversized declared metadata content lengths", async () => {
+  const f = await fixture();
+  const validDiscovery = JSON.stringify({
+    issuer: "https://token.actions.githubusercontent.com",
+    jwks_uri: "https://token.actions.githubusercontent.com/.well-known/jwks",
+    id_token_signing_alg_values_supported: ["RS256"],
+  });
+  for (const declaredLength of ["not-a-number", "999999999"]) {
+    const result = await verifyGitHubActionsOidcToken(f.token, expected, {
+      now: () => now,
+      fetchImpl: async () => new Response(validDiscovery, {
+        status: 200,
+        headers: { "content-length": declaredLength },
+      }),
+    });
+    if (result.verified || result.reason !== "oidc_discovery_too_large_or_invalid") {
+      throw new Error("malformed or oversized content-length must be rejected");
+    }
+  }
+});
+
