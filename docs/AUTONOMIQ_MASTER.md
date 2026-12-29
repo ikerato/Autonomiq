@@ -14729,3 +14729,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI de este bloque: ejecuciones #1085–#1090 lanzadas por commits sucesivos; la #1090 corresponde al HEAD actual `9c3b18bd1c575a1fc36699457f4d125eb5cfdfb5` y estaba queued en la última comprobación. No declarar aún validación CI del HEAD.
 - Diseño recomendado: varios agentes especializados no clones sin coordinación. El coordinador asignará tareas con scopes exclusivos, workspaces/branches aislados, dependencias, límites de concurrencia y revisión de integración. Paralelizar solo acelera trabajo independiente; puede ser más lento/caro si compiten por los mismos archivos, runners o cuotas.
 - Siguiente bloque: comprobar CI #1090 y reforzar el contrato de aprobación/aislamiento antes de conectar cualquier worker ejecutable. Sin activar cola, inferencias, secretos, permisos de escritura ni servicios de pago.
+
+
+## 35. Decisión de coste: un único worker de IA (2026-12-29)
+
+- Decisión técnica y económica: comenzar con **un solo worker que invoque el modelo**, no cuatro agentes de IA independientes. Los perfiles architect/developer/QA/security/DevOps/product serán inicialmente roles y tareas coordinados por el mismo worker.
+- Motivo: cada llamada al modelo consume cuota; cuatro agentes suelen multiplicar contexto y llamadas, sin garantizar cuatro veces la velocidad. Los tests deterministas y tareas no-IA se ejecutarán sin invocar modelos.
+- Añadido `scripts/development-agent/single_worker_execution_policy.cjs` y su test. Política preview: 1 agente, 1 llamada concurrente, máximo 3 llamadas por ejecución, sin fallback de pago ni reintentos tras agotar cuota.
+- Importante: el máximo de 3 llamadas es un límite de diseño por ejecución, **no** una estimación ni garantía de consumo de Neurons. El módulo no mide cuota real ni consulta el dashboard. La ejecución y las llamadas a modelos permanecen desactivadas.
+- La política exige que el plan y la cuota sigan sin verificar (`accountPlan: unverified`, `quotaVerified: false`) para esta fase. No se debe pasar a ejecución real hasta que el propietario confirme visualmente el plan Workers Free y el consumo/cuota disponible; tampoco se debe añadir tarjeta, habilitar facturación ni actualizar a Workers Paid.
+- Referencia oficial consultada: Workers AI Free incluye 10.000 Neurons/día; el uso excedente requiere Workers Paid, cuyo mínimo de cuenta es $5/mes. En Free las peticiones fallan al agotarse la asignación. La cuota es compartida por cuenta/modelos, no se multiplica por el número de agentes.
+- CI #1090, SHA `9c3b18bd1c575a1fc36699457f4d125eb5cfdfb5`: 3/3 jobs success, incluida la prueba del planificador multiagente. Nuevo CI #1094 para la política single-worker corresponde al HEAD `1d486b3f0ec80b5b0828b22c1b8a80c6ab5e60d4` y estaba queued al documentar.
+- HEAD de `main` comprobado sin cambios: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+- Próximo bloque: esperar CI #1094 y diseñar un ledger de uso/stop conditions que no dependa de un booleano aportado por el llamador. Mantener el bot en modo preview y la automatización programada pausada.
