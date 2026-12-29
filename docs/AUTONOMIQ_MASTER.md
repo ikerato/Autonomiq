@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: roadmap completo persistente y workflow manual de identidad OIDC añadidos en feature/auth-recovery-test. El workflow no se ha ejecutado; OIDC real, ingestión, writer con permisos, llamadas Gemini y autonomía continua siguen desactivados.
+> Bloque activo: contrato runner→sandbox validado por CI #1430; siguiente gate: alinear el contrato offline con la identidad OIDC/política server-side y diseñar evidencia de sandbox verificable. Ejecución, writer y autonomía continua siguen desactivados.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15397,3 +15397,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El primer CI que ejecutó la nueva prueba detectó un fallo: el validador rechazaba scopes allowlisted terminados en `/` (por ejemplo `scripts/development-agent/`). Era un defecto del contrato, no una autorización concedida.
 - Corregido en `acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf`: normaliza el slash final antes de validar segmentos y conserva el rechazo de segmentos vacíos/intermedios peligrosos.
 - La corrección aún requiere una nueva ejecución CI sobre el HEAD corregido. El CI fallido previo no se considera validación.
+
+
+## 87. CI del handoff y auditoría de la siguiente frontera de confianza (2026-12-29)
+
+- CI #1430 (run ID `52596297078`), ejecutado sobre el commit de código `acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf`, terminó correctamente: `static-checks=success`, `resend-postgres-isolated=success` y `deployed-test-smoke=success` (3/3 jobs). El paso `Verify fail-closed runner-to-sandbox handoff binding contract` terminó success. El job opcional de identidad OIDC real se omitió en este run.
+- HEAD observado de `feature/auth-recovery-test`: `4f90982506095f5aeb181b931b87743a0afcb01d`; contiene actualizaciones documentales posteriores al SHA de código probado. No describir CI #1430 como ejecución sobre `4f909...`.
+- La corrección de `pathAllowed` para scopes de directorio terminados en `/` quedó validada por CI #1430.
+- Auditoría de integración: el contrato offline `runner_sandbox_handoff_contract.cjs` usa audience `autonomiq-development-runner`, permite un `workflowRef` de workflow genérico y admite `policyId` con 16–64 hex. El verificador OIDC y la ingesta server-side existentes están configurados para audience `autonomiq-development-agent`, el workflow exacto `autonomiq-development-agent.yml` y la política SQL exige `AUP-` + 32 hex. No conectar ambos flujos hasta resolver explícitamente estas diferencias y añadir pruebas de contrato cruzado.
+- La migración `202612290006_platform_autonomy_runner_attestations.sql` registra identidad OIDC y consumo único de `jti`/run, pero no contiene una attestation de sandbox. La migración `202612290007_platform_oidc_proposal_ingest.sql` consume esa identidad y almacena una propuesta; ambas siguen sujetas a flags apagadas y no deben aplicarse remotamente sin autorización.
+- La ingesta OIDC actual valida token GitHub server-side, política firmada y replay de identidad. Todavía no prueba criptográficamente rootless, aislamiento del workspace, ausencia de credenciales y red deshabilitada del sandbox. El contrato offline solo compara objetos de evidencia que deben venir de fuentes confiables; no autentica esos objetos.
+- Estado de seguridad sin cambios: `enabled=false` en la cola, workers y writer desactivados, `executionAllowed=false`, Owner Approval separado, sin secretos/flags nuevos, sin llamadas a Supabase desde el bot, sin migraciones remotas, deploy, merge ni escrituras en `main`.
+- Siguiente paso seguro: diseñar y testear un contrato cruzado para un registro server-side de sandbox attestation ligado al SHA exacto y a la identidad OIDC ya verificada; incluir nonce/anti-replay atómico, expiración, audience, run/attempt y política canónica. Primero tests offline/CI; no activar endpoints ni servicios.
