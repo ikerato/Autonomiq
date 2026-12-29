@@ -14466,3 +14466,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se endurece ahora el contrato de propuestas: solo admite las siete claves superiores definidas, acciones con `type` y `path` únicamente, archivos con `path` y `diff` únicamente, objetos planos, rutas ASCII canónicas y sin segmentos reservados (comparación case-insensitive), y rutas de archivo sin duplicados.
 - Se añaden tests negativos para campos `command`, `environment`, rutas Unicode ambiguas y archivos duplicados. Commits: contrato `2d6c1f1b506e3e7023cf00f764a31fd232d4e2aa`; tests `dd8a20cebd589ef2cb2ca0dacf35144d91dc0c39`. CI pendiente.
 - Estos controles solo validan propuestas no confiables. No se ejecutan comandos ni se aplican diffs; el agente sigue desactivado.
+
+
+### Separación de rutas de lectura y escritura propuesta — 2026-12-29
+
+- El contrato distingue ahora rutas consultables de rutas modificables: acciones `inspect`/`read`/`test` pueden usar la allowlist técnica, pero `propose_diff` y cada artefacto `files[]` solo pueden apuntar a `docs/` o `tests/`.
+- El código del agente, su bootstrap, cola, harness, workflows, configuración CI, Supabase y runtime de negocio quedan fuera de cualquier propuesta de modificación. Se añaden tests negativos específicos.
+- Commits: contrato `fef517b365f5e1728ef58160c2fa6268869d0324`; tests `d2f210752c4e3fcce32887e39b8a07ba0c9dde5c`. CI pendiente.
+- En el CI anterior `52414495063`, los tests específicos de sandbox, benchmark, schema, adapter y runner habían pasado; `static-checks` y PostgreSQL seguían en curso al consultar. El smoke TEST había pasado.
