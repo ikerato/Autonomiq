@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: ciclo temporal de propuesta → escritura de un archivo → validación Docker read-only → inspección host → limpieza validado en CI #1322 (3/3). El source permanece intacto. Aún no hay generación IA, OIDC real, Docker writer ni autonomía continua; `executionAllowed` false.
+> Bloque activo: ciclo temporal de propuesta → escritura → Docker read-only validado en CI #1322; contrato de generación Gemini offline añadido y pendiente de CI. No se invoca Gemini ni se habilita ejecución; OIDC real, writer Docker y autonomía continua siguen desactivados.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15190,3 +15190,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1322 para commit `c85ee551acd0f6fb245984c2dac2e5fcc46b5a36`: **3/3 jobs success**. El E2E workspace → commit temporal → Docker read-only → host inspection → cleanup pasó; `deployed-test-smoke` y `resend-postgres-isolated` también pasaron.
 - Límites: el commit creado solo existe en el repositorio temporal de validación. No hay commit/push al repo real, no se ejecuta código propuesto por IA, no se invoca Gemini/Cloudflare, no se solicita OIDC real ni se activa la cola. El writer sigue siendo un aplicador determinista de diff en host; el contenedor solo lee y prueba.
 - Próximo bloque: conectar el planificador/observador con un generador de propuestas de código provider-neutral, y preparar un adaptador Gemini server-side en TEST detrás de presupuesto y gates apagados. La salida del modelo seguirá siendo no confiable y solo podrá pasar por el validador y este ciclo temporal. No activar llamadas de modelo ni desplegar sin autorización.
+
+
+## 73. Contrato de generación de propuestas Gemini (offline, 2026-12-29)
+
+- Se añadió \`scripts/development-agent/gemini_proposal_adapter.cjs\`: construye un prompt acotado a una tarea pendiente y un único snapshot de archivo; trata el contenido del repositorio y la tarea como datos no confiables; no lee credenciales ni realiza llamadas de red.
+- El parser acepta únicamente una respuesta Gemini con un candidato finalizado en \`STOP\`, JSON estricto con \`summary\` y \`unifiedDiff\`, y un diff de un único archivo dentro de la allowlist de la tarea.
+- La propuesta recibe metadatos de repo/rama/SHA/path/blob desde el contexto confiable, no desde el modelo. Se valida con \`proposal_contract.cjs\` y se aplica en memoria contra el blob exacto mediante \`proposal_preview.cjs\`; salidas con hunk incorrecto, contexto inventado, segundo archivo, respuesta truncada o esquema ampliado se rechazan.
+- Test nuevo \`tests/development-agent-gemini-proposal-adapter.spec.cjs\`, incluido en CI. Cubre salida válida, path/rama/tarea/base incorrectos, salida JSON malformada, metadata extra, segundo archivo, hunks falsos, contexto no presente, finish reason de seguridad/truncamiento y límites de snapshot.
+- Este bloque es solo contrato offline: no se invoca Gemini, no se lee \`GEMINI_API_KEY\`, no hay envío de código a terceros, no se escriben archivos, no se crea commit y no se modifica la cola. \`executionAllowed=false\`, aprobación obligatoria.
+- Próximo paso: revisar el canal de identidad de runner y el gate de presupuesto existente antes de diseñar la conexión server-side con Gemini. El presupuesto actual permanece hard-locked y configurado para proveedor Cloudflare Workers AI no verificado; no debe reutilizarse ni cambiarse a Gemini sin validar la política y el coste cero.
