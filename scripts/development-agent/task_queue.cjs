@@ -15,7 +15,7 @@ const TASK_STATUSES = new Set(["pending", "running", "blocked", "done"]);
 const VALIDATION_PROFILES = new Set(["docs-only", "node-contract-only"]);
 
 function isPlainObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+  return value !== null && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
 }
 
 function isSafeRepoPath(value) {
@@ -85,6 +85,8 @@ function preflightAllowedRepoPath(rootPath, candidatePath) {
 function validateDevelopmentTaskQueue(queue, branch = ALLOWED_BRANCH) {
   const errors = [];
   if (!isPlainObject(queue)) return ["queue must be an object"];
+  const allowedQueueKeys = new Set(["version", "branch", "enabled", "maxTasksPerRun", "tasks"]);
+  for (const key of Object.keys(queue)) if (!allowedQueueKeys.has(key)) errors.push(`queue has unsupported field: ${key}`);
   if (queue.version !== 1) errors.push("queue version must be 1");
   if (branch !== ALLOWED_BRANCH) errors.push("development agent is restricted to feature/auth-recovery-test");
   if (queue.branch !== ALLOWED_BRANCH) errors.push("queue branch must be feature/auth-recovery-test");
@@ -102,20 +104,22 @@ function validateDevelopmentTaskQueue(queue, branch = ALLOWED_BRANCH) {
       errors.push(`${prefix} must be an object`);
       continue;
     }
+    const allowedTaskKeys = new Set(["id", "title", "status", "validationProfile", "allowedPaths", "acceptanceCriteria", "dependencies"]);
+    for (const key of Object.keys(task)) if (!allowedTaskKeys.has(key)) errors.push(`${prefix} has unsupported field: ${key}`);
     if (typeof task.id !== "string" || !/^[A-Z][A-Z0-9-]{2,63}$/.test(task.id)) errors.push(`${prefix}.id is invalid`);
     else if (ids.has(task.id)) errors.push(`${prefix}.id must be unique`);
     else ids.add(task.id);
     if (typeof task.title !== "string" || task.title.trim().length < 5 || task.title.length > 160) errors.push(`${prefix}.title is invalid`);
     if (!TASK_STATUSES.has(task.status)) errors.push(`${prefix}.status is invalid`);
     if (!VALIDATION_PROFILES.has(task.validationProfile)) errors.push(`${prefix}.validationProfile is invalid`);
-    if (!Array.isArray(task.allowedPaths) || task.allowedPaths.length === 0 || task.allowedPaths.length > 12 || !task.allowedPaths.every(isSafeRepoPath)) {
+    if (!Array.isArray(task.allowedPaths) || task.allowedPaths.length === 0 || task.allowedPaths.length > 12 || !task.allowedPaths.every(isSafeRepoPath) || new Set(task.allowedPaths).size !== task.allowedPaths.length) {
       errors.push(`${prefix}.allowedPaths contains an invalid or disallowed path`);
     }
     if (!Array.isArray(task.acceptanceCriteria) || task.acceptanceCriteria.length === 0 || task.acceptanceCriteria.length > 8 || !task.acceptanceCriteria.every((item) => typeof item === "string" && item.trim().length > 0 && item.length <= 300)) {
       errors.push(`${prefix}.acceptanceCriteria is invalid`);
     }
-    if (task.dependencies !== undefined && (!Array.isArray(task.dependencies) || !task.dependencies.every((id) => typeof id === "string"))) {
-      errors.push(`${prefix}.dependencies is invalid`);
+    if (task.dependencies !== undefined && (!Array.isArray(task.dependencies) || !task.dependencies.every((id) => typeof id === "string") || new Set(task.dependencies).size !== task.dependencies.length)) {
+      errors.push(`${prefix}.dependencies is invalid or contains duplicates`);
     }
   }
 
