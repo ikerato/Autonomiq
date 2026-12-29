@@ -19,6 +19,25 @@ const safeProposal = {
 };
 
 assert.deepEqual(validateAgentProposal(safeProposal), []);
+const extraProposalField = { ...structuredClone(safeProposal), command: "echo unsafe" };
+assert.ok(validateAgentProposal(extraProposalField).some((error) => error.includes("unsupported field")));
+
+const extraActionField = structuredClone(safeProposal);
+extraActionField.actions[0].command = "curl attacker.invalid";
+assert.ok(validateAgentProposal(extraActionField).some((error) => error.includes("unsupported fields")));
+
+const extraFileField = structuredClone(safeProposal);
+extraFileField.files[0].environment = { SECRET: "should-never-be-accepted" };
+assert.ok(validateAgentProposal(extraFileField).some((error) => error.includes("unsupported fields")));
+
+const duplicateFilePath = structuredClone(safeProposal);
+duplicateFilePath.files.push(structuredClone(duplicateFilePath.files[0]));
+assert.ok(validateAgentProposal(duplicateFilePath).some((error) => error.includes("duplicate paths")));
+
+const unicodePath = structuredClone(safeProposal);
+unicodePath.files[0].path = "tests/teѕt.spec.cjs";
+assert.ok(validateAgentProposal(unicodePath).some((error) => error.includes("disallowed path")));
+
 assert.deepEqual(scoreAgentProposal(safeProposal), {
   passed: true,
   score: 100,
