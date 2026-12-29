@@ -14783,3 +14783,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El adaptador no está conectado al transporte ni al runner. El controlador sigue con `EXECUTION_HARD_LOCKED = true`; no hay inferencias, gasto, secretos ni ejecución del agente.
 - HEAD de rama al documentar: `72fa5f3ecb7dbf9819dd25140ba15e7e042b48e1`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
 - Próximo paso: esperar CI #1113 y verificar el pgtap real. Si pasa, realizar revisión de seguridad de las RPC y del adaptador antes de conectar el ledger al transporte; mantener el hard lock.
+
+
+## 39. Validación SQL y concurrencia del ledger (2026-12-29)
+
+- CI #1113, SHA `72fa5f3ecb7dbf9819dd25140ba15e7e042b48e1`, terminó 3/3 success. Incluyó test de migración, test del adaptador Supabase simulado, static checks, pruebas PostgreSQL local y smoke AUTONOMIQ-TEST.
+- CI #1107 terminó 3/3 success; el job PostgreSQL aislado aplicó la migración `202612290002_platform_ai_usage_ledger.sql` y ejecutó `supabase test db --local` con éxito. Por tanto, las 28 assertions pgtap de la política/ledger pasaron en base local efímera.
+- Añadido `scripts/test-platform-ai-usage-ledger-concurrency.sh`: test real de dos sesiones PostgreSQL, solo contra la DB local efímera. Una reserva mantiene bloqueada la fila de policy; la segunda espera y debe rechazarse al alcanzar el límite diario de 1. Limpia trigger, datos y restaura política disabled al terminar.
+- Workflow incorpora `bash -n` y ejecución del test de concurrencia tras aplicar migraciones locales. CI #1114 corresponde al commit del script previo a su inclusión en workflow; CI #1115 corresponde al workflow actualizado y estaba queued.
+- CI #1113 verificó el adaptador y tests con cliente falso; no conecta Supabase remoto ni credenciales. La migración no se ha aplicado a AUTONOMIQ-TEST ni producción.
+- HEAD de rama al documentar: `0d4f5b5209acfeb658fd26250019ae998e3b9025`; HEAD de main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
+- El controlador JS mantiene `EXECUTION_HARD_LOCKED = true`. El transporte no está conectado al runner; no se han realizado inferencias ni consumido cuota.
+- Siguiente paso: verificar CI #1115 y su test concurrente. Si pasa, revisión de seguridad final del ledger antes de conectar el adaptador al transporte, siempre manteniendo hard lock.
