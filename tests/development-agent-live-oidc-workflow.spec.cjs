@@ -18,14 +18,14 @@ assert.match(workflow, /github\.ref == 'refs\/heads\/feature\/auth-recovery-test
 assert.match(workflow, /persist-credentials:\s*false/);
 assert.match(workflow, /verify-live-oidc\.ts/);
 assert.match(checksWorkflow, /oidc-identity-proof:/);
-assert.match(checksWorkflow, /contains\\(github\\.event\\.head_commit\\.message, '\\[run-oidc-check\\]'\\)/);
+assert.match(checksWorkflow, /contains\(github\.event\.head_commit\.message, '\[run-oidc-check\]'\)/);
 assert.match(checksWorkflow, /id-token:\\s*write/);
-assert.match(checksWorkflow, /verify-live-oidc-push\\.ts/);
+assert.match(checksWorkflow, /verify-live-oidc-push\.ts/);
 assert.match(pushVerifier, /eventName: "push"/);
 assert.match(pushVerifier, /executionAllowed:\\s*false/);
 assert.match(pushVerifier, /tokenPrinted:\\s*false/);
 assert.match(pushVerifier, /tokenPersisted:\\s*false/);
-assert.doesNotMatch(pushVerifier, /SUPABASE_SERVICE_ROLE_KEY|fetch\\(.*supabase|console\\.log\\(payload\\.value/);
+assert.doesNotMatch(pushVerifier, /SUPABASE_SERVICE_ROLE_KEY|fetch\(.*supabase|console\.log\(payload\.value/);
 assert.match(verifier, /verifyGitHubActionsOidcToken/);
 assert.match(verifier, /tokenPrinted:\s*false/);
 assert.match(verifier, /tokenPersisted:\s*false/);
