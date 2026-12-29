@@ -15495,3 +15495,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Corregidos ambos fixtures para incluir el SHA exacto `a…a` usado por sus tokens OIDC sintéticos, y la firma HMAC se calcula ahora sobre el campo de commit incluido.
 - CI #1467/#1468 registraron los fallos de esos fixtures; CI #1470 (SHA `b213eb85381204611b117ed1bc776fcbeabb7ab8`) está validando la corrección. `deployed-test-smoke` success; `static-checks` y `resend-postgres-isolated` siguen en curso al cierre de esta nota.
 - Mantener la migración 008 exclusivamente local hasta obtener CI verde y autorización explícita para cualquier cambio remoto.
+
+
+## SQL migration correction and revalidation — 2026-12-29
+
+- CI #1470 detected a malformed regex literal in migration `202612290008_bind_autonomy_policy_to_commit.sql` while starting isolated local Supabase. The SQL was corrected to require a non-null `sourceCommitSha`, match exactly 40 lowercase hex characters, and preserve the `expiresAt` equality check.
+- CI #1473 (SHA `542edfd7cad695f09461100d34b4a338df65f47b`) is rerunning the corrected migration and complete checks. `deployed-test-smoke` success; `static-checks` and `resend-postgres-isolated` were in progress at the time of this update. Do not mark the commit-binding block complete until #1473 or a later code run finishes with all required jobs success.
+- The migration remains local/CI-only; no remote Supabase push or deployment has been performed.
