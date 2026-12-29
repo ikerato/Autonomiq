@@ -10,10 +10,13 @@ const {
 
 const API_ORIGIN = "https://api.cloudflare.com";
 const MAX_RESPONSE_BYTES = 65536;
+const RESERVATION_TTL_MAX_MS = 60000;
 
 function validateTransportInput(input) {
   const errors = [];
-  if (!input || typeof input !== "object") return ["request_invalid"];
+  const allowed = new Set(["accountId", "model", "prompt", "dataClass", "apiToken", "maxTokens"]);
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      Object.keys(input).some((key) => !allowed.has(key))) return ["request_invalid"];
   if (!validateAccountId(input.accountId)) errors.push("cloudflare_account_id_invalid");
   if (typeof input.model !== "string" || !ALLOWED_MODELS.has(input.model)) errors.push("model_not_allowlisted");
   if (input.dataClass !== "synthetic") errors.push("data_class_must_be_synthetic");
@@ -26,19 +29,67 @@ function validateTransportInput(input) {
   if (typeof input.apiToken !== "string" || input.apiToken.length < 20 || /[\r\n]/.test(input.apiToken)) {
     errors.push("api_token_invalid");
   }
-  if (input.executionAuthorized !== true) errors.push("explicit_execution_authorization_required");
-  if (input.freeQuotaConfirmed !== true) errors.push("free_quota_confirmation_required");
   return errors;
 }
 
-function createWorkersAITransport({ fetchImpl = globalThis.fetch } = {}) {
+function validateReservation(reservation, input, now) {
+  if (!reservation || typeof reservation !== "object" || Array.isArray(reservation) ||
+      Object.keys(reservation).some((key) => ![
+        "ok", "reservationId", "model", "maxPromptChars", "maxOutputTokens", "expiresAt",
+      ].includes(key))) return "budget_reservation_invalid";
+  if (reservation.ok !== true) return "budget_reservation_denied";
+  if (typeof reservation.reservationId !== "string" ||
+      !/^[a-zA-Z0-9_-]{16,128}$/.test(reservation.reservationId)) return "budget_reservation_id_invalid";
+  if (reservation.model !== input.model) return "budget_model_mismatch";
+  if (!Number.isInteger(reservation.maxPromptChars) ||
+      reservation.maxPromptChars < input.prompt.length || reservation.maxPromptChars > MAX_PROMPT_CHARS) {
+    return "budget_prompt_limit_invalid";
+  }
+  if (!Number.isInteger(reservation.maxOutputTokens) ||
+      reservation.maxOutputTokens < (input.maxTokens ?? 512) ||
+      reservation.maxOutputTokens > MAX_OUTPUT_TOKENS) return "budget_output_limit_invalid";
+  if (!Number.isFinite(reservation.expiresAt) || reservation.expiresAt <= now ||
+      reservation.expiresAt > now + RESERVATION_TTL_MAX_MS) return "budget_reservation_expired_or_invalid";
+  return null;
+}
+
+function readReportedTokenUsage(payload) {
+  const usage = payload?.usage;
+  if (!usage || typeof usage !== "object") return null;
+  const promptTokens = Number.isSafeInteger(usage.prompt_tokens) && usage.prompt_tokens >= 0
+    ? usage.prompt_tokens : null;
+  const completionTokens = Number.isSafeInteger(usage.completion_tokens) && usage.completion_tokens >= 0
+    ? usage.completion_tokens : null;
+  if (promptTokens === null && completionTokens === null) return null;
+  return { promptTokens, completionTokens };
+}
+
+function createWorkersAITransport({ fetchImpl = globalThis.fetch, usageBudget, now = Date.now } = {}) {
   if (typeof fetchImpl !== "function") throw new TypeError("fetch_implementation_required");
+  if (typeof now !== "function") throw new TypeError("clock_implementation_required");
 
   return async function invokeWorkersAI(input) {
     const errors = validateTransportInput(input);
-    if (errors.length) {
-      return { ok: false, errors, invoked: false, response: null };
+    if (errors.length) return { ok: false, errors, invoked: false, response: null };
+    if (!usageBudget || typeof usageBudget.reserve !== "function" ||
+        typeof usageBudget.settle !== "function") {
+      return { ok: false, errors: ["authoritative_usage_budget_required"], invoked: false, response: null };
     }
+
+    let reservation;
+    try {
+      reservation = await usageBudget.reserve({
+        model: input.model,
+        promptChars: input.prompt.length,
+        maxOutputTokens: input.maxTokens ?? 512,
+        dataClass: input.dataClass,
+        requestedAt: now(),
+      });
+    } catch {
+      return { ok: false, errors: ["budget_reservation_unavailable"], invoked: false, response: null };
+    }
+    const reservationError = validateReservation(reservation, input, now());
+    if (reservationError) return { ok: false, errors: [reservationError], invoked: false, response: null };
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -55,58 +106,89 @@ function createWorkersAITransport({ fetchImpl = globalThis.fetch } = {}) {
       options: { rejectIfBusy: true },
     };
 
+    let result = { ok: false, errors: ["provider_request_failed"], invoked: true, response: null };
+    let settlement = {
+      reservationId: reservation.reservationId,
+      outcome: "network_error",
+      httpStatus: null,
+      reportedTokens: null,
+      completedAt: null,
+    };
     try {
       const response = await fetchImpl(url, {
         method: "POST",
         headers: {
-          "authorization": `Bearer ${input.apiToken}`,
+          authorization: `Bearer ${input.apiToken}`,
           "content-type": "application/json",
         },
         body: JSON.stringify(body),
         signal: controller.signal,
       });
       const raw = await response.text();
-      if (raw.length > MAX_RESPONSE_BYTES) {
-        return { ok: false, errors: ["provider_response_too_large"], invoked: true, response: null };
+      if (Buffer.byteLength(raw, "utf8") > MAX_RESPONSE_BYTES) {
+        result = { ok: false, errors: ["provider_response_too_large"], invoked: true, response: null };
+        settlement.outcome = "invalid_response";
+      } else {
+        let parsed;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          parsed = null;
+        }
+        if (!parsed) {
+          result = { ok: false, errors: ["provider_response_invalid_json"], invoked: true, response: null };
+          settlement.outcome = "invalid_response";
+        } else {
+          settlement.httpStatus = Number.isInteger(response.status) ? response.status : null;
+          settlement.reportedTokens = readReportedTokenUsage(parsed);
+          if (!response.ok) {
+            const providerCode = Array.isArray(parsed.errors) && Number.isInteger(parsed.errors[0]?.code)
+              ? parsed.errors[0].code : null;
+            result = { ok: false, errors: ["provider_request_failed"], providerCode, invoked: true, response: null };
+            settlement.outcome = response.status === 429 ? "quota_or_rate_limited" : "provider_error";
+          } else {
+            const content = parsed.choices?.[0]?.message?.content;
+            if (typeof content !== "string" || content.length === 0 || content.length > MAX_RESPONSE_BYTES) {
+              result = { ok: false, errors: ["provider_response_shape_invalid"], invoked: true, response: null };
+              settlement.outcome = "invalid_response";
+            } else {
+              result = {
+                ok: true, errors: [], invoked: true,
+                response: { content },
+                reportedUsage: settlement.reportedTokens,
+              };
+              settlement.outcome = "success";
+            }
+          }
+        }
       }
-      let parsed;
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        return { ok: false, errors: ["provider_response_invalid_json"], invoked: true, response: null };
-      }
-      if (!response.ok) {
-        const providerCode = Array.isArray(parsed.errors) && Number.isInteger(parsed.errors[0]?.code)
-          ? parsed.errors[0].code
-          : null;
-        return { ok: false, errors: ["provider_request_failed"], providerCode, invoked: true, response: null };
-      }
-      const content = parsed.choices?.[0]?.message?.content;
-      if (typeof content !== "string" || content.length === 0 || content.length > MAX_RESPONSE_BYTES) {
-        return { ok: false, errors: ["provider_response_shape_invalid"], invoked: true, response: null };
-      }
-      return {
-        ok: true,
-        errors: [],
-        invoked: true,
-        response: { content },
-      };
     } catch (error) {
-      return {
+      result = {
         ok: false,
         errors: [error?.name === "AbortError" ? "provider_timeout" : "provider_network_error"],
         invoked: true,
         response: null,
       };
+      settlement.outcome = error?.name === "AbortError" ? "timeout" : "network_error";
     } finally {
       clearTimeout(timeout);
+      settlement.completedAt = now();
+      try {
+        await usageBudget.settle(settlement);
+      } catch {
+        result = { ok: false, errors: ["usage_ledger_settlement_failed"], invoked: true, response: null };
+      }
     }
+    return result;
   };
 }
 
 module.exports = {
   API_ORIGIN,
   MAX_RESPONSE_BYTES,
+  RESERVATION_TTL_MAX_MS,
   validateTransportInput,
+  validateReservation,
+  readReportedTokenUsage,
   createWorkersAITransport,
 };
