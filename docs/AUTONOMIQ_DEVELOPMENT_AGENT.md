@@ -15467,3 +15467,8 @@ Run #1454 (`52600178726`), code SHA `31cd31f49ccf44762162301f8c0e1c9c4d427694`, 
 - Se añadieron assertions al contrato del workflow para cubrir el verificador de `push` y evitar regresiones.
 - CI #1457 (SHA `af36c811b554a62dff146f71c3ee14a202201855`) está en curso: `deployed-test-smoke` success; el type-check y pruebas server-side OIDC ya success; `static-checks` y `resend-postgres-isolated` siguen en ejecución. La prueba OIDC real opcional permanece `skipped`.
 - Mantener la conclusión CI pendiente hasta que ambos jobs restantes terminen. No habilitar ingesta ni ejecución.
+
+
+## CI #1457 final result — 2026-12-29
+
+Run #1457 (`52600746581`), code SHA `af36c811b554a62dff146f71c3ee14a202201855`, completed `success`. All three required jobs passed: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`. This includes the new `push` OIDC endpoint host/redirect/response-size guards, Deno type-check and server-side OIDC tests, browser validation, local PostgreSQL concurrency checks for Stripe/WhatsApp/automation/AI usage, Stripe recovery tests, and Resend Auth/RLS integration. The optional real OIDC identity proof remained `skipped`; no live dedicated `workflow_dispatch` identity was exercised. The final docs-only commit may start a new CI run; the code SHA above is the one validated by #1457.
