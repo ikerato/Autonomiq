@@ -2,6 +2,7 @@
 
 const crypto = require("node:crypto");
 const { gitBlobSha1, applySingleFileProposalPreview } = require("./proposal_preview.cjs");
+const { isSafeDiffPath } = require("./benchmark_contract.cjs");
 
 const PROVIDER = "gemini";
 const MODEL = "gemini-3.5-flash-lite";
@@ -61,17 +62,15 @@ function validateInput(input) {
       !task.acceptanceCriteria.every((item) => typeof item === "string" && item.trim().length >= 3 && item.length <= 300) ||
       !Array.isArray(task.allowedPaths) || task.allowedPaths.length < 1 || task.allowedPaths.length > 8 ||
       !task.allowedPaths.every((item) => typeof item === "string" &&
-        (item === "docs/" || item === "tests/" || item.startsWith("docs/") || item.startsWith("tests/")))) {
+        (item === "docs/" || item === "tests/" || isSafeDiffPath(item)))) {
     return { errors: ["task_context_invalid"] };
   }
   const baseFile = input.baseFile;
   if (!baseFile || typeof baseFile !== "object" || Array.isArray(baseFile) ||
       Object.keys(baseFile).some((key) => !["path", "content", "baseBlobSha"].includes(key)) ||
-      typeof baseFile.path !== "string" ||
-      !(baseFile.path.startsWith("docs/") || baseFile.path.startsWith("tests/")) ||
-      !/^[A-Za-z0-9._/-]{1,300}$/.test(baseFile.path) ||
-      baseFile.path.split("/").some((part) => ["", ".", "..", ".git", ".github", "supabase", "node_modules"].includes(part.toLowerCase())) ||
-      !task.allowedPaths.some((allowed) => baseFile.path.startsWith(allowed.endsWith("/") ? allowed : allowed + "/")) ||
+      typeof baseFile.path !== "string" || !isSafeDiffPath(baseFile.path) ||
+      !task.allowedPaths.some((allowed) => allowed.endsWith("/")
+        ? baseFile.path.startsWith(allowed) : baseFile.path === allowed) ||
       typeof baseFile.content !== "string" || baseFile.content.length === 0 ||
       baseFile.content.length > MAX_FILE_CHARS || baseFile.content.includes("\0") ||
       typeof baseFile.baseBlobSha !== "string" || !/^[a-f0-9]{40}$/.test(baseFile.baseBlobSha)) {
@@ -174,7 +173,7 @@ function normalizeGeminiCodeProposal({ payload, input }) {
       typeof response.risk !== "string" || response.risk.trim().length < 3 || response.risk.length > 500) {
     return blocked(["gemini_proposal_fields_invalid"]);
   }
-  if (SECRET_PATTERNS.some((pattern) => pattern.test(response.unifiedDiff))) {
+  if (SECRET_PATTERNS.some((pattern) => pattern.test(response.unifiedDiff) || pattern.test(response.summary) || pattern.test(response.risk))) {
     return blocked(["gemini_proposal_secret_pattern_rejected"]);
   }
   const suffix = crypto.createHash("sha256").update([
