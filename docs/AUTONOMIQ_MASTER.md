@@ -14880,3 +14880,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Corregido en el SHA de código `594cb8bd4472c942a857fc684e3d9d4f2345639a`: ahora se parentizan los valores anidados proposal y preview antes de eliminar las claves permitidas. La tabla principal usa el operador directamente sobre record_payload.
 - CI #1153 está en curso para ese SHA. El smoke AUTONOMIQ-TEST terminó success; el job PostgreSQL aislado sigue pendiente. No afirmar todavía que la migración o el test pgTAP hayan pasado.
 - La rama de trabajo y main se mantienen separadas; HEAD de main sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+
+## 48. Registro de propuestas: validación PostgreSQL completada (2026-12-29)
+
+- Corregidos los últimos fallos pgTAP del registro privado:
+  - El rol service_role recibe primero REVOKE ALL explícito sobre la tabla y después solo SELECT/INSERT; así se respetan los privilegios por defecto heredados de Supabase y el registro permanece append-only.
+  - Los casos de error usan la firma pgTAP de cuatro argumentos con casts explícitos de SQL, SQLSTATE y NULL::text.
+  - Los fixtures de rechazo usan valores tipados y hashes/payloads internamente consistentes para que cada prueba llegue a la constraint o trigger que quiere verificar.
+- CI #1157, SHA `e06c23f320c22814e4f6a6cd28c2142738b27ce8`: 3/3 jobs success (static-checks, resend-postgres-isolated, deployed-test-smoke).
+- PostgreSQL local efímero: migraciones aplicadas correctamente y suite pgTAP completa: 19 archivos, 428 tests, PASS. El test `platform_development_proposal_reviews.test.sql` aporta 18 assertions; todas pasan.
+- Las pruebas de concurrencia de Stripe, WhatsApp, automation worker y AI usage ledger también pasaron. El smoke AUTONOMIQ-TEST pasó. No se aplicó la migración a Supabase remoto.
+- Los cambios se limitan a la rama feature/auth-recovery-test. HEAD de código validado: `e06c23f320c22814e4f6a6cd28c2142738b27ce8`. HEAD de main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
+- El siguiente bloque es integrar el registro persistido con el endpoint de aprobación para que este apruebe únicamente un review_id existente y validado, no una propuesta arbitraria enviada por el navegador. La tarea DEVAGENT-001 sigue blocked; aprobación y ejecución permanecen desactivadas.
