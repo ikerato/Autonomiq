@@ -145,3 +145,8 @@ Esto no es todavía un contenedor writer: el proceso host aplica un diff previam
 `workspace_patch_cycle.cjs` ya conecta el parche temporal con el validador read-only existente: exporta el workspace, crea un repositorio Git sintético local sin remotos para fijar el snapshot, ejecuta el perfil allowlisted en el contenedor Docker read-only y verifica la configuración real con `docker inspect` desde el host. Ambos directorios temporales se eliminan en `finally`; si falla la limpieza, el ciclo se marca como bloqueado. CI #1322 pasó el E2E real (31/31 tests) y confirmó que el checkout original conserva el mismo SHA y contenido.
 
 El contenedor nunca recibe permisos de escritura ni red. La escritura determinista sucede en un directorio temporal del host; no se ejecuta código de IA. No hay Gemini, llamadas de modelo, push, commit real ni ejecución autónoma.
+
+
+## Propuesta Gemini: contrato offline
+
+\`gemini_proposal_adapter.cjs\` prepara el contexto de una tarea y un único archivo, y valida la respuesta estructurada Gemini como propuesta no confiable. Solo admite un diff de un archivo dentro de la allowlist y lo aplica en memoria contra el blob base exacto. No invoca el proveedor, no lee credenciales ni escribe en disco. La integración con el proveedor sigue desactivada hasta resolver identidad del runner y política de presupuesto.
