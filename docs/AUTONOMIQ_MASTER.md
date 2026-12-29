@@ -15389,3 +15389,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Integrada una prueba nueva en `.github/workflows/autonomiq-checks.yml`. Pendiente CI post-cambio; no declarar validado hasta resultado verde.
 - No se han activado los workers, la cola, OIDC→Supabase, el writer, servicios, secretos, deploys ni producción. No se ha tocado `main`.
 - Siguiente gate: probar contrato en CI y, después, diseñar la carga de evidencias verificadas desde una autoridad server-side con consumo atómico anti-replay; mantener Owner Approval como gate independiente.
+
+
+
+### Corrección detectada por CI — alcance de directorio (2026-12-29)
+
+- El primer CI que ejecutó la nueva prueba detectó un fallo: el validador rechazaba scopes allowlisted terminados en `/` (por ejemplo `scripts/development-agent/`). Era un defecto del contrato, no una autorización concedida.
+- Corregido en `acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf`: normaliza el slash final antes de validar segmentos y conserva el rechazo de segmentos vacíos/intermedios peligrosos.
+- La corrección aún requiere una nueva ejecución CI sobre el HEAD corregido. El CI fallido previo no se considera validación.
