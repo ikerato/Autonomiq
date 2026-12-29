@@ -15256,3 +15256,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 
 - CI #1376, run 52568396537, commit d87f4d42efdd6db8e12c663fb9196bb618e20867: 3/3 jobs success. The dependency-aware roadmap planner contract passed, including dependency/cycle validation, owner-gate handling and safe fallback to PRODUCT-01. The first planner test run exposed a null dereference in the test assertion; it was corrected before the green run. CI does not execute the selected task.
+
+
+## 78. Auditoría i18n y cierre de limpieza de preferencias (2026-12-29)
+
+- Auditoría del estado actual de index.html, tests/i18n.spec.cjs, tests/deployed-user-preferences.spec.cjs y la migración user_preferences. Los diccionarios base, extendidos y de vistas cubren en/es/fr/it/de; el test comprueba todas las claves usadas en runtime. La preferencia se recupera desde user_preferences al iniciar sesión y se sincroniza con localStorage como fallback; el esquema tiene RLS por user_id = auth.uid().
+- CI #1376 ejecutó Playwright: 19 passed. La prueba de persistencia real AUTONOMIQ-TEST fue skipped por falta de credenciales de test; por tanto, la persistencia real remota no está revalidada.
+- Se encontró una debilidad en el cleanup del test desplegado: si el usuario no tenía preferencia previa, el test intenta borrar la fila, pero la migración original no concede política DELETE propia. Se añadió 202612290008_user_preferences_delete_policy.sql, que permite borrar solo la fila propia a authenticated, y el test pgTAP user_preferences_delete_policy.test.sql. No se ha aplicado esta migración a Supabase remoto.
+- Se amplió tests/i18n.spec.cjs para comprobar las etiquetas principales exactas de navegación/títulos en los cinco idiomas y auditar atributos title/alt además de placeholder/aria-label. Esta ampliación está pendiente del CI actual.
+- Primer CI de esta migración detectó que el test pgTAP suponía incorrectamente que anon carecía de privilegio SQL DELETE; en Supabase puede existir grant a nivel tabla y la seguridad efectiva depende de RLS. Se corrigió el test para comprobar que anon no tiene política DELETE. No se relajó RLS ni se añadió política para anon.
+- PRODUCT-01 permanece in_progress hasta que el CI final valide la nueva migración/test y se pueda verificar la persistencia remota en AUTONOMIQ-TEST con credenciales autorizadas. No se han pedido ni configurado credenciales nuevas.
