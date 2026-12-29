@@ -36,7 +36,7 @@
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
-    "lastCodeCommitValidated": "5bccd27ebd35cf90da5580f6a77f6b1ce6988750",
+    "lastCodeCommitValidated": "84086445ca9a275f3d09ec0902020791a249a5b7",
     "lastSuccessfulCiRun": 1422,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
@@ -64,7 +64,7 @@
         "No repository write permission",
         "No Supabase endpoint call or side effect"
       ],
-      "ownerGate": "The push-triggered workflow has now verified a real GitHub Actions OIDC identity for the exact repository/branch/SHA/workflow/event without token logging or persistence. This is identity proof only; executionAllowed remains false. workflow_dispatch still requires registration on the default branch. Do not modify main or merge without owner approval. Next safe step: formalize a replay-resistant, least-privilege worker handoff contract and keep all execution disabled."
+      "ownerGate": "Real GitHub Actions OIDC identity verified for exact feature branch/SHA/workflow/event in CI #1422, with no token logging or persistence and no side effects. This does not authorize task execution. Dedicated workflow_dispatch remains blocked by default-branch registration; do not modify main or merge without owner approval. Continue only with offline contract work on replay-resistant runner-to-sandbox handoff."
     },
     {
       "id": "AGENT-02",
