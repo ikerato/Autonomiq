@@ -25,19 +25,22 @@ select set_config('request.jwt.claim.role','service_role',true);
 select is(public.issue_platform_autonomy_policy(
  '94000000-0000-4000-8000-000000000002','AUP-11111111111111111111111111111111',repeat('a',64),
  jsonb_build_object('policyId','AUP-11111111111111111111111111111111','ownerSubject','94000000-0000-4000-8000-000000000002',
- 'repository','ikerato/Autonomiq','branch','feature/auth-recovery-test','expiresAt',(extract(epoch from (date_trunc('milliseconds', now()+interval '1 day')))*1000)::bigint),
+ 'repository','ikerato/Autonomiq','branch','feature/auth-recovery-test',
+ 'sourceCommitSha',repeat('a',40),'expiresAt',(extract(epoch from (date_trunc('milliseconds', now()+interval '1 day')))*1000)::bigint),
  date_trunc('milliseconds', now()+interval '1 day')
 ),false,'non-owner cannot issue a policy');
 select is(public.issue_platform_autonomy_policy(
  '94000000-0000-4000-8000-000000000001','AUP-22222222222222222222222222222222',repeat('b',64),
  jsonb_build_object('policyId','AUP-22222222222222222222222222222222','ownerSubject','94000000-0000-4000-8000-000000000001',
- 'repository','ikerato/Autonomiq','branch','feature/auth-recovery-test','expiresAt',(extract(epoch from (date_trunc('milliseconds', now()+interval '1 day')))*1000)::bigint),
+ 'repository','ikerato/Autonomiq','branch','feature/auth-recovery-test',
+ 'sourceCommitSha',repeat('a',40),'expiresAt',(extract(epoch from (date_trunc('milliseconds', now()+interval '1 day')))*1000)::bigint),
  date_trunc('milliseconds', now()+interval '1 day')
 ),true,'active platform owner can issue bounded policy');
 select is(public.issue_platform_autonomy_policy(
  '94000000-0000-4000-8000-000000000001','AUP-33333333333333333333333333333333',repeat('c',64),
  jsonb_build_object('policyId','AUP-33333333333333333333333333333333','ownerSubject','94000000-0000-4000-8000-000000000001',
- 'repository','ikerato/Autonomiq','branch','feature/auth-recovery-test','expiresAt',(extract(epoch from (date_trunc('milliseconds', now()+interval '1 day')))*1000)::bigint),
+ 'repository','ikerato/Autonomiq','branch','feature/auth-recovery-test',
+ 'sourceCommitSha',repeat('a',40),'expiresAt',(extract(epoch from (date_trunc('milliseconds', now()+interval '1 day')))*1000)::bigint),
  date_trunc('milliseconds', now()+interval '1 day')
 ),true,'reissuing atomically rotates prior active policy');
 select is((select count(*)::integer from public.platform_autonomy_policies where owner_user_id='94000000-0000-4000-8000-000000000001' and status='active'),1,'only one active policy per owner');
