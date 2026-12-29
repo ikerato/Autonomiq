@@ -117,7 +117,7 @@ before insert on public.platform_development_proposal_reviews
 for each row execute function public.enforce_platform_development_proposal_scope();
 
 alter table public.platform_development_proposal_reviews enable row level security;
-revoke all on table public.platform_development_proposal_reviews from public, anon, authenticated;
+revoke all on table public.platform_development_proposal_reviews from public, anon, authenticated, service_role;
 grant select, insert on table public.platform_development_proposal_reviews to service_role;
 
 comment on table public.platform_development_proposal_reviews is
