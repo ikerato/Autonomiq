@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: ciclo temporal de propuesta → escritura → Docker read-only validado en CI #1322; contrato de generación Gemini offline añadido y pendiente de CI. No se invoca Gemini ni se habilita ejecución; OIDC real, writer Docker y autonomía continua siguen desactivados.
+> Bloque activo: roadmap completo persistente y workflow manual de identidad OIDC añadidos en feature/auth-recovery-test. El workflow no se ha ejecutado; OIDC real, ingestión, writer con permisos, llamadas Gemini y autonomía continua siguen desactivados.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15223,3 +15223,18 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Flags \`PLATFORM_AGENT_OIDC_INGEST_ENABLED\`, \`PLATFORM_AUTONOMY_POLICY_ENABLED\` y \`PLATFORM_AUTONOMY_OIDC_ATTESTATION_ENABLED\` deben permanecer desactivadas salvo autorización posterior y verificación de la cadena completa. No se ha desplegado la Edge Function ni aplicado la migración a Supabase remoto.
 - \`executionAllowed=false\`; aprobación humana obligatoria; no hay escritura automática en GitHub ni autonomía continua. \`main\` permanece intacta.
 - Siguiente paso: preparar el workflow dedicado de ejecución manual y solicitar autorización expresa antes de concederle \`id-token: write\`. Después validar un token real en entorno de pruebas, manteniendo el endpoint apagado hasta completar esa comprobación. La consola privada Owner Control Plane sigue pendiente de implementación.
+
+
+## 76. Plan maestro persistente y workflow de identidad OIDC (2026-12-29)
+
+- Se añadió .github/autonomiq-development-roadmap.json como roadmap machine-readable de extremo a extremo. Contiene fases y dependencias del agente interno, Owner Control Plane, SaaS cliente, autonomía comercial y QA/lanzamiento; incluye criterios de aceptación, estados, gates de autorización, presupuesto 0 €, política de selección de tareas y reglas fail-closed.
+- Se añadió docs/DEVELOPMENT_AGENT_EXECUTION_PLAYBOOK.md como procedimiento operativo persistente. El agente debe leer master + roadmap + cola + playbook + CI al iniciar cada run, auditar estado real, seleccionar una única tarea no bloqueada, inspeccionar código, implementar en la rama de trabajo, probar, corregir, documentar evidencia y dejar preparada la siguiente tarea. No debe pedir al propietario contexto que pueda recuperar del repositorio.
+- Se añadió .github/workflows/autonomiq-development-agent.yml, manual-only, limitado a feature/auth-recovery-test, con contents: read e id-token: write únicamente en el job de comprobación de identidad. No tiene permisos de escritura de código, PR, deploy ni secrets.
+- Se añadió .github/agent-runner/verify-live-oidc.ts, que solicita un token efímero a GitHub Actions y lo valida con el verificador RS256 existente: issuer, audience, repo e IDs inmutables, branch, SHA, workflow ref, evento, runner hosted y ventana temporal. Nunca imprime ni persiste el token. Resultado explícito: executionAllowed=false, sideEffectsPerformed=false.
+- Se añadió tests/development-agent-live-oidc-workflow.spec.cjs y el contrato se integró en CI; se añadió también el type-check del script Deno al job de checks.
+- Restricción de GitHub: workflow_dispatch requiere que el workflow esté en la rama predeterminada para poder dispararse. Como main no se modifica ni se fusiona sin autorización, el workflow queda preparado en la feature branch pero no se declara ejecutado ni se afirma que exista token OIDC real validado. La prueba live queda pendiente de una decisión futura sobre cómo habilitar el dispatch sin tocar producción.
+- El endpoint OIDC de ingestión y sus flags permanecen desactivados; no se llama a Supabase desde este workflow. No se han añadido secretos, tokens persistentes, credenciales, despliegues, migraciones remotas, gastos ni permisos de escritura.
+- La cola .github/autonomiq-development-tasks.json permanece enabled=false; el roadmap es planificación, no autorización para ejecutar tareas bloqueadas. No se activa scheduling ni ciclo continuo.
+- Owner Control Plane sigue siendo diseño y no una web funcional. Se incorpora como fase OCP-01/OCP-02 del roadmap: primero consola privada read-only, identidad de plataforma y DTOs server-side; después aprobaciones hash-bound, auditoría y kill switches. No se expondrán secretos ni privilegios en navegador.
+- La fase PRODUCT-01 (i18n) queda needs_audit, no se presume pendiente ni completada: el agente debe contrastar el estado actual y CI antes de continuar con Resend, Stripe, WhatsApp, Calendar y automatizaciones.
+- Estado de seguridad: main sigue intacta; no merge, deploy, migración remota, llamadas de IA, pagos ni comunicaciones externas. El primer workflow solo solicita identidad efímera y no ejecuta tareas.
