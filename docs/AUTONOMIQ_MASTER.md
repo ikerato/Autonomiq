@@ -15624,3 +15624,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Added `tests/sandbox-attestation-verifier.spec.ts` for valid evidence, identity mismatch, digest tampering, unsafe network and extra trust fields; wired type-check and tests into AUTONOMIQ CI.
 - Important limitation: this verifies the submitted inspection object and binds it to a verified workflow identity; it does not independently query Docker. The host coordinator must be the only submitter, keep OIDC token outside the worker, and submit the inspection payload from the host-side create/inspect/start sequence. The current OIDC proposal ingestion handler does not yet accept or persist this evidence, so this is not end-to-end attestation and no `host_authenticated` status is granted.
 - No migration, remote Supabase change, secret, deploy, worker activation or production write. CI is pending for code commits `53ae466`, `9743411`, `51ec02a`, and `71c6e9d`.
+
+
+## Sandbox evidence verifier CI result — 2026-12-29
+
+- CI #1504 (`52615257037`) for code SHA `71c6e9d143666dad4b4ada2a831e560d4227f20a` completed successfully: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke` all passed; optional real OIDC proof skipped.
+- The `static-checks` job explicitly passed the server-side autonomy/OIDC/proposal-ingestion type-check and test step, along with disposable Docker sandbox and bounded read-only agent validation. CI #1503 also completed successfully for the preceding test-wiring commit.
+- The standalone sandbox evidence verifier is therefore type-checked and its tests passed in CI. It remains intentionally not wired into the live OIDC proposal ingestion RPC or persisted in the attestation ledger. No claim of end-to-end host authentication is made.
