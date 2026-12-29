@@ -60,9 +60,11 @@ function buildReadOnlyDevelopmentPlan({ repository, branch, queue, ci, signals }
       ? (recommendations.find((item) => item.kind === "ci_failure") ?? null)
       : null;
   const ownerActions = recommendations.filter((item) => item.requiresOwnerApproval);
-  const state = ci.status !== "success"
-    ? "waiting_for_ci"
-    : selected ? "planned_paused" : ownerActions.length ? "awaiting_owner" : "idle";
+  const state = selected
+    ? "planned_paused"
+    : ci.status !== "success"
+      ? "waiting_for_ci"
+      : ownerActions.length ? "awaiting_owner" : "idle";
   return {
     state,
     selected,
