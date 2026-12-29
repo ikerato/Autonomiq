@@ -39,8 +39,9 @@
     "lastCodeCommitValidated": "5a60a692c4c922ba06ede33baba2bf3f17f15fcb",
     "lastSuccessfulCiRun": 1382,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
-    "lastCodeCommitUnderValidation": "1424c971b6b1042683045eb2c241e0fe1e330d49",
-    "lastCiRunInProgress": 1386
+    "lastCodeCommitUnderValidation": "c70119249e48038e1aca3596fab65c417e52c878",
+    "lastCiRunInProgress": 1391,
+    "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_implemented; host trust module isolated under .github/agent-runner; CI_1391_pending"
   },
   "phases": [
     {
