@@ -45,10 +45,10 @@
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
     "lastCodeCommitUnderValidation": "acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf",
     "lastCiRunInProgress": null,
-    "runnerSandboxHandoffContract": "implemented_offline_fail_closed_contract_and_tests; corrected_directory_scope_validation; CI_1430_green_3_of_3_jobs",
-    "latestBranchHead": "4f90982506095f5aeb181b931b87743a0afcb01d",
-    "sandboxAttestation": "not_yet_cryptographically_bound_to_verified_oidc_identity; server_side_design_and_contract_tests_pending",
-    "handoffIntegrationDrift": "offline_handoff_audience_and_policy_id_format_differ_from_existing_server_side_oidc_ingest; resolve_before_wiring"
+    "runnerSandboxHandoffContract": "offline_fail_closed_contract_aligned_to_server_side_oidc_audience_policy_and_exact_workflow; updated_ci_pending",
+    "latestBranchHead": "8f8e8166678acb085c6e122ed2bb991a7404cb3c",
+    "sandboxAttestation": "host_observed_unverified; no trusted server-side binding or atomic consumption",
+    "handoffIntegrationDrift": "canonical_audience_policy_id_and_exact_workflow_ref_aligned_in_offline_contract; updated_ci_pending"
   },
   "phases": [
     {
@@ -68,7 +68,7 @@
         "No repository write permission",
         "No Supabase endpoint call or side effect"
       ],
-      "ownerGate": "Runner-to-sandbox offline handoff contract passed CI #1430 (3/3 jobs) for code SHA acb2d19...; branch HEAD 4f909... is documentation-only follow-up. Next: resolve audience/policy/workflow contract drift and establish trusted server-side sandbox attestation. Keep queue paused and execution disabled."
+      "ownerGate": "Offline handoff contract values now match server-side OIDC audience, exact workflow ref and SQL policy ID format. Await CI on updated contract; no execution authority."
     },
     {
       "id": "AGENT-02",
@@ -110,7 +110,7 @@
         "Cleanup verified",
         "Worker cannot mint or alter trust evidence"
       ],
-      "ownerGate": "Must be a trusted host/server-side attestation bound to verified OIDC identity, exact SHA/run/attempt and policy; worker-supplied evidence is never trusted. Resolve existing contract drift first."
+      "ownerGate": "Host-side Docker observation is currently host_observed_unverified. Must bind independently verified host evidence to exact OIDC identity/SHA/run/attempt and consume replay atomically; worker evidence is never trusted."
     },
     {
       "id": "AGENT-04",
