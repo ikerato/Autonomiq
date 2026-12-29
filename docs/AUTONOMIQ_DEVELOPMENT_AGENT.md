@@ -15383,3 +15383,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Added the test to AUTONOMIQ branch checks. CI for this change is pending.
 - No OIDC/Supabase activation, secrets, writer, task queue, worker execution, deploy, production changes or main writes.
 - Next gate: CI validation, then server-side evidence retrieval and atomic replay consumption, keeping owner approval separate.
+
+
+
+### CI-driven correction — directory scope normalization (2026-12-29)
+
+- Initial CI execution found the new handoff test rejected a valid allowlisted directory prefix ending in `/`.
+- Fixed in `acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf` by normalizing the trailing slash before path-segment validation, while retaining traversal/protected-segment rejection.
+- The failed run is not validation. A fresh CI run on the corrected HEAD is required.
