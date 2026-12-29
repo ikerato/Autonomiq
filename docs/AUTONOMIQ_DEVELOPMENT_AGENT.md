@@ -15314,3 +15314,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 
 - CI #1395, commit 16aa7ed9f3d2f63c697a0897d785ff36b4f12791: 3/3 jobs success (static-checks, deployed-test-smoke, resend-postgres-isolated). La nueva cobertura OIDC fail-closed quedó incluida en static-checks. No se probó identidad OIDC real ni se habilitó el endpoint.
+
+
+## 83. Endurecimiento de transporte de metadatos OIDC (2026-12-29)
+
+- Se modificó `github_actions_oidc_verifier.ts` para rechazar redirecciones HTTP en discovery/JWKS (`redirect: error`) y consumir los cuerpos mediante lectura streaming limitada a 64 KiB, incluso cuando el servidor omite `Content-Length`.
+- Se añadieron tests Deno para redirecciones en discovery y JWKS y para una respuesta oversized sin `Content-Length`. El verificador continúa sin conceder ejecución; la verificación criptográfica y los gates de política permanecen intactos.
+- Commit: `872fba9276ff53d5e48937992ac58ae53541af3a`. CI #1398: `static-checks` success y `deployed-test-smoke` success; `resend-postgres-isolated` continúa ejecutándose. No declarar el run completo hasta su conclusión.
+- No se habilitó OIDC real ni se añadieron permisos/secrets. `main` y producción permanecen intactas.
