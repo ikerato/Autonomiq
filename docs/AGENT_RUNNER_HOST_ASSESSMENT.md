@@ -83,3 +83,5 @@ This is a host recommendation, not authorization to create a secret, add a crede
 - No real OIDC token has been requested, no workflow has `id-token: write`, no remote migration/deployment/secrets, and no writer is enabled.
 
 - CI #1310 completed 3/3 success. Local Supabase applied migration `202612290006` and all 23 pgTAP assertions for the private OIDC replay ledger passed. OIDC remains disabled; no real token or workflow permission was used.
+
+- CI #1316 also validates the first deterministic host-side proposal writer: a single allowlisted file is applied only inside a temporary export; the source checkout remains unchanged and no model code or commands execute. The workspace is not yet mounted into Docker for tests.
