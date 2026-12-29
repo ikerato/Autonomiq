@@ -43,9 +43,9 @@
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": "95064798d955e5b710ee6252371ac569d1e89876",
-    "lastCiRunInProgress": "pending",
-    "runnerSandboxHandoffContract": "implemented_offline_fail_closed_contract_and_tests; CI registration added; awaiting CI; does not authenticate evidence provenance or authorize execution"
+    "lastCodeCommitUnderValidation": "acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf",
+    "lastCiRunInProgress": "awaiting_new_push_run_after_handoff_path_scope_fix",
+    "runnerSandboxHandoffContract": "implemented_offline_fail_closed_contract_and_tests; first CI caught trailing-slash directory scope validation defect; fixed in acb2d19e3794e3c5dbfed603a3dfa77ecaaaf3bf; fresh CI required"
   },
   "phases": [
     {
