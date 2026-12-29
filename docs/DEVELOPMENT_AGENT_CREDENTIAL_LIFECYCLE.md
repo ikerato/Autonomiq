@@ -82,3 +82,6 @@ The new OIDC proposal-ingestion path does not require the legacy long-lived HMAC
 ## Short-lived GitHub OIDC request permission — 2026-12-29
 
 A manual-only feature-branch workflow requests GitHub's short-lived OIDC identity token using job-scoped id-token: write. No static GitHub PAT, Supabase key, provider key, signing secret or credential has been created. The token is verified in-memory, never printed, persisted, or passed into the Docker worker. This permission does not grant repository write, deployment, Supabase, billing, or external communication rights. The workflow has not yet been run against GitHub's live issuer.
+
+
+CI #1368 (commit 48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105) passed 3/3 jobs. The workflow contract and Deno type-check passed. This does not represent a live OIDC token run; the manual workflow has not been dispatched.
