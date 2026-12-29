@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(19);
+select plan(18);
 
 select has_table('public','platform_development_proposal_reviews','private development proposal review registry exists');
 select ok((select relrowsecurity from pg_class where oid='public.platform_development_proposal_reviews'::regclass),'proposal review registry has RLS enabled');
