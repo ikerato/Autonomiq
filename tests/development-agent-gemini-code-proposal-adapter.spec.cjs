@@ -31,6 +31,7 @@ const input = {
   baseFile,
 };
 const unifiedDiff = [
+  "diff --git a/docs/README.md b/docs/README.md",
   "--- a/docs/README.md",
   "+++ b/docs/README.md",
   "@@ -1,2 +1,2 @@",
@@ -115,7 +116,7 @@ const wrongPath = normalizeGeminiCodeProposal({
 assert.equal(wrongPath.accepted, false);
 assert.ok(wrongPath.errors.includes("gemini_proposal_fields_invalid"));
 
-const multiFileDiff = unifiedDiff + "\n--- a/tests/another.spec.cjs\n+++ b/tests/another.spec.cjs\n@@ -1 +1 @@\n-a\n+b";
+const multiFileDiff = unifiedDiff + "\ndiff --git a/tests/another.spec.cjs b/tests/another.spec.cjs\n--- a/tests/another.spec.cjs\n+++ b/tests/another.spec.cjs\n@@ -1 +1 @@\n-a\n+b";
 const multiFile = normalizeGeminiCodeProposal({
   payload: payload({ unifiedDiff: multiFileDiff }),
   input,
