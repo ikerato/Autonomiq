@@ -406,3 +406,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - CI #1043 está en curso para el SHA final `b605bfe6dc29aa91b123e2c9c47f26094aa32b26`; validación pendiente. #1041 fue 3/3 success pero corresponde a un SHA anterior.
 - Cambios solo en `feature/auth-recovery-test`; HEAD de `main` verificado en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambio.
 - No se ejecutan tareas ni hay llamadas a modelo, tokens, escrituras del agente o efectos externos. Cola desactivada; `DEVAGENT-001` bloqueada.
+
+
+## 29. Contrato de propuestas de cambio de un archivo
+
+- `proposal_contract.cjs` valida propuestas estructuradas sin efectos secundarios. Requiere repo `ikerato/Autonomiq`, rama `feature/auth-recovery-test`, SHA de base exacto, tarea `pending`, ruta permitida por la tarea, blob SHA y esquema cerrado.
+- `parseSingleFileUnifiedDiff` valida un único archivo, cabeceras a/b coincidentes, hunks y conteos; rechaza cambios binarios, múltiples archivos, rename/copy, cambios de modo y rutas sensibles.
+- Test: `tests/development-agent-proposal-contract.spec.cjs`, integrado en `static-checks`. Ejecuciones #1044, #1045 y #1046 corresponden a commits sucesivos del bloque; #1046 es el workflow que incluye la integración final.
+- Este contrato no aplica diffs ni comprueba contenido resultante: valida únicamente la estructura y el alcance del parche. Una propuesta válida no es una aprobación.
+- Salida siempre no ejecutable y pendiente de aprobación humana. No hay writer ni conexión a la cola. Cola desactivada y `DEVAGENT-001` bloqueada.
+- Siguiente paso: gate de aprobación humana con binding criptográfico a SHA, hash de propuesta, rutas/alcance y expiración, con tests de replay, expiración, modificación y scope mismatch.
