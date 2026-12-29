@@ -40,7 +40,15 @@ begin
      or p_sandbox_attestation is null
      or jsonb_typeof(p_sandbox_attestation) <> 'object'
      or p_sandbox_inspection_sha256 is null
-     or p_sandbox_inspection_sha256 !~ '^[a-f0-9]{64}     or jsonb_typeof(p_record) <> 'object'
+     or length(p_sandbox_inspection_sha256) <> 64
+     or p_sandbox_inspection_sha256 ~ '[^a-f0-9]'
+     or p_sandbox_attestation->>'inspectionSha256' is distinct from p_sandbox_inspection_sha256
+     or p_sandbox_attestation->>'repository' is distinct from p_repository
+     or p_sandbox_attestation->>'ref' is distinct from p_ref
+     or p_sandbox_attestation->>'commitSha' is distinct from p_commit_sha
+     or p_sandbox_attestation->>'workflowRef' is distinct from p_workflow_ref
+     or p_sandbox_attestation->>'runId' is distinct from p_run_id
+     or p_sandbox_attestation->>'runAttempt' is distinct from p_run_attempt::text     or jsonb_typeof(p_record) <> 'object'
      or p_record->'proposal'->>'repository' is distinct from p_repository
      or p_record->'proposal'->>'branch' is distinct from 'feature/auth-recovery-test'
      or p_record->'proposal'->>'baseSha' is distinct from p_commit_sha
