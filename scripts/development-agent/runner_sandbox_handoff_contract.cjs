@@ -42,11 +42,12 @@ function isIdentifier(value, pattern) {
   return typeof value === "string" && pattern.test(value);
 }
 function pathAllowed(value) {
-  return typeof value === "string" && value.length <= 300 &&
-    ALLOWED_PATH_PREFIXES.some((prefix) => value.startsWith(prefix)) &&
-    !value.startsWith("/") && !value.includes("\\") &&
-    value.split("/").every((part) => part && part !== "." && part !== ".." &&
-      ![".git", ".env", "secrets", "credentials"].includes(part.toLowerCase()));
+  if (typeof value !== "string" || value.length > 300 ||
+      !ALLOWED_PATH_PREFIXES.some((prefix) => value.startsWith(prefix)) ||
+      value.startsWith("/") || value.includes("\\\\")) return false;
+  const normalized = value.endsWith("/") ? value.slice(0, -1) : value;
+  return normalized.split("/").every((part) => part && part !== "." && part !== ".." &&
+    ![".git", ".env", "secrets", "credentials"].includes(part.toLowerCase()));
 }
 
 /**
