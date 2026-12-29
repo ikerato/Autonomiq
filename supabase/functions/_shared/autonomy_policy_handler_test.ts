@@ -168,9 +168,7 @@ Deno.test("autonomy policy endpoint rejects non-POST methods and missing allowed
   const handler = createAutonomyPolicyHandler(f.deps as any);
   const get = await handler(new Request("https://project.supabase.co/functions/v1/platform-autonomy-policy", { method: "GET" }));
   const missingOrigins = fixture({ env: { APP_ALLOWED_ORIGINS: "" } });
-  let rejected = false;
-  try {
-    await createAutonomyPolicyHandler(missingOrigins.deps as any)(request("issue"));
-  } catch { rejected = true; }
-  assert(get.status === 405 && rejected, "unsupported method and missing CORS allowlist must fail closed");
+  const missingOriginsResponse = await createAutonomyPolicyHandler(missingOrigins.deps as any)(request("issue"));
+  assert(get.status === 405 && missingOriginsResponse.status === 503,
+    "unsupported method and missing CORS allowlist must fail closed");
 });
