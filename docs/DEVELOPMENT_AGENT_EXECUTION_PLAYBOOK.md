@@ -228,3 +228,8 @@ Runs #1436, #1439 y #1442 terminaron `success` en los tres jobs obligatorios (`s
 ## Handoff contract hardening — 2026-12-29
 
 Cambios fail-closed: path validation rechaza backslash simple; `workflowRef` exige `.github` literal; la evidencia OIDC debe estar ligada a `workflow_dispatch` (no `push`). Tests negativos añadidos y ejecutados correctamente en el job `static-checks` de CI #1448. El run completo permanece `in_progress` al cierre de esta nota; no promocionar como CI verde hasta su conclusión. La prueba OIDC real opcional está `skipped`.
+
+
+## CI #1448 final result — 2026-12-29
+
+Run #1448 (`52599140556`), commit `0dd89a0865d7beea57c47ea4cd4cdce585cd3240`, completed `success`. All three required jobs passed: `static-checks`, `resend-postgres-isolated` and `deployed-test-smoke`. This includes the new handoff negative tests and local isolated Supabase/PostgreSQL concurrency/RLS checks. The optional real OIDC identity proof was `skipped`, so the dedicated `workflow_dispatch` identity has not been validated. No production changes, remote migrations, deployment, secrets, worker activation or repository writes by the agent were performed.
