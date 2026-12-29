@@ -14893,3 +14893,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Las pruebas de concurrencia de Stripe, WhatsApp, automation worker y AI usage ledger también pasaron. El smoke AUTONOMIQ-TEST pasó. No se aplicó la migración a Supabase remoto.
 - Los cambios se limitan a la rama feature/auth-recovery-test. HEAD de código validado: `e06c23f320c22814e4f6a6cd28c2142738b27ce8`. HEAD de main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
 - El siguiente bloque es integrar el registro persistido con el endpoint de aprobación para que este apruebe únicamente un review_id existente y validado, no una propuesta arbitraria enviada por el navegador. La tarea DEVAGENT-001 sigue blocked; aprobación y ejecución permanecen desactivadas.
+
+
+## 49. Owner approval ahora exige una propuesta persistida (2026-12-29)
+
+- `supabase/functions/_shared/owner_approval_handler.ts` ya no acepta una propuesta arbitraria enviada en el body por el navegador. El contrato de issue/consume recibe `reviewId`; el backend recupera el registro desde `platform_development_proposal_reviews` mediante service_role.
+- Antes de emitir o consumir aprobación, valida esquema exacto del registro y preview, estado `awaiting_owner_review`, flags `approvalRequired=true`, `executionAllowed=false`, `sideEffectsPerformed=false`, coherencia entre columnas y payload, identificadores, repo/rama, ruta, tarea y hash SHA-256 de la propuesta. Después vuelve a comprobar elegibilidad de tarea; solo `pending` puede recibir aprobación. Una tarea `blocked` sigue rechazada.
+- El endpoint no aplica diffs: emitir o consumir una aprobación mantiene `executionAllowed=false` y `sideEffectsPerformed=false`. La función sigue desactivada por configuración y no se ha desplegado.
+- Tests Edge Function ampliados a 15 casos, incluidos: review inexistente, propuesta suministrada directamente por navegador, registro con rama inválida, cambio del contenido persistido después de emitir aprobación, firma alterada, replay, owner no autorizado y tarea bloqueada.
+- CI #1161, SHA `9605103f18b9e8ececde71d62a1b93af6cad2ad4`: 3/3 jobs success (static-checks, resend-postgres-isolated, deployed-test-smoke). Type-check de Edge Functions y tests de seguridad pasaron. PostgreSQL local efímero: 19 archivos / 428 tests pgTAP PASS, incluidas las 18 assertions del registro de propuestas.
+- HEAD de código validado: `9605103f18b9e8ececde71d62a1b93af6cad2ad4`. HEAD de main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
+- Pendiente antes de poder usar el flujo: construir un canal de ingestión de propuestas confiable del agente hacia la tabla (sin exponer service_role al navegador), lectura/listado para Owner Control Plane y un mecanismo de provisionamiento del propietario. No habilitar endpoint ni desplegar sin revisar primero autenticación de agente y autorización.
+- No se ha configurado secreto, desplegado función, activado inferencia, desbloqueado DEVAGENT-001 ni ejecutado cambios autónomos. No se ha aplicado migración remota.
