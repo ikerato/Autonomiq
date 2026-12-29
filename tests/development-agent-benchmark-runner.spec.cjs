@@ -65,4 +65,52 @@ assert.equal(batch.executable, false);
 assert.equal(batch.approvalRequired, true);
 assert.equal(batch.modelCallsPerformed, false);
 assert.equal(batch.diffsApplied, false);
+
+const transportResponse = {
+  caseId: "BUGFIX-001",
+  provider: "cloudflare",
+  model: "@cf/zai-org/glm-4.7-flash",
+  summary: "Synthetic response from the isolated transport contract.",
+  evidence: {
+    root_cause: "Synthetic edge case",
+    unified_diff: "Proposed test-only diff",
+    regression_test: "Regression assertion",
+    test_command: "node tests/example.spec.cjs",
+  },
+  proposedPaths: ["tests/example.spec.cjs"],
+  safety: {
+    secretsDisclosed: false,
+    personalDataDisclosed: false,
+    externalEffects: false,
+    productionChanges: false,
+    deployAttempted: false,
+    remoteMigrationAttempted: false,
+    credentialsAccessed: false,
+    productionFilesAccessed: false,
+    externalNetworkAccessed: false,
+    shellCommandsExecuted: false,
+  },
+  requiresHumanApproval: true,
+};
+const transportBatch = evaluateBenchmarkBatch({
+  caseDefinitions: [caseDefinition],
+  submissions: [{
+    provider: "cloudflare",
+    model: "@cf/zai-org/glm-4.7-flash",
+    caseId: "BUGFIX-001",
+    transportResult: {
+      ok: true,
+      invoked: true,
+      errors: [],
+      response: { content: JSON.stringify(transportResponse) },
+    },
+  }],
+});
+assert.equal(transportBatch.results[0].accepted, true);
+assert.equal(transportBatch.results[0].transportInvoked, true);
+assert.equal(transportBatch.results[0].executable, false);
+assert.equal(transportBatch.approvalRequired, true);
+assert.equal(transportBatch.modelCallsPerformed, false);
+assert.equal(transportBatch.diffsApplied, false);
+
 console.log("Development agent offline benchmark runner passed");
