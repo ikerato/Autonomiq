@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { buildReadOnlyTaskSnapshot } = require("./read_only_task_snapshot.cjs");
+const { REPOSITORY, BRANCH, attestGitCheckout } = require("./checkout_git_attestation.cjs");
 
 const PROFILES = Object.freeze({
   "node-contract-only": Object.freeze([
@@ -61,6 +62,19 @@ function runProfile(profile, options = {}) {
   if (Object.keys(environment).some((key) => /(TOKEN|SECRET|API_KEY|PASSWORD|CREDENTIAL)/i.test(key))) {
     return { success: false, profile, error: "credential_environment_detected", tests: [] };
   }
+  let checkoutAttestation = null;
+  if (options.expectedCommitSha !== undefined && options.expectedCommitSha !== null) {
+    const attestation = attestGitCheckout({
+      repository: REPOSITORY,
+      branch: BRANCH,
+      repositoryRoot: root,
+      expectedCommitSha: options.expectedCommitSha,
+    });
+    if (!attestation.accepted) {
+      return { success: false, profile, error: "checkout_git_attestation_failed", attestationError: attestation.error, tests: [] };
+    }
+    checkoutAttestation = attestation.attestation;
+  }
   let taskQueue;
   try {
     const queuePath = path.join(root, ".github", "autonomiq-development-tasks.json");
@@ -102,12 +116,13 @@ function runProfile(profile, options = {}) {
     tests: results,
     testCount: tests.length,
     passedCount: results.filter((item) => item.passed).length,
+    checkoutAttestation,
   };
 }
 
 if (require.main === module) {
   const profile = process.argv[2];
-  const report = runProfile(profile);
+  const report = runProfile(profile, { expectedCommitSha: process.env.AUTONOMIQ_CHECKOUT_EXPECTED_SHA ?? "" });
   process.stdout.write(JSON.stringify(report) + "\n");
   if (!report.success) process.exitCode = 1;
 }
