@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const {
-  BRANCH, IMAGE, PROFILE, REPOSITORY, buildDockerArgs, validateRunContext,
+  BRANCH, IMAGE, PROFILE, REPOSITORY, buildDockerArgs, validateDockerInspection, validateRunContext,
 } = require("../scripts/development-agent/isolated_validation_runner.cjs");
 const { PROFILES, runProfile } = require("../scripts/development-agent/sandbox_validation_entrypoint.cjs");
 const { createGitCheckout } = require("./helpers/development-agent-git-fixture.cjs");
@@ -63,6 +63,60 @@ assert.throws(() => buildDockerArgs({
 }), /sandbox_image_id_invalid/);
 
 assert.equal(IMAGE.includes("@sha256:"), true);
+assert.equal(args.includes("--rm"), false, "host must retain the container until Docker inspection completes");
+
+const inspection = [{
+  Id: "b".repeat(64),
+  Image: "sha256:" + "d".repeat(64),
+  Config: {
+    Image: "sha256:" + "d".repeat(64),
+    User: "1001:1001",
+    WorkingDir: "/repo",
+    Cmd: ["node", "scripts/development-agent/sandbox_validation_entrypoint.cjs", PROFILE],
+    Env: ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME=/tmp", "AUTONOMIQ_CHECKOUT_EXPECTED_SHA=" + "a".repeat(40)],
+  },
+  HostConfig: {
+    NetworkMode: "none", ReadonlyRootfs: true, Privileged: false,
+    CapDrop: ["ALL"], SecurityOpt: ["no-new-privileges:true"],
+    PidsLimit: 64, Memory: 256 * 1024 * 1024, NanoCpus: 1_000_000_000,
+    Tmpfs: { "/tmp": "rw,noexec,nosuid,nodev,size=32m" },
+    PidMode: "", IpcMode: "private", CgroupnsMode: "private", Devices: [], Binds: [],
+  },
+  State: { Status: "exited", ExitCode: 0 },
+  Mounts: [{ Type: "bind", Source: "/tmp/ephemeral-checkout", Destination: "/repo", RW: false }],
+}];
+const expectedInspection = {
+  containerId: "b".repeat(64),
+  imageId: "sha256:" + "d".repeat(64),
+  commitSha: "a".repeat(40),
+  checkoutPath: "/tmp/ephemeral-checkout",
+  user: "1001:1001",
+  exitCode: 0,
+};
+const verifiedInspection = validateDockerInspection(inspection, expectedInspection);
+assert.equal(verifiedInspection.accepted, true);
+assert.equal(verifiedInspection.attestation.source, "docker_inspect_host");
+assert.equal(verifiedInspection.attestation.verified, true);
+assert.equal(verifiedInspection.attestation.checkoutMountReadOnly, true);
+assert.match(verifiedInspection.attestation.inspectionSha256, /^[a-f0-9]{64}$/);
+
+for (const mutate of [
+  (item) => { item.HostConfig.NetworkMode = "bridge"; },
+  (item) => { item.HostConfig.ReadonlyRootfs = false; },
+  (item) => { item.HostConfig.CapDrop = []; },
+  (item) => { item.HostConfig.SecurityOpt = []; },
+  (item) => { item.HostConfig.Memory = 0; },
+  (item) => { item.Mounts[0].RW = true; },
+  (item) => { item.Config.Env.push("GITHUB_TOKEN=untrusted"); },
+  (item) => { item.State.Status = "running"; },
+  (item) => { item.HostConfig.Privileged = true; },
+]) {
+  const altered = structuredClone(inspection);
+  mutate(altered[0]);
+  assert.equal(validateDockerInspection(altered, expectedInspection).accepted, false,
+    "host inspection must reject tampered or weakened container settings");
+}
+assert.equal(validateDockerInspection([], expectedInspection).accepted, false);
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-runner-contract-"));
 try {
