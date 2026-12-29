@@ -17,9 +17,12 @@ function validateEndpoint(value) {
   return url.toString();
 }
 
-function buildSignedProposalIngestRequest({ record, endpoint, signingKey, timestamp, nonce } = {}) {
+function buildSignedProposalIngestRequest({ record, endpoint, signingKey, keyId, timestamp, nonce } = {}) {
   if (typeof signingKey !== "string" || Buffer.byteLength(signingKey, "utf8") < 32) {
     throw new TypeError("proposal_ingest_signing_key_invalid");
+  }
+  if (typeof keyId !== "string" || !/^[a-z0-9][a-z0-9_-]{7,31}$/.test(keyId)) {
+    throw new TypeError("proposal_ingest_key_id_invalid");
   }
   const url = validateEndpoint(endpoint);
   if (!record || typeof record !== "object" || Array.isArray(record)) {
@@ -38,13 +41,14 @@ function buildSignedProposalIngestRequest({ record, endpoint, signingKey, timest
     throw new TypeError("proposal_ingest_body_too_large");
   }
   const bodySha256 = crypto.createHash("sha256").update(body, "utf8").digest("hex");
-  const signedPayload = String(sentAt) + "." + requestNonce + "." + bodySha256;
+  const signedPayload = keyId + "." + String(sentAt) + "." + requestNonce + "." + bodySha256;
   const signature = crypto.createHmac("sha256", signingKey).update(signedPayload, "utf8").digest("hex");
   return {
     url,
     method: "POST",
     headers: {
       "content-type": "application/json",
+      "x-autonomiq-key-id": keyId,
       "x-autonomiq-timestamp": String(sentAt),
       "x-autonomiq-nonce": requestNonce,
       "x-autonomiq-signature": signature,
