@@ -68,6 +68,9 @@ jobs:
       - name: Verify disposable development agent container sandbox
         run: node scripts/development-agent/sandbox_harness.cjs
 
+      - name: Verify read-only development task snapshot contract
+        run: node tests/development-agent-read-only-task-snapshot.spec.cjs
+
       - name: Verify isolated development-agent runner policy
         run: node tests/development-agent-isolated-validation-runner.spec.cjs
 
