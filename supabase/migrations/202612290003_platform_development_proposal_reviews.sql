@@ -1,5 +1,17 @@
 -- Private, append-oriented development proposal review registry.
 -- Local/CI only until separately authorized; do not apply to remote Supabase.
+create or replace function public.platform_jsonb_object_key_count(p_value jsonb)
+returns integer
+language sql
+immutable
+strict
+set search_path = public, pg_temp
+as $function$
+  select count(*)::integer from jsonb_object_keys(p_value) as object_keys(key);
+$function$;
+revoke all on function public.platform_jsonb_object_key_count(jsonb) from public, anon, authenticated;
+grant execute on function public.platform_jsonb_object_key_count(jsonb) to service_role;
+
 create table if not exists public.platform_development_proposal_reviews (
   review_id text primary key check (review_id ~ '^REV-[A-Z0-9-]{3,48}$'),
   task_id text not null references public.platform_development_tasks(task_id) on delete restrict,
@@ -17,7 +29,7 @@ create table if not exists public.platform_development_proposal_reviews (
   record_payload jsonb not null check (jsonb_typeof(record_payload) = 'object'),
   created_at timestamptz not null default clock_timestamp(),
   unique (task_id, proposal_sha256),
-  check (jsonb_object_length(record_payload) = 11),
+  check (public.platform_jsonb_object_key_count(record_payload) = 11),
   check (record_payload ?& array[
     'version','reviewId','status','createdAt','proposal','proposalSha256',
     'preview','approvalRequired','executionAllowed','sideEffectsPerformed','recordSha256'
@@ -33,7 +45,7 @@ create table if not exists public.platform_development_proposal_reviews (
   check (record_payload->>'executionAllowed' = 'false'),
   check (record_payload->>'sideEffectsPerformed' = 'false'),
   check (jsonb_typeof(record_payload->'proposal') = 'object'),
-  check (jsonb_object_length(record_payload->'proposal') = 10),
+  check (public.platform_jsonb_object_key_count(record_payload->'proposal') = 10),
   check (record_payload->'proposal' ?& array[
     'version','proposalId','repository','branch','baseSha','taskId',
     'summary','path','baseBlobSha','unifiedDiff'
@@ -47,7 +59,7 @@ create table if not exists public.platform_development_proposal_reviews (
   check (length(record_payload->'proposal'->>'summary') between 8 and 500),
   check (length(record_payload->'proposal'->>'baseBlobSha') = 40 and record_payload->'proposal'->>'baseBlobSha' ~ '^[a-f0-9]{40}'),
   check (jsonb_typeof(record_payload->'preview') = 'object'),
-  check (jsonb_object_length(record_payload->'preview') = 6),
+  check (public.platform_jsonb_object_key_count(record_payload->'preview') = 6),
   check (record_payload->'preview' ?& array[
     'path','baseBlobSha','proposedBlobSha','content','changedLines','diffHunks'
   ]),
