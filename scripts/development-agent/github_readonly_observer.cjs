@@ -7,6 +7,7 @@ const API_ROOT = "https://api.github.com/repos/ikerato/Autonomiq";
 const REQUIRED_TEST_FILES = Object.freeze([
   "tests/development-agent-task-queue.spec.cjs",
   "tests/development-agent-read-only-task-snapshot.spec.cjs",
+  "tests/development-agent-multi-agent-dispatch-plan.spec.cjs",
   "tests/development-agent-runner-bootstrap.spec.cjs",
   "tests/development-agent-read-only-planner.spec.cjs",
   "tests/development-agent-read-only-signal-collector.spec.cjs",
