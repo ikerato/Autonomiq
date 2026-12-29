@@ -300,3 +300,15 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Los jobs del agente deberán estar separados de cualquier job con secrets o despliegues. El checkout debe usar `persist-credentials: false`.
 - El preflight de rutas no es defensa suficiente contra TOCTOU; el aislamiento del SO es la barrera principal.
 - No existe todavía contenedor, writer ni ejecución autónoma. Cola deshabilitada y tarea bloqueada.
+
+
+## 20. Reanudación del trabajo del agente y verificación del CI — 2026-12-29
+
+- Se confirma como rama activa `feature/auth-recovery-test`, HEAD documental `376481abe262229e903a14cefb421b9485bfad53`. El código del agente validado por el CI más reciente está en el SHA `f3ac20a5fcc15e46f5bc4776348ab21a9efd3c12`; el HEAD actual posterior contiene cambios documentales.
+- Run `52415783702` (#1010) terminó **3/3 success**: `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated`. En `static-checks` pasaron expresamente los contratos de cola, bootstrap read-only, aislamiento CI/credenciales del checkout, sandbox Docker, benchmark sintético, schema, adapter y runner offline.
+- Revisión directa de `.github/workflows/autonomiq-checks.yml`: workflow de validación conserva `permissions: contents: read`; checkout usa `persist-credentials: false`; los tests del agente se ejecutan como validaciones separadas. No se encontró un workflow activo de ejecución autónoma ni un writer.
+- Estado de control re-leído en `.github/autonomiq-development-tasks.json`: `enabled: false`, `maxTasksPerRun: 1`, rama fijada a `feature/auth-recovery-test`; `DEVAGENT-001` continúa `blocked`. El bootstrap mantiene `executionAllowed: false`, `selectedTask: null` y `sideEffectsPerformed: false`.
+- El run 3/3 valida contratos y sandbox sintética; no demuestra que un modelo haya generado propuestas, que un runner haya reclamado tareas ni que se haya completado un ciclo autónomo. Los tests autenticados de Gemini/Resend y preferencias que figuran como skipped no se consideran validados por este run.
+- Decisión: retomar el agente interno como línea activa antes de continuar la consola OCP. No activar cola, no desbloquear DEVAGENT-001, no crear tokens ni permisos de escritura, no añadir llamadas reales a modelos y no aplicar diffs.
+- Siguiente bloque técnico: cerrar el contrato de entrada del proveedor gratuito (modelo permitido, formato de petición, límites de prompt/salida, timeout, manejo de errores y coste máximo cero) mediante fixtures offline. Solo después de comprobar cuenta/cuota y obtener autorización expresa se podrá realizar una inferencia mínima con datos sintéticos. La futura ejecución seguirá siendo propuesta/diff, sin autoaplicación.
+- Alcance de esta actualización: documentación en la rama de pruebas. Sin cambios en `main`, merges, deploys, migraciones remotas, secretos, servicios de pago, comunicaciones externas ni gasto.
