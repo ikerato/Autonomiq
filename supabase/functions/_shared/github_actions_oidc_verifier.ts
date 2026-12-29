@@ -40,6 +40,40 @@ function exactAudience(value: unknown, expected: string): boolean {
   return Array.isArray(value) && value.length === 1 && value[0] === expected;
 }
 
+async function readBoundedResponse(response: Response, maxBytes: number): Promise<string | null> {
+  const declared = response.headers.get("content-length");
+  if (declared !== null) {
+    if (!/^\\d+$/.test(declared) || Number(declared) > maxBytes) return null;
+  }
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(part.value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
 function safeIdentityClaims(claims: Record<string, unknown>) {
   return {
     repository: String(claims.repository),
@@ -106,24 +140,20 @@ export async function verifyGitHubActionsOidcToken(
 
   let jwks: Record<string, unknown>;
   try {
-    const discoveryResponse = await fetchImpl(DISCOVERY_URL, { method: "GET", headers: { Accept: "application/json" } });
+    const discoveryResponse = await fetchImpl(DISCOVERY_URL, { method: "GET", redirect: "error", headers: { Accept: "application/json" } });
     if (!discoveryResponse.ok) return rejected("oidc_discovery_unavailable");
-    const discoveryLength = Number(discoveryResponse.headers.get("content-length") ?? "0");
-    if (discoveryLength > 64 * 1024) return rejected("oidc_discovery_too_large");
-    const discoveryText = await discoveryResponse.text();
-    if (new TextEncoder().encode(discoveryText).length > 64 * 1024) return rejected("oidc_discovery_too_large");
+    const discoveryText = await readBoundedResponse(discoveryResponse, 64 * 1024);
+    if (discoveryText === null) return rejected("oidc_discovery_too_large_or_invalid");
     const discovery = JSON.parse(discoveryText);
     if (!discovery || discovery.issuer !== ISSUER || discovery.jwks_uri !== JWKS_URL ||
         !Array.isArray(discovery.id_token_signing_alg_values_supported) ||
         !discovery.id_token_signing_alg_values_supported.includes("RS256")) {
       return rejected("oidc_discovery_trust_mismatch");
     }
-    const response = await fetchImpl(JWKS_URL, { method: "GET", headers: { Accept: "application/json" } });
+    const response = await fetchImpl(JWKS_URL, { method: "GET", redirect: "error", headers: { Accept: "application/json" } });
     if (!response.ok) return rejected("oidc_jwks_unavailable");
-    const jwksLength = Number(response.headers.get("content-length") ?? "0");
-    if (jwksLength > 64 * 1024) return rejected("oidc_jwks_too_large");
-    const jwksText = await response.text();
-    if (new TextEncoder().encode(jwksText).length > 64 * 1024) return rejected("oidc_jwks_too_large");
+    const jwksText = await readBoundedResponse(response, 64 * 1024);
+    if (jwksText === null) return rejected("oidc_jwks_too_large_or_invalid");
     const payload = JSON.parse(jwksText);
     if (!payload || typeof payload !== "object" || !Array.isArray(payload.keys) ||
         payload.keys.length > 20) return rejected("oidc_jwks_invalid");
