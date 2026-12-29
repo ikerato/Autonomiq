@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { gitBlobSha1 } = require("../scripts/development-agent/proposal_preview.cjs");
-const { buildGeminiProposalPrompt, parseGeminiProposalResponse } = require("../scripts/development-agent/gemini_proposal_adapter.cjs");
+const { buildGeminiProposalPrompt, buildGeminiGenerateContentRequest, parseGeminiProposalResponse } = require("../scripts/development-agent/gemini_proposal_adapter.cjs");
 
 const source = "# Example\n\nOld sentence.\n";
 const context = {
@@ -18,6 +18,22 @@ const diff = [
   "@@ -1,3 +1,3 @@", " # Example", " ", "-Old sentence.", "+Updated sentence.",
 ].join("\n");
 const providerPayload = (text, finishReason = "STOP") => ({ candidates: [{ finishReason, content: { parts: [{ text }] } }] });
+
+const request = buildGeminiGenerateContentRequest(context);
+assert.equal(request.accepted, true);
+assert.equal(request.provider, "gemini");
+assert.equal(request.model, "gemini-3.5-flash-lite");
+assert.match(request.request.url, /generativelanguage\.googleapis\.com/);
+assert.equal(request.request.headers["x-goog-api-key"], undefined);
+assert.equal(request.credentialsRead, false);
+assert.equal(request.networkPerformed, false);
+assert.equal(request.modelCallsAllowed, false);
+assert.equal(request.modelCallPerformed, false);
+assert.equal(request.executionAllowed, false);
+assert.equal(request.request.body.generationConfig.responseMimeType, "application/json");
+assert.equal(request.request.body.generationConfig.temperature, 0);
+assert.deepEqual(Object.keys(request.request.body.generationConfig.responseSchema.properties).sort(),
+  ["summary", "unifiedDiff"].sort());
 
 const prompt = buildGeminiProposalPrompt(context);
 assert.equal(prompt.accepted, true);
@@ -79,4 +95,5 @@ assert.equal(buildGeminiProposalPrompt({ ...context, branch: "main" }).accepted,
 assert.equal(buildGeminiProposalPrompt({ ...context, task: { ...context.task, status: "blocked" } }).accepted, false);
 assert.equal(buildGeminiProposalPrompt({ ...context, baseFile: { ...context.baseFile, baseBlobSha: "b".repeat(40) } }).accepted, false);
 assert.equal(buildGeminiProposalPrompt({ ...context, baseFile: { ...context.baseFile, content: "x".repeat(9000), baseBlobSha: gitBlobSha1("x".repeat(9000)) } }).accepted, false);
+assert.equal(buildGeminiProposalPrompt({ ...context, baseFile: { ...context.baseFile, content: "api_key=abcdefgh123456", baseBlobSha: gitBlobSha1("api_key=abcdefgh123456") } }).accepted, false);
 console.log("Gemini development proposal adapter contract passed (offline only)");
