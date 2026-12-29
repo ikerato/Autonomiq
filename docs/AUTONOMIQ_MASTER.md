@@ -14521,3 +14521,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Workflows separados de despliegue de email y webhook Resend quedaron `skipped`; no hubo despliegue, envío de correo, activación de secretos ni cambios en producción.
 - La conclusión CI valida los contratos y pruebas del commit indicado; no habilita el agente. Cola sigue `enabled: false`, `DEVAGENT-001` sigue `blocked`, no hay writer ni ejecución de tareas.
 - Próximo paso: inspeccionar el futuro despachador y el contrato de autorización de checkout/commit antes de plantear cualquier ejecución real. Mantener el agente desactivado; la activación requiere una fase de seguridad separada y autorización explícita.
+
+
+## 18. Owner Control Plane — arquitectura funcional y de seguridad (29-12-2026)
+
+- Se ha creado `docs/OWNER_CONTROL_PLANE_DESIGN.md` como especificación v1 de la consola privada del propietario. Define la autonomía doble coordinada: SaaS para empresas clientes y operación/desarrollo interno de AUTONOMIQ mediante bot/agentes.
+- Se han definido módulos: Overview, AI Agents, Development, Business Operations, Automations, Integrations, Security & Audit y Emergency Controls.
+- Se fijan límites de identidad: `platform_owner` no se deriva de `companies.owner_id`, email ni datos editables. Roles descritos como objetivo, no implementados. La consola requiere frontera server-side y nunca expone service-role ni tokens externos.
+- Se documentan fuentes actuales verificadas: tablas SaaS y motor `automation_*`; la pausa global del motor SaaS no controla el bot interno. Cola del agente permanece `enabled:false`, `DEVAGENT-001` bloqueada; no existe writer ni OCP implementado.
+- Se propone separar kill switches de SaaS, agente interno, acciones externas y producción. No se crean ni activan controles en este bloque.
+- Se define implementación por fases: inventario read-only → consola read-only → roles/auditoría/controles → conexión bot → acciones limitadas → operaciones internas de negocio.
+- Siguiente paso: inventario read-only de RLS/privilegios y contrato DTO, seguido de tests de aislamiento; no crear migraciones ni UI hasta confirmar identidad administrativa y fuentes de datos.
+- Alcance: cambio documental solamente en `feature/auth-recovery-test`. Sin cambios en `main`, merges, deploys, migraciones remotas, secretos, servicios de pago, comunicaciones externas ni gasto.
