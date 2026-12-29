@@ -28,12 +28,12 @@ function blocked(errors) {
 
 function buildSingleLineDiff(filePath, lineNumber, oldLine, newLine) {
   return [
-    \`diff --git a/\${filePath} b/\${filePath}\`,
-    \`--- a/\${filePath}\`,
-    \`+++ b/\${filePath}\`,
-    \`@@ -\${lineNumber},1 +\${lineNumber},1 @@\`,
-    \`-\${oldLine}\`,
-    \`+\${newLine}\`,
+    "diff --git a/" + filePath + " b/" + filePath,
+    "--- a/" + filePath,
+    "+++ b/" + filePath,
+    "@@ -" + lineNumber + ",1 +" + lineNumber + ",1 @@",
+    "-" + oldLine,
+    "+" + newLine,
   ].join("\n");
 }
 
