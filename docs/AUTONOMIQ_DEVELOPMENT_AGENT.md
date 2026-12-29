@@ -542,3 +542,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - El transporte propaga códigos de denegación permitidos y no interpreta un bloqueo como reserva válida.
 - El test de concurrencia PostgreSQL también pasó en #1123, igual que la suite pgtap y el smoke TEST.
 - Ninguna inferencia real, secreto o cambio remoto. El controlador sigue permanentemente hard-locked en esta versión.
+
+
+## 43. Previsualización exacta de propuestas (solo memoria)
+
+- Nuevo `proposal_preview.cjs`: aplica un diff único en memoria, tras comprobar el Git blob SHA-1 real, el path, la rama, el commit base, el estado de la tarea y cada línea de contexto.
+- Devuelve contenido propuesto y hash de blob nuevo para revisión; rechaza base desactualizada, hunk/contexto distinto, rutas no autorizadas, archivos peligrosos y casos no soportados.
+- Cero escrituras: `filesWritten:0`, `sideEffectsPerformed:false`, `executable:false`, aprobación obligatoria.
+- Test incluido en workflow y perfil aislado; perfil pasa a 20 tests. CI #1134 pasó 3/3. En #1135, test preview, runner, smoke TEST y concurrencia PostgreSQL pasaron; static-checks seguía en instalación de Chromium, por lo que su resultado final estaba pendiente.
+- Los fallos iniciales de expectativa SHA, newline en diff vacío y contador del perfil se corrigieron; #1134 fue verde completo.
+- No hay llamada al modelo, reserva de cuota, writer ni cambio de rama principal. Cola sigue disabled y tarea bloqueada.
