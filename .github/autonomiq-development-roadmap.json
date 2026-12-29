@@ -46,23 +46,25 @@
     "lastCodeCommitUnderValidation": "cbc82d3a3d39c453fd003acfa257977a215789c5",
     "lastCiRunInProgress": 1479,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
-    "latestBranchHead": "5e15b03ba4017a4fa40e59624e63aa6777642409",
-    "sandboxAttestation": "handoff requires authenticated host verifier plus exact Docker inspection digest binding; local observer remains untrusted",
+    "latestBranchHead": "d5f92e14b102eed8d755cf257934425d095d4ca8",
+    "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
       "run": 1490,
       "id": 52607956712,
-      "status": "in_progress",
-      "conclusion": null,
-      "event": "push",
-      "workflowDispatchOidcProof": "not run",
+      "sha": "cbc82d3a3d39c453fd003acfa257977a215789c5",
+      "staticChecks": "success",
+      "resendPostgresIsolated": "success",
+      "deployedTestSmoke": "success",
+      "optionalRealOidcProof": "skipped",
       "executionAllowed": false,
+      "remoteMigrationApplied": false,
       "queueEnabled": false
     },
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
-    "dedicatedOidcWorkflow": "fixed five escaped GitHub expressions; exact workflow_dispatch guard and least-privilege permissions retained; manual dispatch required for real proof"
+    "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run"
   },
   "phases": [
     {
