@@ -145,6 +145,8 @@ jobs:
 
       - name: Verify fail-closed Docker pre-start inspection gate
         run: node tests/development-agent-sandbox-prestart-gate.spec.cjs
+      - name: Verify host Docker inspection to server sandbox evidence envelope
+        run: node tests/development-agent-sandbox-evidence-envelope.spec.cjs
 
       - name: Verify disposable development agent container sandbox
         run: node scripts/development-agent/sandbox_harness.cjs
