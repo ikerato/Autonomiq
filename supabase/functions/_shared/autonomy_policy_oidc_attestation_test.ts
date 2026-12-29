@@ -238,6 +238,15 @@ Deno.test("OIDC runner attestation rejects inactive owner membership and duplica
     "replayed OIDC identity must not grant execution");
 });
 
+Deno.test("OIDC runner attestation rejects a commit not explicitly bound by the owner policy", async () => {
+  const wrongCommit = await fixture({ claims: { sha: "b".repeat(40), workflow_sha: "b".repeat(40) } });
+  const response = await createAutonomyPolicyHandler(wrongCommit.deps as any)(request({
+    action: "attest", token: wrongCommit.token,
+  }));
+  assert(response.status === 409 && !wrongCommit.calls.some((call) => call.type === "rpc"),
+    "a valid GitHub identity for a different commit must not consume the policy or attest");
+});
+
 Deno.test("OIDC runner attestation rejects wrong workflow event and extra request claims", async () => {
   const wrongEvent = await fixture({ claims: { event_name: "push" } });
   const eventResponse = await createAutonomyPolicyHandler(wrongEvent.deps as any)(request({ action: "attest", token: wrongEvent.token }));
