@@ -15401,3 +15401,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - No confiar en campos de sandbox enviados por worker/cliente. La evidencia debe originarse en un observador/verificador server-side de confianza. Mantener Owner Approval separado.
 - Cola `enabled=false`; no habilitar workers, writer, programación, secretos ni flags. No aplicar migraciones remotas ni desplegar. No tocar `main`.
 - Próxima tarea: diseñar contrato y pruebas offline de sandbox attestation + replay consume; revisar si existe ya un mecanismo host-side verificable reutilizable antes de crear tablas/RPC nuevas.
+
+
+## Continuidad — alineación canónica OIDC/handoff (2026-12-29)
+
+- El contrato offline y sus fixtures se han alineado con los valores server-side: audience `autonomiq-development-agent`, policy ID `AUP-` + 32 hex y workflowRef exacto `autonomiq-development-agent.yml` en `feature/auth-recovery-test`.
+- El contrato sigue siendo puro/offline y fail-closed. La alineación no autentica sandbox evidence, no consume nonce en una autoridad server-side y no concede ejecución.
+- La prueba actualizada debe pasar CI antes de considerar cerrado este bloque. No se ha habilitado la cola, worker, writer ni ingesta; no se han añadido secretos ni llamado a Supabase.
+- Siguiente paso: inspeccionar el formato de attestation host-side y crear pruebas de binding con identidad OIDC verificada y evidencia host observada, manteniendo `host_observed_unverified` como no confiable hasta verificación independiente.
