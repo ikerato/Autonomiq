@@ -67,6 +67,12 @@ jobs:
       - name: Verify offline development-agent proposal dry-run pipeline
         run: node tests/development-agent-proposal-dry-run-pipeline.spec.cjs
 
+      - name: Verify safe base-file snapshot from isolated checkout
+        run: node tests/development-agent-proposal-checkout-snapshot.spec.cjs
+
+      - name: Verify checkout-to-owner-review dry-run pipeline
+        run: node tests/development-agent-proposal-checkout-dry-run.spec.cjs
+
       - name: Verify scoped owner approval contract without execution
         run: node tests/development-agent-owner-approval-contract.spec.cjs
 
