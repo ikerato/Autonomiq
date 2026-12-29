@@ -6,7 +6,7 @@ const path = require("node:path");
 const {
   BRANCH, IMAGE, PROFILE, REPOSITORY, buildDockerArgs, validateRunContext,
 } = require("../scripts/development-agent/isolated_validation_runner.cjs");
-const { PROFILES } = require("../scripts/development-agent/sandbox_validation_entrypoint.cjs");
+const { PROFILES, runProfile } = require("../scripts/development-agent/sandbox_validation_entrypoint.cjs");
 
 const valid = {
   enabled: true,
@@ -59,4 +59,36 @@ assert.throws(() => buildDockerArgs({
 }), /sandbox_image_id_invalid/);
 
 assert.equal(IMAGE.includes("@sha256:"), true);
+
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-runner-contract-"));
+try {
+  fs.mkdirSync(path.join(tempRoot, ".github"));
+  const queueBytes = fs.readFileSync(path.join(__dirname, "..", ".github", "autonomiq-development-tasks.json"));
+  fs.writeFileSync(path.join(tempRoot, ".github", "autonomiq-development-tasks.json"), queueBytes);
+  let invocations = 0;
+  const result = runProfile(PROFILE, {
+    root: tempRoot,
+    spawnSyncImpl: () => { invocations += 1; return { status: 0, stdout: "", stderr: "" }; },
+  });
+  assert.equal(result.success, true);
+  assert.equal(result.tests.length, 18);
+  assert.equal(invocations, 18);
+  assert.equal(result.taskQueue.state, "paused");
+  assert.equal(result.taskQueue.selectedTask, null);
+  assert.equal(result.taskQueue.blockedCount, 1);
+
+  const unsafeQueue = JSON.parse(queueBytes.toString("utf8"));
+  unsafeQueue.enabled = true;
+  fs.writeFileSync(path.join(tempRoot, ".github", "autonomiq-development-tasks.json"), JSON.stringify(unsafeQueue));
+  invocations = 0;
+  const blocked = runProfile(PROFILE, {
+    root: tempRoot,
+    spawnSyncImpl: () => { invocations += 1; return { status: 0, stdout: "", stderr: ""; },
+  });
+  assert.equal(blocked.success, false);
+  assert.equal(blocked.error, "task_queue_not_safely_paused");
+  assert.equal(invocations, 0, "an enabled or malformed task queue must block before running tests");
+} finally {
+  fs.rmSync(tempRoot, { recursive: true, force: true });
+}
 console.log("Isolated validation runner contract passed");
