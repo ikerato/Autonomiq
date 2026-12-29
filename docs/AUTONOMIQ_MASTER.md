@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29 (UTC/fecha del repositorio).
-> Bloque activo retomado: agente interno de desarrollo. CI `52415783702` verificado 3/3 success, incluyendo bootstrap, aislamiento, sandbox y benchmark offline. El agente continúa sin writer ni inferencias reales; cola `enabled: false` y `DEVAGENT-001` bloqueada. Diseño OCP v1 documentado, implementación en espera. Sin despliegues ni cambios de producción.
+> Bloque activo retomado: agente interno de desarrollo. Contrato offline y transporte Workers AI aislado añadidos; test del transporte simulado integrado en CI, nueva ejecución pendiente. No hay inferencias reales ni conexión al runner; cola `enabled: false`, `DEVAGENT-001` bloqueada y sin writer. Diseño OCP v1 documentado, implementación en espera. Sin despliegues ni cambios de producción.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
