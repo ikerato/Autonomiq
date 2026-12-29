@@ -2,8 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: agente interno de desarrollo. Generador determinista de propuestas sintéticas desde un checkout y pipeline de revisión hash-bound implementados; CI #1202 (SHA `c347925d59470d6955340ac504dcef977c8e677e`) pasó 3/3 jobs. No hay inferencia real ni conexión del productor al despachador/cola; `enabled: false`, `DEVAGENT-001` bloqueada, endpoints de ingestión/aprobación sin activar ni desplegar. El SHA del checkout se recibe como dato del caller y aún no se acredita leyendo el Git HEAD desde el propio checkout. No hay escritura ni cambios de producción.
-
+> Bloque activo: primer ciclo sintético completo tarea → selección acotada → atestación Git → propuesta determinista → preview → expediente de revisión hash-bound verificado. CI #1235, SHA `031fffb770c62afcf35eee642b118f081e46659f`, 3/3 jobs success; perfil aislado 27 tests. Sin inferencia IA ni conexión a la cola real; cola `enabled: false`, `DEVAGENT-001` bloqueada. Sin writer, commits, deploys ni cambios de producción.
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
 > Entorno de pruebas: `AUTONOMIQ-TEST` (separado de producción).
@@ -15001,3 +15000,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Perfil aislado: 26 tests. CI #1228 terminó 3/3 success, SHA `b9d984f5283740368e43d94e213fb10baafff044`. Runner Docker real, atestación dentro del contenedor, PostgreSQL efímero y smoke AUTONOMIQ-TEST pasaron.
 - No hay inferencia IA, conexión al dispatcher/cola, escrituras ni commits. `DEVAGENT-001` sigue blocked y la cola disabled.
 - Próximo: ciclo sintético completo tarea → productor → propuesta hash-bound → revisión, todavía sin modelo ni writer.
+
+
+## 58. Primer ciclo sintético completo de tarea a revisión (2026-12-29)
+
+- Añadido `scripts/development-agent/synthetic_task_cycle.cjs`: recibe un fixture sintético explícito, valida el esquema de tarea con el mismo contrato cerrado de la cola, exige ID `DEVAGENT-SYNTH-*`, estado `pending`, perfil permitido, dependencias y rutas dentro del allowlist. La cola sintética se crea solo en memoria y permanece `enabled: false`; no se lee ni modifica la cola real versionada ni se llama a `selectNextDevelopmentTask`.
+- El ciclo selecciona una sola tarea sintética y llama al productor determinista ya existente. El productor verifica el HEAD/commit/tree del checkout y el blob del archivo, genera un diff de un archivo/una línea, calcula un ID determinista y crea el preview y expediente de revisión hash-bound. El ciclo verifica que el expediente queda `awaiting_owner_review`.
+- Añadido `tests/development-agent-synthetic-task-cycle.spec.cjs`: verifica el recorrido completo, repetibilidad del cycle/proposal/review hash, rechazos de rama/repositorio/tarea bloqueada/ruta no permitida/SHA inválido/campos extra y ausencia de escritura, red, commits o efectos laterales.
+- Integrado en GitHub Actions y en el perfil Docker read-only. El perfil aislado pasa de 26 a 27 tests. CI #1235, run `52526705478`, SHA `031fffb770c62afcf35eee642b118f081e46659f`: 3/3 jobs success (static-checks, resend-postgres-isolated, deployed-test-smoke). La prueba directa del ciclo, la ejecución dentro del contenedor, el smoke AUTONOMIQ-TEST y las pruebas PostgreSQL en Supabase local efímero pasaron.
+- Se corrigió una expectativa de test detectada por CI: una tarea con estado `blocked` es válida en el esquema de cola, pero no seleccionable; el ciclo ahora devuelve `synthetic_cycle_no_pending_synthetic_task`. Las ejecuciones fallidas anteriores no se consideran válidas.
+- HEAD de `feature/auth-recovery-test` en el código probado: `031fffb770c62afcf35eee642b118f081e46659f`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta.
+- Límite: sigue siendo un ciclo determinista con datos sintéticos; no razona sobre tareas reales, no lee la cola real para seleccionar trabajo, no usa Gemini/Workers AI, no escribe archivos ni aplica diffs. El expediente se crea en memoria y no se persiste en Supabase. No hay un bot ejecutándose continuamente.
+- Siguiente bloque: preparar una interfaz de ingestión read-only para que el agente pueda recibir un contexto real y limitado desde una fuente aprobada, sin poder seleccionar tareas bloqueadas ni ejecutar cambios; diseñar un registro de propuestas en memoria/artefacto local primero, sin persistencia remota ni inferencia IA hasta validar coste y autorización.
