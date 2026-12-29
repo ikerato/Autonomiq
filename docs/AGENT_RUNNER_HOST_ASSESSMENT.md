@@ -72,3 +72,5 @@ This is a host recommendation, not authorization to create a secret, add a crede
 - A pure server-side GitHub Actions OIDC verifier has been added and is awaiting CI validation. It pins the official GitHub issuer/discovery/JWKS, RS256, the exact workflow/ref/SHA/event/audience, hosted-runner claim, and immutable repository/owner IDs.
 - The repository was created on 2026-12-19, so its immutable subject includes owner ID `371124626` and repository ID `1503359773`.
 - No dedicated workflow exists yet; `id-token: write` has not been granted; no token is requested; no secret is configured. The verifier is not connected to Supabase and does not check replay (`jti`) yet. It never authorizes execution.
+
+- CI #1296 completed with 3/3 jobs success, including Deno type-check and synthetic RS256 OIDC verifier tests. No real OIDC token, workflow permission, secret, Supabase integration or task execution was enabled.
