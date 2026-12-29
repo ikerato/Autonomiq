@@ -74,12 +74,14 @@ select throws_ok($sql$
     proposal_sha256, record_sha256, status, record_payload
   ) select 'REV-DB-002',task_id,repository,branch,base_sha,
     'scripts/unauthorized/file.cjs',repeat('1',64),repeat('2',64),status,
-    jsonb_set(
-      jsonb_set(
-        jsonb_set(record_payload,'{reviewId}',to_jsonb('REV-DB-002')),
-        '{proposal,proposalId}',to_jsonb('PROP-DB-002')
-      ),
-      '{proposal,path}',to_jsonb('scripts/unauthorized/file.cjs')
+    record_payload || jsonb_build_object(
+      'reviewId','REV-DB-002'::text,
+      'proposalSha256',repeat('1',64),
+      'recordSha256',repeat('2',64),
+      'proposal',(record_payload->'proposal') || jsonb_build_object(
+        'proposalId','PROP-DB-002'::text,
+        'path','scripts/unauthorized/file.cjs'::text
+      )
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
 $sql$::text,'23514'::char(5),NULL::text,'task path scope trigger rejects paths outside the task allowlist'::text);
@@ -90,12 +92,13 @@ select throws_ok($sql$
     proposal_sha256, record_sha256, status, record_payload
   ) select 'REV-DB-003',task_id,repository,branch,base_sha,path,
     repeat('3',64),repeat('4',64),'awaiting_owner_review',
-    jsonb_set(
-      jsonb_set(
-        jsonb_set(record_payload,'{reviewId}',to_jsonb('REV-DB-003')),
-        '{proposal,proposalId}',to_jsonb('PROP-DB-003')
-      ),
-      '{executionAllowed}', 'true'::jsonb
+    record_payload || jsonb_build_object(
+      'reviewId','REV-DB-003'::text,
+      'proposalSha256',repeat('3',64),
+      'recordSha256',repeat('4',64),
+      'executionAllowed',true
+    ) || jsonb_build_object(
+      'proposal',(record_payload->'proposal') || jsonb_build_object('proposalId','PROP-DB-003'::text)
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
 $sql$::text,'23514'::char(5),NULL::text,'database rejects a review record that claims execution permission'::text);
@@ -106,12 +109,13 @@ select throws_ok($sql$
     proposal_sha256, record_sha256, status, record_payload
   ) select 'REV-DB-004',task_id,repository,branch,base_sha,path,
     repeat('5',64),repeat('6',64),'approved',
-    jsonb_set(
-      jsonb_set(
-        jsonb_set(record_payload,'{reviewId}',to_jsonb('REV-DB-004')),
-        '{proposal,proposalId}',to_jsonb('PROP-DB-004')
-      ),
-      '{status}',to_jsonb('approved')
+    record_payload || jsonb_build_object(
+      'reviewId','REV-DB-004'::text,
+      'status','approved'::text,
+      'proposalSha256',repeat('5',64),
+      'recordSha256',repeat('6',64)
+    ) || jsonb_build_object(
+      'proposal',(record_payload->'proposal') || jsonb_build_object('proposalId','PROP-DB-004'::text)
     )
   from public.platform_development_proposal_reviews where review_id='REV-DB-001'
 $sql$::text,'23514'::char(5),NULL::text,'approval is not a valid proposal review status'::text);
