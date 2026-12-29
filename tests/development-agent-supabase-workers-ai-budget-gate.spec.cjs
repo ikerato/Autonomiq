@@ -59,7 +59,7 @@ async function main() {
 
   assert.equal(result.ok, false);
   assert.equal(result.invoked, false);
-  assert.deepEqual(result.errors, ["budget_usage_policy_not_verified"]);
+  assert.deepEqual(result.errors, ["budget_model_execution_hard_locked"]);
   assert.equal(fetchCalls, 0, "Cloudflare must not be contacted while policy is unverified");
   assert.equal(reserveRpcCalls, 0, "reservation RPC remains unreachable under hard lock");
   assert.equal(settleRpcCalls, 0, "no settlement exists without a provider request");
