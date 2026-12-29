@@ -99,7 +99,7 @@ begin
     and expires_at > v_now
   for update;
 
-  if not found
+  if v_policy.policy_id is null
      or not exists (
        select 1 from public.platform_memberships
        where user_id = p_owner_user_id and role = 'platform_owner'
