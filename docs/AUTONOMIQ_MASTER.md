@@ -15351,3 +15351,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - El job OIDC solicitó un token real a GitHub Actions y verificó firma RS256, issuer, audience, repositorio/IDs, owner ID, rama, SHA, workflow ref/SHA, evento `push`, runner environment, run ID/attempt, JTI y ventana temporal. La salida confirmó `verified: true`, `executionAllowed: false`, `sideEffectsPerformed: false`, `tokenPrinted: false` y `tokenPersisted: false`.
 - Esto valida identidad del workflow GitHub-hosted para el SHA `5bccd27...`; no acredita todavía el sandbox de forma criptográfica, no comprueba replay porque el resultado indica `replayChecked: false`, no invoca Supabase y no autoriza ejecución ni escritura.
 - La ruta manual `workflow_dispatch` continúa bloqueada por la exigencia de registro en la rama por defecto. No se modificó `main`, no se habilitó el endpoint de ingesta ni se configuraron secretos.
+
+
+## 85. Verificación OIDC real mediante CI push y auditoría de estado (2026-12-29)
+
+- Auditoría remota realizada en `feature/auth-recovery-test`. HEAD observado: `5bccd27ebd35cf90da5580f6a77f6b1ce6988750`; `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+- GitHub Actions run #1422 (run ID `52595127811`) para el HEAD actual terminó **4/4 jobs success**: `static-checks`, `Optional real GitHub OIDC identity proof (no Supabase call)`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- La prueba opcional solicitó un token OIDC real de GitHub Actions y verificó issuer/claims del repositorio, IDs, rama, SHA, workflow y evento `push`. Token no impreso ni persistido. No se llamó a Supabase desde el job ni se concedió permiso de escritura. `executionAllowed=false`.
+- El workflow `workflow_dispatch` sigue sin poder ejecutarse desde esta rama porque GitHub exige que se encuentre en la rama predeterminada. Se mantiene la decisión de no modificar `main` ni fusionar sin autorización.
+- Compare actual: `feature/auth-recovery-test` está **2309 ahead / 5 behind** respecto de `main`, estado `diverged`. No intentar merge/rebase automático.
+- Confirmado: `.github/autonomiq-development-tasks.json` mantiene `enabled=false`; automatización programada pausada. OIDC proposal ingest está feature-gated off; writer y ejecución autónoma siguen desactivados.
+- El siguiente trabajo técnico seguro se mantiene en el agente interno: formalizar el contrato de handoff/identidad efímera y replay resistance sin otorgar ejecución ni escritura. Owner Control Plane permanece como diseño; se debe abordar después con una UI privada read-only y datos server-side reales.
+- No se hicieron escrituras en `main`, no hubo merge, deploy, migraciones remotas, cambios de secretos, pagos ni comunicaciones externas. Presupuesto permanece 0 €.
