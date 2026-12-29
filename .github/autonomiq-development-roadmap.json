@@ -25,10 +25,10 @@
     "humanApprovalRequiredForExternalSideEffects": true
   },
   "currentVerifiedState": {
-    "branchHead": "8b1fdeef6c2adb640b021f818e35f6feb2892e73",
+    "branchHead": "d87f4d42efdd6db8e12c663fb9196bb618e20867",
     "mainHead": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
     "oidcProposalIngest": "implemented_but_feature_gated_off",
-    "liveGitHubOidc": "not_yet_exercised_workflow_dispatch_requires_default_branch_registration",
+    "liveGitHubOidc": "not_yet_exercised_workflow_dispatch_default_branch_gate",
     "developmentAgentWorkflow": "manual_identity_check_workflow_on_feature_branch_static_ci_passed_live_dispatch_blocked_by_default_branch_requirement",
     "taskQueueEnabled": false,
     "ownerControlPlane": "design_only_not_implemented",
@@ -36,7 +36,7 @@
     "proposalWorkspace": "temporary_workspace_and_readonly_docker_validation",
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
-    "roadmapPlanner": "read_only_dependency_aware_selector_added_pending_ci"
+    "roadmapPlanner": "implemented_and_validated_in_ci_1376"
   },
   "phases": [
     {
