@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-29.
-> Bloque activo: ciclo sintético tarea → propuesta → revisión implementado y validado; añadido generador de borradores de tareas desde señales del planificador read-only, siempre sujeto a aprobación y sin encolar. CI #1242, SHA `8fc61540007414d7f1cec9a51a6d83eee0635499`, 3/3 jobs success; perfil aislado 28 tests. Sin inferencia IA ni conexión a la cola real; cola `enabled: false`, `DEVAGENT-001` bloqueada. Sin writer, commits, deploys ni cambios de producción.
+> Bloque activo: pipeline offline GitHub read-only observer → planificador → borrador de tarea con vinculación exacta de SHA/CI/evidencia. CI #1248, SHA `4b59e10504b4cdbd7568c68be3c88e5614556e96`, 3/3 jobs success; perfil aislado 29 tests. Sin inferencia IA ni conexión a la cola real; cola `enabled: false`, `DEVAGENT-001` bloqueada. Sin writer, commits, deploys ni cambios de producción.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15026,3 +15026,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de código probado: `8fc61540007414d7f1cec9a51a6d83eee0635499`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta. Cola real sigue disabled y `DEVAGENT-001` blocked.
 - Límite: el borrador se genera a partir de un plan suministrado; no invoca por sí mismo el observador GitHub, no crea tareas persistentes ni propone cambios de código. No usa IA, no escribe archivos, no cambia la cola ni ejecuta nada.
 - Siguiente: unir observador read-only → planificador → borrador de tarea en un pipeline offline verificable, conservando el SHA de snapshot y evidencia. El pipeline debe rechazar snapshots obsoletos o señales sin CI exacto; seguirá sin persistencia, IA ni writer.
+
+
+## 60. Pipeline de observación read-only a borrador de tarea (2026-12-29)
+
+- Añadido `scripts/development-agent/read_only_observer_task_draft.cjs`: recibe el resultado del observador GitHub read-only, comprueba que observación, colección y plan están en estado `planned_paused`, que la cola está desactivada, y que el CI exitoso corresponde exactamente al mismo SHA del HEAD de la rama.
+- Verifica que la señal seleccionada por el planificador existe en la colección original y que coinciden ID, tipo, resumen y ruta de evidencia. Rechaza CI desconocido/en curso/fallido, snapshots desalineados/obsoletos, señales no observadas y decisiones que requieren al propietario.
+- Une el SHA del HEAD, ID del CI, señal y hash del borrador en un registro de observación verificable. El SHA-256 es una comprobación de integridad, no una firma ni una autorización criptográfica.
+- Test integrado en GitHub Actions y en el perfil Docker read-only; el perfil pasa de 28 a 29 tests. CI #1248, run `52528977714`, SHA `4b59e10504b4cdbd7568c68be3c88e5614556e96`: 3/3 jobs success. Pasaron prueba directa de vinculación, runner Docker aislado, browser validation, smoke AUTONOMIQ-TEST y pruebas PostgreSQL locales efímeras.
+- HEAD de código probado: `4b59e10504b4cdbd7568c68be3c88e5614556e96`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta. Cola real sigue disabled y `DEVAGENT-001` blocked.
+- Límite: este módulo consume un resultado del observador; no ejecuta la llamada GitHub por sí mismo ni crea persistencia. El pipeline sigue siendo read-only y no crea ni actualiza tareas reales, no llama a IA, no escribe archivos, no aplica diffs ni crea commits.
+- Siguiente: preparar un ciclo de decisión del propietario para aceptar/rechazar un borrador, ligado al SHA del snapshot, al hash del borrador, alcance, caducidad y nonce. La primera versión solo verificará aprobaciones sintéticas/offline; no emitirá credenciales ni habilitará ejecución.
