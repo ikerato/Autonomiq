@@ -660,3 +660,14 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - CI #1195, SHA `540f099fd5e3c5952ee51149d4b28a328a0e8441`: 3/3 jobs success.
 - No hay generador autónomo ni runner dedicado; no se usa modelo, no se conecta Supabase, DEVAGENT-001 sigue blocked y cola disabled.
 - Próximo: productor determinista de propuesta sintética sobre checkout efímero; sin modelo, red ni permisos de escritura.
+
+
+## 56. Productor determinista de propuestas sintéticas
+
+- Nuevo `deterministic_proposal_producer.cjs`: lee una línea desde el snapshot protegido del checkout, exige coincidencia única, construye un diff de un solo archivo/hunk y lo pasa al pipeline de revisión existente.
+- Genera un ID estable a partir de SHA-256 de tarea/ruta/base/blob/reemplazo. Rechaza rutas fuera de allowlist, tareas no pending, líneas ausentes o duplicadas, reemplazos multilínea, SHA/repositorio/rama inválidos y campos extra.
+- La propuesta queda `awaiting_owner_review`; no se escribe ni modifica el checkout. Flags: executionAllowed=false, diffsApplied=false, filesWritten=0, commitsCreated=false, networkPerformed=false, sideEffectsPerformed=false.
+- Añadido test de repetibilidad, vista previa, bloqueos y conservación del archivo original. CI #1202 terminó 3/3 success; perfil aislado ampliado a 25 tests.
+- El productor es determinista y sintético, no usa modelo ni entiende por sí mismo qué cambio conviene hacer. La tarea es suministrada como entrada y no se selecciona desde la cola. El SHA de checkout se compara con el SHA declarado, pero todavía no se obtiene del Git HEAD local.
+- Cola disabled, DEVAGENT-001 blocked, sin credenciales, inferencias, red, escritura ni despliegue.
+- Próximo: atestar el Git HEAD real del checkout y enlazarlo al snapshot/tarea antes de conectar el despachador.
