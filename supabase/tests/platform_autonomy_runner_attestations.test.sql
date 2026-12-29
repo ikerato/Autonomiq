@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(22);
+select plan(23);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at)
 values ('95000000-0000-4000-8000-000000000001','authenticated','authenticated','runner-attestation-owner@test.invalid','',now(),now(),now());
@@ -12,6 +12,7 @@ select ok((select relrowsecurity from pg_class where oid='public.platform_autono
 select ok(not has_table_privilege('authenticated','public.platform_autonomy_runner_attestations','select'),'authenticated cannot inspect runner attestations');
 select ok(not has_table_privilege('anon','public.platform_autonomy_runner_attestations','select'),'anon cannot inspect runner attestations');
 select ok(not has_table_privilege('service_role','public.platform_autonomy_runner_attestations','insert'),'service role cannot bypass the atomic attestation RPC');
+select ok(not has_table_privilege('service_role','public.platform_autonomy_runner_attestations','select'),'service role cannot read attestation ledger directly');
 select has_function('public','record_platform_autonomy_runner_attestation',ARRAY[
  'text','uuid','text','text','text','text','text','text','text','text','text','text','text','text','text','text','integer','timestamp with time zone','timestamp with time zone'
 ],'atomic OIDC attestation RPC exists');
@@ -52,7 +53,10 @@ select is(public.record_platform_autonomy_runner_attestation(
   clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds'
 ),true,'valid signed-runner claims can be recorded by the service-only RPC');
 
+reset role;
 select is((select count(*)::integer from public.platform_autonomy_runner_attestations),1,'one attestation is stored without the raw OIDC token');
+set local role service_role;
+select set_config('request.jwt.claim.role','service_role',true);
 
 select is(public.record_platform_autonomy_runner_attestation(
   'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
