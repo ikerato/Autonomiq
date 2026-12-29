@@ -57,3 +57,7 @@ verify_jwt = false
 # Owner-authenticated approval issuance; handler also checks platform membership and stays disabled by default.
 [functions.platform-owner-approval]
 verify_jwt = true
+
+# Signed internal agent proposal ingestion; custom HMAC auth, disabled until explicitly enabled.
+[functions.platform-proposal-ingest]
+verify_jwt = false
