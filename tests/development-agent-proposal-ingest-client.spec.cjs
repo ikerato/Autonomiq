@@ -20,7 +20,7 @@ assert(request.method === "POST" && request.networkPerformed === false &&
 assert(request.url === endpoint && request.body === JSON.stringify({ record }),
 "client must preserve the signed endpoint and exact JSON body");
 const bodyHash = crypto.createHash("sha256").update(request.body, "utf8").digest("hex");
-const signedPayload = "1800000000." + "a".repeat(64) + "." + bodyHash;
+const signedPayload = "agent-key-2026a." + "1800000000." + "a".repeat(64) + "." + bodyHash;
 const expected = crypto.createHmac("sha256", key).update(signedPayload, "utf8").digest("hex");
 assert(request.headers["x-autonomiq-signature"] === expected && request.headers["x-autonomiq-key-id"] === "agent-key-2026a",
 "request signature must match the server HMAC contract");
@@ -32,7 +32,8 @@ let rejected = 0;
 for (const run of [
   () => buildSignedProposalIngestRequest({ record, endpoint, signingKey: "short", keyId: "agent-key-2026a", timestamp: 1800000000 }),
   () => buildSignedProposalIngestRequest({ record, endpoint: "https://attacker.example/functions/v1/platform-proposal-ingest", signingKey: key, keyId: "agent-key-2026a", timestamp: 1800000000 }),
-  () => buildSignedProposalIngestRequest({ record, endpoint, signingKey: key, timestamp: 1 }),
+  () => buildSignedProposalIngestRequest({ record, endpoint, signingKey: key, keyId: "agent-key-2026a", timestamp: 1 }),
+  () => buildSignedProposalIngestRequest({ record, endpoint, signingKey: key, keyId: "bad", timestamp: 1800000000 }),
   () => validateEndpoint("https://agizfwkfguahrkjxedrc.supabase.co/functions/v1/other"),
   () => buildSignedProposalIngestRequest({ record: null, endpoint, signingKey: key, keyId: "agent-key-2026a", timestamp: 1800000000 }),
 ]) {
