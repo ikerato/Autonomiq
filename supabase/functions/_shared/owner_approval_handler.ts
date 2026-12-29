@@ -251,7 +251,7 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
         const nonceDigest = await cryptoImpl.subtle.digest("SHA-256", fromHex(candidate.nonce));
         const { data: consumed, error: consumeError } = await admin.rpc("consume_platform_approval_nonce", {
           p_owner_user_id: ownerId,
-          p_nonce_sha256: "\\\\x" + hex(new Uint8Array(nonceDigest)),
+          p_nonce_sha256: "\\x" + hex(new Uint8Array(nonceDigest)),
           p_approval_id: candidate.approvalId,
           p_proposal_sha256: proposalSha256,
         });
