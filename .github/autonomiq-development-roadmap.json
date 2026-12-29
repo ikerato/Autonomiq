@@ -51,11 +51,18 @@
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": [
       {
-        "run": 1529,
-        "id": 52623535331,
+        "run": 1537,
+        "id": 52624382237,
         "status": "in_progress",
         "conclusion": null,
-        "sha": "d13f8d29fea2976d453dd44c3ddbfccc8889d2ea"
+        "sha": "db9b16fdb656244e7775f52a7d6e45e3e5b69191"
+      },
+      {
+        "run": 1536,
+        "id": 52624283007,
+        "status": "in_progress",
+        "conclusion": null,
+        "sha": "6096539a43ecaca561069cbe9990efc71552e745"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
@@ -67,7 +74,7 @@
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
     "oidcSandboxIngestion": "handler requires token+record+sandboxEvidence; validates against verified OIDC identity; local migration version corrected to 202612290009; tests corrected after CI failures; latest CI after correction pending",
-    "oidcSandboxPersistence": "migration renamed to unique version 202612290010_platform_oidc_sandbox_evidence.sql after collision with existing 202612290009 migration; static contract test path updated; full local Supabase reset rerun pending",
+    "oidcSandboxPersistence": "duplicate draft removed; existing migration renamed to unique 202612290011_platform_sandbox_attestation_ingest.sql; policy-binding migration renamed 202612290010; static contract test aligned; full local db reset CI pending",
     "executionAllowed": false,
     "queueEnabled": false
   },
