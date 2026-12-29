@@ -81,7 +81,7 @@ async function fixture(claimOverrides: Record<string, unknown> = {}) {
 
 Deno.test("GitHub Actions OIDC verifier accepts a signed token bound to the exact repo, branch, SHA and workflow", async () => {
   const f = await fixture();
-  const result = await verifyGitHubActionsOidcToken(f.token, expected, { fetchImpl: f.fetchImpl, now });
+  const result = await verifyGitHubActionsOidcToken(f.token, expected, { fetchImpl: f.fetchImpl, now: () => now });
   if (!result.verified) throw new Error("expected valid OIDC token, got " + result.reason);
   if (result.identity?.repository !== expected.repository ||
       result.identity?.repositoryId !== expected.repositoryId ||
@@ -90,7 +90,7 @@ Deno.test("GitHub Actions OIDC verifier accepts a signed token bound to the exac
     throw new Error("verified identity claims were not preserved");
   }
   if (result.replayChecked !== false || result.executionAllowed !== false ||
-      result.sideEffectsPerformed !== false || result.nextGate !== "one_time_oidc_jti_ledger_required") {
+      result.sideEffectsPerformed !== false || !("nextGate" in result) || result.nextGate !== "one_time_oidc_jti_ledger_required") {
     throw new Error("OIDC verification must not authorize execution or claim replay protection");
   }
 });
@@ -111,7 +111,7 @@ Deno.test("GitHub Actions OIDC verifier rejects mismatched workflow, event, repo
   ];
   for (const [name, overrides] of cases) {
     const f = await fixture(overrides);
-    const result = await verifyGitHubActionsOidcToken(f.token, expected, { fetchImpl: f.fetchImpl, now });
+    const result = await verifyGitHubActionsOidcToken(f.token, expected, { fetchImpl: f.fetchImpl, now: () => now });
     if (result.verified) throw new Error("mismatched " + name + " must be rejected");
   }
 });
@@ -125,7 +125,7 @@ Deno.test("GitHub Actions OIDC verifier rejects expired, future, overlong and ma
   ];
   for (const overrides of cases) {
     const f = await fixture(overrides);
-    const result = await verifyGitHubActionsOidcToken(f.token, expected, { fetchImpl: f.fetchImpl, now });
+    const result = await verifyGitHubActionsOidcToken(f.token, expected, { fetchImpl: f.fetchImpl, now: () => now });
     if (result.verified) throw new Error("invalid token time claims must be rejected");
   }
 });
@@ -142,12 +142,12 @@ Deno.test("GitHub Actions OIDC verifier rejects unknown signing keys and invalid
     { name: "RSASSA-PKCS1-v1_5" }, wrongKey.privateKey, new TextEncoder().encode(signingInput),
   ));
   const invalidSignatureToken = signingInput + "." + base64Url(wrongSignature);
-  const invalid = await verifyGitHubActionsOidcToken(invalidSignatureToken, expected, { fetchImpl: f.fetchImpl, now });
+  const invalid = await verifyGitHubActionsOidcToken(invalidSignatureToken, expected, { fetchImpl: f.fetchImpl, now: () => now });
   if (invalid.verified || invalid.reason !== "oidc_signature_invalid") {
     throw new Error("a token signed by an unrelated key must be rejected");
   }
   const unknownKidToken = f.token.replace(f.kid, "unknown-kid");
-  const unknown = await verifyGitHubActionsOidcToken(unknownKidToken, expected, { fetchImpl: f.fetchImpl, now });
+  const unknown = await verifyGitHubActionsOidcToken(unknownKidToken, expected, { fetchImpl: f.fetchImpl, now: () => now });
   if (unknown.verified || unknown.reason !== "oidc_signing_key_not_found") {
     throw new Error("unknown signing key must be rejected");
   }
@@ -156,7 +156,7 @@ Deno.test("GitHub Actions OIDC verifier rejects unknown signing keys and invalid
 Deno.test("GitHub Actions OIDC verifier fails closed when JWKS cannot be retrieved", async () => {
   const f = await fixture();
   const result = await verifyGitHubActionsOidcToken(f.token, expected, {
-    now,
+    now: () => now,
     fetchImpl: async (input: RequestInfo | URL) => String(input).endsWith("openid-configuration")
       ? new Response(JSON.stringify({
         issuer: "https://token.actions.githubusercontent.com",
@@ -173,7 +173,7 @@ Deno.test("GitHub Actions OIDC verifier fails closed when JWKS cannot be retriev
 Deno.test("GitHub Actions OIDC verifier rejects a discovery document that redirects trust or changes algorithms", async () => {
   const f = await fixture();
   const result = await verifyGitHubActionsOidcToken(f.token, expected, {
-    now,
+    now: () => now,
     fetchImpl: async (input: RequestInfo | URL) => String(input).endsWith("openid-configuration")
       ? new Response(JSON.stringify({
         issuer: "https://attacker.example",
