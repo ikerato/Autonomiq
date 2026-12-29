@@ -15322,5 +15322,8 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 - Se modificó `github_actions_oidc_verifier.ts` para rechazar redirecciones HTTP en discovery/JWKS (`redirect: error`) y consumir los cuerpos mediante lectura streaming limitada a 64 KiB, incluso cuando el servidor omite `Content-Length`.
 - Se añadieron tests Deno para redirecciones en discovery y JWKS y para una respuesta oversized sin `Content-Length`. El verificador continúa sin conceder ejecución; la verificación criptográfica y los gates de política permanecen intactos.
-- Commit: `872fba9276ff53d5e48937992ac58ae53541af3a`. CI #1398: `static-checks` success y `deployed-test-smoke` success; `resend-postgres-isolated` continúa ejecutándose. No declarar el run completo hasta su conclusión.
+- Commit: `872fba9276ff53d5e48937992ac58ae53541af3a`. CI #1398 finalizó **3/3 jobs success** (`static-checks`, `deployed-test-smoke`, `resend-postgres-isolated`).
 - No se habilitó OIDC real ni se añadieron permisos/secrets. `main` y producción permanecen intactas.
+
+
+- CI #1398, commit `872fba9276ff53d5e48937992ac58ae53541af3a`: **3/3 jobs success** (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`). La prueba Deno de límites streaming y rechazo de redirects quedó ejecutada dentro de `static-checks`.
