@@ -93,4 +93,27 @@ assert.equal(inserted.accepted, true);
 assert.equal(inserted.preview.content, "// generated preview only\n" + baseContent);
 assert.equal(inserted.filesWritten, 0);
 
+
+const emptyDiff = [
+  `diff --git a/${path} b/${path}`,
+  "index e69de29..2222222 100644",
+  `--- a/${path}`,
+  `+++ b/${path}`,
+  "@@ -0,0 +1 @@",
+  "+first line",
+].join("\\n");
+const emptyProposal = {
+  ...proposal,
+  baseBlobSha: gitBlobSha1(""),
+  unifiedDiff: emptyDiff,
+};
+const emptyPreview = applySingleFileProposalPreview({
+  proposal: emptyProposal,
+  ...context,
+  baseFile: { path, content: "" },
+});
+assert.equal(emptyPreview.accepted, true);
+assert.equal(emptyPreview.preview.content, "first line");
+assert.equal(emptyPreview.filesWritten, 0);
+
 console.log("Development agent pure proposal preview contract passed");
