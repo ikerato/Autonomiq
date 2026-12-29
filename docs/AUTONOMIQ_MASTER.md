@@ -14654,3 +14654,14 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La propuesta aceptada sigue siendo solo un artefacto de revisión: `executable: false`, `approvalRequired: true`, `sideEffectsPerformed: false`. No hay aplicación de diff, writer, llamada real a modelo ni activación de la cola.
 - La cola permanece `enabled: false` y `DEVAGENT-001` `blocked`. El siguiente bloque será diseñar un gate de aprobación humana ligado a SHA, hash exacto de propuesta, alcance y expiración; sin ejecutar ni escribir cambios.
 - Todos los cambios se realizaron explícitamente en `feature/auth-recovery-test`; `main` se verificó sin cambios en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+
+## 29. Verificación criptográfica de aprobación del propietario — 2026-12-29
+
+- Añadido owner_approval_contract.cjs: calcula SHA-256 de los campos canónicos de una propuesta y verifica una aprobación HMAC-SHA256 ligada a hash de propuesta, repositorio, rama, SHA base, archivo exacto, sujeto propietario, nonce y ventana de expiración máxima de 15 minutos.
+- La verificación exige estado de nonce unused proporcionado por un almacén confiable; rechaza nonce usado o estado desconocido. El contrato no implementa todavía ese almacén persistente ni autentica por sí mismo al propietario.
+- Test sintético añadido para aprobación válida, modificación de propuesta, replay, nonce desconocido, expiración, scope mismatch, firma inválida, campo adicional y clave corta.
+- Integrado en CI como test offline; workflow #1049 para el commit 137a27050e965ab24ef2dabef981754d73ec3718 en cola al registrar este apunte. #1046 ejecutó correctamente el paso específico de propuesta, pero el resto de jobs seguía en curso.
+- La clave HMAC debe existir solo en un servicio server-side de confianza; nunca en navegador, prompt/modelo, repositorio ni logs. El helper de firma no debe exponerse a agentes ni clientes. El nonce requiere almacenamiento transaccional para impedir replay real.
+- Incluso una aprobación verificada devuelve executionAllowed: false; no habilita runner, writer, cola ni aplicación de parches. Sigue siendo necesario implementar identidad de propietario, almacenamiento de nonces, auditoría y revisión independiente antes de cualquier ejecución.
+- Cola enabled: false; DEVAGENT-001 blocked; sin inferencia real, token de proveedor, efectos externos ni cambios en producción. main continúa en 2cdcaa15d6a18c5ba29013d7f9d86d929895aea0.
