@@ -51,6 +51,7 @@ function validateContext(input) {
       baseFile.path !== input.proposalPath || typeof baseFile.content !== "string" ||
       Buffer.byteLength(baseFile.content, "utf8") > MAX_SOURCE_CHARS || baseFile.content.includes("\0") ||
       baseFile.content.includes("\r") || baseFile.baseBlobSha !== gitBlobSha1(baseFile.content)) return "base_file_snapshot_invalid";
+  if (SECRET_PATTERNS.some((pattern) => pattern.test(baseFile.content))) return "base_file_sensitive_content_rejected";
   return null;
 }
 
@@ -142,7 +143,8 @@ function parseGeminiProposalResponse(payload, context) {
       Object.keys(generated).some((key) => !["summary", "unifiedDiff"].includes(key)) ||
       typeof generated.summary !== "string" || generated.summary.trim().length < 8 ||
       generated.summary.length > 500 || typeof generated.unifiedDiff !== "string" ||
-      generated.unifiedDiff.length < 1 || generated.unifiedDiff.length > MAX_MODEL_OUTPUT_CHARS) return reject("gemini_proposal_schema_invalid");
+      generated.unifiedDiff.length < 1 || generated.unifiedDiff.length > MAX_MODEL_OUTPUT_CHARS ||
+      SECRET_PATTERNS.some((pattern) => pattern.test(generated.summary) || pattern.test(generated.unifiedDiff))) return reject("gemini_proposal_schema_invalid");
   const proposalId = "PROP-AI-" + crypto.createHash("sha256")
     .update([context.task.id, context.baseSha, context.proposalPath, context.baseFile.baseBlobSha, generated.unifiedDiff].join("|"))
     .digest("hex").slice(0, 24).toUpperCase();
