@@ -109,3 +109,8 @@ El parser de propuestas acepta solo una pareja adyacente de cabeceras `--- a/<ru
 ### Esquema cerrado de propuestas
 
 El contrato superior solo permite `summary`, `actions`, `files`, `tests`, `risk`, `externalEffects` y `requiresApproval`. Las acciones solo admiten `type` y `path`; los artefactos solo `path` y `diff`. Se rechazan objetos con prototipos no estándar, claves extra, rutas no ASCII/canónicas, segmentos reservados sin distinguir mayúsculas y rutas duplicadas. Esta validación no convierte el contenido del diff en confiable ni permite aplicarlo.
+
+
+### Rutas consultables frente a rutas modificables
+
+Las acciones de inspección/lectura/prueba usan la allowlist de lectura. Las propuestas de diff y sus archivos se limitan a `docs/` y `tests/`. No se aceptan cambios propuestos sobre el código del agente, bootstrap, cola, harness, workflows, configuración, Supabase ni runtime de negocio. La futura ampliación de esta frontera exige revisión de seguridad independiente y aprobación humana.
