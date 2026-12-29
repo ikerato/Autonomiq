@@ -2,14 +2,25 @@
 const crypto=require("node:crypto"),fs=require("node:fs"),path=require("node:path"),zlib=require("node:zlib");
 const REPOSITORY="ikerato/Autonomiq",BRANCH="feature/auth-recovery-test",MAX_OBJECT_BYTES=4*1024*1024;
 function rejected(error){return{accepted:false,error,attestation:null,networkPerformed:false,filesWritten:0,commitsCreated:false,sideEffectsPerformed:false};}
-function readRegularFile(filePath,maxBytes){const s=fs.lstatSync(filePath);if(s.isSymbolicLink()||!s.isFile()||s.nlink!==1||s.size>maxBytes)throw new Error("git_metadata_file_invalid");return fs.readFileSync(filePath);}
-function readLooseGitObject(gitDirectory,sha,type){const dir=path.join(gitDirectory,"objects",sha.slice(0,2)),file=path.join(dir,sha.slice(2)),ds=fs.lstatSync(dir);if(ds.isSymbolicLink()||!ds.isDirectory())throw new Error("git_object_directory_invalid");const raw=zlib.inflateSync(readRegularFile(file,MAX_OBJECT_BYTES),{maxOutputLength:MAX_OBJECT_BYTES});const sep=raw.indexOf(0);if(sep<=0)throw new Error("git_object_header_invalid");const m=/^(commit|tree|blob) ([0-9]+)$/.exec(raw.subarray(0,sep).toString("ascii"));if(!m||m[1]!==type)throw new Error("git_object_type_invalid");const payload=raw.subarray(sep+1);if(payload.length!==Number(m[2]))throw new Error("git_object_size_invalid");if(crypto.createHash("sha1").update(raw).digest("hex")!==sha)throw new Error("git_object_hash_mismatch");return payload;}
+function readRegularFile(filePath,maxBytes){
+  const flags=fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW??0);
+  const fd=fs.openSync(filePath,flags);
+  try{
+    const s=fs.fstatSync(fd);
+    if(!s.isFile()||s.nlink!==1||s.size>maxBytes)throw new Error("git_metadata_file_invalid");
+    const bytes=fs.readFileSync(fd);
+    const after=fs.fstatSync(fd);
+    if(after.ino!==s.ino||after.dev!==s.dev||after.size!==s.size)throw new Error("git_metadata_changed_during_read");
+    return bytes;
+  }finally{fs.closeSync(fd);}
+}
+function readLooseGitObject(gitDirectory,sha,type){const objects=path.join(gitDirectory,"objects"),dir=path.join(objects,sha.slice(0,2)),file=path.join(dir,sha.slice(2)),os=fs.lstatSync(objects),ds=fs.lstatSync(dir);if(os.isSymbolicLink()||!os.isDirectory()||ds.isSymbolicLink()||!ds.isDirectory())throw new Error("git_object_directory_invalid");const raw=zlib.inflateSync(readRegularFile(file,MAX_OBJECT_BYTES),{maxOutputLength:MAX_OBJECT_BYTES});const sep=raw.indexOf(0);if(sep<=0)throw new Error("git_object_header_invalid");const m=/^(commit|tree|blob) ([0-9]+)$/.exec(raw.subarray(0,sep).toString("ascii"));if(!m||m[1]!==type)throw new Error("git_object_type_invalid");const payload=raw.subarray(sep+1);if(payload.length!==Number(m[2]))throw new Error("git_object_size_invalid");if(crypto.createHash("sha1").update(raw).digest("hex")!==sha)throw new Error("git_object_hash_mismatch");return payload;}
 
 function verifyGitPathBlob({ repositoryRoot, treeSha, filePath, expectedBlobSha } = {}) {
   if (typeof treeSha !== "string" || !/^[a-f0-9]{40}$/.test(treeSha) ||
       typeof expectedBlobSha !== "string" || !/^[a-f0-9]{40}$/.test(expectedBlobSha) ||
       typeof filePath !== "string" || !filePath || filePath.startsWith("/") ||
-      filePath.includes("\\\\") || filePath.split("/").some((part) => !part || part === "." || part === "..")) {
+      filePath.includes("\\") || filePath.split("/").some((part) => !part || part === "." || part === "..")) {
     return { accepted: false, error: "git_path_blob_input_invalid", blobSha: null };
   }
   try {
