@@ -7,10 +7,10 @@ insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,c
 ('93000000-0000-4000-8000-000000000002','authenticated','authenticated','platform-revoked@test.invalid','',now(),now(),now()),
 ('93000000-0000-4000-8000-000000000003','authenticated','authenticated','platform-not-owner@test.invalid','',now(),now(),now());
 
-insert into public.platform_memberships(user_id,role,status)
+insert into public.platform_memberships(user_id,role,status,revoked_at)
 values
-('93000000-0000-4000-8000-000000000001','platform_owner','active'),
-('93000000-0000-4000-8000-000000000002','platform_owner','revoked');
+('93000000-0000-4000-8000-000000000001','platform_owner','active',null),
+('93000000-0000-4000-8000-000000000002','platform_owner','revoked',clock_timestamp());
 
 select has_table('public','platform_memberships','private platform membership table exists');
 select has_table('public','platform_approval_nonces','approval nonce ledger exists');
