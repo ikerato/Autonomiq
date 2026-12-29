@@ -54,8 +54,13 @@ function buildReadOnlyDevelopmentPlan({ repository, branch, queue, ci, signals }
   }
 
   recommendations.sort((a, b) => PRIORITY[a.priority] - PRIORITY[b.priority] || a.signalId.localeCompare(b.signalId));
-  const selected = ci.status === "success" ? (recommendations[0] ?? null) : null;
-  const state = ci.status === "success" ? "planned_paused" : "waiting_for_ci";
+  const selected = ci.status === "success"
+    ? (recommendations.find((item) => item.requiresOwnerApproval === false) ?? null)
+    : null;
+  const ownerActions = recommendations.filter((item) => item.requiresOwnerApproval);
+  const state = ci.status !== "success"
+    ? "waiting_for_ci"
+    : selected ? "planned_paused" : ownerActions.length ? "awaiting_owner" : "idle";
   return {
     state,
     selected,
@@ -64,7 +69,8 @@ function buildReadOnlyDevelopmentPlan({ repository, branch, queue, ci, signals }
     ciStatus: ci.status,
     executionAllowed: false,
     sideEffectsPerformed: false,
-    ownerApprovalRequired: selected?.requiresOwnerApproval === true,
+    ownerApprovalRequired: ownerActions.length > 0,
+    ownerActions,
     errors: [],
   };
 }
