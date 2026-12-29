@@ -43,24 +43,23 @@
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": "0dd89a0865d7beea57c47ea4cd4cdce585cd3240",
-    "lastCiRunInProgress": null,
+    "lastCodeCommitUnderValidation": "31cd31f49ccf44762162301f8c0e1c9c4d427694",
+    "lastCiRunInProgress": 1454,
     "runnerSandboxHandoffContract": "fail-closed contract hardened and CI #1448 success: dispatch event binding, literal workflowRef, single-backslash path rejection",
-    "latestBranchHead": "a61c2109a901103db73a781e4643771030df15a2",
+    "latestBranchHead": "50ec36f2cc312f5b9643259fd835b2b56ed912f7",
     "sandboxAttestation": "handoff requires authenticated host verifier plus exact Docker inspection digest binding; local observer remains untrusted",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
-      "run": 1448,
-      "sha": "0dd89a0865d7beea57c47ea4cd4cdce585cd3240",
-      "result": "success",
-      "requiredJobs": {
-        "staticChecks": "success",
-        "resendPostgresIsolated": "success",
-        "deployedTestSmoke": "success"
-      },
+      "run": 1454,
+      "sha": "31cd31f49ccf44762162301f8c0e1c9c4d427694",
+      "deployedTestSmoke": "success",
+      "serverSideOidcTypecheckAndTests": "success",
+      "staticChecks": "in_progress",
+      "resendPostgresIsolated": "in_progress",
       "optionalRealOidcProof": "skipped"
-    }
+    },
+    "oidcRequestEndpointHardening": "exact HTTPS pipelines.actions.githubusercontent.com host, no redirects, 32 KiB streaming response cap, strict JSON token value check"
   },
   "phases": [
     {
