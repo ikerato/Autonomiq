@@ -6,9 +6,10 @@ const expected = {
   audience: "autonomiq-development-agent",
   repository: "ikerato/Autonomiq" as const,
   repositoryId: "1503359773" as const,
+  repositoryOwnerId: "371124626" as const,
   ref: "refs/heads/feature/auth-recovery-test" as const,
   sha: "a".repeat(40),
-  workflowRef: ".github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test" as const,
+  workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test" as const,
 };
 
 function base64Url(bytes: Uint8Array) {
@@ -23,22 +24,26 @@ function encodeJson(value: unknown) {
 
 async function fixture(claimOverrides: Record<string, unknown> = {}) {
   const pair = await crypto.subtle.generateKey(
-    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"],
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"],
   ) as CryptoKeyPair;
   const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
   const kid = "synthetic-github-oidc-key";
-  const publicJwk = { ...jwk, kid, alg: "ES256", use: "sig" };
+  const publicJwk = { ...jwk, kid, alg: "RS256", use: "sig" };
   const claims = {
     iss: "https://token.actions.githubusercontent.com",
     aud: expected.audience,
-    sub: "repo:ikerato/Autonomiq:ref:refs/heads/feature/auth-recovery-test",
+    sub: "repo:ikerato@371124626/Autonomiq@1503359773:ref:refs/heads/feature/auth-recovery-test",
     repository: expected.repository,
     repository_id: expected.repositoryId,
+    repository_owner: "ikerato",
+    repository_owner_id: expected.repositoryOwnerId,
+    repository_visibility: "public",
     ref: expected.ref,
     ref_type: "branch",
     sha: expected.sha,
     event_name: "workflow_dispatch",
     workflow_ref: expected.workflowRef,
+    workflow_sha: expected.sha,
     runner_environment: "github-hosted",
     run_id: "52550000000",
     run_attempt: "1",
@@ -48,11 +53,11 @@ async function fixture(claimOverrides: Record<string, unknown> = {}) {
     exp: nowSeconds + 240,
     ...claimOverrides,
   };
-  const header = encodeJson({ alg: "ES256", kid, typ: "JWT" });
+  const header = encodeJson({ alg: "RS256", kid, typ: "JWT" });
   const payload = encodeJson(claims);
   const signingInput = header + "." + payload;
   const signature = new Uint8Array(await crypto.subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" }, pair.privateKey, new TextEncoder().encode(signingInput),
+    { name: "RSASSA-PKCS1-v1_5" }, pair.privateKey, new TextEncoder().encode(signingInput),
   ));
   const token = signingInput + "." + base64Url(signature);
   const fetchImpl = async (input: RequestInfo | URL) => {
@@ -92,6 +97,9 @@ Deno.test("GitHub Actions OIDC verifier rejects mismatched workflow, event, repo
     ["audience", { aud: "another-service" }],
     ["runner", { runner_environment: "self-hosted" }],
     ["subject", { sub: "repo:attacker/repo:ref:refs/heads/main" }],
+    ["owner id", { repository_owner_id: "1" }],
+    ["visibility", { repository_visibility: "private" }],
+    ["workflow SHA", { workflow_sha: "b".repeat(40) }],
   ];
   for (const [name, overrides] of cases) {
     const f = await fixture(overrides);
@@ -117,13 +125,13 @@ Deno.test("GitHub Actions OIDC verifier rejects expired, future, overlong and ma
 Deno.test("GitHub Actions OIDC verifier rejects unknown signing keys and invalid signatures", async () => {
   const f = await fixture();
   const wrongKey = await crypto.subtle.generateKey(
-    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"],
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"],
   ) as CryptoKeyPair;
-  const header = encodeJson({ alg: "ES256", kid: f.kid, typ: "JWT" });
+  const header = encodeJson({ alg: "RS256", kid: f.kid, typ: "JWT" });
   const payload = f.token.split(".")[1];
   const signingInput = header + "." + payload;
   const wrongSignature = new Uint8Array(await crypto.subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" }, wrongKey.privateKey, new TextEncoder().encode(signingInput),
+    { name: "RSASSA-PKCS1-v1_5" }, wrongKey.privateKey, new TextEncoder().encode(signingInput),
   ));
   const invalidSignatureToken = signingInput + "." + base64Url(wrongSignature);
   const invalid = await verifyGitHubActionsOidcToken(invalidSignatureToken, expected, { fetchImpl: f.fetchImpl, now });
