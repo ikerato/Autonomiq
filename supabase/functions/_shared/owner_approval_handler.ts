@@ -34,6 +34,11 @@ const APPROVAL_FIELDS = [
   "baseSha", "path", "ownerSubject", "issuedAt", "expiresAt", "nonce",
 ] as const;
 const APPROVAL_KEYS = [...APPROVAL_FIELDS, "signature"];
+const REVIEW_RECORD_KEYS = [
+  "version", "reviewId", "status", "createdAt", "proposal", "proposalSha256",
+  "preview", "approvalRequired", "executionAllowed", "sideEffectsPerformed", "recordSha256",
+];
+const REVIEW_PREVIEW_KEYS = ["path", "baseBlobSha", "proposedBlobSha", "content", "changedLines", "diffHunks"];
 
 function response(body: unknown, status: number, headers: Record<string, string>) {
   return new Response(JSON.stringify(body), {
@@ -136,6 +141,40 @@ function proposalHashPayload(proposal: Record<string, unknown>) {
     baseBlobSha: proposal.baseBlobSha, unifiedDiff: proposal.unifiedDiff,
   };
 }
+function validateStoredReview(row: any, reviewId: string): Record<string, unknown> | null {
+  if (!row || row.review_id !== reviewId || row.status !== "awaiting_owner_review" ||
+      row.repository !== REPOSITORY || row.branch !== BRANCH ||
+      typeof row.base_sha !== "string" || !SHA40.test(row.base_sha) ||
+      !safePath(row.path) || !SHA64.test(row.proposal_sha256 ?? "") ||
+      !SHA64.test(row.record_sha256 ?? "")) return null;
+  const record = row.record_payload;
+  if (!record || typeof record !== "object" || Array.isArray(record) ||
+      Object.keys(record).length !== REVIEW_RECORD_KEYS.length ||
+      Object.keys(record).some((key) => !REVIEW_RECORD_KEYS.includes(key)) ||
+      REVIEW_RECORD_KEYS.some((key) => !Object.prototype.hasOwnProperty.call(record, key)) ||
+      record.version !== 1 || record.reviewId !== reviewId ||
+      record.status !== row.status || !Number.isSafeInteger(record.createdAt) ||
+      record.approvalRequired !== true || record.executionAllowed !== false ||
+      record.sideEffectsPerformed !== false || record.proposalSha256 !== row.proposal_sha256 ||
+      record.recordSha256 !== row.record_sha256) return null;
+  const proposal = record.proposal;
+  if (!validateProposal(proposal) ||
+      reviewId !== "REV-" + String(proposal.proposalId).slice(5) ||
+      row.task_id !== proposal.taskId || row.base_sha !== proposal.baseSha ||
+      row.path !== proposal.path) return null;
+  const preview = record.preview;
+  if (!preview || typeof preview !== "object" || Array.isArray(preview) ||
+      Object.keys(preview).length !== REVIEW_PREVIEW_KEYS.length ||
+      Object.keys(preview).some((key) => !REVIEW_PREVIEW_KEYS.includes(key)) ||
+      REVIEW_PREVIEW_KEYS.some((key) => !Object.prototype.hasOwnProperty.call(preview, key)) ||
+      preview.path !== proposal.path || preview.baseBlobSha !== proposal.baseBlobSha ||
+      !SHA40.test(preview.proposedBlobSha ?? "") ||
+      typeof preview.content !== "string" || new TextEncoder().encode(preview.content).length > 1048576 ||
+      preview.content.includes("\\0") || preview.content.includes("\\r") ||
+      !Number.isSafeInteger(preview.changedLines) || preview.changedLines < 1 ||
+      !Number.isSafeInteger(preview.diffHunks) || preview.diffHunks < 1) return null;
+  return proposal;
+}
 function approvalPayload(approval: Record<string, unknown>) {
   return JSON.stringify(Object.fromEntries(APPROVAL_FIELDS.map((key) => [key, approval[key]])));
 }
@@ -178,11 +217,11 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
     }
     const body = await readBody(request);
     if (!body || !["issue", "consume"].includes(String(body.action)) ||
-        !Object.prototype.hasOwnProperty.call(body, "proposal") || !validateProposal(body.proposal) ||
+        typeof body.reviewId !== "string" || !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId) ||
         (body.action === "issue" && (Object.keys(body).length !== 2 ||
-          Object.keys(body).some((key) => !["action", "proposal"].includes(key)))) ||
+          Object.keys(body).some((key) => !["action", "reviewId"].includes(key)))) ||
         (body.action === "consume" && (Object.keys(body).length !== 3 ||
-          Object.keys(body).some((key) => !["action", "proposal", "approval"].includes(key)) ||
+          Object.keys(body).some((key) => !["action", "reviewId", "approval"].includes(key)) ||
           !Object.prototype.hasOwnProperty.call(body, "approval")))) {
       return respond({ error: "Invalid approval request" }, 400);
     }
@@ -207,7 +246,11 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
         .eq("status", "active").maybeSingle();
       if (membershipError || !membership) return respond({ error: "Platform owner access denied" }, 403);
 
-      const proposal = body.proposal as Record<string, unknown>;
+      const { data: review, error: reviewError } = await admin.from("platform_development_proposal_reviews")
+        .select("review_id, task_id, repository, branch, base_sha, path, proposal_sha256, record_sha256, status, record_payload")
+        .eq("review_id", body.reviewId).maybeSingle();
+      const proposal = reviewError ? null : validateStoredReview(review, body.reviewId);
+      if (!proposal) return respond({ error: "Proposal review not found or is no longer eligible" }, 409);
       const { data: task, error: taskError } = await admin.from("platform_development_tasks")
         .select("task_id, repository, branch, status, allowed_paths")
         .eq("task_id", proposal.taskId).maybeSingle();
@@ -224,6 +267,9 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       const canonical = JSON.stringify(proposalHashPayload(proposal));
       const digest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
       const proposalSha256 = hex(new Uint8Array(digest));
+      if (proposalSha256 !== review.proposal_sha256) {
+        return respond({ error: "Persisted proposal hash does not match its content" }, 409);
+      }
       const now = (deps.now ?? Date.now)();
       if (!Number.isSafeInteger(now)) return respond({ error: "Owner approval unavailable" }, 503);
 
