@@ -36,10 +36,11 @@
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_test_passed_in_ci_1386; full_run_pending",
-    "lastCodeCommitValidated": "c70119249e48038e1aca3596fab65c417e52c878",
-    "lastSuccessfulCiRun": 1391,
+    "lastCodeCommitValidated": "16aa7ed9f3d2f63c697a0897d785ff36b4f12791",
+    "lastSuccessfulCiRun": 1395,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
-    "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391"
+    "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
+    "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green"
   },
   "phases": [
     {
