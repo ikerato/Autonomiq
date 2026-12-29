@@ -14835,3 +14835,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de código documentado: `0cdcdd3244773bdc0484d65c9e8ccae558f4c5e2`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
 - La cola permanece disabled y `DEVAGENT-001` blocked. El agente no ha llamado al modelo, no ha reservado cuota, no ha ejecutado diffs ni escrito archivos. Sin secretos, pagos, despliegues ni cambios remotos.
 - Siguiente paso: conectar la previsualización con el hash de aprobación ya existente y construir un registro de propuesta pendiente de aprobación, sin consumir IA ni aplicar cambios. Después diseñar el gate server-side de nonce/identidad del propietario.
+
+
+## 44. Registro verificable de propuesta pendiente de aprobación (2026-12-29)
+
+- Añadido proposal_review_record.cjs. Recibe la propuesta validada y el resultado de preview en memoria; crea un registro determinista con reviewId, estado awaiting_owner_review, timestamp, hash SHA-256 de la propuesta, contenido previsualizado, hashes Git blob base/propuesto y hash SHA-256 del propio registro.
+- Verifica que el preview procede del contrato seguro: accepted=true, executable=false, aprobación obligatoria, sideEffectsPerformed=false, filesWritten=0; comprueba que el contenido coincide con el blob SHA propuesto, el path/blob base y el número de hunks.
+- Añade verifyProposalReviewRecord, que vuelve a validar el esquema cerrado, tarea pending, repositorio/rama/SHA, hash de propuesta, preview y hash de registro. Alteraciones del diff, contenido, estado, scope o base se rechazan.
+- Test tests/development-agent-proposal-review-record.spec.cjs cubre creación, verificación, tampering de propuesta/preview/estado/SHA base, preview con escritura, timestamp inválido y tarea bloqueada.
+- Integrado en static-checks, perfil sandbox read-only (21 contratos) y catálogo del observador. El test de registro y el paso del runner aislado ya aparecen success en CI #1142; deployed-test-smoke también success. En el momento de documentar, static-checks y resend-postgres-isolated siguen en ejecución, así que no declarar #1142 completo.
+- Importante: es un contrato puro en memoria; todavía no persiste el registro en Supabase ni crea una propuesta real en la interfaz Owner Control Plane. La Edge Function de aprobación existente exige una tarea server-side pending, mientras DEVAGENT-001 permanece blocked y no existe miembro platform_owner provisionado. Por tanto, no se puede emitir ni consumir una aprobación real.
+- No se ha habilitado la Edge Function, no se han creado secretos ni tokens, no hay inferencia, llamadas a proveedores, reservas de cuota, diffs aplicados, escrituras del agente ni cambios en Supabase remoto.
+- HEAD de código: c05f4a5adc8285f70b85bdacbdc4e2d7584df29f. HEAD de main: 2cdcaa15d6a18c5ba29013d7f9d86d929895aea0, sin cambios.
+- Próximo bloque: diseñar persistencia privada de propuestas en backend con estado separado de la elegibilidad de tareas, RLS/grants server-only y tests de replay/tampering/cross-owner. Mantener la tarea bloqueada; persistir una propuesta nunca debe desbloquearla ni autorizar ejecución.
