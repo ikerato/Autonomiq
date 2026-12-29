@@ -21,6 +21,7 @@ const PROFILES = Object.freeze({
     "tests/development-agent-proposal-checkout-snapshot.spec.cjs",
     "tests/development-agent-proposal-checkout-dry-run.spec.cjs",
     "tests/development-agent-deterministic-proposal-producer.spec.cjs",
+    "tests/development-agent-synthetic-task-cycle.spec.cjs",
     "tests/development-agent-checkout-git-attestation.spec.cjs",
     "tests/development-agent-owner-approval-contract.spec.cjs",
     "tests/development-agent-sandbox-policy.spec.cjs",
