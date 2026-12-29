@@ -15192,9 +15192,20 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 
 ## 73. Contrato de generación de propuestas Gemini (offline, 2026-12-29)
 
-- Se añadió \`scripts/development-agent/gemini_proposal_adapter.cjs\`: construye un prompt acotado a una tarea pendiente y un único snapshot de archivo; trata el contenido del repositorio y la tarea como datos no confiables; no lee credenciales ni realiza llamadas de red.
-- El parser acepta únicamente una respuesta Gemini con un candidato finalizado en \`STOP\`, JSON estricto con \`summary\` y \`unifiedDiff\`, y un diff de un único archivo dentro de la allowlist de la tarea.
-- La propuesta recibe metadatos de repo/rama/SHA/path/blob desde el contexto confiable, no desde el modelo. Se valida con \`proposal_contract.cjs\` y se aplica en memoria contra el blob exacto mediante \`proposal_preview.cjs\`; salidas con hunk incorrecto, contexto inventado, segundo archivo, respuesta truncada o esquema ampliado se rechazan.
-- Test nuevo \`tests/development-agent-gemini-proposal-adapter.spec.cjs\`, incluido en CI. Cubre salida válida, path/rama/tarea/base incorrectos, salida JSON malformada, metadata extra, segundo archivo, hunks falsos, contexto no presente, finish reason de seguridad/truncamiento y límites de snapshot.
-- Este bloque es solo contrato offline: no se invoca Gemini, no se lee \`GEMINI_API_KEY\`, no hay envío de código a terceros, no se escriben archivos, no se crea commit y no se modifica la cola. \`executionAllowed=false\`, aprobación obligatoria.
+- Se añadió `scripts/development-agent/gemini_proposal_adapter.cjs`: construye un prompt acotado a una tarea pendiente y un único snapshot de archivo; trata el contenido del repositorio y la tarea como datos no confiables; no lee credenciales ni realiza llamadas de red.
+- El parser acepta únicamente una respuesta Gemini con un candidato finalizado en `STOP`, JSON estricto con `summary` y `unifiedDiff`, y un diff de un único archivo dentro de la allowlist de la tarea.
+- La propuesta recibe metadatos de repo/rama/SHA/path/blob desde el contexto confiable, no desde el modelo. Se valida con `proposal_contract.cjs` y se aplica en memoria contra el blob exacto mediante `proposal_preview.cjs`; salidas con hunk incorrecto, contexto inventado, segundo archivo, respuesta truncada o esquema ampliado se rechazan.
+- Test nuevo `tests/development-agent-gemini-proposal-adapter.spec.cjs`, incluido en CI. Cubre salida válida, path/rama/tarea/base incorrectos, salida JSON malformada, metadata extra, segundo archivo, hunks falsos, contexto no presente, finish reason de seguridad/truncamiento y límites de snapshot.
+- Este bloque es solo contrato offline: no se invoca Gemini, no se lee `GEMINI_API_KEY`, no hay envío de código a terceros, no se escriben archivos, no se crea commit y no se modifica la cola. `executionAllowed=false`, aprobación obligatoria.
 - Próximo paso: revisar el canal de identidad de runner y el gate de presupuesto existente antes de diseñar la conexión server-side con Gemini. El presupuesto actual permanece hard-locked y configurado para proveedor Cloudflare Workers AI no verificado; no debe reutilizarse ni cambiarse a Gemini sin validar la política y el coste cero.
+
+
+## 74. Gemini request contract y validación de seguridad (CI #1346, 2026-12-29)
+
+- El adaptador incluye \`buildGeminiGenerateContentRequest\`, que construye offline el cuerpo REST para el modelo configurado \`gemini-3.5-flash-lite\`, con respuesta JSON estructurada, temperatura 0 y timeout acotado. No añade cabecera de API key ni lee secretos.
+- El request declara explícitamente \`modelCallsAllowed=false\` y \`modelCallPerformed=false\`. No se ha ejecutado fetch, no se ha enviado código del repositorio a Google y no se ha activado facturación.
+- Se añadió rechazo de snapshots que contengan patrones de claves privadas, API keys, tokens, claves Supabase/Stripe y bearer tokens. La salida del modelo también se rechaza si contiene patrones sensibles.
+- CI #1346, commit \`b0cbd27dfd0ec94966e968a8b18c11faf2da2a11\`: **3/3 jobs success** (\`static-checks\`, \`deployed-test-smoke\`, \`resend-postgres-isolated\`). El test offline Gemini pasó dentro de static-checks. Las ejecuciones anteriores #1331–#1344 detectaron fallos de sintaxis/fixtures y una aserción del filtro de secretos; se corrigieron y el run #1346 quedó verde.
+- Estado de seguridad: sin token OIDC real, sin \`id-token: write\`, sin secreto Gemini nuevo, sin migración remota, sin deploy, sin writer Docker ni cola activa. \`executionAllowed=false\`.
+- El Owner Control Plane sigue siendo diseño y no una web funcional. Se documentó la necesidad de una consola privada separada del panel cliente, con identidad de plataforma y DTOs server-side antes de mostrar información privilegiada o controles.
+- Próximo bloque: diseñar y probar el flujo de ingestión de propuestas unido a la identidad OIDC del runner, sustituyendo el HMAC de larga duración por identidad efímera verificada cuando exista una ruta segura. Después, conectar el presupuesto server-side al proveedor Gemini sin activar llamadas ni coste hasta verificar el plan gratuito y los límites.
