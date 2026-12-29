@@ -14931,3 +14931,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
 - El cliente no está conectado al runner. No hay credencial de agente provisionada, endpoint sigue apagado, no hay deploy ni llamadas de red. La tarea DEVAGENT-001 sigue blocked. La pausa de la automatización ChatGPT AUTONOMIQ Desarrollo Autónomo se mantiene; el CI Watch permanece separado.
 - Siguiente: diseñar y probar el provisionamiento/rotación de una credencial HMAC del agente con almacenamiento server-side y acceso mínimo, sin crear el secreto ni habilitar el endpoint. Después conectar cliente y runner en modo dry-run, con aprobación humana obligatoria.
+
+
+## 52. Identidad versionada y rotación de credencial del agente (2026-12-29)
+
+- El canal HMAC ahora exige `x-autonomiq-key-id` y firma el identificador junto con timestamp, nonce y SHA-256 del cuerpo (`keyId.timestamp.nonce.bodySha256`). El ID no es secreto y no puede sustituirse sin invalidar la firma.
+- El verificador admite exactamente una credencial activa y, opcionalmente, una anterior para rotación gradual. Variables server-side: `PLATFORM_AGENT_INGEST_ACTIVE_KEY_ID`, `PLATFORM_AGENT_INGEST_ACTIVE_SIGNING_KEY`, y pareja opcional `PLATFORM_AGENT_INGEST_PREVIOUS_KEY_ID` / `PLATFORM_AGENT_INGEST_PREVIOUS_SIGNING_KEY`. Pares incompletos, IDs repetidos, claves inferiores a 32 bytes e IDs desconocidos fallan cerrados.
+- El cliente offline incluye el key ID en header y HMAC. No lee variables, no persiste claves ni realiza red.
+- Tests añadidos: aceptación de clave anterior, rechazo de ID desconocido y configuración incompleta; cliente comprueba binding de key ID e ID inválido. CI #1179, run `52499916645`, SHA de código `caf4b9f3f6d9dc61b4018ecb567586c339d95dad`: 3/3 success (static-checks, resend-postgres-isolated, deployed-test-smoke).
+- Diseño y procedimiento de rotación documentados en [docs/DEVELOPMENT_AGENT_CREDENTIAL_LIFECYCLE.md](DEVELOPMENT_AGENT_CREDENTIAL_LIFECYCLE.md). Incluye overlap activo/anterior, promoción, retirada y respuesta a compromiso.
+- HEAD de main verificado: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacto.
+- No se ha generado ni guardado ninguna clave real. No se han cambiado secretos Supabase, no hay runner secret store elegido, no se ha desplegado ni activado el endpoint. Los tests usan únicamente claves sintéticas. `DEVAGENT-001` sigue blocked.
+- Decisión pendiente antes de conexión real: seleccionar el host del runner y su gestor de secretos. No copiar una clave al repositorio ni a archivos versionados. La automatización de ChatGPT AUTONOMIQ Desarrollo Autónomo permanece pausada.
