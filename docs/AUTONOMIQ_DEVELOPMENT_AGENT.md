@@ -524,3 +524,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Se añade `test-platform-ai-usage-ledger-concurrency.sh`, que fuerza una pausa dentro del insert de una reserva para probar dos sesiones concurrentes y comprobar que el límite diario no se puede superar. Solo usa la DB_URL de Supabase local de CI y restaura la policy a disabled.
 - CI #1115 debe ejecutar el nuevo script; aún pendiente de resultado.
 - No se ha tocado Supabase remoto. El adaptador sigue sin conectar al runner y el hard lock sigue activo.
+
+
+## 41. Resultado de concurrencia del ledger
+
+- CI #1118: 3/3 success para SHA `4ea356ea47fa98b7b5ef79c078278e9a6b529670`.
+- El test de dos sesiones PostgreSQL confirma que el límite diario es atómico: con límite 1, una reserva se acepta, la segunda concurrente se rechaza y solo queda una fila.
+- La prueba corre únicamente en Supabase local efímero; limpia sus datos y restaura la policy disabled.
+- Los fallos de test iniciales se corrigieron (claim JWT explícito y salida no contaminada); el runner #1117 falló aparte al iniciar Docker por puerto 54322 ocupado. El CI final #1118 pasó todos los jobs.
+- No se ha habilitado el agente: hard lock true, sin llamadas al modelo, secretos, gasto ni cambios remotos.
