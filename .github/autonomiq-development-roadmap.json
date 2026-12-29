@@ -235,8 +235,8 @@
       ],
       "ownerGate": null,
       "knownGaps": [
-        "The authenticated AUTONOMIQ-TEST preference persistence test remains skipped because live test credentials are not configured; do not claim remote persistence verified.",
-        "The new own-row DELETE policy migration passed isolated local PostgreSQL/pgTAP tests but has not been applied to AUTONOMIQ-TEST or production."
+        "Live AUTONOMIQ-TEST language persistence was previously verified in CI #121 (1 passed after sign-out/sign-in). CI #1382 skipped the live test because test credentials were not configured, so the latest code state has not been rechecked against TEST.",
+        "Migration 202612290008 adds the own-row DELETE policy required to restore the test user's prior no-row state. It passed isolated CI PostgreSQL/pgTAP tests but has not been applied to AUTONOMIQ-TEST; do not apply remotely without owner authorization."
       ]
     },
     {
