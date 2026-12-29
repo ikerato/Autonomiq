@@ -14611,3 +14611,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Límite actual: el colector no consulta GitHub por red ni escanea el repo por sí mismo; consume snapshots que debe proporcionar un futuro observador read-only. No hay daemon ni programación de ejecución del agente todavía.
 - CI de este bloque pendiente de finalizar. No se ha habilitado cola, token, writer, proveedor real, despliegue ni producción.
 - Próximo paso: cerrar CI y construir un observador read-only con datos públicos/permiso mínimo, sin credenciales de escritura, que genere snapshots y alimente colector+planificador. No añadir cron a feature branch: GitHub Actions schedule requiere workflow en la rama por defecto, lo que exigiría autorización para cambiar main.
+
+
+## 26. Observador GitHub read-only — 2026-12-29
+
+- Añadido `scripts/development-agent/github_readonly_observer.cjs`: consulta exclusivamente por HTTP GET la API pública de GitHub para runs recientes de la rama autorizada, árbol de archivos y cola versionada; después entrega el snapshot al colector y al planificador. No envía Authorization, no usa tokens, no tiene endpoints de escritura y aplica timeout/límites de respuesta/esquema.
+- Añadida prueba con fetch simulado para éxito, fallo CI, rechazo HTTP, opciones no permitidas y comprobación de que solo se emiten GET sin cabecera Authorization. Integrada en `static-checks`.
+- El primer CI del nuevo bloque detectó un error de estado en el planificador: una recomendación de reparación CI se seleccionaba pero el estado seguía siendo `waiting_for_ci`. Corregido en commit `0d555efbcc8710215bda3844a710272061cb62e4`; pendiente revalidación CI.
+- El observador aún no se ha ejecutado contra GitHub desde el runner; el test usa mocks. No existe recurrencia activa del observador. GitHub Actions schedule se ejecutaría desde la rama por defecto, no desde esta feature; no se modificará `main` para activarlo sin autorización.
+- Incidencia de rama corregida: al crear dos ficheros del observador se omitió el parámetro branch y GitHub los escribió por defecto en `main`. Se detectó inmediatamente y se eliminaron ambos ficheros mediante commits correctivos; el contenido de trabajo se recreó expresamente en `feature/auth-recovery-test`. No se cambió workflow, configuración, datos ni se realizó despliegue de producción. El head actual de `main` quedó en el commit correctivo `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+- Cola sigue desactivada, `DEVAGENT-001` bloqueada, sin writer ni inferencia real. Próximo paso: cerrar CI del observador y validar lectura real de la API pública; después diseñar un disparador recurrente que no requiera tocar `main` ni credenciales de escritura.
