@@ -46,48 +46,24 @@
     "lastCodeCommitUnderValidation": "b6adfb95f1653bcde8f6c87f9a8b5c45b0ec504d",
     "lastCiRunInProgress": 1479,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
-    "latestBranchHead": "6bc69243c4e77eb0bb402247a318306734aa8775",
+    "latestBranchHead": "ae1574c7174bbf3e9a59ace1f8354e1c6abf8f9c",
     "sandboxAttestation": "handoff requires authenticated host verifier plus exact Docker inspection digest binding; local observer remains untrusted",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
-      "latestRuns": [
-        {
-          "run": 1487,
-          "sha": "b6adfb95f1653bcde8f6c87f9a8b5c45b0ec504d",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "run": 1486,
-          "sha": "2f39892d59b31467f4b43017306ec7697fe470e9",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "run": 1485,
-          "sha": "aac90ed354f885fff58f772365c6767880ba7073",
-          "status": "completed",
-          "conclusion": "failure"
-        },
-        {
-          "run": 1484,
-          "sha": "7355038bdc821218cd2652e3f7b042910fabd08f",
-          "status": "completed",
-          "conclusion": "failure"
-        },
-        {
-          "run": 1483,
-          "sha": "2e91af6a5ebd887f7d3358ce2d598a179cce8a90",
-          "status": "completed",
-          "conclusion": "failure"
-        }
-      ],
-      "run1484": "migration 009 applied; pgTAP found old fixture payloads missing sourceCommitSha",
+      "run": 1487,
+      "id": 52606473469,
+      "sha": "b6adfb95f1653bcde8f6c87f9a8b5c45b0ec504d",
+      "staticChecks": "success",
+      "resendPostgresIsolated": "success",
+      "deployedTestSmoke": "success",
+      "optionalRealOidcProof": "skipped",
+      "executionAllowed": false,
+      "remoteMigrationApplied": false,
       "queueEnabled": false
     },
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
-    "ownerPolicyCommitBinding": "migration 202612290009 unique version; policy and runner SQL pgTAP fixtures updated with exact sourceCommitSha; awaiting new CI after fixture updates"
+    "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped"
   },
   "phases": [
     {
