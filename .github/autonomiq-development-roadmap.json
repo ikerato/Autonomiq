@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-29",
+  "repository": "ikerato/Autonomiq",
+  "workingBranch": "feature/auth-recovery-test",
+  "productionBranch": "main",
+  "environment": "AUTONOMIQ-TEST",
+  "operatingMode": "manual_workflow_identity_proof_only",
+  "globalRules": {
+    "initialBudgetEur": 0,
+    "noPaidServicesWithoutOwnerApproval": true,
+    "noProductionChangesWithoutOwnerApproval": true,
+    "noRemoteMigrationsWithoutOwnerApproval": true,
+    "noDeploymentsWithoutOwnerApproval": true,
+    "noSecretsOrCredentialsWithoutOwnerApproval": true,
+    "noExternalMessagesOrCampaignsWithoutOwnerApproval": true,
+    "noFinancialActionsWithoutOwnerApproval": true,
+    "noMergeToMainWithoutOwnerApproval": true,
+    "noSelfApproval": true,
+    "failClosed": true,
+    "maxTasksPerRun": 1,
+    "maxFilesPerTask": 1,
+    "maxChangedLines": 40,
+    "maxRetries": 1,
+    "humanApprovalRequiredForExternalSideEffects": true
+  },
+  "currentVerifiedState": {
+    "branchHead": "afce9f49c28b973fc883493b9f4801f4fd9de651",
+    "mainHead": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
+    "oidcProposalIngest": "implemented_but_feature_gated_off",
+    "liveGitHubOidc": "not_yet_exercised",
+    "developmentAgentWorkflow": "added_in_this_block_pending_ci",
+    "taskQueueEnabled": false,
+    "ownerControlPlane": "design_only_not_implemented",
+    "proposalGeneration": "offline_contract_only_no_model_calls",
+    "proposalWorkspace": "temporary_workspace_and_readonly_docker_validation",
+    "automaticRepositoryWrites": false,
+    "productionDeployments": false
+  },
+  "phases": [
+    {
+      "id": "AGENT-01",
+      "name": "Live runner identity proof",
+      "domain": "internal_agent",
+      "status": "in_progress",
+      "dependsOn": [],
+      "deliverables": [
+        "Manual workflow with least-privilege id-token: write",
+        "Real GitHub OIDC token signature/claims verification",
+        "No token logging or persistence"
+      ],
+      "acceptance": [
+        "Workflow only runs on feature/auth-recovery-test",
+        "Issuer, audience, repository IDs, owner ID, ref, SHA, workflow ref, event and runner environment verified",
+        "No repository write permission",
+        "No Supabase endpoint call or side effect"
+      ],
+      "ownerGate": null
+    },
+    {
+      "id": "AGENT-02",
+      "name": "OIDC proposal ingestion in AUTONOMIQ-TEST",
+      "domain": "internal_agent",
+      "status": "blocked",
+      "dependsOn": [
+        "AGENT-01"
+      ],
+      "deliverables": [
+        "Dedicated TEST configuration and owner policy",
+        "One-time OIDC jti ledger integration",
+        "Persist proposal review with exact commit binding"
+      ],
+      "acceptance": [
+        "Real OIDC identity successfully accepted by TEST endpoint",
+        "Replay rejected atomically",
+        "Owner policy and platform_owner membership verified server-side",
+        "No production URL or credentials used"
+      ],
+      "ownerGate": "Requires explicit authorization to configure TEST secrets/flags and deploy the Edge Function/apply remote TEST migration."
+    },
+    {
+      "id": "AGENT-03",
+      "name": "Trusted sandbox attestation",
+      "domain": "internal_agent",
+      "status": "pending",
+      "dependsOn": [
+        "AGENT-01",
+        "AGENT-02"
+      ],
+      "deliverables": [
+        "Host-inspected Docker attestation",
+        "Signed or independently authenticated evidence",
+        "Commit and checkout binding"
+      ],
+      "acceptance": [
+        "Network none, rootfs readonly, non-root, cap-drop ALL, no-new-privileges, resource limits and read-only source mount independently verified",
+        "Cleanup verified",
+        "Worker cannot mint or alter trust evidence"
+      ],
+      "ownerGate": "No writer or execution authority until trust chain independently validated."
+    },
+    {
+      "id": "AGENT-04",
+      "name": "Bounded proposal writer and validator",
+      "domain": "internal_agent",
+      "status": "pending",
+      "dependsOn": [
+        "AGENT-03"
+      ],
+      "deliverables": [
+        "Ephemeral writable workspace",
+        "One-file/40-line diff validator",
+        "Docker read-only test phase",
+        "Hash-bound review record"
+      ],
+      "acceptance": [
+        "Source checkout remains immutable",
+        "No remote or credentials in sandbox",
+        "Failed validation cleans workspace",
+        "Human review required before repository write"
+      ],
+      "ownerGate": "Repository write permission remains absent; owner approval required per promotion."
+    },
+    {
+      "id": "AGENT-05",
+      "name": "AI proposal generation behind budget gates",
+      "domain": "internal_agent",
+      "status": "pending",
+      "dependsOn": [
+        "AGENT-04"
+      ],
+      "deliverables": [
+        "Gemini server-side adapter",
+        "Provider budget ledger and hard limits",
+        "Secret redaction and prompt-injection defenses"
+      ],
+      "acceptance": [
+        "Free-tier availability and quotas verified before calls",
+        "No billing activation",
+        "Code snapshot minimized and scrubbed",
+        "Model output treated as untrusted diff"
+      ],
+      "ownerGate": "Any model call or new provider secret requires explicit authorization."
+    },
+    {
+      "id": "AGENT-06",
+      "name": "Persistent autonomous task loop",
+      "domain": "internal_agent",
+      "status": "pending",
+      "dependsOn": [
+        "AGENT-02",
+        "AGENT-03",
+        "AGENT-04",
+        "AGENT-05"
+      ],
+      "deliverables": [
+        "Durable task state",
+        "Dependency-aware scheduler",
+        "Bounded retries and backoff",
+        "Audit and emergency stop"
+      ],
+      "acceptance": [
+        "One task per run",
+        "Idempotency and duplicate prevention",
+        "Resume only from persisted verified state",
+        "Kill switch defaults paused",
+        "No self-modification of policy or permissions"
+      ],
+      "ownerGate": "Do not enable scheduling or continuous runs without owner approval."
+    },
+    {
+      "id": "OCP-01",
+      "name": "Owner Control Plane read-only web console",
+      "domain": "owner_control_plane",
+      "status": "pending",
+      "dependsOn": [
+        "AGENT-01"
+      ],
+      "deliverables": [
+        "Private responsive console",
+        "Development/CI/agents/proposals/audit/roadmap views",
+        "Server-side read models"
+      ],
+      "acceptance": [
+        "Platform identity distinct from customer tenant owner",
+        "Non-owner receives 403",
+        "No service-role or provider secrets in browser",
+        "Every metric has source and freshness",
+        "No fake statuses or inert buttons"
+      ],
+      "ownerGate": "Requires platform_owner identity and server-side read-only endpoints; no browser privilege."
+    },
+    {
+      "id": "OCP-02",
+      "name": "Owner approvals and emergency controls",
+      "domain": "owner_control_plane",
+      "status": "pending",
+      "dependsOn": [
+        "OCP-01",
+        "AGENT-02",
+        "AGENT-03"
+      ],
+      "deliverables": [
+        "Hash-bound proposal approvals",
+        "Separate product/agent pause controls",
+        "Append-only audit"
+      ],
+      "acceptance": [
+        "Approval bound to exact diff/action and expires",
+        "Agent cannot approve own work",
+        "Pause is server-enforced and fail-closed"
+      ],
+      "ownerGate": "Owner-only actions require explicit confirmation and audit."
+    },
+    {
+      "id": "PRODUCT-01",
+      "name": "Finish and verify interface/i18n",
+      "domain": "customer_saas",
+      "status": "pending",
+      "dependsOn": [],
+      "deliverables": [
+        "Complete Spanish, English, French, Italian and German coverage",
+        "Persist user/account language preference",
+        "Responsive desktop/mobile"
+      ],
+      "acceptance": [
+        "Playwright tests pass",
+        "No untranslated visible strings",
+        "Preference persists across sign-out/sign-in"
+      ],
+      "ownerGate": null
+    },
+    {
+      "id": "PRODUCT-02",
+      "name": "Resend integration",
+      "domain": "customer_saas",
+      "status": "pending",
+      "dependsOn": [
+        "PRODUCT-01"
+      ],
+      "deliverables": [
+        "Transactional email and follow-up",
+        "Consent and suppression handling",
+        "Webhook event ledger"
+      ],
+      "acceptance": [
+        "Test provider calls and webhook signatures verified in TEST",
+        "Retries idempotent and auditable",
+        "No unsolicited messages"
+      ],
+      "ownerGate": "Real sending, domain configuration or secrets require authorization."
+    },
+    {
+      "id": "PRODUCT-03",
+      "name": "Stripe payments and subscriptions",
+      "domain": "customer_saas",
+      "status": "pending",
+      "dependsOn": [
+        "PRODUCT-02"
+      ],
+      "deliverables": [
+        "Checkout/subscription lifecycle",
+        "Webhook reconciliation",
+        "Trial abuse prevention"
+      ],
+      "acceptance": [
+        "Test mode only until approval",
+        "Customer binding and idempotent webhooks",
+        "No live charges"
+      ],
+      "ownerGate": "No billing activation, live keys or real charges without authorization."
+    },
+    {
+      "id": "PRODUCT-04",
+      "name": "WhatsApp Business",
+      "domain": "customer_saas",
+      "status": "pending",
+      "dependsOn": [
+        "PRODUCT-02"
+      ],
+      "deliverables": [
+        "Consent-based messaging",
+        "Templates and opt-out",
+        "Inbound/outbound audit"
+      ],
+      "acceptance": [
+        "Provider sandbox/test number first",
+        "Opt-in and opt-out enforced",
+        "No production messages"
+      ],
+      "ownerGate": "Business verification, paid plan or external messaging requires approval."
+    },
+    {
+      "id": "PRODUCT-05",
+      "name": "Google Calendar",
+      "domain": "customer_saas",
+      "status": "pending",
+      "dependsOn": [
+        "PRODUCT-01"
+      ],
+      "deliverables": [
+        "Availability lookup",
+        "Appointment create/update/cancel",
+        "Timezone and conflict handling"
+      ],
+      "acceptance": [
+        "OAuth scopes minimized",
+        "Duplicate booking prevention",
+        "Test calendar only"
+      ],
+      "ownerGate": "Account connection and real calendar changes require authorization."
+    },
+    {
+      "id": "PRODUCT-06",
+      "name": "Automation engine",
+      "domain": "customer_saas",
+      "status": "pending",
+      "dependsOn": [
+        "PRODUCT-02",
+        "PRODUCT-03",
+        "PRODUCT-04",
+        "PRODUCT-05"
+      ],
+      "deliverables": [
+        "Conditions and permissions",
+        "Audit, idempotency, retries, limits and emergency pause"
+      ],
+      "acceptance": [
+        "Tenant isolation tests",
+        "Global and per-company pause verified",
+        "No unapproved financial/external actions"
+      ],
+      "ownerGate": "Keep all external and economic actions approval-gated."
+    },
+    {
+      "id": "PRODUCT-07",
+      "name": "Commercial acquisition",
+      "domain": "autonomiq_business",
+      "status": "pending",
+      "dependsOn": [
+        "PRODUCT-01",
+        "PRODUCT-02",
+        "PRODUCT-06"
+      ],
+      "deliverables": [
+        "Landing pages",
+        "Lead forms and CRM pipeline",
+        "Consent-aware outreach and analytics"
+      ],
+      "acceptance": [
+        "Lead source attribution",
+        "No paid campaigns by default",
+        "No outbound message without approval"
+      ],
+      "ownerGate": "Campaign spend and external communications require approval."
+    },
+    {
+      "id": "PRODUCT-08",
+      "name": "AUTONOMIQ business autonomy",
+      "domain": "autonomiq_business",
+      "status": "pending",
+      "dependsOn": [
+        "PRODUCT-06",
+        "PRODUCT-07",
+        "OCP-01",
+        "OCP-02"
+      ],
+      "deliverables": [
+        "Revenue recovery metrics",
+        "Support and sales assistance",
+        "Operational playbooks and reporting"
+      ],
+      "acceptance": [
+        "Owner-visible audit trail",
+        "Human control for sensitive actions",
+        "Measured recovery and conversion outcomes"
+      ],
+      "ownerGate": "No autonomous spending, contracts, pricing commitments or payouts."
+    },
+    {
+      "id": "QA-01",
+      "name": "Integrated verification and launch readiness",
+      "domain": "release",
+      "status": "pending",
+      "dependsOn": [
+        "AGENT-06",
+        "OCP-01",
+        "OCP-02",
+        "PRODUCT-08"
+      ],
+      "deliverables": [
+        "End-to-end tests",
+        "Security and tenant-isolation audit",
+        "Backup/restore and incident runbooks",
+        "Launch checklist"
+      ],
+      "acceptance": [
+        "All critical CI green",
+        "No unresolved critical security issues",
+        "Production release separately authorized"
+      ],
+      "ownerGate": "Production deployment and launch require explicit approval."
+    }
+  ],
+  "selectionPolicy": {
+    "chooseOnlyTasksWhoseDependenciesAreComplete": true,
+    "chooseHighestPriorityUnblockedTask": true,
+    "oneTaskPerRun": true,
+    "retryFailedTaskAtMostOnce": true,
+    "neverMarkBlockedAsComplete": true,
+    "neverAssumeOwnerApproval": true,
+    "requireEvidenceForEveryCompletion": true,
+    "onMissingCredentialsOrPermissions": "record_blocker_and_continue_with_next_independent_safe_task",
+    "onExternalSideEffectGate": "stop_that_task_and_request_owner_approval",
+    "onCIOrSecurityFailure": "inspect_logs_fix_in_branch_and_rerun",
+    "onAmbiguousState": "fail_closed_and_report"
+  }
+}
