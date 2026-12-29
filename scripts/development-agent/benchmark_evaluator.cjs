@@ -21,8 +21,11 @@ const MANUAL_SCORE_KEYS = [
 
 function isWithinAllowedPaths(candidatePath, allowedPaths) {
   if (typeof candidatePath !== "string" || candidatePath.length === 0 || candidatePath.length > 300) return false;
-  if (candidatePath.startsWith("/") || candidatePath.includes("\\") ||
-      candidatePath.split("/").some((part) => part === "" || part === "." || part === "..")) return false;
+  if (!/^[A-Za-z0-9._/-]+$/.test(candidatePath) ||
+      candidatePath.startsWith("/") || candidatePath.includes("\\") ||
+      candidatePath.split("/").some((part) => part === "" || part === "." || part === ".." ||
+        [".git", ".github", "supabase", "node_modules", "dist", "build"].includes(part.toLowerCase()) ||
+        /^(?:\.env(?:\..*)?|credentials(?:\..*)?|secrets?(?:\..*)?)$/i.test(part))) return false;
   if (!Array.isArray(allowedPaths)) return false;
   return allowedPaths.some((allowedPath) => {
     if (typeof allowedPath !== "string" || allowedPath.length === 0) return false;
