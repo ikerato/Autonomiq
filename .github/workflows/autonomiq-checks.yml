@@ -77,6 +77,9 @@ jobs:
       - name: Verify single-worker zero-cost execution policy
         run: node tests/development-agent-single-worker-execution-policy.spec.cjs
 
+      - name: Verify usage budget controller hard lock
+        run: node tests/development-agent-usage-budget-controller.spec.cjs
+
       - name: Verify isolated development-agent runner policy
         run: node tests/development-agent-isolated-validation-runner.spec.cjs
 
