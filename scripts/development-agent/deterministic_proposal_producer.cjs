@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const { isSafeRepoPath } = require("./task_queue.cjs");
 const { readProposalBaseFileSnapshot } = require("./proposal_checkout_snapshot.cjs");
 const { prepareProposalDryRunFromCheckout } = require("./proposal_checkout_dry_run.cjs");
-const { attestGitCheckout } = require("./checkout_git_attestation.cjs");
+const { attestGitCheckout, verifyGitPathBlob } = require("./checkout_git_attestation.cjs");
 
 const REPOSITORY = "ikerato/Autonomiq";
 const BRANCH = "feature/auth-recovery-test";
@@ -91,6 +91,13 @@ function produceDeterministicProposalFromCheckout(input) {
     proposalPath: input.proposalPath,
   });
   if (!snapshot.accepted) return blocked([snapshot.error]);
+  const trackedBlob = verifyGitPathBlob({
+    repositoryRoot: input.repositoryRoot,
+    treeSha: attestation.attestation.treeSha,
+    filePath: input.proposalPath,
+    expectedBlobSha: snapshot.snapshot.baseBlobSha,
+  });
+  if (!trackedBlob.accepted) return blocked([trackedBlob.error]);
 
   const source = snapshot.snapshot.content.length === 0
     ? []
@@ -139,6 +146,7 @@ function produceDeterministicProposalFromCheckout(input) {
     ...dryRun,
     proposal,
     checkoutAttestation: attestation.attestation,
+    trackedBlobVerified: true,
     producer: "deterministic-synthetic",
     targetLine: lineNumber,
     networkPerformed: false,
