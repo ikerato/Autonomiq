@@ -7,7 +7,7 @@ const EXPECTED = {
   repositoryOwnerId: "371124626",
   ref: "refs/heads/feature/auth-recovery-test",
   workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test",
-};
+} as const;
 
 function required(name: string): string {
   const value = Deno.env.get(name);
