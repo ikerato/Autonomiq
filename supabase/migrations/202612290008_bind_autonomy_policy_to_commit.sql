@@ -176,25 +176,3 @@ comment on function public.record_platform_autonomy_runner_attestation(
   text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz
 ) is
   'Consumes one verified GitHub OIDC identity only when its commit SHA exactly matches the source commit SHA in the active owner-approved policy.';
-
-     or (p_policy_payload->>'expiresAt')::bigint is distinct from
-        (extract(epoch from p_expires_at) * 1000)::bigint
-  then
-    return false;
-  end if;
-
-  update public.platform_autonomy_policies
-  set status = 'revoked', revoked_at = v_now
-  where owner_user_id = p_owner_user_id and status = 'active';
-
-  insert into public.platform_autonomy_policies(
-    policy_id, owner_user_id, policy_sha256, policy_payload, issued_at, expires_at
-  ) values (
-    p_policy_id, p_owner_user_id, p_policy_sha256, p_policy_payload, v_now, p_expires_at
-  );
-  return true;
-exception
-  when unique_violation or check_violation then
-    return false;
-end;
-$function$;
