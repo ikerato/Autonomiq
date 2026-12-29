@@ -15523,3 +15523,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - CI #1477 seguía fallando al parsear la comparación redundante `policy_payload.expiresAt` dentro del RPC SQL de emisión. Se ha retirado únicamente esa comparación duplicada de la migración 008. La comprobación de igualdad entre timestamps persistidos y payload firmado sigue realizándose en `verifyStoredPolicy`; el RPC conserva la vigencia máxima de 30 días y el SHA de commit exacto. La migración no concede permisos adicionales.
 - Código corregido en `76a05ba88013bdd1e6759531f12101ffc5458c83`; CI #1479 está ejecutándose con `deployed-test-smoke` success y los jobs estático y PostgreSQL aislado en curso. Aún no declarar el bloque validado.
 - Sin cambios remotos: migración 008 permanece local/CI-only.
+
+
+## Unique migration version correction — 2026-12-29
+
+- CI #1482 confirmó que la sintaxis SQL ya se supera: el fallo restante era una colisión de versión, porque ya existía `202612290008_user_preferences_delete_policy.sql`. La migración de binding se ha renumerado a `202612290009_bind_autonomy_policy_to_commit.sql`; el archivo 008 duplicado se eliminó de la rama. No se modificó ni se reordenó la migración existente de preferencias.
+- CI #1482: `static-checks` y `deployed-test-smoke` success; `resend-postgres-isolated` falló únicamente al registrar la versión duplicada 202612290008. La nueva migración 009 queda pendiente de una ejecución completa.
+- Se mantiene sin aplicar a Supabase remoto; la cola de tareas autónomas sigue desactivada.
