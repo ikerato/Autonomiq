@@ -478,3 +478,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Pruebas sintéticas cubren asignación paralela, conflicto de escritura, dependencias, ciclo, límites y rutas fuera de allowlist.
 - No hay instancias de bots adicionales ejecutándose ni coordinación conectada a la cola real. No se ha usado modelo, cuota, token o servicio externo.
 - Próximo: validar CI y construir aprobación vinculada a tarea/hash/scope antes de conectar ejecutores reales.
+
+
+## 36. Política inicial de un solo worker y coste cero
+
+- Se decide no lanzar cuatro agentes LLM por ahora. Un solo worker de modelo cubrirá los roles especializados por turnos; QA estático y tests seguirán siendo procesos normales sin IA.
+- Añadido `single_worker_execution_policy.cjs`: exige un agente, una llamada de modelo concurrente, máximo tres llamadas por ejecución, sin fallback de pago y sin reintentos al agotar cuota.
+- Es un contrato de preview, no una garantía de consumo: el límite de llamadas no predice Neurons y no hay lectura automática del consumo real.
+- Plan Cloudflare y cuota siguen deliberadamente sin verificar; el módulo bloquea cualquier ejecución real. Antes de inferencia real, comprobar en dashboard Workers Free, 10.000 Neurons/día disponibles y ausencia de facturación de pago. No añadir tarjeta, activar Workers Paid ni usar modelos que requieran pago.
+- CI #1094 pendiente para HEAD `1d486b3f0ec80b5b0828b22c1b8a80c6ab5e60d4`. CI #1090 previo: 3/3 success para el planificador multiagente.
