@@ -126,3 +126,8 @@ La atestación es evidencia local obtenida del daemon Docker; el hash no es una 
 
 
 Validación final: CI #1282, commit `12249c33a918635a4c7d0d5b5d970fb109b1d21d`, completó `static-checks`, `deployed-test-smoke` y `resend-postgres-isolated` con éxito. El resultado de la sandbox se aceptó únicamente tras la inspección del host y el contenedor se eliminó después. No se concedió permiso de escritura.
+
+
+## Server-side runner identity gate
+
+The policy handler now supports a separately gated `attest` action. It accepts only an OIDC token, verifies GitHub RS256 identity and immutable repo/workflow claims, checks the active signed owner policy and membership, and atomically consumes `jti` plus `(run_id, run_attempt)` in a private replay ledger. CI #1310 validates the handler and the local database migration (23 pgTAP checks). The route is disabled unless both policy and OIDC attestation gates are explicitly true. No real token, `id-token: write`, remote migration, deployment, writer, or task execution is enabled.
