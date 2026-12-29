@@ -487,3 +487,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Es un contrato de preview, no una garantía de consumo: el límite de llamadas no predice Neurons y no hay lectura automática del consumo real.
 - Plan Cloudflare y cuota siguen deliberadamente sin verificar; el módulo bloquea cualquier ejecución real. Antes de inferencia real, comprobar en dashboard Workers Free, 10.000 Neurons/día disponibles y ausencia de facturación de pago. No añadir tarjeta, activar Workers Paid ni usar modelos que requieran pago.
 - CI #1094 pendiente para HEAD `1d486b3f0ec80b5b0828b22c1b8a80c6ab5e60d4`. CI #1090 previo: 3/3 success para el planificador multiagente.
+
+
+## 37. Gate de consumo antes de llamada al modelo
+
+- `cloudflare_workers_ai_transport.cjs` requiere ahora un `usageBudget` con `reserve()` y `settle()`; los antiguos booleanos de autorización/gratuidad ya no son válidos.
+- Cada reserva debe coincidir con modelo, prompt, tokens de salida y caducar en un máximo de 60 segundos. Sin reserva válida no se realiza HTTP.
+- Cada intento de proveedor se liquida una vez con resultado normalizado; 429/quota/rate limit no se reintenta. Si falla la liquidación, el resultado se invalida.
+- `usage_budget_controller.cjs` define el contrato de almacén duradero/atómico y mantiene `EXECUTION_HARD_LOCKED = true`; no se puede reservar ni ejecutar todavía.
+- Los tests usan fetch/store simulados. No existe aún implementación de almacenamiento transaccional, medición de Neurons ni llamada real a Workers AI. Los tokens reportados no son Neurons.
+- CI #1100 está queued para el HEAD actual `ac739d399d13538671ca655608793c59c47e9b4d`. CI #1094 anterior: 3/3 success.
