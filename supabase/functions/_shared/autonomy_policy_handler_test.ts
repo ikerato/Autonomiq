@@ -231,7 +231,7 @@ Deno.test("autonomy policy verification checks persisted owner binding, active m
     allowedOperations: ["isolated_patch","run_tests","generate_report"],
   };
   const ordered = JSON.stringify(Object.fromEntries([
-    "version","policyId","repository","branch","ownerSubject","issuedAt","expiresAt",
+    "version","policyId","repository","branch","sourceCommitSha","ownerSubject","issuedAt","expiresAt",
     "maxTasksPerRun","maxFilesPerTask","maxChangedLines","maxRetries","allowedPathPrefixes","allowedOperations",
   ].map((key) => [key, (policy as any)[key]])));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(signingKey),
