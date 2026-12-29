@@ -507,3 +507,12 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - La tabla registra tokens reportados por el proveedor, pero no Neurons. No afirmar que mide cuota real.
 - Test pgtap local: 28 assertions, pendiente de CI #1106.
 - No se ha aplicado ninguna migración remota. La política seed sigue desactivada; JS hard lock constante activo; no hay worker que invoque Cloudflare.
+
+
+## 39. Adaptador Supabase del ledger (sin conexión operativa)
+
+- Nuevo `supabase_usage_budget_store.cjs`: recibe un cliente Supabase ya construido por inyección; no crea clientes, no lee variables de entorno ni almacena credenciales.
+- Implementa lectura de la política y llamadas a RPC de reserva y liquidación. Tests con cliente falso; no hay HTTP ni Supabase real.
+- Nuevo test estático de migración, ya pasado en CI #1108. Test del adaptador integrado al workflow y al inventario read-only; CI #1113 pendiente.
+- Migración pgtap con 28 assertions se ejecuta en Supabase local efímero; el resultado aún debe verificarse.
+- Adaptador no conectado a transporte/runner. `EXECUTION_HARD_LOCKED = true` sigue vigente. Sin inferencias, secretos, despliegues ni cambios remotos.
