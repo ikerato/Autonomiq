@@ -419,3 +419,12 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Renamed the new sandbox evidence migration to `202612290009_platform_sandbox_attestation_ingest.sql` to avoid collision with the existing `202612290008_user_preferences_delete_policy.sql`. Updated the two negative-path test requests to include valid synthetic sandbox evidence, so they exercise the intended replay/base-SHA rejection rather than fail early on missing evidence.
 - CI #1510 still reported those two test failures because it ran before the fixture correction. A new run after commits `f112ec9` and `0de0103` is required. The isolated Postgres job also failed on the duplicate migration version in #1508/#1509; the renamed migration should resolve that, pending CI confirmation.
 - No remote migration or production action. Feature flags and autonomous task queue remain disabled.
+
+
+## OIDC sandbox persistence integration audit — 2026-12-29
+
+- Re-audited the current handler and migrations. `proposal_ingest_handler.ts` already requires `sandboxEvidence`, verifies it against the server-verified GitHub OIDC identity, and passes `p_sandbox_attestation` plus `p_sandbox_inspection_sha256` to `ingest_platform_development_proposal_review_oidc`.
+- The current committed migration `202612290007_platform_oidc_proposal_ingest.sql` does not declare those two RPC parameters and does not persist sandbox evidence. This is a real function/RPC schema mismatch; do not enable OIDC ingestion or apply migrations remotely.
+- A draft migration was attempted but its generated SQL did not pass source inspection and was immediately deleted in the same feature branch. It must not be treated as an implemented migration. No remote database was touched.
+- Next safe step: author a clean migration from a manually reviewed SQL source, add a static migration contract test covering exact function signature, parameter bindings, JSON identity claims, storage columns, grants and atomic rollback, then run local PostgreSQL migration tests and full CI. Only after that may this branch be considered internally consistent. No remote `supabase db push` without explicit authorization.
+- Existing standalone TypeScript verifier and handler tests remain CI-tested; the database persistence path is not yet validated. All OIDC/policy/attestation flags and the autonomous task queue remain disabled; no execution is authorized.
