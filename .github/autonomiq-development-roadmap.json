@@ -49,22 +49,18 @@
     "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
-    "lastCiVerification": [
-      {
-        "run": 1537,
-        "id": 52624382237,
-        "status": "in_progress",
-        "conclusion": null,
-        "sha": "db9b16fdb656244e7775f52a7d6e45e3e5b69191"
-      },
-      {
-        "run": 1536,
-        "id": 52624283007,
-        "status": "in_progress",
-        "conclusion": null,
-        "sha": "6096539a43ecaca561069cbe9990efc71552e745"
-      }
-    ],
+    "lastCiVerification": {
+      "run": 1537,
+      "id": 52624382237,
+      "sha": "db9b16fdb656244e7775f52a7d6e45e3e5b69191",
+      "staticChecks": "success",
+      "resendPostgresIsolated": "success",
+      "deployedTestSmoke": "success",
+      "optionalRealOidcProof": "skipped",
+      "executionAllowed": false,
+      "remoteMigrationApplied": false,
+      "queueEnabled": false
+    },
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run",
@@ -74,9 +70,10 @@
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
     "oidcSandboxIngestion": "handler requires token+record+sandboxEvidence; validates against verified OIDC identity; local migration version corrected to 202612290009; tests corrected after CI failures; latest CI after correction pending",
-    "oidcSandboxPersistence": "duplicate draft removed; existing migration renamed to unique 202612290011_platform_sandbox_attestation_ingest.sql; policy-binding migration renamed 202612290010; static contract test aligned; full local db reset CI pending",
+    "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
-    "queueEnabled": false
+    "queueEnabled": false,
+    "latestBranchHead": "6db1eedc96e1ef2721dcbd4cda25e64b901dde43"
   },
   "phases": [
     {
