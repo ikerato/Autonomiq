@@ -15370,3 +15370,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - workflow_dispatch dedicado sigue bloqueado por la regla de rama predeterminada; no cambiar `main` ni mergear para resolverlo sin aprobación.
 - Compare observado: 2309 ahead / 5 behind, diverged. No rebase/merge automático.
 - Siguiente paso: definir/testear handoff efímero ligado a token OIDC y evidencia de sandbox, con anti-replay, expiración, audience y SHA exacto. Contrato offline y fail-closed. Owner Control Plane sigue design-only.
+
+
+
+## 86. Runner-to-sandbox handoff contract (2026-12-29)
+
+- Added pure contract `scripts/development-agent/runner_sandbox_handoff_contract.cjs` and tests `tests/development-agent-runner-sandbox-handoff-contract.spec.cjs`.
+- Binds exact repository/branch/SHA/workflow/run ID+attempt/audience/policy/OIDC jti/sandbox attestation ID+digest/task/worker/path scope/limits/expiry/nonce.
+- Rejects OIDC, sandbox or policy mismatches; replay or unavailable nonce state; expiry; wrong audience; worker outside 1–3; unsafe paths; and limits above one task, one file, 40 changed lines.
+- Pure offline validator only. No network, database, filesystem or write access. It always returns `executionAllowed=false`, `approvalRequired=true`, `sideEffectsPerformed=false`.
+- Evidence objects must be supplied by trusted server-side verifiers. This contract does not authenticate caller-supplied evidence and is not an execution authorization.
+- Added the test to AUTONOMIQ branch checks. CI for this change is pending.
+- No OIDC/Supabase activation, secrets, writer, task queue, worker execution, deploy, production changes or main writes.
+- Next gate: CI validation, then server-side evidence retrieval and atomic replay consumption, keeping owner approval separate.
