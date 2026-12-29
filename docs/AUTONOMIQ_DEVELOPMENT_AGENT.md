@@ -375,3 +375,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - Los módulos son puros y no acceden a red, filesystem, shell, variables de entorno ni secretos. El colector todavía no obtiene snapshots por sí mismo; la integración con una API read-only y la ejecución recurrente quedan pendientes.
 - CI de los nuevos commits pendiente. Cola sigue `enabled: false`, `DEVAGENT-001` `blocked`, sin writer, sin llamadas a modelo reales y sin permisos de escritura.
 - Siguiente paso: verificar CI completo; luego añadir un observador de solo lectura para recopilar datos de GitHub y archivos del repo y generar el snapshot. La recurrencia no se declarará activa hasta resolver la limitación de schedule en la rama por defecto y sus permisos, sin tocar main sin autorización.
+
+
+## 27. Observador GitHub público de solo lectura — 2026-12-29
+
+- Añadido `github_readonly_observer.cjs`. Realiza tres lecturas GET de la API pública: runs Actions recientes de `feature/auth-recovery-test`, árbol Git recursivo y contenido de `.github/autonomiq-development-tasks.json`. Normaliza los datos y alimenta `read_only_signal_collector` + `read_only_planner`.
+- No acepta token/credenciales como opciones, no envía cabecera Authorization, no hace mutaciones, no usa shell ni ejecuta tareas. Timeout máximo 30 s, límite de respuesta 4 MiB, máximo 20 runs y validación de estructura; el test inyecta un fetch falso y verifica solo GET.
+- La prueba de integración del observador se ha añadido al job `static-checks`; CI del bloque sigue pendiente. El primer run reveló un bug: el planificador recomendaba reparar CI pero devolvía `waiting_for_ci`; corregido para devolver `planned_paused` cuando selecciona una acción segura de reparación. Revalidación pendiente.
+- La prueba no realiza llamadas reales a GitHub; la ejecución del observador contra API pública sigue pendiente. No existe schedule/daemon habilitado.
+- Incidencia operativa: dos archivos nuevos se crearon inicialmente sin indicar `branch`, por lo que GitHub los añadió al default branch `main`. Se revirtió inmediatamente borrando ambos archivos con commits correctivos y se recrearon en la rama autorizada con `branch: feature/auth-recovery-test`. No hubo cambios de workflow/configuración ni despliegue. En adelante, todas las escrituras deben incluir branch explícito y verificarse por SHA/ref después de cada operación.
+- Estado de seguridad: cola `enabled: false`, `DEVAGENT-001` `blocked`, sin token, writer, inferencia real ni despliegue. Siguiente paso: CI verde, prueba read-only real y revisión del scheduling sin modificar `main`.
