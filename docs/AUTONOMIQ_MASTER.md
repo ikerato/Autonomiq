@@ -14953,3 +14953,15 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Comparado con Mac local: Keychain es opción segura para piloto local, pero depende de que el equipo esté encendido y conectado; menos apto para autonomía continua.
 - Evaluación detallada: [docs/AGENT_RUNNER_HOST_ASSESSMENT.md](AGENT_RUNNER_HOST_ASSESSMENT.md).
 - No se ha creado workflow nuevo, Environment, secret, token ni runner; no se ha habilitado schedule ni activado el endpoint. Es recomendación, no autorización.
+
+
+## 54. Primer pipeline aislado de propuesta a revisión (2026-12-29)
+
+- Añadido `scripts/development-agent/proposal_dry_run_pipeline.cjs`: orquesta el contrato de propuesta, compara el diff con el blob base exacto, construye preview de un solo archivo y crea/verifica un expediente de revisión con hashes SHA-256.
+- Solo acepta contexto fijo `ikerato/Autonomiq` / `feature/auth-recovery-test`, SHA de base válido, tarea en estado `pending` y rutas dentro del allowlist de esa tarea. Cualquier alteración del blob, rama, repo, tarea, esquema o timestamp se rechaza.
+- Resultado aceptado queda `awaiting_owner_review`; requiere aprobación del propietario y fuerza `executionAllowed=false`, `diffsApplied=false`, `filesWritten=0`, `commitsCreated=false`, `networkPerformed=false`, `sideEffectsPerformed=false`.
+- Test nuevo integrado en CI y en el perfil del sandbox. El perfil aislado pasa ahora 22 tests del agente. El workflow valida el pipeline offline y después ejecuta validación read-only en contenedor Docker efímero con imagen fijada por digest, sin red, rootfs read-only, usuario no root, capacidades eliminadas, no-new-privileges y límites CPU/memoria/PIDs.
+- CI #1184 detectó un error de expectativa en el contador del test del runner (el perfil pasó de 21 a 22, pero una assertion seguía en 21). Se corrigió; CI #1185, run `52502081464`, SHA `0f11694adebb7ae57e859cde514f18f3c0ab85ae`: 3/3 jobs success (static-checks, resend-postgres-isolated, deployed-test-smoke). La prueba de Docker sandbox y el runner aislado pasaron; migraciones PostgreSQL solo local efímero y smoke AUTONOMIQ-TEST success.
+- HEAD de main verificado: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, intacta.
+- Límite actual: el pipeline recibe una propuesta ya preparada; todavía no invoca Gemini/Workers AI ni genera cambios por sí mismo. No se conecta a la ingestión Supabase, no crea registros remotos, no escribe archivos, no aplica diffs y no crea commits. La cola sigue desactivada y DEVAGENT-001 bloqueada.
+- Siguiente bloque: preparar un adaptador de entrada de propuesta desde el agente al pipeline aislado, alimentado por una tarea sintética y sin modelo ni red; después integrar una lectura local verificada del blob base desde el checkout efímero. Mantener todo en dry-run.
