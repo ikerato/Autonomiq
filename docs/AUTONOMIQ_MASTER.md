@@ -14819,3 +14819,19 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - HEAD de código validado: `ade341b156506cd7b8ec5d288a91eb0a5770b518`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
 - El transporte no ha hecho llamadas reales. Adaptador y cliente son simulados. La policy SQL seed sigue disabled/unverified; `EXECUTION_HARD_LOCKED = true`. Sin claves, gasto, deploy ni migraciones remotas.
 - Próximo bloque: integrar la denegación y la auditoría con el runner de propuesta aislada (todavía sin permitir inferencia ni escritura), y después diseñar una aprobación del propietario verificable server-side antes de considerar activar el modelo.
+
+
+## 42. Previsualización pura de propuestas del agente (2026-12-29)
+
+- Añadido `scripts/development-agent/proposal_preview.cjs`. Reutiliza `validateDevelopmentChangeProposal` y `parseSingleFileUnifiedDiff`; no ejecuta shell, no lee ni escribe filesystem, no hace red y no modifica Git.
+- Calcula el Git blob SHA-1 real del contenido base (`blob <bytes>\\0<content>`) y exige coincidencia con `proposal.baseBlobSha`. Comprueba ruta segura, tarea pending, repositorio/rama/SHA base, contexto exacto de cada hunk, rangos y límites de tamaño.
+- Aplica un único diff de un archivo en memoria y devuelve contenido de previsualización, hash del blob propuesto, líneas cambiadas y número de hunks. Los marcadores de archivo sin salto de línea final se rechazan explícitamente en esta versión.
+- Salida siempre `executable:false`, `approvalRequired:true`, `sideEffectsPerformed:false`, `filesWritten:0`. No es un writer ni un executor.
+- Nuevo test `tests/development-agent-proposal-preview.spec.cjs`: diff válido, SHA base incorrecto, contexto distinto con SHA correcto, rutas/branch/task inválidas, contenido peligroso, inserción sobre archivo vacío y confirmación de cero escrituras.
+- El test se añade al perfil aislado `node-contract-only` (20 tests) y al inventario read-only del observador. El contrato de runner actualiza su recuento.
+- CI #1134, SHA `4ab450d69ca0bf8bcf50f1a20268377b2973d1b3`, terminó 3/3 success. Incluye la primera versión del test de preview, perfil aislado de 20 pruebas, smoke TEST y prueba concurrente PostgreSQL.
+- CI #1135 corresponde al SHA de código `0cdcdd3244773bdc0484d65c9e8ccae558f4c5e2`: el test de preview (incluido el caso de contexto exacto) y el contrato del runner pasaron; el smoke TEST y la concurrencia del ledger también pasaron. El job estático seguía en curso en el paso de instalación de Chromium al actualizar esta nota; no declarar #1135 3/3 todavía.
+- Incidencias de CI durante el desarrollo: #1129 detectó una expectativa de error incorrecta (el SHA base se rechaza antes de analizar el hunk); #1132 detectó separadores de línea mal construidos en el diff de archivo vacío; #1131 detectó el contador de invocaciones del perfil aislado sin actualizar. Se corrigieron y #1134 pasó 3/3.
+- HEAD de código documentado: `0cdcdd3244773bdc0484d65c9e8ccae558f4c5e2`. HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`, sin cambios.
+- La cola permanece disabled y `DEVAGENT-001` blocked. El agente no ha llamado al modelo, no ha reservado cuota, no ha ejecutado diffs ni escrito archivos. Sin secretos, pagos, despliegues ni cambios remotos.
+- Siguiente paso: conectar la previsualización con el hash de aprobación ya existente y construir un registro de propuesta pendiente de aprobación, sin consumir IA ni aplicar cambios. Después diseñar el gate server-side de nonce/identidad del propietario.
