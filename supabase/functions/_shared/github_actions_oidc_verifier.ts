@@ -8,6 +8,7 @@ export type GitHubActionsIdentityExpectation = {
   audience: string;
   repository: "ikerato/Autonomiq";
   repositoryId: "1503359773";
+  repositoryOwnerId: "371124626";
   ref: "refs/heads/feature/auth-recovery-test";
   sha: string;
   workflowRef: ".github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test";
@@ -42,6 +43,7 @@ function safeIdentityClaims(claims: Record<string, unknown>) {
   return {
     repository: String(claims.repository),
     repositoryId: String(claims.repository_id),
+    repositoryOwnerId: String(claims.repository_owner_id),
     ref: String(claims.ref),
     sha: String(claims.sha),
     workflowRef: String(claims.workflow_ref),
@@ -89,9 +91,10 @@ export async function verifyGitHubActionsOidcToken(
   } catch {
     return rejected("oidc_token_encoding_invalid");
   }
-  if (header.alg !== "ES256" || typeof header.kid !== "string" || header.kid.length < 1 ||
+  if (header.alg !== "RS256" || typeof header.kid !== "string" || header.kid.length < 1 ||
       header.kid.length > 256 || (header.typ !== undefined && header.typ !== "JWT") ||
-      header.crit !== undefined || signature.length !== 64) {
+      header.crit !== undefined || header.jku !== undefined || header.x5u !== undefined ||
+      header.jwk !== undefined || signature.length < 256 || signature.length > 512) {
     return rejected("oidc_token_header_invalid");
   }
 
@@ -108,18 +111,17 @@ export async function verifyGitHubActionsOidcToken(
   }
 
   const key = (jwks.keys as Record<string, unknown>[]).find((candidate) =>
-    candidate && candidate.kid === header.kid && candidate.kty === "EC" &&
-    candidate.crv === "P-256" && candidate.use === "sig" &&
-    (candidate.alg === undefined || candidate.alg === "ES256"));
+    candidate && candidate.kid === header.kid && candidate.kty === "RSA" &&
+    candidate.use === "sig" && (candidate.alg === undefined || candidate.alg === "RS256"));
   if (!key) return rejected("oidc_signing_key_not_found");
 
   let signatureValid = false;
   try {
     const publicKey = await cryptoImpl.subtle.importKey(
-      "jwk", key as JsonWebKey, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"],
+      "jwk", key as JsonWebKey, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"],
     );
     signatureValid = await cryptoImpl.subtle.verify(
-      { name: "ECDSA", hash: "SHA-256" },
+      { name: "RSASSA-PKCS1-v1_5" },
       publicKey,
       signature,
       new TextEncoder().encode(parts[0] + "." + parts[1]),
@@ -131,16 +133,21 @@ export async function verifyGitHubActionsOidcToken(
 
   if (claims.iss !== ISSUER) return rejected("oidc_issuer_mismatch");
   if (!exactAudience(claims.aud, expected.audience)) return rejected("oidc_audience_mismatch");
-  if (claims.sub !== "repo:ikerato/Autonomiq:ref:refs/heads/feature/auth-recovery-test") {
+  if (claims.sub !== "repo:ikerato@371124626/Autonomiq@1503359773:ref:refs/heads/feature/auth-recovery-test") {
     return rejected("oidc_subject_mismatch");
   }
-  if (claims.repository !== expected.repository || String(claims.repository_id) !== expected.repositoryId) {
+  if (claims.repository !== expected.repository || String(claims.repository_id) !== expected.repositoryId ||
+      claims.repository_owner !== "ikerato" ||
+      String(claims.repository_owner_id) !== expected.repositoryOwnerId ||
+      claims.repository_visibility !== "public") {
     return rejected("oidc_repository_mismatch");
   }
   if (claims.ref !== expected.ref || claims.ref_type !== "branch") return rejected("oidc_ref_mismatch");
   if (claims.sha !== expected.sha) return rejected("oidc_commit_mismatch");
   if (claims.event_name !== "workflow_dispatch") return rejected("oidc_event_not_allowed");
-  if (claims.workflow_ref !== expected.workflowRef) return rejected("oidc_workflow_mismatch");
+  if (claims.workflow_ref !== expected.workflowRef || claims.workflow_sha !== expected.sha) {
+    return rejected("oidc_workflow_mismatch");
+  }
   if (claims.runner_environment !== "github-hosted") return rejected("oidc_runner_environment_not_allowed");
   if (typeof claims.run_id !== "string" || !/^\d{1,20}$/.test(claims.run_id) ||
       typeof claims.run_attempt !== "string" || !/^[1-9]\d{0,3}$/.test(claims.run_attempt) ||
