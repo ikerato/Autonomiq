@@ -15546,3 +15546,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - The unique migration `202612290009_bind_autonomy_policy_to_commit.sql` applies in isolated PostgreSQL; SQL policy issuance and attestation fixtures now include and bind the exact approved commit SHA.
 - This confirms CI/isolated SQL and tests only. No migration was applied to remote Supabase; no worker/writer or autonomy flag was enabled; execution remains `executionAllowed=false`.
 - Next security gate: prove the dedicated workflow's real `workflow_dispatch` OIDC identity, then design and validate a trusted host-side sandbox attestation path. Do not treat the earlier `push` OIDC proof as equivalent.
+
+
+## Dedicated OIDC workflow expression correction — 2026-12-29
+
+- Audited `.github/workflows/autonomiq-development-agent.yml` and found five GitHub Actions expressions escaped with a literal backslash (`\\${{ ... }}`), which would prevent correct runtime interpolation of the concurrency ref and OIDC context environment variables. Restored the five expressions to native `${{ ... }}` syntax.
+- The workflow remains restricted to `workflow_dispatch`, exact repository `ikerato/Autonomiq`, and `refs/heads/feature/auth-recovery-test`; permissions remain `contents: read` plus job-scoped `id-token: write` for identity proof only. No write token, deploy, secret or execution permission was added.
+- Code commit `cbc82d3a3d39c453fd003acfa257977a215789c5` triggered AUTONOMIQ branch checks CI #1490. Its run is queued at documentation time. The actual dedicated `workflow_dispatch` OIDC proof is still not performed; the available GitHub connection exposes read/rerun operations but no workflow-dispatch action.
+- To complete the real identity proof, owner intervention will be required once: GitHub → Actions → “AUTONOMIQ Development Agent - OIDC identity check” → Run workflow → select `feature/auth-recovery-test` → Run workflow. This only requests/verifies a short-lived OIDC identity and explicitly performs no task execution or repository writes.
