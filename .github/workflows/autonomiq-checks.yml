@@ -59,6 +59,9 @@ jobs:
       - name: Verify offline development-agent change proposal contract
         run: node tests/development-agent-proposal-contract.spec.cjs
 
+      - name: Verify scoped owner approval contract without execution
+        run: node tests/development-agent-owner-approval-contract.spec.cjs
+
       - name: Verify development agent CI isolation and checkout credentials
         run: node tests/development-agent-sandbox-policy.spec.cjs
 
