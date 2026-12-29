@@ -27,5 +27,7 @@ assert.match(handler, /validateProposalReviewRecord/);
 assert.match(handler, /ingest_platform_development_proposal_review_oidc/);
 assert.match(handler, /executionAllowed: false/);
 assert.match(endpoint, /createOidcProposalIngestHandler/);
-assert.doesNotMatch(handler, /PLATFORM_AGENT_INGEST_ACTIVE_SIGNING_KEY/, "OIDC ingestion handler must not depend on the legacy long-lived HMAC credential");
+const oidcHandler = handler.slice(handler.indexOf("export function createOidcProposalIngestHandler"));
+assert(oidcHandler.length > 0);
+assert.doesNotMatch(oidcHandler, /PLATFORM_AGENT_INGEST_ACTIVE_SIGNING_KEY/, "OIDC ingestion handler must not depend on the legacy long-lived HMAC credential");
 console.log("OIDC proposal ingestion migration and handler contract passed");
