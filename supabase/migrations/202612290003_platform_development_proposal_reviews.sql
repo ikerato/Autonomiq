@@ -45,7 +45,7 @@ create table if not exists public.platform_development_proposal_reviews (
   check (record_payload->'proposal'->>'taskId' = task_id),
   check (record_payload->'proposal'->>'path' = path),
   check (length(record_payload->'proposal'->>'summary') between 8 and 500),
-  check (record_payload->'proposal'->>'baseBlobSha' ~ '^[a-f0-9]{40}
+  check (length(record_payload->'proposal'->>'baseBlobSha') = 40 and record_payload->'proposal'->>'baseBlobSha' ~ '^[a-f0-9]{40}'),
   check (jsonb_typeof(record_payload->'preview') = 'object'),
   check (jsonb_object_length(record_payload->'preview') = 6),
   check (record_payload->'preview' ?& array[
