@@ -39,6 +39,8 @@ assert.equal(result.taskDraft.executionAllowed, false);
 assert.equal(result.taskDraft.sideEffectsPerformed, false);
 assert.equal(result.verification.accepted, true);
 assert.equal(verifyReadOnlyTaskDraft(result.taskDraft).accepted, true);
+assert.equal(verifyReadOnlyTaskDraft(null).error, "task_draft_schema_invalid");
+assert.equal(verifyReadOnlyTaskDraft([]).error, "task_draft_schema_invalid");
 
 const repeat = createReadOnlyTaskDraft(input);
 assert.equal(repeat.taskDraft.taskDraftId, result.taskDraft.taskDraftId);
