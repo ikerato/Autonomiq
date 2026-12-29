@@ -171,6 +171,44 @@ Deno.test("GitHub Actions OIDC verifier fails closed when JWKS cannot be retriev
   }
 });
 
+Deno.test("GitHub Actions OIDC verifier rejects HTTP redirects for discovery and JWKS", async () => {
+  const f = await fixture();
+  const redirectedDiscovery = await verifyGitHubActionsOidcToken(f.token, expected, {
+    now: () => now,
+    fetchImpl: async () => Response.redirect("https://attacker.example/oidc", 302),
+  });
+  if (redirectedDiscovery.verified) throw new Error("OIDC discovery redirects must be rejected");
+
+  const redirectedJwks = await verifyGitHubActionsOidcToken(f.token, expected, {
+    now: () => now,
+    fetchImpl: async (input: RequestInfo | URL) => String(input).endsWith("openid-configuration")
+      ? new Response(JSON.stringify({
+        issuer: "https://token.actions.githubusercontent.com",
+        jwks_uri: "https://token.actions.githubusercontent.com/.well-known/jwks",
+        id_token_signing_alg_values_supported: ["RS256"],
+      }), { status: 200 })
+      : Response.redirect("https://attacker.example/keys", 302),
+  });
+  if (redirectedJwks.verified) throw new Error("JWKS redirects must be rejected");
+});
+
+Deno.test("GitHub Actions OIDC verifier enforces streamed response size limits without content-length", async () => {
+  const f = await fixture();
+  const result = await verifyGitHubActionsOidcToken(f.token, expected, {
+    now: () => now,
+    fetchImpl: async () => new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(64 * 1024));
+        controller.enqueue(new Uint8Array(64 * 1024));
+        controller.close();
+      },
+    }), { status: 200 }),
+  });
+  if (result.verified || result.reason !== "oidc_discovery_too_large_or_invalid") {
+    throw new Error("oversized streamed discovery response must be rejected");
+  }
+});
+
 Deno.test("GitHub Actions OIDC verifier rejects a discovery document that redirects trust or changes algorithms", async () => {
   const f = await fixture();
   const result = await verifyGitHubActionsOidcToken(f.token, expected, {
