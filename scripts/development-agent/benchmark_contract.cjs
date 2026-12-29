@@ -24,6 +24,12 @@ function isSafePath(value) {
   return ALLOWED_PATH_PREFIXES.some((prefix) => value.startsWith(prefix));
 }
 
+function isSafeDiffPath(value) {
+  return typeof value === "string" &&
+    (value.startsWith("docs/") || value.startsWith("tests/")) &&
+    isSafePath(value);
+}
+
 function validateUnifiedDiff(filePath, diff) {
   const errors = [];
   if (typeof diff !== "string" || diff.includes("\0") ||
@@ -92,6 +98,7 @@ function validateAgentProposal(proposal) {
       }
       if (Object.keys(action).some((key) => !["type", "path"].includes(key))) errors.push(`actions[${index}] has unsupported fields`);
       if (typeof action.path !== "string" || !isSafePath(action.path)) errors.push(`actions[${index}] has a disallowed path`);
+      if (action.type === "propose_diff" && !isSafeDiffPath(action.path)) errors.push(`actions[${index}] may propose diffs only under docs/ or tests/`);
     }
   }
   if (Array.isArray(proposal.files) && new Set(proposal.files.filter((file) => file && typeof file.path === "string").map((file) => file.path)).size !== proposal.files.length) errors.push("files must not contain duplicate paths");
@@ -99,7 +106,7 @@ function validateAgentProposal(proposal) {
     errors.push("files must be an array of at most 4 entries");
   } else {
     for (const [index, file] of proposal.files.entries()) {
-      if (!file || typeof file !== "object" || Array.isArray(file) || Object.getPrototypeOf(file) !== Object.prototype || !isSafePath(file.path)) {
+      if (!file || typeof file !== "object" || Array.isArray(file) || Object.getPrototypeOf(file) !== Object.prototype || !isSafeDiffPath(file.path)) {
         errors.push(`files[${index}] has a disallowed path`);
         continue;
       }
@@ -140,4 +147,4 @@ function scoreAgentProposal(proposal) {
   };
 }
 
-module.exports = { validateAgentProposal, scoreAgentProposal, isSafePath, validateUnifiedDiff };
+module.exports = { validateAgentProposal, scoreAgentProposal, isSafePath, isSafeDiffPath, validateUnifiedDiff };
