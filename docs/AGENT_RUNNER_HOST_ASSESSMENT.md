@@ -92,3 +92,8 @@ This is a host recommendation, not authorization to create a secret, add a crede
 ## Gemini proposal generation boundary — CI #1346
 
 The Gemini proposal adapter and request body are validated offline. Model calls remain disabled, no provider credentials are read, and no repository source is transmitted. CI #1346 passed 3/3 jobs. A future live connection must use short-lived runner identity, owner-bound policy, durable budget reservation and a verified no-billing/free-tier configuration.
+
+
+## OIDC proposal ingestion boundary — CI #1361
+
+An OIDC-only proposal-ingestion endpoint and atomic SQL RPC now exist in the test branch. The handler validates the signed GitHub identity, active owner policy, membership, and proposal base SHA. CI passed 3/3, including local isolated migrations and 36 Deno tests. This is not a live GitHub runner integration: the dedicated workflow file is absent, tests use synthetic JWTs/mock JWKS, and no \`id-token: write\` permission or endpoint feature flag has been enabled. No deployment, remote migration, or secret creation.
