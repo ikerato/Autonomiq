@@ -15253,3 +15253,6 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se añadió tests/development-agent-roadmap-planner.spec.cjs y se integró en CI. El primer resultado de CI #1368 sigue validando el workflow OIDC y el playbook; el selector se añadirá a la siguiente validación.
 - La primera selección prevista es PRODUCT-01: auditar la cobertura i18n y su evidencia actual antes de decidir si hay trabajo pendiente. AGENT-01 queda bloqueada para la prueba live OIDC por la necesidad de registrar workflow_dispatch en la rama predeterminada; no se toca main.
 - El selector reduce la necesidad de que el propietario proporcione contexto, pero no convierte aún el agente en ejecutor autónomo. Sigue siendo necesario conectar selección, generador, workspace, sandbox, revisión y persistencia bajo gates independientes.
+
+
+- CI #1376, run 52568396537, commit d87f4d42efdd6db8e12c663fb9196bb618e20867: 3/3 jobs success. The dependency-aware roadmap planner contract passed, including dependency/cycle validation, owner-gate handling and safe fallback to PRODUCT-01. The first planner test run exposed a null dereference in the test assertion; it was corrected before the green run. CI does not execute the selected task.
