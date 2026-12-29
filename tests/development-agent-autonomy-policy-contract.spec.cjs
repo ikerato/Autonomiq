@@ -25,7 +25,9 @@ const policy = {
   allowedOperations: ["isolated_patch", "run_tests", "generate_report"],
 };
 policy.signature = signAutonomyPolicyForTrustedServer(policy, signingKey);
-assert.equal(verifyAutonomyPolicy({ policy, signingKey, nowMs }).verified, true);
+assert.equal(verifyAutonomyPolicy({ policy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test" }).verified, true);
+assert.equal(verifyAutonomyPolicy({ policy, signingKey, nowMs, expectedOwnerSubject: "owner:someone-else" }).verified, false);
+
 
 const task = {
   taskId: "TASK-DEV-101",
@@ -47,7 +49,7 @@ const runtime = {
   emergencyStopActive: false,
   killSwitchActive: false,
 };
-const allowed = evaluateAutonomyTask({ policy, signingKey, nowMs, task, runtime });
+const allowed = evaluateAutonomyTask({ policy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test", task, runtime });
 assert.equal(allowed.state, "preauthorized_scope_match");
 assert.equal(allowed.approvalRequired, false, "in-scope work must not require per-task owner approval");
 assert.equal(allowed.policyScopeMatched, true);
@@ -67,40 +69,50 @@ const outOfScope = [
 ];
 for (const [candidate, environment, expected] of outOfScope) {
   assert.equal(evaluateAutonomyTask({
-    policy, signingKey, nowMs, task: candidate, runtime: environment,
+    policy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test", task: candidate, runtime: environment,
   }).state, expected);
 }
 
 assert.equal(evaluateAutonomyTask({
-  policy, signingKey, nowMs,
+  policy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test",
   task,
   runtime: { ...runtime, networkEnabled: true },
 }).reason, "sandbox_isolation_requirements_not_met");
 assert.equal(evaluateAutonomyTask({
-  policy, signingKey, nowMs,
+  policy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test",
   task,
   runtime: { ...runtime, credentialsPresent: true },
 }).reason, "sandbox_isolation_requirements_not_met");
 assert.equal(evaluateAutonomyTask({
-  policy, signingKey, nowMs,
+  policy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test",
   task,
   runtime: { ...runtime, baseCiSha: "b".repeat(40) },
 }).reason, "base_ci_not_successful_for_exact_sha");
 assert.equal(evaluateAutonomyTask({
-  policy, signingKey, nowMs,
+  policy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test",
   task,
   runtime: { ...runtime, killSwitchActive: true },
 }).state, "paused");
 
+
+assert.equal(evaluateAutonomyTask({
+  policy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test", task,
+  runtime: { ...runtime, killSwitchActive: undefined },
+}).reason, "runtime_attestation_invalid");
+assert.equal(evaluateAutonomyTask({
+  policy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test", task,
+  runtime: { isolatedCheckout: true, networkEnabled: false, credentialsPresent: false, baseCiStatus: "success", baseCiSha: task.baseSha, emergencyStopActive: false },
+}).reason, "runtime_attestation_invalid");
+
 const tamperedPolicy = { ...policy, maxChangedLines: 100 };
 assert.equal(verifyAutonomyPolicy({
-  policy: tamperedPolicy, signingKey, nowMs,
+  policy: tamperedPolicy, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test",
 }).verified, false);
 assert.equal(verifyAutonomyPolicy({
   policy: { ...policy, expiresAt: nowMs - 1, signature: signAutonomyPolicyForTrustedServer(
     { ...policy, expiresAt: nowMs - 1 }, signingKey,
   ) },
-  signingKey, nowMs,
+  signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test",
 }).verified, false);
 assert.equal(verifyAutonomyPolicy({
   policy, signingKey: "wrong-key-with-more-than-thirty-two-bytes", nowMs,
@@ -112,7 +124,7 @@ assert.equal(verifyAutonomyPolicy({ policy: extraField, signingKey, nowMs }).ver
 
 assert.throws(() => signAutonomyPolicyForTrustedServer(policy, "short"), /signing_key_invalid/);
 assert.equal(evaluateAutonomyTask({
-  policy: { ...policy, signature: "0".repeat(64) }, signingKey, nowMs, task, runtime,
+  policy: { ...policy, signature: "0".repeat(64) }, signingKey, nowMs, expectedOwnerSubject: "owner:synthetic-test", task, runtime,
 }).state, "blocked");
 
 console.log("Owner-signed bounded autonomy policy contract passed");
