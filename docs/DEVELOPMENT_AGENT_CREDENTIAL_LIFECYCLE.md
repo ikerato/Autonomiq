@@ -65,3 +65,5 @@ No Supabase secret changes, function deployment, runner secret injection, endpoi
 ## Short-lived GitHub Actions workload identity — design checkpoint (2026-12-29)
 
 Prefer GitHub Actions OIDC over introducing a long-lived shared HMAC credential for runner identity. A pure verifier now validates GitHub's pinned issuer/discovery/JWKS and RS256 signature, plus exact audience, immutable repository subject, owner/repository IDs, ref, commit SHA, workflow path/SHA, `workflow_dispatch`, hosted runner, and bounded time claims. This is code/test work only: no OIDC token has been requested, no workflow has `id-token: write`, no Supabase endpoint is connected, and no secret or credential has been created. The `jti` replay ledger is still a required next gate. Identity verification alone never authorizes task execution.
+
+Verifier tests passed in CI #1296 (3/3 jobs); all signatures and claims were synthetic. No real OIDC token requested, no workflow has `id-token: write`, no secret created, and no server endpoint integration or replay ledger is active.
