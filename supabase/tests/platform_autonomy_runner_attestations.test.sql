@@ -34,6 +34,7 @@ select is(public.issue_platform_autonomy_policy(
     'policyId','AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
     'repository','ikerato/Autonomiq',
     'branch','feature/auth-recovery-test',
+    'sourceCommitSha',repeat('a',40),
     'ownerSubject','95000000-0000-4000-8000-000000000001',
     'issuedAt',(extract(epoch from date_trunc('milliseconds',now()))*1000)::bigint,
     'expiresAt',(extract(epoch from expiry.ts)*1000)::bigint,
