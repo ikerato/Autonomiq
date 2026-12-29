@@ -47,6 +47,9 @@ jobs:
       - name: Verify live OIDC workflow and complete development roadmap contract
         run: node tests/development-agent-live-oidc-workflow.spec.cjs
 
+      - name: Verify dependency-aware autonomous roadmap planner
+        run: node tests/development-agent-roadmap-planner.spec.cjs
+
       - name: Verify read-only development runner bootstrap contract
         run: node tests/development-agent-runner-bootstrap.spec.cjs
 
