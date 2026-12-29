@@ -411,3 +411,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Extended OIDC ingestion tests with a synthetic Docker inspection evidence fixture and assertions that the evidence/digest are sent to the atomic RPC. Missing, malformed, tampered, identity-mismatched or unsafe evidence is expected to fail closed.
 - Security boundary remains explicit: server verifies the OIDC JWT and evidence digest/policy, but does not independently query Docker. Trust still depends on the trusted workflow host being the only submitter and keeping the token outside the worker. End-to-end real workflow proof is still blocked by default-branch workflow registration; no host_authenticated claim or execution permission.
 - CI pending for code commits `d0da78b`, `b151bd2`, `e36ae88`, `ece84c5`. All feature flags remain disabled; no secrets, remote migrations, deployments, worker activation or production writes.
+
+
+## CI correction — migration version collision and OIDC test fixtures — 2026-12-29
+
+- CI #1509 exposed two real issues: two local migrations shared version `202612290008`, and two OIDC negative-path tests had not yet included the now-required sandbox evidence envelope. The sandbox evidence verifier's four standalone tests passed; the failures were the two outdated handler fixtures plus the migration collision.
+- Renamed the new sandbox evidence migration to `202612290009_platform_sandbox_attestation_ingest.sql` to avoid collision with the existing `202612290008_user_preferences_delete_policy.sql`. Updated the two negative-path test requests to include valid synthetic sandbox evidence, so they exercise the intended replay/base-SHA rejection rather than fail early on missing evidence.
+- CI #1510 still reported those two test failures because it ran before the fixture correction. A new run after commits `f112ec9` and `0de0103` is required. The isolated Postgres job also failed on the duplicate migration version in #1508/#1509; the renamed migration should resolve that, pending CI confirmation.
+- No remote migration or production action. Feature flags and autonomous task queue remain disabled.
