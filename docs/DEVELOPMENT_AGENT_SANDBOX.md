@@ -160,3 +160,8 @@ The adapter builds a bounded Gemini REST request offline but explicitly marks mo
 ## OIDC-bound proposal ingestion — CI #1361
 
 The new \`platform-proposal-ingest-oidc\` Edge Function validates a GitHub Actions JWT, the active owner-bound policy, and the exact proposal base SHA. It calls one service-role-only SQL RPC that consumes the one-run identity and inserts the pending review in a single transaction. Tests use synthetic JWTs and mocked JWKS; no real GitHub token was issued. The endpoint remains gated off, no workflow has \`id-token: write\`, and no remote migration or deployment occurred.
+
+
+## Manual OIDC identity workflow — 2026-12-29
+
+A manual-only GitHub Actions workflow now requests a short-lived OIDC token and verifies it using the existing RS256 verifier. Its only elevated permission is job-scoped id-token: write; repository contents remain read-only, checkout credentials are not persisted, and the token is neither printed nor stored. The token is not passed into Docker or any worker. The workflow does not invoke Supabase, run a proposal writer, or grant execution. It has not yet been run against a live token.
