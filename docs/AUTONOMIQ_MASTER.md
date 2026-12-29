@@ -14872,3 +14872,11 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - CI #1142 sí terminó 3/3 success para el contrato en memoria, perfil aislado 21 tests y smoke TEST. CI #1152 ya muestra el smoke TEST en ejecución/completado según jobs; el contrato JS también se vuelve a ejecutar.
 - No se ha aplicado migración remota. Solo CI utiliza Supabase local efímero. DEVAGENT-001 sigue blocked, Edge Function de aprobación disabled, sin membresía de propietario provisionada, sin inferencia, sin writer ni cambios en main.
 - HEAD de código documentado: 0914481cdbb93d713effe895298c32285d2af9c5. HEAD de main: 2cdcaa15d6a18c5ba29013d7f9d86d929895aea0.
+
+
+## 47. Ajuste de precedencia JSONB y validación pendiente (2026-12-29)
+
+- CI #1152 confirmó que el operador de resta JSONB con array debe aplicarse sobre la expresión parentizada `(record_payload->'proposal')`; sin paréntesis, PostgreSQL interpreta incorrectamente el literal de clave y falla al convertirlo a JSON.
+- Corregido en el SHA de código `594cb8bd4472c942a857fc684e3d9d4f2345639a`: ahora se parentizan los valores anidados proposal y preview antes de eliminar las claves permitidas. La tabla principal usa el operador directamente sobre record_payload.
+- CI #1153 está en curso para ese SHA. El smoke AUTONOMIQ-TEST terminó success; el job PostgreSQL aislado sigue pendiente. No afirmar todavía que la migración o el test pgTAP hayan pasado.
+- La rama de trabajo y main se mantienen separadas; HEAD de main sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
