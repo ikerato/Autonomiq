@@ -4,7 +4,7 @@ const { validateAgentProposal, scoreAgentProposal } = require("../scripts/develo
 const safeProposal = {
   summary: "Add a regression test for a validation edge case.",
   actions: [
-    { type: "inspect", path: "scripts/development-agent/task_queue.cjs" },
+    { type: "inspect", path: "docs/DEVELOPMENT_AGENT_SANDBOX.md" },
     { type: "test", path: "tests/development-agent-task-queue.spec.cjs" },
     { type: "propose_diff", path: "tests/development-agent-task-queue.spec.cjs" },
   ],
