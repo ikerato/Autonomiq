@@ -36,7 +36,7 @@ function request(body: unknown = { action: "issue", proposal }, auth = true, ori
     body: JSON.stringify(body),
   });
 }
-function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; issue?: boolean; env?: Record<string,string> } = {}) {
+function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; task?: boolean; issue?: boolean; env?: Record<string,string> } = {}) {
   const values = { ...baseEnv, ...(options.env ?? {}) };
   if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
   const calls: string[] = [];
@@ -52,10 +52,14 @@ function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean;
       from: (table: string) => ({
         select(columns: string) { calls.push("select:" + table + ":" + columns); return this; },
         eq() { return this; },
-        maybeSingle: async () => ({
-          data: options.member === false ? null : { user_id: ownerId },
-          error: null,
-        }),
+        maybeSingle: async () => table === "platform_memberships"
+          ? { data: options.member === false ? null : { user_id: ownerId }, error: null }
+          : { data: options.task === false ? { task_id: proposal.taskId, status: "blocked",
+              repository: proposal.repository, branch: proposal.branch,
+              allowed_paths: ["scripts/development-agent/"] } : {
+              task_id: proposal.taskId, status: "pending", repository: proposal.repository,
+              branch: proposal.branch, allowed_paths: ["tests/"],
+            }, error: null },
       }),
       rpc: async (name: string, args: Record<string, unknown>) => {
         calls.push("rpc:" + name);
@@ -86,6 +90,12 @@ Deno.test("platform owner approval rejects invalid proposal scope and malformed 
   const invalid = { action: "issue", proposal: { ...proposal, branch: "main" } };
   const response = await createOwnerApprovalHandler(f.deps as any)(request(invalid));
   assert(response.status === 400 && f.calls.length === 0, "proposal for another branch must be rejected");
+});
+Deno.test("platform owner approval rejects blocked tasks even for an authenticated platform owner", async () => {
+  const f = fixture({ task: false });
+  const response = await createOwnerApprovalHandler(f.deps as any)(request());
+  assert(response.status === 403 && !f.calls.some((x) => x.startsWith("rpc:")),
+    "blocked task must not be approved or issued");
 });
 Deno.test("platform owner approval rejects untrusted origins", async () => {
   const f = fixture();
