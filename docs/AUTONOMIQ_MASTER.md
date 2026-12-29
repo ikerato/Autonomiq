@@ -14445,3 +14445,10 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Se sustituyó el parser permisivo por uno estricto: normaliza CRLF, exige exactamente una pareja `--- a/<ruta>` / `+++ b/<misma-ruta>`, cabeceras adyacentes, rechaza metadatos extendidos (incluidos `diff --git`, cambios de modo, rename/copy), rutas absolutas/traversal/backslash y cualquier segunda pareja de cabeceras que intente introducir otro archivo.
 - Se añadió un test de ataque multiarchivo oculto dentro de un único `file.diff`. Esto mantiene los límites de solo-propuesta; no aplica el diff.
 - Commits: parser `118e470dad8599638f48285fd2442ffff298021f`; tests `1ed413be8bdbca03ea7cce50ac38595afd2f6f9f`. CI pendiente.
+
+
+### Ajuste de diagnóstico de diff de borrado — 2026-12-29
+
+- El CI `52414101612` superó sandbox, queue/bootstrap y smoke, pero falló en el test de borrado porque el parser estricto ya lo rechazaba por ruta `/dev/null` con un diagnóstico genérico; el test esperaba el motivo explícito de creación/borrado.
+- Se mantiene el rechazo y se mejora el diagnóstico para identificar `/dev/null` como operación prohibida de alta/baja. No se ha relajado ninguna regla.
+- Commit `f9399e13fcc9176532209210d170c451cafb5688`; nueva ejecución CI pendiente.
