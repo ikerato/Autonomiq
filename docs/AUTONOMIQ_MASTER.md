@@ -15363,3 +15363,16 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Confirmado: `.github/autonomiq-development-tasks.json` mantiene `enabled=false`; automatización programada pausada. OIDC proposal ingest está feature-gated off; writer y ejecución autónoma siguen desactivados.
 - El siguiente trabajo técnico seguro se mantiene en el agente interno: formalizar el contrato de handoff/identidad efímera y replay resistance sin otorgar ejecución ni escritura. Owner Control Plane permanece como diseño; se debe abordar después con una UI privada read-only y datos server-side reales.
 - No se hicieron escrituras en `main`, no hubo merge, deploy, migraciones remotas, cambios de secretos, pagos ni comunicaciones externas. Presupuesto permanece 0 €.
+
+
+
+## 85. Verificación OIDC real mediante CI push y auditoría de estado (2026-12-29)
+
+- HEAD de la rama auditado: `5bccd27ebd35cf90da5580f6a77f6b1ce6988750`; HEAD de `main`: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+- GitHub Actions run #1422 (run ID `52595127811`) para ese HEAD terminó **4/4 jobs success**: `static-checks`, `Optional real GitHub OIDC identity proof (no Supabase call)`, `deployed-test-smoke` y `resend-postgres-isolated`.
+- El job solicitó un token OIDC real y verificó repositorio, IDs, rama, SHA, workflow y evento `push`. El token no se imprimió ni persistió; no hubo llamada a Supabase ni permiso de escritura. `executionAllowed=false`.
+- El workflow manual `workflow_dispatch` sigue sin poder ejecutarse desde esta rama porque GitHub exige que se encuentre en la rama predeterminada. No modificar `main` ni fusionar sin autorización.
+- Comparación observada: `feature/auth-recovery-test` está **2309 ahead / 5 behind** respecto de `main` (`diverged`). No sincronizar, rebasear ni fusionar automáticamente.
+- `.github/autonomiq-development-tasks.json` mantiene `enabled=false`; automatización programada pausada. Ingesta OIDC protegida por flags apagadas; writer y ejecución autónoma siguen desactivados.
+- Siguiente trabajo seguro: formalizar contrato de handoff efímero runner→sandbox con anti-replay, expiración, audience y hash/SHA exacto, siempre offline/fail-closed. Owner Control Plane sigue como diseño.
+- Sin escrituras en `main`, merge, deploy, migraciones remotas, cambios de secretos, pagos ni comunicaciones externas. Presupuesto 0 €.
