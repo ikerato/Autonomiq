@@ -42,7 +42,7 @@ async function tokenFixture() {
 }
 async function fixture(options:{enabled?:boolean;rpc?:boolean}={}) {
  const active=await policyFixture(),token=await tokenFixture(),calls:any[]=[];
- const values:Record<string,string>={APP_ALLOWED_ORIGINS:"https://app.example.test",SUPABASE_URL:"https://project.supabase.co",SUPABASE_SERVICE_ROLE_KEY:"synthetic-service-role",PLATFORM_AUTONOMY_POLICY_SIGNING_KEY:signingKey,PLATFORM_AGENT_OIDC_INGEST_ENABLED:options.enabled===false?"false":"true"};
+ const values:Record<string,string>={APP_ALLOWED_ORIGINS:"https://app.example.test",SUPABASE_URL:"https://project.supabase.co",SUPABASE_SERVICE_ROLE_KEY:"synthetic-service-role",PLATFORM_AUTONOMY_POLICY_SIGNING_KEY:signingKey,PLATFORM_AUTONOMY_POLICY_ENABLED:"true",PLATFORM_AUTONOMY_OIDC_ATTESTATION_ENABLED:"true",PLATFORM_AGENT_OIDC_INGEST_ENABLED:options.enabled===false?"false":"true"};
  const deps={env:(name:string)=>values[name],now:()=>now,crypto,fetchImpl:token.fetchImpl,createAdmin:()=>({from:(table:string)=>{let query:any;const result=table==="platform_autonomy_policies"?active:{user_id:ownerId};query={select(){return query;},eq(){return query;},is(){return query;},maybeSingle:async()=>({data:result,error:null})};return query;},rpc:async(name:string,args:Record<string,unknown>)=>{calls.push({name,args});return {data:options.rpc===false?false:true,error:null};}})};
  return {deps,calls,token:token.token};
 }
