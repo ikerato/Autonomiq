@@ -79,11 +79,10 @@ function validateDockerInspection(inspected, expected) {
   const security = Array.isArray(host.SecurityOpt) ? host.SecurityOpt : [];
   const caps = Array.isArray(host.CapDrop) ? host.CapDrop : [];
   const expectedEnv = [
+    ...(Array.isArray(expected.baseImageEnv) ? expected.baseImageEnv : []),
     "HOME=/tmp",
     "AUTONOMIQ_CHECKOUT_EXPECTED_SHA=" + expected.commitSha,
   ].sort();
-  const customEnv = env.filter((value) => !value.startsWith("PATH=")).sort();
-  const pathEntries = env.filter((value) => value.startsWith("PATH="));
   const command = ["node", "scripts/development-agent/sandbox_validation_entrypoint.cjs", PROFILE];
   const mount = mounts.length === 1 ? mounts[0] : null;
   const tmpfs = host.Tmpfs ?? {};
@@ -93,7 +92,7 @@ function validateDockerInspection(inspected, expected) {
   if (config.User !== expected.user) errors.push("docker_container_user_mismatch");
   if (config.WorkingDir !== "/repo") errors.push("docker_container_workdir_mismatch");
   if (JSON.stringify(config.Cmd) !== JSON.stringify(command)) errors.push("docker_container_command_mismatch");
-  if (JSON.stringify(customEnv) !== JSON.stringify(expectedEnv) || pathEntries.length !== 1) errors.push("docker_container_environment_mismatch");
+  if (!Array.isArray(expected.baseImageEnv) || JSON.stringify([...env].sort()) !== JSON.stringify(expectedEnv)) errors.push("docker_container_environment_mismatch");
   if (host.NetworkMode !== "none") errors.push("docker_network_not_disabled");
   if (host.ReadonlyRootfs !== true) errors.push("docker_rootfs_not_readonly");
   if (host.Privileged === true) errors.push("docker_privileged_mode_forbidden");
@@ -242,6 +241,15 @@ function runIsolatedValidation(context, dependencies = {}) {
     const uid = typeof process.getuid === "function" ? process.getuid() : 0;
     const gid = typeof process.getgid === "function" ? process.getgid() : 0;
     if (uid === 0) throw new Error("sandbox_host_must_not_run_as_root");
+    failureStage = "verify_pinned_sandbox_image_environment";
+    const imageConfigText = run("docker", ["image", "inspect", imageId], 30000, 1024 * 1024);
+    let imageConfig;
+    try { imageConfig = JSON.parse(imageConfigText); } catch { throw new Error("sandbox_image_config_invalid"); }
+    const baseImageEnv = imageConfig?.[0]?.Config?.Env;
+    if (!Array.isArray(baseImageEnv) || baseImageEnv.some((value) =>
+      typeof value !== "string" || /(TOKEN|SECRET|API_KEY|PASSWORD|CREDENTIAL)/i.test(value))) {
+      throw new Error("sandbox_image_environment_invalid");
+    }
     const args = buildDockerArgs({ imageId, checkoutPath: checkout, cidFile, uid, gid, commitSha: context.commitSha });
     failureStage = "execute_read_only_sandbox";
     const docker = spawn("docker", args, {
@@ -260,7 +268,7 @@ function runIsolatedValidation(context, dependencies = {}) {
     try { inspected = JSON.parse(inspectedText); } catch { throw new Error("sandbox_docker_inspect_invalid"); }
     const hostVerification = validateDockerInspection(inspected, {
       containerId, imageId, commitSha: context.commitSha,
-      checkoutPath: checkout, user: `${uid}:${gid}`, exitCode: docker.status,
+      checkoutPath: checkout, user: `${uid}:${gid}`, exitCode: docker.status, baseImageEnv,
     });
     if (!hostVerification.accepted) throw new Error("sandbox_host_attestation_rejected:" + hostVerification.errors.join(","));
     failureStage = "validate_sandbox_report";
