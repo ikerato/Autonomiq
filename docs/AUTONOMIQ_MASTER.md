@@ -15409,3 +15409,13 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - La ingesta OIDC actual valida token GitHub server-side, política firmada y replay de identidad. Todavía no prueba criptográficamente rootless, aislamiento del workspace, ausencia de credenciales y red deshabilitada del sandbox. El contrato offline solo compara objetos de evidencia que deben venir de fuentes confiables; no autentica esos objetos.
 - Estado de seguridad sin cambios: `enabled=false` en la cola, workers y writer desactivados, `executionAllowed=false`, Owner Approval separado, sin secretos/flags nuevos, sin llamadas a Supabase desde el bot, sin migraciones remotas, deploy, merge ni escrituras en `main`.
 - Siguiente paso seguro: diseñar y testear un contrato cruzado para un registro server-side de sandbox attestation ligado al SHA exacto y a la identidad OIDC ya verificada; incluir nonce/anti-replay atómico, expiración, audience, run/attempt y política canónica. Primero tests offline/CI; no activar endpoints ni servicios.
+
+
+## 88. Alineación del contrato handoff con la frontera OIDC existente (2026-12-29)
+
+- Se alinearon los valores del contrato offline con los valores canónicos de la ingesta/verificador existentes: audience `autonomiq-development-agent`, `policyId` `AUP-` + exactamente 32 hex y `workflowRef` exacto `ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test`.
+- Se actualizaron los fixtures de prueba para usar esos valores. La validación del workflow ahora rechaza cualquier otro workflowRef; no basta con que pertenezca a la rama.
+- Cambios realizados únicamente en `feature/auth-recovery-test`. CI nuevo pendiente; no declarar validado hasta que GitHub Actions ejecute el test actualizado.
+- Esto resuelve el drift de formato detectado, pero NO integra todavía la attestation del sandbox con Supabase ni prueba su autenticidad. La evidencia host-side actual sigue etiquetada como `host_observed_unverified` y no debe aceptarse como prueba server-side.
+- Cola `enabled=false`; workers, writer e ingesta permanecen desactivados. Sin secretos, llamadas a Supabase desde el bot, migraciones remotas, deploy, merge ni cambios en `main`. Owner Approval permanece independiente.
+- Próximo bloque seguro: auditar el contrato real de la attestation host-side y diseñar una prueba offline de encadenamiento OIDC verificada → inspección host Docker → digest de evidencia → consumo anti-replay, sin crear confianza a partir de datos controlados por worker.
