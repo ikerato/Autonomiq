@@ -91,7 +91,7 @@ end;
 $function$;
 
 revoke all on function public.ingest_platform_development_proposal_review_oidc(
-  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz,jsonb,text,jsonb
+  text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz,jsonb,jsonb,text,jsonb
 ) from public, anon, authenticated;
 grant execute on function public.ingest_platform_development_proposal_review_oidc(
   text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz,jsonb
@@ -100,7 +100,7 @@ grant execute on function public.ingest_platform_development_proposal_review_oid
 comment on function public.ingest_platform_development_proposal_review_oidc(
   text,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,text,integer,timestamptz,timestamptz,jsonb
 ) is
-  'Atomically consumes a verified one-run GitHub Actions OIDC identity and stores one pending proposal review with sandbox inspection evidence. Never grants approval or execution.';
+  'Atomically consumes a verified one-run GitHub Actions OIDC identity and stores one pending proposal review. Never grants approval or execution.';
 
      or p_sandbox_attestation->>'inspectionSha256' is distinct from p_sandbox_inspection_sha256
      or p_sandbox_attestation->>'repository' is distinct from p_repository
