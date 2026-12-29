@@ -346,3 +346,13 @@ Implementar un esquema de cola versionada y un selector puro de tareas con tests
 - No se ha realizado inferencia real, petición HTTP, lectura de secretos, creación de token, gasto, despliegue ni escritura automática. El test usa una respuesta sintética en memoria.
 - Estado de ejecución sin cambios: cola `enabled: false`, rama fijada a `feature/auth-recovery-test`, máximo una tarea por ejecución; `DEVAGENT-001` `blocked`; bootstrap read-only; sin writer ni permisos de escritura del agente.
 - Próximo paso técnico: verificar el CI del puente y, si pasa, completar el bootstrap read-only/dispatcher de una tarea acotada y sus controles de cancelación, timeout y auditoría. La cola seguirá apagada hasta completar revisión de seguridad independiente y autorización.
+
+
+## 24. Transporte conectado al runner offline — 2026-12-29
+
+- Actualizado `scripts/development-agent/benchmark_runner.cjs` para aceptar dos entradas: respuestas guardadas mediante el campo `payload` (comportamiento previo) o resultados ya obtenidos mediante `transportResult`. Para estos últimos reutiliza `evaluateWorkersAITransportResult`, que delega en el adaptador/evaluador existente.
+- El runner no invoca `createWorkersAITransport`, no hace `fetch`, no recibe tokens ni llama a proveedores. Solo evalúa un resultado que le hayan pasado. Los campos de salida continúan forzando `executable: false`, `approvalRequired: true`, `modelCallsPerformed: false` y `diffsApplied: false`.
+- Añadido test de integración sintético en `tests/development-agent-benchmark-runner.spec.cjs` para comprobar el recorrido del resultado del transporte dentro del runner. CI del nuevo commit está en cola; no declarar validación hasta su finalización.
+- Run #1021 (`52417599238`, SHA `a5dcbb224766c4257cf07e35a14dce6861fb007b`), correspondiente al puente aislado anterior, seguía en curso al momento de esta actualización; el paso específico del pipeline había terminado `success`, pero el workflow global seguía pendiente.
+- No se realizan inferencias, red, lectura de secretos, ejecución de tareas, aplicación de diffs, creación de commits por el agente ni gasto. Cola sigue `enabled: false`, `DEVAGENT-001` `blocked`.
+- Próximo bloque: verificar CI completo; luego construir un planificador read-only capaz de priorizar tareas verificables del repo sin ejecutar acciones. La activación de cualquier tarea real seguirá bloqueada hasta revisar autorización, aislamiento y auditoría.
