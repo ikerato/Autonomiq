@@ -14677,3 +14677,17 @@ Sin despliegues, migraciones remotas, cambios en producción, credenciales nueva
 - Provisionamiento inicial de propietario queda deliberadamente pendiente: se deberá verificar la cuenta Auth y añadir su UUID por un procedimiento administrativo confiable. No se autoriza inferir el propietario por email, empresa ni metadata.
 - Aún no existe Edge Function que autentique al usuario final, compare `ownerSubject` con `auth.getUser()` y llame al RPC con service-role en backend. La migración no está aplicada; no hay secretos añadidos, despliegues ni cambios remotos.
 - `main` permanece intacta en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; todos los cambios están en `feature/auth-recovery-test`. Cola interna sigue desactivada y `DEVAGENT-001` bloqueada.
+
+
+## 31. Edge Function de aprobación del propietario — emisión y consumo de una sola vez (2026-12-29)
+
+- Añadida `supabase/functions/platform-owner-approval/index.ts` y handler testeable `supabase/functions/_shared/owner_approval_handler.ts`. Configuración `verify_jwt = true`; el handler vuelve a validar sesión con `auth.getUser()`.
+- La función tiene dos acciones: `issue` crea una aprobación HMAC-SHA256 desde el servidor; `consume` verifica firma, propietario autenticado, hash exacto de propuesta, repositorio, rama, SHA base, archivo, timestamps y nonce, y consume el registro mediante RPC atómico.
+- El propietario no se recibe del body: se obtiene del JWT verificado y debe estar en `platform_memberships` con estado activo. La clave `PLATFORM_APPROVAL_SIGNING_KEY` solo se lee en backend; mínimo contractual 32 bytes. No se ha creado ni configurado ningún secreto.
+- La aprobación caduca a los 5 minutos (máximo permitido en SQL: 15 minutos). El nonce es aleatorio de 32 bytes; solo se persiste su SHA-256 binario. El RPC de consumo actualiza una fila no consumida y vigente; replay, expiración, firma inválida o cambio de propuesta fallan cerrados.
+- Añadido `platform_development_tasks` como registro privado server-side de elegibilidad. `DEVAGENT-001` se inserta explícitamente como `blocked`; la Edge Function solo puede emitir/consumir aprobaciones para una tarea `pending`, de repo/rama exactos y con ruta dentro de allowlist. No existe tarea pending provisionada ahora.
+- El feature flag `PLATFORM_OWNER_APPROVAL_ENABLED` permanece ausente/desactivado por defecto. Además, el registro `platform_memberships` está vacío hasta provisionamiento administrativo confiable. Por ello, aunque se desplegara, no emitiría aprobaciones en el estado actual.
+- Tests Deno de emisión, firma, scope, propietario, tarea bloqueada, consumo único, replay y manipulación: el paso `Run Edge Function security unit tests` pasó en CI #1068. La migración y 26 pruebas pgTAP pasaron en CI #1064 (3/3 jobs). CI #1068 aún tenía el resto de jobs en curso al actualizar esta nota.
+- Todas las respuestas fuerzan `executionAllowed: false` y `sideEffectsPerformed: false`. No hay writer, ejecución de tareas ni aplicación de diffs. No se ha desplegado la función, aplicado la migración remotamente ni tocado secretos/producción.
+- CI #1061 falló por fixture de test anterior al nuevo registro de tareas; #1063 falló por la estructura SQL mal formada. Ambas causas se corrigieron y la validación posterior #1064 pasó la migración; #1068 valida el handler actualizado.
+- Rama `feature/auth-recovery-test`; `main` permanece intacta. Cola general desactivada y `DEVAGENT-001` bloqueada.
