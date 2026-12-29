@@ -1,4 +1,5 @@
 const ISSUER = "https://token.actions.githubusercontent.com";
+const DISCOVERY_URL = "https://token.actions.githubusercontent.com/.well-known/openid-configuration";
 const JWKS_URL = "https://token.actions.githubusercontent.com/.well-known/jwks";
 const MAX_TOKEN_BYTES = 16 * 1024;
 const MAX_TOKEN_LIFETIME_SECONDS = 10 * 60;
@@ -100,11 +101,27 @@ export async function verifyGitHubActionsOidcToken(
 
   let jwks: Record<string, unknown>;
   try {
+    const discoveryResponse = await fetchImpl(DISCOVERY_URL, { method: "GET", headers: { Accept: "application/json" } });
+    if (!discoveryResponse.ok) return rejected("oidc_discovery_unavailable");
+    const discoveryLength = Number(discoveryResponse.headers.get("content-length") ?? "0");
+    if (discoveryLength > 64 * 1024) return rejected("oidc_discovery_too_large");
+    const discoveryText = await discoveryResponse.text();
+    if (new TextEncoder().encode(discoveryText).length > 64 * 1024) return rejected("oidc_discovery_too_large");
+    const discovery = JSON.parse(discoveryText);
+    if (!discovery || discovery.issuer !== ISSUER || discovery.jwks_uri !== JWKS_URL ||
+        !Array.isArray(discovery.id_token_signing_alg_values_supported) ||
+        !discovery.id_token_signing_alg_values_supported.includes("RS256")) {
+      return rejected("oidc_discovery_trust_mismatch");
+    }
     const response = await fetchImpl(JWKS_URL, { method: "GET", headers: { Accept: "application/json" } });
     if (!response.ok) return rejected("oidc_jwks_unavailable");
-    const payload = await response.json();
-    if (!payload || typeof payload !== "object" || !Array.isArray((payload as Record<string, unknown>).keys) ||
-        (payload as Record<string, unknown>).keys.length > 20) return rejected("oidc_jwks_invalid");
+    const jwksLength = Number(response.headers.get("content-length") ?? "0");
+    if (jwksLength > 64 * 1024) return rejected("oidc_jwks_too_large");
+    const jwksText = await response.text();
+    if (new TextEncoder().encode(jwksText).length > 64 * 1024) return rejected("oidc_jwks_too_large");
+    const payload = JSON.parse(jwksText);
+    if (!payload || typeof payload !== "object" || !Array.isArray(payload.keys) ||
+        payload.keys.length > 20) return rejected("oidc_jwks_invalid");
     jwks = payload as Record<string, unknown>;
   } catch {
     return rejected("oidc_jwks_unavailable");
