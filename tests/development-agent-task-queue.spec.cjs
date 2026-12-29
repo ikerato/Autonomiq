@@ -57,6 +57,8 @@ assert.deepEqual(validateDevelopmentTaskQueue(allowedDirectoryRoots), []);
 for (const unsafePath of [
   "../../supabase/config.toml", "docs/../supabase/config.toml", "docs/./private.md",
   "docs//private.md", "docs" + String.fromCharCode(92) + "private.md", "docs", "docs/" + "a".repeat(301), ".github/workflows/autonomiq-checks.yml",
+  "docs/teѕt.md", "docs/.git/config", "docs/.env.local", "docs/credentials.json",
+  "docs/node_modules/pkg/index.js", "DOCS/private.md",
 ]) {
   const candidate = structuredClone(runnable);
   candidate.tasks[0].allowedPaths = [unsafePath];
