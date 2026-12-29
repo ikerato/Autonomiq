@@ -46,37 +46,31 @@
     "lastCodeCommitUnderValidation": "b4c80bed21d7bda3a4c4cbdc0b186de8dd30d85f",
     "lastCiRunInProgress": 1479,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
-    "latestBranchHead": "baf2057f104e0108ebc84b7b13e314be89183c65",
+    "latestBranchHead": "a5df0b4840718deff9bbbc65852e1dfb6786afd5",
     "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": {
-      "latestRuns": [
-        {
-          "run": 1497,
-          "id": 52612422061,
-          "status": "in_progress",
-          "conclusion": null,
-          "sha": "b4c80bed21d7bda3a4c4cbdc0b186de8dd30d85f"
-        },
-        {
-          "run": 1496,
-          "id": 52612366656,
-          "status": "in_progress",
-          "conclusion": null,
-          "sha": "d02738532c5bc4b385dee902f43072b9e61b9900"
-        }
-      ],
-      "queueEnabled": false,
+      "run": 1497,
+      "id": 52612422061,
+      "sha": "b4c80bed21d7bda3a4c4cbdc0b186de8dd30d85f",
+      "staticChecks": "success",
+      "sandboxPreStartGate": "success",
+      "disposableDockerSandbox": "success",
+      "boundedReadOnlySandboxValidation": "success",
+      "resendPostgresIsolated": "success",
+      "deployedTestSmoke": "success",
+      "optionalRealOidcProof": "skipped",
       "executionAllowed": false,
-      "remoteMigrationApplied": false
+      "remoteMigrationApplied": false,
+      "queueEnabled": false
     },
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run",
     "workflowDispatchBlocker": "verified: .github/workflows/autonomiq-development-agent.yml exists on feature/auth-recovery-test but is absent from repository default branch; GitHub requires workflow file on default branch for manual workflow_dispatch; do not copy to main without owner approval",
     "safeNextStep": "continue sandbox host-controlled create-inspect-validate-start integration and offline tests; OIDC dispatch remains blocked until owner authorizes a default-branch workflow registration",
-    "sandboxPreStartGate": "implemented on branch: Docker create -> host inspect -> fail-closed validation -> start -> wait/logs; unit contract added to CI; trust level remains host_observed_unverified until cryptographic server-side verifier"
+    "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed"
   },
   "phases": [
     {
