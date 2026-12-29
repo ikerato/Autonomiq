@@ -9,10 +9,16 @@ assert.deepEqual(validateRoadmap(roadmap), []);
 const plan = buildRoadmapPlan(roadmap);
 assert.equal(plan.state, "planned_paused");
 assert.equal(plan.selected.id, "PRODUCT-01");
-assert.equal(plan.selected.nextAction, "audit_existing_implementation_and_ci");
+assert.equal(plan.selected.nextAction, "resume_in_progress_task_and_close_acceptance_gaps");
 assert.equal(plan.executionAllowed, false);
 assert.equal(plan.sideEffectsPerformed, false);
 assert.notEqual(plan.selected.id, "AGENT-01", "an in-progress or blocked phase must not be reselected");
+
+const audit = structuredClone(roadmap);
+audit.phases.find((phase) => phase.id === "PRODUCT-01").status = "needs_audit";
+const auditPlan = buildRoadmapPlan(audit);
+assert.equal(auditPlan.selected.id, "PRODUCT-01");
+assert.equal(auditPlan.selected.nextAction, "audit_existing_implementation_and_ci");
 
 const gated = structuredClone(roadmap);
 gated.phases[0].ownerGate = "owner decision required";
