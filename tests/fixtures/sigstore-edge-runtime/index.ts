@@ -134,14 +134,14 @@ Deno.serve(async (request) => {
 
     const rejected: string[] = [];
     rejected.push(await mustReject("wrong_issuer", bundle, statementBytes, policyOptions({
-      certificateIssuer: "https://issuer.invalid",
+      extensions: { issuer: "https://issuer.invalid" },
     })));
     rejected.push(await mustReject("wrong_workflow", bundle, statementBytes, policyOptions({
-      certificateIdentityURI:
+      subjectAlternativeName:
         "^https://github\\.com/ikerato/Autonomiq/\\.github/workflows/not-the-signer\\.yml@refs/heads/feature/auth-recovery-test$",
     })));
     rejected.push(await mustReject("wrong_repository", bundle, statementBytes, policyOptions({
-      certificateIdentityURI:
+      subjectAlternativeName:
         "^https://github\\.com/attacker/other-repository/\\.github/workflows/autonomiq-sigstore-fixture\\.yml@refs/heads/feature/auth-recovery-test$",
     })));
 
