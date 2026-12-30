@@ -168,7 +168,7 @@ try {
     spawnSyncImpl: () => { invocations += 1; return { status: 0, stdout: "", stderr: "" }; },
   });
   assert.equal(result.success, true);
-  assert.equal(result.tests.length, 31);
+  assert.equal(result.tests.length, 33);
   assert.equal(invocations, 33);
   assert.equal(result.checkoutAttestation.commitSha, checkoutFixture.commitSha);
   assert.equal(result.checkoutAttestation.headVerified, true);
