@@ -16101,3 +16101,14 @@ Audit found that bootstrap validated the single-worker policy but the task snaps
 Task queue and snapshot tests reject a two-agent/two-concurrent-call configuration. CI #1740 (`52784892399`, HEAD `65692382754d6c2f2241ca14567498c931ccc4f3`) passed all 3 required jobs. The 33-test bounded Docker profile and workspace E2E also passed.
 
 Queue remains disabled; model calls, writer and workers remain disabled. Main is unchanged; no merge/rebase. Next audit: proposal workspace write boundary and ensure proposal pipeline cannot bypass selector or write to source/outside allowlisted file.
+
+
+## Proposal workspace cycle single-worker gate — verified (2026-12-30)
+
+Audit confirmed the existing workspace runner already exports the base commit into a disposable temp directory, writes only one allowlisted file, rejects links/hardlinks, verifies the full tree and source checkout unchanged, then cleans both proposal and validation directories. The validation commit exists only in a second temporary checkout; no repository commit/push occurs.
+
+The orchestration cycle now validates the canonical single-worker policy before creating any workspace. Multi-agent or multi-concurrent-call inputs are blocked before writes (`patch=null`). The result carries the preview-only policy: one agent, one concurrent call, zero model calls. A test proves the block happens before workspace creation and source remains unchanged.
+
+CI #1743 (`52785633524`, HEAD `ca1d5396e4f33ec69ef8d8df0ed942c4a1362447`) passed all 3 required jobs. Task queue, policy, workspace cycle, 33-test Docker validation and E2E passed.
+
+No writer/worker/queue/model activation. Next audit: bind owner approval to exact proposal/diff hash and verify no promotion/source-write path can run without explicit approval.
