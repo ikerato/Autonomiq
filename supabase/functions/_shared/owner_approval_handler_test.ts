@@ -46,6 +46,14 @@ function stableJson(value: unknown): string {
   }
   return JSON.stringify(value);
 }
+function reorderObjectKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(reorderObjectKeys);
+  if (value && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(object).sort().reverse().map((key) => [key, reorderObjectKeys(object[key])]));
+  }
+  return value;
+}
 async function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2de9877acad275e1c265032497b08b34b47168ca0260cc3ef6") {
   const reviewId = "REV-" + value.proposalId.slice(5);
   const recordPayload: Record<string, unknown> = {
@@ -64,7 +72,7 @@ async function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2
     review_id: reviewId, task_id: value.taskId, repository: value.repository,
     branch: value.branch, base_sha: value.baseSha, path: value.path,
     proposal_sha256: proposalSha256, record_sha256: recordSha256,
-    status: "awaiting_owner_review", record_payload: record,
+    status: "awaiting_owner_review", record_payload: reorderObjectKeys(record),
   };
 }
 async function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
