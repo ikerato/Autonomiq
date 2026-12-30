@@ -168,3 +168,12 @@ A manual-only GitHub Actions workflow now requests a short-lived OIDC token and 
 
 
 CI #1368 (commit 48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105) passed 3/3 jobs. The workflow contract and Deno type-check passed. This does not represent a live OIDC token run; the manual workflow has not been dispatched.
+
+
+## Sigstore-bound host evidence — 2026-12-30
+
+El servidor ya no debe aceptar únicamente el envelope de docker inspect: el handler OIDC exige también un GitHub Artifact Attestation cuyo subject sea el hash del JSON canónico exacto de ese envelope. El nuevo verificador usa Sigstore oficial, verifica issuer/SAN y contrasta repository, ref, commit, workflow, run ID y attempt con el token OIDC validado. La RPC almacena el subject digest y la identidad firmante; la migración local `202612300001_require_sigstore_sandbox_attestation.sql` revoca la firma RPC anterior.
+
+Validación: CI #38 pasó en Supabase Edge Runtime local con un bundle real y fixture JSON canónica; CI #1626 pasó 3/3 jobs obligatorios, incluida migración local y handler. CI #1628 incorpora una prueba fail-closed adicional.
+
+Pendiente crítico: todavía hay que generar la evidencia firmada a partir del docker inspect real producido por el coordinator del host y conectarla al workflow OIDC dedicado. La fixture actual demuestra criptografía y binding de bytes, no el E2E host→firma→ingesta. Las flags de ingesta siguen apagadas y no se ha desplegado ni migrado Supabase remoto.
