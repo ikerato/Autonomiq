@@ -832,3 +832,10 @@ The new `platform-promotion-preflight` Edge handler independently checks authent
 Deno tests cover disabled-by-default, valid read-only preflight, blocked task, unconsumed nonce, owner substitution, stale HEAD and extra input. CI #1761 passed 3/3 required jobs.
 
 The real DEVAGENT-001 row is still blocked; the valid case uses a synthetic pending fixture. Do not provision owner, unblock task or enable endpoint without explicit authorization. Main unchanged; no model calls or external side effects.
+
+
+## Persisted review hash and JSONB canonicalization — closed (2026-12-30)
+
+Review-record SHA-256 is now calculated and verified with recursive canonical JSON (sorted object keys, array order preserved) in Node and Edge. This prevents a false integrity failure when PostgreSQL JSONB returns object keys in a different order. Owner approval and promotion preflight both verify the persisted record hash. Tests simulate recursive JSONB key reordering and retain tamper rejection.
+
+CI #1770 / `52814073029` passed 3/3 required jobs, including Node and Deno tests and Edge type-check. No endpoint activation, owner provisioning, task unblock, model calls or external side effects. DEVAGENT-001 remains blocked.
