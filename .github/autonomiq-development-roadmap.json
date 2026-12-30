@@ -36,15 +36,15 @@
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
-    "lastCodeCommitValidated": "944a5cb991a6bdd7e6bbe19a7ed63e0129700b8f",
-    "lastSuccessfulCiRun": 1588,
+    "lastCodeCommitValidated": "762f7242a8a0ef3e835bfbf9e306797f27a33a24",
+    "lastSuccessfulCiRun": 1596,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
     "lastCodeCommitUnderValidation": "437c4e4219f752c36fa57ef36edf1e10835e7da0",
-    "lastCiRunInProgress": 1595,
+    "lastCiRunInProgress": 28,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
     "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
@@ -126,13 +126,27 @@
         "status": "in_progress",
         "conclusion": null,
         "sha": "437c4e4219f752c36fa57ef36edf1e10835e7da0"
+      },
+      {
+        "run": 1596,
+        "id": 52653553272,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "762f7242a8a0ef3e835bfbf9e306797f27a33a24"
+      },
+      {
+        "run": 28,
+        "id": 52653449007,
+        "status": "in_progress",
+        "conclusion": null,
+        "sha": "437c4e4219f752c36fa57ef36edf1e10835e7da0"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run",
     "workflowDispatchBlocker": "verified: .github/workflows/autonomiq-development-agent.yml exists on feature/auth-recovery-test but is absent from repository default branch; GitHub requires workflow file on default branch for manual workflow_dispatch; do not copy to main without owner approval",
-    "safeNextStep": "Wait for workflow #28. Confirm it passes preflight and reaches the POST, then inspect response body and Edge worker logs. A green result must report verified=true and all nine negative outcomes. If it fails, use the uploaded diagnostics artifact to isolate the error. Keep all remote Supabase deployments, OIDC ingestion, proposal submission, queue and workers disabled.",
+    "safeNextStep": "Complete workflow #28: wait for local Supabase stack startup, confirm function serving, then verify the real bundle and nine negative cases in the Edge Runtime. Inspect uploaded diagnostics if it fails. Do not mark runtime compatibility until the function returns verified=true and the expected nine rejected cases. Keep remote deployments, OIDC ingestion, proposal submission, queue and workers disabled.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -140,7 +154,7 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "f375d51ea4eec7d1c5c8189ab792b9a86a54ea6c",
+    "latestBranchHead": "125f8d3f77b346f9e49186bea4ad0d9f0b62f8d0",
     "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim.",
     "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion",
     "sandboxHostCoordinator": "implemented and CI-verified in #1547/#1548; mocked Docker create->inspect->fail-closed validate->v1 envelope; no start/submission; live workflow/OIDC handoff/TEST RPC not integrated",
@@ -152,7 +166,7 @@
     "sigstoreBundleVerification": "PASS in GitHub Actions Deno 2 with pinned sigstore@5.0.3: verified DSSE bundle, trusted root/TUF, Fulcio certificate, exact issuer and exact workflow SAN. Negative tests passed for wrong issuer/workflow/repository, mismatched commit, modified predicate, signature, transparency proof and subject digest. GitHub CLI positive policy verified repository, signer workflow, predicate type, issuer, source ref and source digest.",
     "lastSuccessfulSigstoreRun": 18,
     "lastSuccessfulSigstoreRunId": 52650890793,
-    "sigstoreSupabaseEdgeRuntime": "NOT YET TESTED. Workflows #21, #23 and #24 all generated/verified the genuine GitHub Artifact Attestation in Deno 2 and started local Supabase Edge Runtime, but failed at the harness preflight because the uploaded artifact ZIP strips the common dist/ directory and the verifier looked under a nonexistent dist/ subfolder. Inspection of #24 diagnostic artifact confirmed the fixture and bundle are at extraction root; no POST was sent and no Edge verification took place. Fixed paths in workflow #28 (run 52653449007, commit 437c4e4219f752c36fa57ef36edf1e10835e7da0), currently pending. The verifier fixture was aligned to the already proven scripts/sigstore/verify-attestation.ts DSSE-payload semantics and expanded to nine negative policy outcomes. No remote project ref/token/deployment."
+    "sigstoreSupabaseEdgeRuntime": "NOT YET TESTED. Root cause of workflows #21/#23/#24/#25 was the local harness preflight: actions/upload-artifact strips common dist/ directory, but download step looked for fixture/bundle under a nonexistent dist/ subfolder; no POST was sent. Workflow #28 (run 52653449007, commit 437c4e4219f752c36fa57ef36edf1e10835e7da0) includes corrected root paths and has passed genuine attestation generation, Deno verification and all GitHub CLI negative cases. Its local Edge Runtime job is in progress at Supabase stack startup; actual POST and Edge verification have not yet run. No remote project link/ref/token/deployment."
   },
   "phases": [
     {
