@@ -74,7 +74,7 @@ function hex(bytes: Uint8Array): string {
 }
 async function gitBlobSha1(content: string, cryptoImpl: Crypto): Promise<string> {
   const bytes = new TextEncoder().encode(content);
-  const header = new TextEncoder().encode("blob " + bytes.length + "\\0");
+  const header = new TextEncoder().encode("blob " + bytes.length + "\0");
   const payload = new Uint8Array(header.length + bytes.length);
   payload.set(header);
   payload.set(bytes, header.length);
