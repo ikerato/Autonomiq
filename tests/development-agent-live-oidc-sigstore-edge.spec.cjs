@@ -59,6 +59,8 @@ assert.match(coordinator, /canonical\(result\.envelope\)/);
 assert.match(edge, /verifyGitHubActionsOidcToken/);
 assert.match(edge, /verifySandboxInspectionEvidence/);
 assert.match(edge, /verifySandboxSigstoreAttestation/);
+assert.match(edge, /negativeCases\.length > 12/);
+assert.match(edge, /negativeResults\.push/);
 assert.match(edge, /identity\.runId !== body\.expectedRunId/);
 assert.match(edge, /identity\.runAttempt !== body\.expectedRunAttempt/);
 assert.match(edge, /executionAllowed:\s*false/);
