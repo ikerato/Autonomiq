@@ -16072,3 +16072,12 @@ Se añadió `sandbox_lifecycle_evidence.cjs` y se integró con `isolated_validat
 En CI #1711 (`52780302408`, HEAD `992af587...`) el host-inspected runner contract, las 33 pruebas dentro del contenedor read-only y el E2E workspace cycle han pasado. El workflow completo sigue en curso; no declarar el gate global superado hasta ver 3/3 jobs.
 
 Mantener un único agente, sin llamadas de modelo, sin fallback pagado y sin activar writer/queue/workers.
+
+
+## CI and interruption classification correction (2026-12-30)
+
+Correction to the previous status note: CI #1713 (run ID `52780649480`, HEAD `695106b3...`) completed with all three required jobs SUCCESS: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`. The two optional OIDC jobs were skipped by design. That version's required CI gate is green.
+
+A follow-up change added `classifySandboxExecution()` to the real runner path. Lifecycle tests now cover successful exit, non-zero exit, ETIMEDOUT + SIGTERM, SIGKILL, and host error without signal. The allowlisted profile remains at 33 tests; no duplicate test or sandbox rebuild was introduced. Test commit: `ff685c8a3c2b45b69731c2c3d12ce4a18695b14b`; its CI result is pending.
+
+There is still no separate explicit stop command: on timeout/interruption cleanup uses `docker rm --force` and independently verifies absence; missing post-run inspection keeps the lifecycle blocked/incomplete. The added test validates classification only, not a real Docker daemon timeout. Model execution remains disabled.
