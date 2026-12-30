@@ -13,6 +13,7 @@ export type GitHubActionsIdentityExpectation = {
   ref: "refs/heads/feature/auth-recovery-test";
   sha?: string;
   workflowRef: string;
+  jobWorkflowRef?: string;
   eventName?: "workflow_dispatch" | "push";
 };
 
@@ -86,6 +87,7 @@ function safeIdentityClaims(claims: Record<string, unknown>) {
     ref: String(claims.ref),
     sha: String(claims.sha),
     workflowRef: String(claims.workflow_ref),
+    jobWorkflowRef: typeof claims.job_workflow_ref === "string" ? claims.job_workflow_ref : undefined,
     eventName: String(claims.event_name),
     runId: String(claims.run_id),
     runAttempt: String(claims.run_attempt),
@@ -210,6 +212,13 @@ export async function verifyGitHubActionsOidcToken(
   if (claims.event_name !== (expected.eventName ?? "workflow_dispatch")) return rejected("oidc_event_not_allowed");
   if (claims.workflow_ref !== expected.workflowRef || claims.workflow_sha !== claims.sha) {
     return rejected("oidc_workflow_mismatch");
+  }
+  if (expected.jobWorkflowRef !== undefined) {
+    if (claims.job_workflow_ref !== expected.jobWorkflowRef || claims.job_workflow_sha !== claims.sha) {
+      return rejected("oidc_reusable_workflow_mismatch");
+    }
+  } else if (claims.job_workflow_ref !== undefined || claims.job_workflow_sha !== undefined) {
+    return rejected("oidc_unexpected_reusable_workflow");
   }
   if (claims.runner_environment !== "github-hosted") return rejected("oidc_runner_environment_not_allowed");
   if (typeof claims.run_id !== "string" || !/^\d{1,20}$/.test(claims.run_id) ||
