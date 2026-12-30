@@ -16295,3 +16295,14 @@ El pipeline `proposal_dry_run_pipeline.cjs` pasa el snapshot base al creador. Se
 CI #1787 (`52821707802`, HEAD `8d57026c38ebf0acd9c07ee93c44c7d54564d2f4`) SUCCESS: 3/3 jobs obligatorios. Pasaron el review-record contract, el dry-run checkout-to-review, el promotion preflight contract y las pruebas de sandbox/ingestión previas.
 
 Límite explícito: la recomputación ocurre en el creador de registro del pipeline de confianza que recibe el snapshot base. La Edge Function valida integridad/hash y el vínculo OIDC/Sigstore, pero no vuelve a descargar el blob de GitHub para reconstruir el diff de forma independiente. La aprobación humana debe mostrar diff y preview. No hay despliegue, migración remota, owner provisioning, task unblock ni llamadas a modelos.
+
+
+## Owner review packet inspection and preview digest verification — CI #1795 green (2026-12-31)
+
+Se ha ampliado `supabase/functions/_shared/owner_approval_handler.ts` con la acción autenticada `inspect`. Antes de emitir una aprobación, el propietario activo puede solicitar un paquete de revisión de solo lectura que incluye repo, rama, SHA base, tarea, resumen, ruta, unified diff exacto, contenido de preview, hashes de propuesta/registro/diff y hashes de blob base/propuesto. La acción `inspect` no emite ni consume nonce y no habilita ejecución. La UI Owner Control Plane todavía debe implementar el flujo de mostrar este paquete y pedir una acción explícita separada para aprobar; el endpoint no demuestra que la persona haya leído el contenido.
+
+La validación de registros persistidos ahora verifica que el SHA-1 Git blob del contenido de preview coincide con `proposedBlobSha` (cabecera `blob <bytes>\\0` + contenido), y que el número de hunks del preview coincide con los hunks del unified diff. Se añadieron pruebas Deno para inspección con diff y preview exactos, hashes expuestos, ausencia de RPC de emisión/consumo durante inspección, y rechazo de contenido preview manipulado aunque se recalcule el hash exterior del registro.
+
+CI #1795 (`52863622936`, HEAD `0a1346a22cc8533c0d928ce4d8a8a741d0bf0aeb`) SUCCESS: 3/3 jobs obligatorios (static-checks, resend-postgres-isolated, deployed-test-smoke). Type-check y Edge Function security unit tests pasaron. Jobs OIDC live opcionales skipped por diseño.
+
+Alcance: pruebas Deno/CI con fixtures sintéticos y verificación del código. No existe aún UI de revisión conectada a esta acción, no se ha hecho aprobación real, no se ha emitido nonce real, no se ha desplegado Edge Function ni aplicado migración remota. DEVAGENT-001 sigue bloqueada, el hardlock de modelos sigue activo y las llamadas de IA son cero. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
