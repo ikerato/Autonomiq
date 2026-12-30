@@ -16136,3 +16136,16 @@ CI #1755 (`52788002244`, HEAD `89997b840643da2f2fc2cf5466eb1d0fc1845ca9`) passed
 Important live-state limitation: migration `202612290001_platform_owner_identity_and_approval_nonces.sql` seeds `DEVAGENT-001` as `blocked`; the Edge handler requires `pending`. Therefore the real task is not eligible for approval. Existing tests use synthetic pending fixtures. Do not enable the endpoint or change task state without explicit authorization.
 
 Main remains unchanged. No model calls, remote database changes, production actions or repository promotion. Next: design a disabled server-side promotion endpoint that re-reads all ledger/scope/HEAD/task facts atomically, and separately define owner provisioning and explicit task-unblock authorization.
+
+
+## Server-side read-only promotion preflight — verified, disabled (2026-12-30)
+
+Added `platform-promotion-preflight` Edge Function and a read-only handler. It is disabled unless `PLATFORM_PROMOTION_PREFLIGHT_ENABLED=true`; no environment activation or deployment was performed. The handler independently re-reads active owner membership, persisted review and record hash, canonical proposal and diff hashes, pending task/path allowlist, consumed/unexpired approval ledger row bound to the same owner/approval/proposal, and current GitHub branch HEAD matching the approved base SHA. It rejects stale HEAD, blocked task, unconsumed nonce and owner substitution. It does not trust a client-supplied receipt.
+
+The only success state is `preflight_passed_disabled`; no writes, commits, push, merge or deployment. Deno tests with mocked dependencies cover disabled-by-default and all fail-closed cases. Type-check and tests passed.
+
+CI #1761 (`52788990033`, HEAD `4178eab75c0bfd07b451dbd43aecf1771562d513`) passed all 3 required jobs. OIDC optional jobs skipped by design.
+
+The actual seeded task DEVAGENT-001 remains blocked; positive-path tests use synthetic pending fixtures. No owner identity provisioned, task unblocked, endpoint enabled or Supabase deployment made. Main unchanged; model calls remain zero.
+
+Next step requires explicit owner authorization: define owner identity provisioning and task-unblock procedure. Keep endpoint disabled and task blocked until then.
