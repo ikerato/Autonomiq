@@ -211,6 +211,42 @@ function classifySandboxExecution(result) {
   };
 }
 
+function finalizeSandboxLifecycle({
+  cidFile, workspaceRoot, spawn = spawnSync, commitSha,
+  preStartInspectionSha256, postRunInspectionSha256, containerIdHash, outcome,
+}) {
+  let cleanupResult = { containerAbsent: false, cidFileRemoved: false, workspaceRemoved: false };
+  try {
+    const removed = cleanupContainer(cidFile, spawn);
+    cleanupResult = { ...removed, workspaceRemoved: false };
+  } catch {
+    cleanupResult = {
+      containerAbsent: false,
+      cidFileRemoved: !fs.existsSync(cidFile),
+      containerIdHash: containerIdHash ?? null,
+      workspaceRemoved: false,
+    };
+  }
+  try {
+    fs.rmSync(workspaceRoot, { recursive: true, force: true });
+    cleanupResult.workspaceRemoved = !fs.existsSync(workspaceRoot);
+  } catch {
+    cleanupResult.workspaceRemoved = false;
+  }
+  let lifecycleEvidence = null;
+  if (preStartInspectionSha256 && containerIdHash) {
+    try {
+      lifecycleEvidence = buildSandboxLifecycleEvidence({
+        commitSha, containerIdHash, preStartInspectionSha256,
+        postRunInspectionSha256, outcome, cleanup: cleanupResult,
+      });
+    } catch {
+      lifecycleEvidence = null;
+    }
+  }
+  return { cleanupResult, lifecycleEvidence };
+}
+
 function runIsolatedValidation(context, dependencies = {}) {
   const errors = validateRunContext(context);
   if (errors.length) return { success: false, state: "blocked", errors, sideEffectsPerformed: false };
@@ -374,30 +410,13 @@ function runIsolatedValidation(context, dependencies = {}) {
       executionAllowed: false, diffsApplied: false, commitsCreated: false, sideEffectsPerformed: false,
     };
   } finally {
-    try {
-      const removed = cleanupContainer(cidFile, spawn);
-      cleanupResult = { ...removed, workspaceRemoved: false };
-    } catch {
-      cleanupResult = { containerAbsent: false, cidFileRemoved: !fs.existsSync(cidFile), containerIdHash, workspaceRemoved: false };
-    }
-    try {
-      fs.rmSync(root, { recursive: true, force: true });
-      cleanupResult.workspaceRemoved = !fs.existsSync(root);
-    } catch {
-      cleanupResult.workspaceRemoved = false;
-    }
-    let lifecycleEvidence = null;
-    if (preStartInspectionSha256 && containerIdHash) {
-      try {
-        lifecycleEvidence = buildSandboxLifecycleEvidence({
-          commitSha: context.commitSha, containerIdHash,
-          preStartInspectionSha256, postRunInspectionSha256,
-          outcome: executionOutcome, cleanup: cleanupResult,
-        });
-      } catch {
-        lifecycleEvidence = null;
-      }
-    }
+    const finalized = finalizeSandboxLifecycle({
+      cidFile, workspaceRoot: root, spawn, commitSha: context.commitSha,
+      preStartInspectionSha256, postRunInspectionSha256, containerIdHash,
+      outcome: executionOutcome,
+    });
+    cleanupResult = finalized.cleanupResult;
+    const lifecycleEvidence = finalized.lifecycleEvidence;
     if (!cleanupResult.containerAbsent || !cleanupResult.cidFileRemoved || !cleanupResult.workspaceRemoved) {
       report = {
         ...(report ?? {}),
@@ -435,5 +454,5 @@ if (require.main === module) {
 
 module.exports = {
   BRANCH, IMAGE, PROFILE, REPOSITORY,
-  buildDockerArgs, classifySandboxExecution, cleanupContainer, runIsolatedValidation, validateDockerInspection, validateRunContext,
+  buildDockerArgs, classifySandboxExecution, cleanupContainer, finalizeSandboxLifecycle, runIsolatedValidation, validateDockerInspection, validateRunContext,
 };
