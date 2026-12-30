@@ -73,7 +73,7 @@ jobs:
           __MINIMATCH_TESTING_PLATFORM__: linux
         run: |
           env -i PATH="$PATH" HOME="$RUNNER_TEMP" DENO_DIR="$RUNNER_TEMP/deno-cache" __MINIMATCH_TESTING_PLATFORM__=linux \
-            deno run --allow-read --allow-net --allow-env --allow-sys=homedir --allow-write="$RUNNER_TEMP" scripts/sigstore/verify-attestation.ts \
+            deno run --allow-read --allow-net --allow-env --allow-sys=homedir --allow-write=/tmp,"$RUNNER_TEMP" scripts/sigstore/verify-attestation.ts \
             "${{ steps.attest.outputs.bundle-path }}" \
             dist/autonomiq-sigstore-fixture.json \
             "${{ github.sha }}" \
@@ -85,7 +85,7 @@ jobs:
           __MINIMATCH_TESTING_PLATFORM__: linux
         run: |
           if env -i PATH="$PATH" HOME="$RUNNER_TEMP" DENO_DIR="$RUNNER_TEMP/deno-cache" __MINIMATCH_TESTING_PLATFORM__=linux \
-            deno run --allow-read --allow-net --allow-env --allow-sys=homedir --allow-write="$RUNNER_TEMP" scripts/sigstore/verify-attestation.ts \
+            deno run --allow-read --allow-net --allow-env --allow-sys=homedir --allow-write=/tmp,"$RUNNER_TEMP" scripts/sigstore/verify-attestation.ts \
             "${{ steps.attest.outputs.bundle-path }}" \
             dist/autonomiq-sigstore-fixture.json \
             0000000000000000000000000000000000000000 \
