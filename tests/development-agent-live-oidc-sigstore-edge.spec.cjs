@@ -4,12 +4,20 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const workflow = fs.readFileSync(".github/workflows/autonomiq-development-agent.yml", "utf8");
+const checksWorkflow = fs.readFileSync(".github/workflows/autonomiq-checks.yml", "utf8");
+const oidcVerifier = fs.readFileSync("supabase/functions/_shared/github_actions_oidc_verifier.ts", "utf8");
 const coordinator = fs.readFileSync(".github/agent-runner/create-live-oidc-sandbox-evidence.ts", "utf8");
 const edge = fs.readFileSync("tests/fixtures/live-oidc-edge-runtime/index.ts", "utf8");
 const post = fs.readFileSync(".github/agent-runner/post-live-oidc-edge-proof.cjs", "utf8");
 const sigstore = fs.readFileSync("supabase/functions/_shared/sandbox_sigstore_attestation_verifier.ts", "utf8");
 
-assert.match(workflow, /workflow_dispatch:/);
+assert.match(workflow, /workflow_call:/);
+assert.match(workflow, /github.event_name == 'push'/);
+assert.match(checksWorkflow, /live-oidc-sigstore-edge:/);
+assert.match(checksWorkflow, /\\[run-live-oidc-sigstore-edge\\]/);
+assert.match(checksWorkflow, /uses: \.\/\.github\/workflows\/autonomiq-development-agent\.yml/);
+assert.match(oidcVerifier, /job_workflow_ref/);
+assert.match(oidcVerifier, /oidc_reusable_workflow_mismatch/);
 assert.match(workflow, /github\.ref == 'refs\/heads\/feature\/auth-recovery-test'/);
 assert.match(workflow, /id-token:\s*write/);
 assert.match(workflow, /attestations:\s*write/);
