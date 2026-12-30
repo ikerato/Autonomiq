@@ -149,6 +149,9 @@ jobs:
       - name: Verify owner-only read-only proposal review index
         run: node tests/development-agent-owner-review-list.spec.cjs
 
+      - name: Verify private read-only Owner Control Plane UI
+        run: node tests/owner-control-ui-contract.spec.cjs
+
       - name: Verify disabled exact-approval promotion preflight contract
         run: node tests/development-agent-promotion-preflight-contract.spec.cjs
 
