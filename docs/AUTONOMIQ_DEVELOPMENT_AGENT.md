@@ -15997,3 +15997,10 @@ Added the next negative gate: eight independent tamper cases (evidence, reposito
 The live negative run in CI #1685 accepted 7/8 mutations. Evidence/digest, repository, commit, workflow, run identity, subject digest and signature tampering were rejected. A modified `inclusionProof.rootHash` was accepted because the bundle also carried a valid signed entry timestamp (SET), which satisfied the transparency threshold without independently requiring the Merkle proof.
 
 The verifier now performs two passes: normal Sigstore bundle verification, then a second proof-only verification of the same statement and signer after removing `inclusionPromise` from a cloned bundle. It also fails closed if inclusion proof or canonicalized body is absent. CI must demonstrate that the valid real bundle passes both passes and all eight negative mutations fail before this gate is marked complete.
+
+
+## 2026-12-30 — Merkle negative fixture corrected to mutate audit path
+
+The prior test changed `inclusionProof.rootHash`, a redundant untrusted field. Sigstore correctly validates the root from the signed checkpoint rather than trusting that duplicate field, so this was not a meaningful audit-path mutation. A proof-only second pass that removed SET was attempted but the live bundle did not pass that mode, so that verifier change was reverted.
+
+The negative fixture now flips a byte in `inclusionProof.hashes[0]`, an actual Merkle audit-path node, while keeping the signed checkpoint unchanged. Official Sigstore verification must reject the resulting root mismatch. The live test must accept the original bundle and reject the mutated audit path.
