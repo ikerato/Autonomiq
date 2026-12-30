@@ -501,3 +501,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - The coordinator explicitly does not start the container, submit evidence to Supabase, or perform agent task execution. It reports `started=false`, `submitted=false`, and `sideEffectsPerformed=false`. Caller identity must come from a trusted workflow/server-verified context; worker-supplied identity must never be accepted.
 - Added `tests/development-agent-sandbox-host-coordinator.spec.cjs` with mocked Docker create/inspect responses. It verifies call order, exact envelope binding, and that no `start` or submission occurs. Wired this test into static CI.
 - This is a tested orchestration primitive, not yet integrated into the live GitHub workflow. Real OIDC claims-to-host identity handoff and TEST-only RPC submission remain pending. No remote writes, secrets, deployments, production changes, or worker activation.
+
+
+## Host sandbox coordinator CI passed — 2026-12-30
+
+- CI #1547 (`52643229309`) and #1548 (`52643327752`) completed successfully with all three required jobs green: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`.
+- Static CI executed and passed `development-agent-sandbox-host-coordinator.spec.cjs`, proving the mocked host coordinator performs Docker create → inspect → fail-closed validation → v1 envelope build, and does not start or submit the container/evidence.
+- This validates the host coordinator primitive only. It is not yet wired to the live workflow, no real OIDC identity was requested in these runs (optional proof skipped), and no Supabase ingestion call was made. Queue remains disabled; no remote migration, deployment, secret or production change.
