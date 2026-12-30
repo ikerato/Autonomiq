@@ -16324,3 +16324,8 @@ Límites: se ha implementado solo el endpoint de listado, no la UI OCP. No se ha
 Se añadió `owner-control.html` como consola separada del dashboard de clientes. Reutiliza el cliente Supabase público (publishable key) y la sesión existente; no contiene service-role key ni claves de firma. La consulta de propuestas y la inspección de una propuesta concreta se hacen mediante `supabase.functions.invoke('platform-owner-approval')`, que vuelve a validar en servidor la membresía activa `platform_owner`. La interfaz muestra lista y diff con `textContent`, no interpreta HTML de la propuesta y no ofrece acciones `issue` ni `consume`. Tiene textos en español, inglés, francés, italiano y alemán.
 
 Se añadió `tests/owner-control-ui-contract.spec.cjs` al workflow. La página es código de rama, no está desplegada ni enlazada desde producción. La Edge Function conserva `PLATFORM_OWNER_APPROVAL_ENABLED` como gate; no se ha activado ni desplegado. El CI de la primera versión del índice seguía en curso al iniciar este bloque; la validación del nuevo conjunto de commits queda pendiente. No se ha habilitado la cola, IA ni escritura automática.
+
+
+### Corrección detectada por CI — Owner Control Plane
+
+CI #1800 identificó un error real de tipado Deno en el nuevo handler: el identificador de revisión llegaba como `unknown` al validador. Se corrigió convirtiéndolo a string únicamente después de la validación estricta del formato. El nuevo commit `46e9ba6` está pendiente de CI. CI #1799 también falló por una aserción estática demasiado amplia en el test del listado; se reemplazó por una comprobación acotada al bloque `list`. No declarar validado el incremento hasta que CI sobre el HEAD actual pase.
