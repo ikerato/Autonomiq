@@ -2,6 +2,7 @@
 // Test-only verifier: every runtime permission is scoped to the disposable runner.
 // TUF trust metadata is cached only under the isolated runner temporary directory.
 // Temporary download files are confined to the ephemeral GitHub-hosted runner.
+import { Buffer } from "node:buffer";
 import { verify } from "npm:sigstore@5.0.3";
 
 const [bundlePath, artifactPath, expectedCommit, expectedRef, expectedWorkflow] = Deno.args;
@@ -34,21 +35,35 @@ if (predicate.repository !== "ikerato/Autonomiq" || predicate.commit !== expecte
 }
 
 // Verify the actual DSSE payload, Fulcio certificate, Sigstore trust material and transparency proof.
-await verify(bundle, statementBytes, {
+const expectedIdentity = "^https://github\\.com/ikerato/Autonomiq/\\.github/workflows/autonomiq-sigstore-fixture\\.yml@refs/heads/feature/auth-recovery-test$";
+const signer = await verify(bundle, Buffer.from(statementBytes), {
   certificateIssuer: "https://token.actions.githubusercontent.com",
+  certificateIdentityURI: expectedIdentity,
 });
+if (!signer?.identity) throw new Error("verified_signer_identity_missing");
+console.log("Verified signer identity:", JSON.stringify(signer.identity));
 
-async function mustReject(label: string, candidate: unknown, payload = statementBytes, issuer = "https://token.actions.githubusercontent.com") {
+async function mustReject(label: string, candidate: unknown, payload = statementBytes, options = {
+  certificateIssuer: "https://token.actions.githubusercontent.com",
+  certificateIdentityURI: expectedIdentity,
+}) {
   let rejected = false;
   try {
-    await verify(candidate as never, payload, { certificateIssuer: issuer });
+    await verify(candidate as never, Buffer.from(payload), options);
   } catch {
     rejected = true;
   }
   if (!rejected) throw new Error(`negative_fixture_accepted:${label}`);
 }
 
-await mustReject("wrong_issuer", bundle, statementBytes, "https://issuer.invalid");
+await mustReject("wrong_issuer", bundle, statementBytes, {
+  certificateIssuer: "https://issuer.invalid",
+  certificateIdentityURI: expectedIdentity,
+});
+await mustReject("wrong_workflow_identity", bundle, statementBytes, {
+  certificateIssuer: "https://token.actions.githubusercontent.com",
+  certificateIdentityURI: "^https://github\\.com/attacker/repo/.*$",
+});
 
 // Mutate the signed in-toto declaration without re-signing it.
 const changedStatement = structuredClone(bundle);
