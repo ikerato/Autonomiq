@@ -252,7 +252,7 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
     const body = await readBody(request);
     if (!body || !["list", "inspect", "issue", "consume", "ci"].includes(String(body.action)) ||
         (["list", "ci"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
-        (body.action !== "list" && (typeof body.reviewId !== "string" ||
+        (!["list", "ci"].includes(String(body.action)) && (typeof body.reviewId !== "string" ||
           !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId))) ||
         (["inspect", "issue"].includes(String(body.action)) && (Object.keys(body).length !== 2 ||
           Object.keys(body).some((key) => !["action", "reviewId"].includes(key)))) ||
