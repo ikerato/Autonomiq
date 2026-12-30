@@ -51,6 +51,10 @@ function buildPromotionPreflight(input, dependencies = {}) {
     return blocked(["promotion_preflight_input_invalid"]);
   }
 
+  if (!Number.isSafeInteger(input.nowMs) || input.nowMs < 0) {
+    return blocked(["promotion_preflight_timestamp_invalid"]);
+  }
+
   const proposal = input.proposal;
   if (!proposal || typeof proposal !== "object" || Array.isArray(proposal)) {
     errors.push("proposal_invalid");
