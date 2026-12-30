@@ -31,7 +31,7 @@ const approval = {
   path: proposal.path,
   ownerSubject: "owner:synthetic-test",
   issuedAt: nowMs - 1000,
-  expiresAt: nowMs + 300000,
+  expiresAt: nowMs + 299000,
   nonce: "c".repeat(32),
 };
 approval.signature = signOwnerApprovalForTrustedServer(approval, signingKey);
