@@ -1,0 +1,12 @@
+{
+  "name": "autonomiq-sigstore-trust-root-audit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated npm signature/provenance and pinned Sigstore trust-root freshness audit",
+  "dependencies": {
+    "@sigstore/bundle": "5.0.1",
+    "@sigstore/protobuf-specs": "0.5.2",
+    "@sigstore/tuf": "5.0.2",
+    "@sigstore/verify": "4.1.5"
+  }
+}
