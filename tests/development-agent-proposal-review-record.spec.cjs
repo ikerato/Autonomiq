@@ -53,6 +53,18 @@ assert.equal(result.approvalRequired, true);
 assert.equal(result.executionAllowed, false);
 assert.equal(result.sideEffectsPerformed, false);
 
+function reorderObjectKeys(value) {
+  if (Array.isArray(value)) return value.map(reorderObjectKeys);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().reverse().map((key) => [key, reorderObjectKeys(value[key])]));
+  }
+  return value;
+}
+const jsonbRoundTripRecord = reorderObjectKeys(result.record);
+const jsonbVerified = verifyProposalReviewRecord({ record: jsonbRoundTripRecord, repository, branch, baseSha, task });
+assert.equal(jsonbVerified.accepted, true, "review hash must survive recursive JSONB object-key reordering");
+assert.equal(jsonbVerified.recordSha256, result.record.recordSha256);
+
 const verified = verifyProposalReviewRecord({ record: result.record, repository, branch, baseSha, task });
 assert.equal(verified.accepted, true);
 assert.equal(verified.proposalSha256, result.record.proposalSha256);
