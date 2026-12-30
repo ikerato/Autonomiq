@@ -308,7 +308,8 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       const { data: review, error: reviewError } = await admin.from("platform_development_proposal_reviews")
         .select("review_id, task_id, repository, branch, base_sha, path, proposal_sha256, record_sha256, status, record_payload")
         .eq("review_id", body.reviewId).maybeSingle();
-      const proposal = reviewError ? null : await validateStoredReview(review, body.reviewId, cryptoImpl);
+      const reviewId = String(body.reviewId); // Validated against the review ID contract above.
+      const proposal = reviewError ? null : await validateStoredReview(review, reviewId, cryptoImpl);
       if (!proposal) return respond({ error: "Proposal review not found or is no longer eligible" }, 409);
       const { data: task, error: taskError } = await admin.from("platform_development_tasks")
         .select("task_id, repository, branch, status, allowed_paths")
