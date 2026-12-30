@@ -149,3 +149,8 @@ Required CI now checks private-table RLS, minimal service_role grants, protected
 ## OIDC ingestion evidence and replay checks (2026-12-30)
 
 CI now tests rejection of tampered Docker isolation evidence, sandbox evidence from another run and oversized streamed envelopes. Migration contract covers JTI/run-attempt uniqueness and final Sigstore-bound RPC scope. CI #1781 passed 3/3 required jobs. Synthetic tests only; no live ingestion. Model hardlock and task block remain unchanged.
+
+
+## Proposal preview provenance check (2026-12-30)
+
+Before a review record is created, the trusted pipeline recomputes preview from the exact base-file snapshot and unified diff and rejects any mismatch. Regression covers forged preview content with a valid self-consistent blob hash. CI #1787 passed 3/3 required jobs. Edge does not independently reconstruct the diff from GitHub; keep human review of both artifacts mandatory.
