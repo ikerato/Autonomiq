@@ -15909,3 +15909,12 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 ## Addendum — trust-root lifecycle — 2026-12-30
 
 La política operativa está en `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md`. CI #1 (run `52659011412`) completó con SUCCESS la auditoría npm de firmas/procedencia y la comprobación de vigencia/estructura del snapshot. La actualización TUF en vivo sigue sin implementarse; el resultado CI no debe interpretarse como provenance individual confirmada para cada dependencia. Ingesta OIDC, cola, writer y workers permanecen apagados.
+
+
+## 2026-12-30 — Sigstore-gated sandbox evidence ingestion
+
+El handler OIDC ahora requiere `sandboxAttestationBundle` además de `sandboxEvidence`. El nuevo verificador oficial `sandbox_sigstore_attestation_verifier.ts` valida el bundle contra el JSON canónico exacto de la evidencia, subject digest, predicate (repository/ref/commit/workflow/run ID/attempt), issuer y SAN del signer. El subject digest y la identidad firmante se pasan a la RPC atómica y la migración local `202612300001_require_sigstore_sandbox_attestation.sql` los persiste con constraints; la firma RPC anterior queda revocada.
+
+CI #38 (run 52727703458) verificó el módulo con un bundle real dentro del Supabase Edge Runtime local y confirmó el binding al fixture canónico. CI #1626 pasó 3/3 jobs obligatorios con la migración local y pruebas del handler. CI #1628 está pendiente tras añadir el test fail-closed para bundle inválido.
+
+Limitación importante: el artefacto firmado del CI #38 es una fixture JSON, no la salida de un docker inspect real. El flujo de producción sigue sin cerrar hasta que el workflow dedicado de desarrollo genere y firme el envelope del host coordinator. El workflow signer de fixture no se acepta para ingesta. Ingesta OIDC, cola, writer y workers siguen desactivados; no hay despliegues ni escrituras remotas.
