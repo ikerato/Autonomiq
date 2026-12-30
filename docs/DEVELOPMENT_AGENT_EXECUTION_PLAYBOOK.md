@@ -741,3 +741,10 @@ CI #1670 pasó 3/3 trabajos obligatorios y validó los contratos, tests de ident
 En CI #1671 el job reusable inició Edge local y descargó la imagen Docker fijada, pero la comprobación estricta del endpoint OIDC rechazó su URL antes de pedir el token. Se amplió la validación para admitir HTTPS por puerto implícito o 443 explícito, conservando el host exacto y los controles anti-redirect/credenciales. Los mensajes de error solo deben exponer metadatos sanitizados.
 
 También se evita imprimir claves locales efímeras: redirigir `supabase start` a un log temporal y enmascarar `sb_publishable_` y `sb_secret_` en el tail de errores. No es una credencial remota, pero no debe quedar en logs de Actions. Repetir el workflow solo tras pasar CI estático; no activar side effects remotos.
+
+
+## Hito de attestation real y siguiente gate de rechazo negativo — 2026-12-30
+
+CI #1678 completó una prueba real de extremo a extremo en entorno local efímero: GitHub OIDC → evidencia Docker pre-start → Artifact Attestation real → verificación del mismo token/evidencia/bundle dentro de Supabase Edge Runtime. Los 3 jobs obligatorios y el job integrado terminaron correctamente. El artefacto de auditoría se conservó; el token temporal se eliminó y Supabase local se detuvo. La evidencia se vinculó al commit probado y su digest canonicalizado coincide con el subject firmado.
+
+No habilitar workers. Antes de avanzar, exigir que la misma prueba Edge rechace por separado mutaciones de evidencia/digest, repositorio, commit, workflow, run ID, subject digest, firma y transparencia. La prueba debe fallar si cualquiera de esos casos es aceptado.
