@@ -177,3 +177,14 @@ El servidor ya no debe aceptar únicamente el envelope de docker inspect: el han
 Validación: CI #38 pasó en Supabase Edge Runtime local con un bundle real y fixture JSON canónica; CI #1626 pasó 3/3 jobs obligatorios, incluida migración local y handler. CI #1628 incorpora una prueba fail-closed adicional.
 
 Pendiente crítico: todavía hay que generar la evidencia firmada a partir del docker inspect real producido por el coordinator del host y conectarla al workflow OIDC dedicado. La fixture actual demuestra criptografía y binding de bytes, no el E2E host→firma→ingesta. Las flags de ingesta siguen apagadas y no se ha desplegado ni migrado Supabase remoto.
+
+## Reconciliación de ejecución y agente único — 2026-12-30
+
+La implementación contiene dos ciclos distintos que no deben confundirse:
+
+1. **Validación allowlisted existente:** `isolated_validation_runner.cjs` crea un checkout efímero ligado al SHA, monta `/repo` read-only, inspecciona el contenedor antes de arrancar, ejecuta el perfil de 31 pruebas allowlisted, inspecciona el estado/código de salida después y limpia el contenedor/checkout. Esto valida pruebas deterministas; no ejecuta código generado por un modelo.
+2. **Prueba integrada OIDC/Sigstore #1694:** el reusable workflow creó e inspeccionó evidencia Docker real, firmó el JSON exacto y verificó token/evidencia/bundle en Edge local con 8/8 negativos rechazados. Ese contenedor permaneció `created` sin iniciar y el mount `/workspace` figuró RW. Por tanto, el proof criptográfico es pre-start y no prueba ejecución del worker.
+
+La arquitectura acordada es un solo agente de desarrollo con roles secuenciales, una tarea por ejecución, una llamada de modelo concurrente y ningún dispatcher multi-agent operativo. `single_worker_execution_policy.cjs` se conecta ahora al bootstrap read-only; el informe expone `agentCount=1`, `maxConcurrentModelCalls=1` y `modelCallsAllowed=false`. `EXECUTION_HARD_LOCKED=true` sigue bloqueando cualquier llamada. Cuota gratuita no verificada, consumo actual permitido cero, sin fallback de pago ni reintentos por cuota. Ver `docs/SINGLE_AGENT_EXECUTION_POLICY.md`.
+
+Siguiente gate: probar por separado un único worker sintético sin modelo, con source snapshot read-only y scratch temporal de escritura limitada; el host debe observar start/exit/timeout, verificar cleanup y atestar el hash del diff. No activar queue, writer real, scheduler, ingesta remota ni proveedores.
