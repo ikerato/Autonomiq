@@ -1,29 +1,29 @@
 // This function is copied into a fresh temporary Supabase project in CI; never deploy it.
 // Debug runs persist worker logs in the disposable GitHub runner temp directory.
 import { Buffer } from "node:buffer";
-import { verify } from "npm:sigstore@5.0.3";
+import { bundleFromJSON } from "npm:@sigstore/bundle@5.0.1";
+import { TrustedRoot } from "npm:@sigstore/protobuf-specs@0.5.2";
+import { toSignedEntity, toTrustMaterial, Verifier } from "npm:@sigstore/verify@4.1.5";
 import tufSeeds from "npm:@sigstore/tuf@5.0.2/seeds.json" with { type: "json" };
 
 const EXPECTED_PREDICATE_TYPE = "https://autonomiq.dev/attestation/sandbox-evidence/v1";
 const EXPECTED_ISSUER = "https://token.actions.githubusercontent.com";
 const EXPECTED_IDENTITY =
   "^https://github\\.com/ikerato/Autonomiq/\\.github/workflows/autonomiq-sigstore-fixture\\.yml@refs/heads/feature/auth-recovery-test$";
-const TUF_CACHE = "/tmp/autonomiq-sigstore-edge-runtime/tuf-cache";
 
 
-// Supabase permits selected sync filesystem APIs during module evaluation only.
-// Seed the exact embedded TUF root/targets from the pinned official @sigstore/tuf package here.
-// TUFClient will see the existing cache and skip mkdirSync/writeFileSync inside the request worker.
+// Use the official Sigstore verifier directly with the pinned trusted_root.json target.
+// This avoids @sigstore/tuf's Node fs cache initialization, which Supabase Edge Runtime blocks.
 const TUF_MIRROR_URL = "https://tuf-repo-cdn.sigstore.dev";
-const TUF_REPO_CACHE = `${TUF_CACHE}/tuf-repo-cdn.sigstore.dev`;
-const TUF_TARGETS_CACHE = `${TUF_REPO_CACHE}/targets`;
 const tufSeed = (tufSeeds as Record<string, any>)[TUF_MIRROR_URL];
-assertTufSeed(tufSeed);
-Deno.mkdirSync(TUF_TARGETS_CACHE, { recursive: true });
-Deno.writeFileSync(`${TUF_REPO_CACHE}/root.json`, Uint8Array.from(atob(tufSeed["root.json"]), (c) => c.charCodeAt(0)));
-for (const [targetName, targetBase64] of Object.entries(tufSeed.targets as Record<string, string>)) {
-  Deno.writeFileSync(`${TUF_TARGETS_CACHE}/${targetName}`, Uint8Array.from(atob(targetBase64), (c) => c.charCodeAt(0)));
+if (!tufSeed?.targets?.["trusted_root.json"]) {
+  throw new Error("sigstore_embedded_trusted_root_missing");
 }
+const trustedRoot = TrustedRoot.fromJSON(
+  JSON.parse(new TextDecoder().decode(decodeBase64(tufSeed.targets["trusted_root.json"]))),
+);
+const trustMaterial = toTrustMaterial(trustedRoot);
+const VERIFIER_OPTIONS = { ctlogThreshold: 1, tlogThreshold: 1 };
 
 function assert(condition: unknown, reason: string): asserts condition {
   if (!condition) throw new Error(reason);
@@ -50,11 +50,16 @@ async function sha256(value: Uint8Array): Promise<string> {
 
 function policyOptions(overrides: Record<string, unknown> = {}) {
   return {
-    certificateIssuer: EXPECTED_ISSUER,
-    certificateIdentityURI: EXPECTED_IDENTITY,
-    tufCachePath: TUF_CACHE,
+    extensions: { issuer: EXPECTED_ISSUER },
+    subjectAlternativeName: EXPECTED_IDENTITY,
     ...overrides,
   };
+}
+
+function verifyBundle(bundle: unknown, payload: Uint8Array, policy = policyOptions()) {
+  const parsedBundle = bundleFromJSON(bundle as never);
+  const signedEntity = toSignedEntity(parsedBundle, Buffer.from(payload));
+  return new Verifier(trustMaterial, VERIFIER_OPTIONS).verify(signedEntity, policy as never);
 }
 
 function assertPredicateMatches(
@@ -81,7 +86,7 @@ async function mustReject(
   options: Record<string, unknown> = policyOptions(),
 ): Promise<string> {
   try {
-    await verify(bundle as never, Buffer.from(payload), options as never);
+    verifyBundle(bundle, payload, options as never);
   } catch {
     return label;
   }
@@ -117,10 +122,9 @@ Deno.serve(async (request) => {
       body.expectedWorkflow,
     );
 
-    // Match the pinned Deno verifier: Sigstore verifies the DSSE statement payload here;
-    // the artifact's subject digest is checked explicitly above and below.
-    // This executes in Supabase's Edge Runtime container, not the GitHub-hosted Deno CLI process.
-    const signer = await verify(bundle, Buffer.from(statementBytes), policyOptions());
+    // Verify with the official @sigstore/verify core and pinned official trusted_root.json.
+    // This executes in Supabase's Edge Runtime container without invoking Node fs/TUF cache.
+    const signer = verifyBundle(bundle, statementBytes, policyOptions());
     assert(signer?.identity?.extensions?.issuer === EXPECTED_ISSUER, "verified_issuer_mismatch");
     assert(
       signer?.identity?.subjectAlternativeName ===
