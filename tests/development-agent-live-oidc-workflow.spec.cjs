@@ -10,7 +10,7 @@ const verifier = fs.readFileSync(".github/agent-runner/verify-live-oidc.ts", "ut
 const roadmap = JSON.parse(fs.readFileSync(".github/autonomiq-development-roadmap.json", "utf8"));
 const playbook = fs.readFileSync("docs/DEVELOPMENT_AGENT_EXECUTION_PLAYBOOK.md", "utf8");
 
-assert.match(workflow, /workflow_dispatch:/);
+assert.match(workflow, /workflow_call:/);
 assert.match(workflow, /contents:\s*read/);
 assert.match(workflow, /id-token:\s*write/);
 assert.doesNotMatch(workflow, /contents:\s*write|pull-requests:\s*write|deployments:\s*write|secrets:/);
@@ -18,6 +18,11 @@ assert.match(workflow, /github\.ref == 'refs\/heads\/feature\/auth-recovery-test
 assert.match(workflow, /persist-credentials:\s*false/);
 assert.match(workflow, /verify-live-oidc\.ts/);
 assert.match(checksWorkflow, /oidc-identity-proof:/);
+assert.match(checksWorkflow, /live-oidc-sigstore-edge:/);
+assert.match(checksWorkflow, /contains\\(github\\.event\\.head_commit\\.message, '\\[run-live-oidc-sigstore-edge\\]'\\)/);
+assert.match(checksWorkflow, /uses: \.\/\.github\/workflows\/autonomiq-development-agent\.yml/);
+assert.match(checksWorkflow, /attestations:\\s*write/);
+assert.match(checksWorkflow, /artifact-metadata:\\s*write/);
 assert.match(checksWorkflow, /contains\(github\.event\.head_commit\.message, '\[run-oidc-check\]'\)/);
 assert.match(checksWorkflow, /id-token:\s*write/);
 assert.match(checksWorkflow, /verify-live-oidc-push\.ts/);
