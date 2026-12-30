@@ -15958,3 +15958,12 @@ Added an `if: always()` teardown step to stop the disposable local Supabase stac
 ## 2026-12-30 — CI #1653 passed after local Edge teardown
 
 CI #1653 (`52736370336`, commit `d8621de62d51e0343862d3c356b8b8e9cb8f27ba`) completed SUCCESS with all 3 required jobs. The same-run OIDC/Docker/Sigstore/Edge workflow contract test passed, including the always-run local Supabase teardown requirement; OIDC optional proof was skipped. This is static/contract validation only; the dedicated integrated workflow has not been dispatched.
+
+
+## 2026-12-30 — Reusable workflow identity binding (CI #1670)
+
+The manual-dispatch default-branch blocker is avoided without changing `main`: `autonomiq-checks.yml` invokes `autonomiq-development-agent.yml` as a local reusable workflow only when a push commit message contains `[run-live-oidc-sigstore-edge]` on `feature/auth-recovery-test`.
+
+The verifier now binds both identities: OIDC `workflow_ref` must be the exact caller `autonomiq-checks.yml`; `job_workflow_ref` and `job_workflow_sha` must be the exact called `autonomiq-development-agent.yml` and same commit. Sigstore signer identity is pinned to the called workflow. Docker evidence policy accepts only this exact caller/callee pair for the push event. Unit tests cover wrong caller, wrong callee, wrong callee SHA and unexpected reusable workflow claims.
+
+CI #1670 (`52739128977`, commit `c371563e440d16bcb0238b87b8488c61474918a9`) passed 3/3 required jobs, including static contracts, OIDC reusable identity tests, Docker evidence tests and Sigstore type-checks/tests. The live integrated reusable job was skipped because the trigger marker was not yet present. One preceding static test failure in #1669 was a malformed regex and was fixed before #1670. No `main` change, remote Supabase action, deploy, migration, queue, writer or worker execution occurred.
