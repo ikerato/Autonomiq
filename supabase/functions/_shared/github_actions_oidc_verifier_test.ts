@@ -106,6 +106,7 @@ Deno.test("GitHub Actions OIDC verifier rejects mismatched workflow, event, repo
     ["workflow", { workflow_ref: ".github/workflows/other.yml@refs/heads/feature/auth-recovery-test" }],
     ["event", { event_name: "push" }],
     ["repository", { repository_id: "1" }],
+    ["repository name", { repository: "attacker/Other" }],
     ["branch", { ref: "refs/heads/main" }],
     ["commit", { sha: "b".repeat(40) }],
     ["audience", { aud: "another-service" }],
