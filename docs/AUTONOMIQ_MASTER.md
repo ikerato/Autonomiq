@@ -16187,3 +16187,17 @@ Se encontró que el orquestador del ciclo no consumía explícitamente la polít
 CI #1743 (`52785633524`, HEAD `ca1d5396e4f33ec69ef8d8df0ed942c4a1362447`) SUCCESS: 3/3 jobs obligatorios; task queue, single-worker, proposal workspace cycle, 33 pruebas en Docker y E2E pasaron. OIDC opcional skipped por diseño.
 
 No se ha activado writer, worker, cola ni modelo. El ciclo sigue siendo una validación de propuesta temporal, no una aprobación ni promoción. Siguiente auditoría: comprobar el vínculo de la aprobación del propietario al hash exacto de propuesta/diff y que no existe ninguna ruta de promoción o escritura a fuente sin aprobación explícita.
+
+
+## Owner approval binding audited — no promotion capability (2026-12-30)
+
+Auditoría del contrato y handler server-side de aprobación:
+- El registro de revisión persistido se recupera por `reviewId`; el navegador no puede enviar/reemplazar la propuesta. El endpoint exige sesión Bearer verificada, membership `platform_owner` activa, tarea aún `pending`, repositorio/rama/path permitidos y registro `awaiting_owner_review` válido.
+- El hash SHA-256 se recalcula en servidor sobre el payload canónico de la propuesta, que incluye `proposalId`, repositorio, rama, `baseSha`, `taskId`, resumen, ruta, `baseBlobSha` y `unifiedDiff`. Por tanto, cambiar el diff o la base invalida la aprobación.
+- La capacidad HMAC incluye hash de propuesta, repositorio, rama, base SHA, path, identidad autenticada del owner, issued/expiry y nonce. La vigencia emitida es 5 minutos; la verificación rechaza expiración, sustitución de owner, cambios de scope y firma inválida.
+- El nonce se persiste como hash y se consume mediante RPC atómica `consume_platform_approval_nonce`; el replay se rechaza. Los tests SQL cubren consumo único y los tests Deno cubren propuesta alterada, firma alterada, sustitución de owner, usuario no owner, tarea bloqueada y replay.
+- **Límite esencial:** emitir o consumir aprobación no autoriza ejecución. La respuesta mantiene `executionAllowed=false` y `sideEffectsPerformed=false`. El handler no aplica diffs, no crea commits, no hace push ni despliega. La aprobación consumida es evidencia de autorización, no un motor de promoción.
+
+CI #1743 (`52785633524`, HEAD de código `ca1d5396e4f33ec69ef8d8df0ed942c4a1362447`) pasó los 3 jobs obligatorios. Los commits posteriores de documentación actualizaron la rama a HEAD `c75ba006eb5ac062e165bde4df2a057d88fa04d5`; las ejecuciones docs-only recientes aparecen `skipped`, no son una nueva prueba de código. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+**Siguiente gate:** no implementar promoción todavía. Primero diseñar y probar una futura operación separada que exija aprobación consumida vinculada a proposal hash + base SHA + diff hash, revalide que HEAD y tarea siguen vigentes, y que solo pueda crear una propuesta/commit en rama temporal. Cualquier push, merge, migración remota, deploy o comunicación externa seguirá requiriendo autorización explícita independiente.
