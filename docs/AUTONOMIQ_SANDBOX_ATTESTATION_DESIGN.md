@@ -123,3 +123,11 @@ El workflow integrado de OIDC real + Docker host evidence + Artifact Attestation
 The integrated proof is now invoked as a local reusable workflow from the existing feature-branch checks workflow, gated by the explicit commit marker `[run-live-oidc-sigstore-edge]`. No default-branch modification is needed. The OIDC verifier independently pins caller `workflow_ref` to `autonomiq-checks.yml` and reusable `job_workflow_ref` + `job_workflow_sha` to `autonomiq-development-agent.yml` at the same feature ref/commit. The Sigstore signer identity is pinned to the reusable workflow. Docker evidence accepts only this exact caller/callee pair and `push` event.
 
 CI #1670 passed all 3 required jobs, including reusable identity tests and Sigstore verifier tests. The live integrated job was not run yet; the opt-in marker has not been used. Keep all remote ingestion and execution gates disabled.
+
+## Estado revisado tras CI #1694 — 2026-12-30
+
+El flujo reusable push-triggered ya completó en CI #1694 la identidad OIDC real de caller y callee, evidencia Docker pre-start, Artifact Attestation real y verificación del mismo bundle dentro de Supabase Edge Runtime local. El bundle original fue aceptado y ocho manipulaciones fueron rechazadas, incluida la mutación de un nodo Merkle real. El artefacto `18252960071` conserva la evidencia cuyo SHA-256 `0dd3a073ee99b0e59125ff73508428779b71d227a640c45774b1218954907aca` coincide con el subject firmado.
+
+**Límite:** el contenedor de ese proof permaneció `created/not started` y el bind `/workspace` fue RW. La prueba no acredita ejecución de código dentro del sandbox. El runner de validación allowlisted sí tiene un ciclo local Docker pre-inspect → start → post-inspect → cleanup con el checkout `/repo` read-only, pero ejecuta un perfil fijo de pruebas, no código de un agente IA. Mantener esta distinción en cualquier reporte.
+
+La política de agente único se documenta en `docs/SINGLE_AGENT_EXECUTION_POLICY.md`: un agente, roles secuenciales, una tarea/run, una llamada concurrente, sin multi-agent dispatch. Modelo hard-locked; cuota gratuita no verificada y cero llamadas permitidas hasta autorización. No habilitar ingesta remota, queue, writer ni workers.
