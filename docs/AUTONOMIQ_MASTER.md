@@ -16201,3 +16201,21 @@ Auditoría del contrato y handler server-side de aprobación:
 CI #1743 (`52785633524`, HEAD de código `ca1d5396e4f33ec69ef8d8df0ed942c4a1362447`) pasó los 3 jobs obligatorios. Los commits posteriores de documentación actualizaron la rama a HEAD `c75ba006eb5ac062e165bde4df2a057d88fa04d5`; las ejecuciones docs-only recientes aparecen `skipped`, no son una nueva prueba de código. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
 
 **Siguiente gate:** no implementar promoción todavía. Primero diseñar y probar una futura operación separada que exija aprobación consumida vinculada a proposal hash + base SHA + diff hash, revalide que HEAD y tarea siguen vigentes, y que solo pueda crear una propuesta/commit en rama temporal. Cualquier push, merge, migración remota, deploy o comunicación externa seguirá requiriendo autorización explícita independiente.
+
+
+## Promotion preflight contract added — still disabled (2026-12-30)
+
+Se ha cerrado el siguiente bloque de diseño sin habilitar promoción:
+- Se detectó y corrigió una divergencia de caducidad: el endpoint Edge emite autorizaciones de 5 minutos, mientras el contrato Node aceptaba hasta 15. `APPROVAL_LIFETIME_MS` queda ahora en 5 minutos y el test fija ese límite.
+- Tras consumir correctamente el nonce, el endpoint devuelve un recibo estructurado ligado a `reviewId`, `approvalId`, hash canónico de propuesta, SHA-256 independiente del diff, repo, rama, base SHA, path, owner autenticado y hora de consumo. El recibo solo se emite después de que la RPC atómica confirme el consumo.
+- Nuevo `promotion_preflight_contract.cjs`: valida recibo, review persistida, hash exacto de propuesta y diff, base SHA frente al HEAD actual, tarea pending/path allowlisted y política single-worker. Rechaza HEAD obsoleto, cambios de diff, review alterada, task bloqueada, receipt inválido y multi-worker.
+- El resultado positivo se llama `preflight_passed_disabled`: `promotionPreflightPassed=true`, pero `promotionAllowed=false`, `executionAllowed=false`, cero archivos escritos, cero commits y cero push.
+- Este módulo es una prevalidación estructural local, NO una frontera de autorización. Una futura operación server-side deberá volver a consultar el review, owner activo, task, HEAD y ledger de nonce consumido de forma atómica; nunca confiar en un recibo enviado por el cliente.
+
+CI #1755 (`52788002244`, HEAD `89997b840643da2f2fc2cf5466eb1d0fc1845ca9`) SUCCESS, 3/3 jobs obligatorios: static-checks, resend-postgres-isolated y deployed-test-smoke. Pasaron el nuevo test Node de preflight, el contrato de aprobación, type-check y test Deno del handler/recibo, y las pruebas de navegador. OIDC opcional skipped por diseño.
+
+**Restricción real pendiente:** la migración `202612290001_platform_owner_identity_and_approval_nonces.sql` siembra `DEVAGENT-001` en estado `blocked`. El handler exige tarea `pending`; por tanto, no existe elegibilidad real para emitir/consumir aprobaciones con esa tarea y no debe describirse el sistema como operativo para aprobaciones reales. Los tests usan fixtures sintéticos pending. No activar endpoint ni cambiar esa tarea sin decisión/permiso explícito.
+
+HEAD de rama `feature/auth-recovery-test`: `89997b840643da2f2fc2cf5466eb1d0fc1845ca9`. `main` sigue intacta en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. Sin llamadas a modelos, cambios remotos, producción, push de propuestas ni despliegues.
+
+**Siguiente gate:** diseñar un endpoint server-side de promoción deshabilitado que vuelva a consultar la ledger de nonce consumido y todos los hashes/scope/HEAD/task en la misma operación; mantenerlo sin escritura. Antes de habilitarlo, definir cómo se provisiona la identidad del owner y cómo se pasa DEVAGENT-001 de blocked a pending con autorización explícita. Push/merge/deploy seguirán siendo autorizaciones separadas.
