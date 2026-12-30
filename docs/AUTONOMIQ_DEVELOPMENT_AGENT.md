@@ -15967,3 +15967,10 @@ The manual-dispatch default-branch blocker is avoided without changing `main`: `
 The verifier now binds both identities: OIDC `workflow_ref` must be the exact caller `autonomiq-checks.yml`; `job_workflow_ref` and `job_workflow_sha` must be the exact called `autonomiq-development-agent.yml` and same commit. Sigstore signer identity is pinned to the called workflow. Docker evidence policy accepts only this exact caller/callee pair for the push event. Unit tests cover wrong caller, wrong callee, wrong callee SHA and unexpected reusable workflow claims.
 
 CI #1670 (`52739128977`, commit `c371563e440d16bcb0238b87b8488c61474918a9`) passed 3/3 required jobs, including static contracts, OIDC reusable identity tests, Docker evidence tests and Sigstore type-checks/tests. The live integrated reusable job was skipped because the trigger marker was not yet present. One preceding static test failure in #1669 was a malformed regex and was fixed before #1670. No `main` change, remote Supabase action, deploy, migration, queue, writer or worker execution occurred.
+
+
+## 2026-12-30 — First live OIDC attempt and hardening
+
+CI #1671 (`52739850308`, `b7383600…`) triggered the reusable live job. Required CI jobs passed; the live job started disposable Supabase Edge, pulled the pinned Docker image and then failed before evidence creation with `github_oidc_request_url_untrusted`. Cleanup removed the token temp path and stopped local Supabase. No remote Supabase or deployment was used.
+
+Hardened the request URL check to permit canonical HTTPS port 443 while retaining exact GitHub OIDC hostname, HTTPS-only, no credentials/fragments and safe path shape. Failure diagnostics expose only sanitized URL metadata. Supabase local startup output is now redirected and local ephemeral `sb_publishable_` / `sb_secret_` values are redacted from failure tails. Contract tests require both protections. Await the next CI before claiming live OIDC success.
