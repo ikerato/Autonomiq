@@ -16158,3 +16158,21 @@ Se corrigieron fallos del propio fixture (imports/metadata Git/newline del cidfi
 **CI #1730**, run ID `52783607214`, HEAD `4381348677a48629c7c7a472833bf1561878243d`: SUCCESS, 3/3 jobs obligatorios (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`). En `static-checks`, contrato del runner, 33 pruebas en Docker y E2E de workspace pasaron. Los dos jobs OIDC opcionales se omitieron por diseño. Sin cambios en producción, sin llamadas a modelos y sin activación del agente.
 
 Estado siguiente: cerrar la revisión documental y pasar al siguiente gate técnico: integración del selector/cola con el contrato single-worker y el workspace de propuesta, manteniendo ejecución de modelos bloqueada. Antes de avanzar, auditar que el selector realmente consume la política de un único worker y que la cola permanece pausada.
+
+
+## Single-worker policy now enforced at task snapshot and selector (2026-12-30)
+
+La auditoría del flujo real encontró una laguna: `runner_bootstrap.cjs` validaba la política single-worker, pero el snapshot consumido por `sandbox_validation_entrypoint.cjs` no la incluía. Se ha centralizado `DEFAULT_SINGLE_WORKER_POLICY_INPUT` en `single_worker_execution_policy.cjs` y se reutiliza desde bootstrap, snapshot y selector.
+
+Cambios:
+- `read_only_task_snapshot.cjs` añade `workerPolicyValid`, `singleWorkerPolicy`, `agentCount`, `maxConcurrentModelCalls` y `modelCallsAllowed`. Una política multi-worker o no válida bloquea el snapshot.
+- `task_queue.cjs` hace que `selectNextDevelopmentTask` valide la misma política y devuelva cero tareas cuando la ejecución no está autorizada.
+- `sandbox_validation_entrypoint.cjs` exige política preview-only válida, un agente, una llamada concurrente y cero llamadas de modelo antes de ejecutar el perfil de pruebas.
+- `isolated_validation_runner.cjs` verifica de nuevo esos campos en el informe recibido del contenedor. No confía solo en el snapshot interno.
+- Tests ampliados en task queue y read-only snapshot para rechazar configuración de dos agentes.
+
+CI #1740 (`52784892399`, HEAD `65692382754d6c2f2241ca14567498c931ccc4f3`) terminó SUCCESS con 3/3 jobs obligatorios: static-checks, resend-postgres-isolated y deployed-test-smoke. También pasaron el perfil de 33 pruebas en Docker y el E2E del workspace. OIDC opcional skipped por diseño.
+
+La cola sigue deshabilitada, el snapshot sigue pausado, `executionAllowed=false`, `modelCallsAllowed=false`. Ningún modelo fue invocado. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; la rama de trabajo sigue divergente y no se hará merge/rebase.
+
+Siguiente auditoría: revisar el límite de escritura del proposal workspace y comprobar que el pipeline de propuestas no puede saltarse el selector, aplicar diffs al checkout fuente, ni escribir fuera del archivo allowlisted. Mantener writer/queue/workers/model calls apagados.
