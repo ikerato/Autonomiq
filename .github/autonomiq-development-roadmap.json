@@ -36,17 +36,17 @@
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
-    "lastCodeCommitValidated": "e777015394b81b79c7002f7e59978d8aeb37df3c",
-    "lastSuccessfulCiRun": 1611,
+    "lastCodeCommitValidated": "9de3d22ff92fc5876229254c0d973d3d26e7092d",
+    "lastSuccessfulCiRun": 1628,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": "e777015394b81b79c7002f7e59978d8aeb37df3c",
+    "lastCodeCommitUnderValidation": null,
     "lastCiRunInProgress": null,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
-    "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
+    "sandboxAttestation": "PARTIAL: host Docker pre-start coordinator and v1 evidence envelope exist; server-side Sigstore verifier is now required by OIDC ingestion. The signed bundle subject must equal SHA-256 of canonical sandboxEvidence; signed predicate binds repository/ref/commit/workflow/runId/runAttempt to verified OIDC identity; exact signer issuer/SAN is checked. Migration 202612300001 persists subject digest and signer identity and revokes old RPC signature. CI #38 proved genuine bundle verification in local Supabase Edge Runtime against canonical synthetic fixture evidence; CI #1626/#1627/#1628 passed handler and migration tests. Not full E2E: fixture is not actual Docker inspect output and dedicated development-agent workflow does not yet create/sign/submit coordinator evidence. All ingestion flags remain disabled.",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": [
@@ -287,25 +287,53 @@
         "status": "completed",
         "conclusion": "success",
         "sha": "e777015394b81b79c7002f7e59978d8aeb37df3c"
+      },
+      {
+        "run": 38,
+        "id": 52727703458,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "cbfc52d74fedc020acd03ce8153de2e177b31e24"
+      },
+      {
+        "run": 1626,
+        "id": 52727891431,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "6cbc40d823dc3b682a6e9f32cb2dc3fff13ef7a0"
+      },
+      {
+        "run": 1627,
+        "id": 52728469187,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "eec3743cc697e63720cd4a5b92bf75be3907949e"
+      },
+      {
+        "run": 1628,
+        "id": 52728604343,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "9de3d22ff92fc5876229254c0d973d3d26e7092d"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run",
     "workflowDispatchBlocker": "verified: .github/workflows/autonomiq-development-agent.yml exists on feature/auth-recovery-test but is absent from repository default branch; GitHub requires workflow file on default branch for manual workflow_dispatch; do not copy to main without owner approval",
-    "safeNextStep": "Apply the documented trust-root lifecycle: review actual npm audit evidence for each dependency, pin/verify transitive dependency graph, add validFor monitoring, and implement controlled isolated refresh with human review and rollback. Then integrate the Sigstore verifier into Docker host evidence and OIDC proposal policy with anti-replay, run-attempt, expiry, identity, commit/digest, predicate and owner-approval tests. Keep ingestion, queue and workers disabled.",
+    "safeNextStep": "Build the real host-attestation workflow path: run docker create→inspect→validate using sandbox_host_coordinator, serialize the exact canonical envelope, generate GitHub Artifact Attestation with predicate binding repository/ref/commit/workflow/run ID/attempt, then verify that same bundle and evidence inside disposable local Supabase Edge Runtime. Ensure workflow identity matches OIDC ingest expectation (autonomiq-development-agent.yml), not the fixture signer. Add independent mutation tests for Docker inspect fields and verify rejection before RPC. Do not dispatch/deploy remote or enable ingestion, queue, writer or workers.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
-    "oidcSandboxIngestion": "handler requires token+record+sandboxEvidence; validates against verified OIDC identity; local migration version corrected to 202612290009; tests corrected after CI failures; latest CI after correction pending",
+    "oidcSandboxIngestion": "Handler requires token+record+sandboxEvidence+sandboxAttestationBundle; Docker evidence, Sigstore subject/predicate/signer and OIDC identity must all pass before atomic RPC. Unit tests use injected synthetic verifier for handler behavior; real cryptographic bundle is tested separately in local Edge Runtime fixture. Feature flags remain disabled; no remote migration/deploy.",
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "00c028c158545942f7cc6c6059d92b653ef6eef0",
+    "latestBranchHead": "9281e77658a150a81393dfaeea9048be25ec9099",
     "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim.",
     "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion",
     "sandboxHostCoordinator": "implemented and CI-verified in #1547/#1548; mocked Docker create->inspect->fail-closed validate->v1 envelope; no start/submission; live workflow/OIDC handoff/TEST RPC not integrated",
-    "oidcHostTrustBoundary": "OPEN BLOCKER: GitHub OIDC identity is independently verified server-side and binds claims to envelope, but raw Docker inspection JSON is submitted by workflow and has no cryptographic host provenance. Do not enable OIDC ingestion flags, add signing/service-role secrets to GitHub, submit proposals, or activate workers. Need signed host attestation verifiable server-side; evaluate free-tier support before design.",
+    "oidcHostTrustBoundary": "PARTIALLY CLOSED IN CODE: Sigstore verifier binds canonical evidence bytes to exact signed subject and verified OIDC identity. Server handler requires bundle and rejects missing/invalid proof; SQL stores subject hash/signer identity. Remaining gap: live dedicated workflow must generate evidence from real Docker pre-start inspection and attest it using its own exact workflow identity; no end-to-end real OIDC→Docker→Sigstore→Edge RPC proof yet.",
     "hostAttestationOption": "GitHub Artifact Attestations/Sigstore: isolated fixture workflow implemented on feature/auth-recovery-test; real bundle generated and verified in Deno 2 using pinned sigstore@5.0.3; issuer, exact workflow SAN, repository, source ref/digest and negative cases pass in workflow #18. Not integrated into OIDC proposal ingestion or persisted as host-authenticated Docker evidence. Next: prove actual Supabase Edge Runtime compatibility in a verified isolated TEST environment. Do not enable ingestion.",
     "sigstoreRuntimeResearch": "GitHub-hosted Deno 2 verification of real Artifact Attestation now passes with sigstore@5.0.3, TUF/Fulcio/Rekor and independent negative cases. Supabase Edge Runtime compatibility remains unproven. Next: verify project isolation and run same pinned verifier/fixture in actual Edge Runtime without production deployment.",
     "sigstoreDenoSpike": "PASS: real GitHub Artifact Attestation generated and verified in Deno 2 on GitHub Actions workflow #18 (run 52650890793). Positive checks: trusted root/TUF, Fulcio certificate, exact issuer, exact workflow SAN, DSSE signature, Rekor inclusion proof, predicate type and subject digest. Negative checks: wrong issuer, workflow, repository, commit, predicate, signature, transparency proof and subject digest; GitHub CLI also verified exact repository/workflow/issuer/source ref/source digest. Supabase Edge Runtime remains untested.",
@@ -317,7 +345,8 @@
     "lastCiRunPending": null,
     "sigstoreTrustRootLifecycle": "Policy documented in docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md. CI workflow run 52659011412 (run #1) completed SUCCESS: npm registry signature/provenance audit and pinned Sigstore TUF root expiry/structure checks. Important limitation: this confirms the audit workflow completed, not that every dependency has a published provenance attestation; live TUF refresh and automated root updates are not implemented.",
     "lastSuccessfulTrustRootAuditRun": 1,
-    "lastTrustRootAuditRunId": 52659011412
+    "lastTrustRootAuditRunId": 52659011412,
+    "sandboxSigstoreEvidenceBinding": "IMPLEMENTED + PARTIALLY VERIFIED: official Sigstore verifier in supabase/functions/_shared/sandbox_sigstore_attestation_verifier.ts validates the genuine bundle, canonical evidence subject digest, predicate repo/ref/commit/workflow/run ID/attempt, GitHub issuer and exact workflow SAN. Local Edge Runtime workflow #38 (run 52727703458) passed against canonical synthetic evidence fixture. Handler integration and migration #012 passed branch checks #1626 (52727891431), #1627 (52728469187), #1628 (52728604343); #1628 includes fail-closed invalid-proof test. Actual Docker host coordinator output is not yet signed in the live development-agent workflow."
   },
   "phases": [
     {
