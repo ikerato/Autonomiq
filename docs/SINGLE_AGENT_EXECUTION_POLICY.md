@@ -1,0 +1,74 @@
+# AUTONOMIQ — política de agente único y ejecución de coste cero
+
+**Estado:** diseño vinculante; ejecución de modelos desactivada.  
+**Rama:** `feature/auth-recovery-test`  
+**Objetivo:** construir y operar AUTONOMIQ con un solo agente de desarrollo, evitando consumo duplicado de cuotas gratuitas.
+
+## 1. Decisión de arquitectura
+
+AUTONOMIQ utilizará **un único agente de desarrollo**. No se desplegará un enjambre de agentes ni workers especializados en paralelo.
+
+El agente único puede recorrer roles internos secuenciales —planificador, analista, implementador, revisor y verificador— como fases del mismo ciclo, pero conserva:
+- una identidad de agente y una única cola;
+- un único worker y como máximo una llamada al modelo concurrente;
+- una sola tarea seleccionada por ejecución;
+- un solo workspace efímero por tarea;
+- un único informe/diff para revisión;
+- estado persistente y auditado entre ejecuciones, sin procesos residentes.
+
+El módulo `multi_agent_dispatch_plan.cjs` permanece desactivado y no forma parte del camino de ejecución. No crear agentes adicionales para separar esos roles.
+
+## 2. Límites de consumo
+
+- Presupuesto inicial: 0 €; no habilitar facturación, fallback de pago ni proveedores de pago.
+- No efectuar llamadas a Gemini, Cloudflare Workers AI u otro modelo hasta verificar el plan y la cuota gratuita disponible y recibir autorización expresa para activar el primer piloto.
+- La política actual mantiene `EXECUTION_HARD_LOCKED=true`; no se puede invocar ningún modelo aunque exista un adaptador.
+- Una vez autorizado un piloto gratuito, aplicar límites conservadores: una llamada concurrente, máximo 3 llamadas de modelo por ejecución y máximo diario de 3 llamadas. El límite efectivo debe ser el menor entre el tope de AUTONOMIQ y la cuota gratuita confirmada del proveedor.
+- Sin reintento automático por cuota agotada, 429 o rate limit; no cambiar de proveedor ni activar fallback pagado.
+- Si no se puede verificar la cuota, el plan, el modelo permitido o el contador durable, bloquear antes de llamar.
+- No guardar prompts/código completo en logs de uso; registrar identificador de tarea, proveedor/modelo, contadores, estado y metadatos mínimos.
+
+Los límites de 3 llamadas son tech caps, no una afirmación de que la cuota gratuita del proveedor permita ese uso. Hasta verificarla, el límite operativo real es **cero llamadas**.
+
+## 3. Ciclo secuencial de una tarea
+
+1. Leer una única tarea pendiente de la cola autorizada; comprobar dependencias, branch, SHA, allowlist y aceptación.
+2. Capturar un snapshot inmutable del commit fijado, sin credenciales ni remotos.
+3. Si el piloto de modelo está autorizado y la cuota verificada, hacer una sola petición acotada al agente único. La respuesta se trata como entrada no confiable y solo puede proponer un diff de un archivo dentro de allowlist.
+4. Validar el diff en un workspace temporal separado; el checkout fuente permanece inmutable.
+5. Ejecutar únicamente el perfil de pruebas versionado y allowlisted dentro del contenedor read-only, con red none, rootfs read-only, usuario no root, capacidades eliminadas, no-new-privileges y límites de recursos.
+6. El host inspecciona el contenedor antes y después, observa exit/timeout y limpia contenedor y directorios temporales.
+7. Emitir informe con hashes, resultados, diff y estado de limpieza. No aplicar el diff al repositorio, crear commit, hacer push ni desplegar automáticamente.
+8. Una aprobación humana separada y vinculada al hash exacto será necesaria para promover cualquier cambio.
+
+## 4. Límites de confianza y activación
+
+- El worker no recibe OIDC token, GitHub token, credenciales Supabase, claves de proveedores, socket Docker ni secretos.
+- El host genera/verifica evidencia; el worker no puede declararse confiable ni atestiguar su propio entorno.
+- OIDC/Sigstore #1694 valida identidad y evidencia Docker pre-start, pero el contenedor de ese proof no se inició y el mount `/workspace` era RW. No confundir ese proof con ejecución aislada de código.
+- El validador Docker read-only existente ejecuta pruebas allowlisted; no es todavía el agente escritor ni una prueba de que código generado por el modelo se ejecute en un workspace escribible.
+- Cola, writer, ejecución de modelos, ingesta remota OIDC, scheduler y workers permanecen apagados.
+- Cualquier falta de permisos, evidencia, cuota, aprobación o limpieza produce estado bloqueado.
+
+## 5. Componentes existentes y su estado
+
+| Componente | Estado |
+|---|---|
+| `task_queue.cjs` | Límite de una tarea por ejecución; cola desactivada |
+| `single_worker_execution_policy.cjs` | Contrato de un agente, una llamada concurrente, sin fallback pagado; ejecución desactivada |
+| `usage_budget_controller.cjs` | `EXECUTION_HARD_LOCKED=true`; llamadas bloqueadas |
+| `isolated_validation_runner.cjs` | Ejecuta perfil allowlisted en contenedor Docker read-only y valida inspección host-side pre/post |
+| `workspace_patch_runner.cjs` | Aplica diff validado en workspace temporal, no en checkout fuente |
+| `workspace_patch_cycle.cjs` | Ejecuta validación read-only del workspace temporal y limpia ambos workspaces |
+| `multi_agent_dispatch_plan.cjs` | No usar; multi-agent dispatch permanece desactivado |
+| `runner_bootstrap.cjs` | Solo informe read-only; `executionAllowed=false` |
+
+## 6. Gaps antes de un piloto
+
+1. Integrar el contrato de agente único con el bootstrap/selector de tarea para que la política no sea solo un módulo de test.
+2. Diseñar el workspace del agente como dos mounts separados: fuente inmutable read-only y scratch temporal de escritura limitada; el worker nunca modifica el checkout fuente.
+3. Verificar límites de CPU/memoria/PIDs/tiempo, salida máxima, symlinks/traversal, ausencia de secretos/red y cleanup en éxito, fallo, timeout y cancelación.
+4. Añadir evidencia host-side post-run enlazada criptográficamente a la evidencia pre-start, exit code, SHA de fuente, hash del diff y cleanup. El proof OIDC #1694 solo cubre pre-start.
+5. Probar con tareas sintéticas y sin llamadas de modelo. Solo después, solicitar autorización para comprobar cuota gratuita y habilitar un único piloto con una llamada acotada.
+
+**No habilitar ejecución autónoma por un CI verde aislado. No usar más de un agente. No gastar cuotas gratuitas en ejecuciones paralelas.**
