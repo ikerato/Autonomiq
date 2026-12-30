@@ -727,3 +727,10 @@ El workflow integrado debe detener el Supabase local mediante `supabase stop --n
 ## Resultado CI #1653 — 2026-12-30
 
 CI #1653 terminó SUCCESS, 3/3 trabajos obligatorios. El contrato del workflow integrado, incluido `supabase stop --no-backup` en `if: always()`, pasó. La prueba OIDC opcional se omitió. No marcar el gate OIDC+Docker+Sigstore+Edge como validado en vivo: el workflow dedicado no se ha despachado.
+
+
+## Activación segura del workflow integrado mediante reusable workflow — 2026-12-30
+
+No se necesita publicar el workflow en `main`. El caller existente `autonomiq-checks.yml` invoca el reusable `autonomiq-development-agent.yml` solo cuando el commit de `feature/auth-recovery-test` contiene `[run-live-oidc-sigstore-edge]`. El token debe demostrar `workflow_ref` exacto del caller y `job_workflow_ref` + `job_workflow_sha` exactos del reusable workflow. El signer Sigstore debe ser el reusable workflow.
+
+CI #1670 pasó 3/3 trabajos obligatorios y validó los contratos, tests de identidad reusable, evidencia Docker y Sigstore. La ejecución integrada real aún no se ha disparado. Al hacer el commit de activación, revisar el job reusable por separado; no habilitar ingesta, queue, writer ni workers aunque el proof sea verde.
