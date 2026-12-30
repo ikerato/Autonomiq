@@ -15943,3 +15943,14 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Ingesta OIDC, queue, writer y workers siguen desactivados. Sin secretos, llamadas a Supabase remoto, despliegues, migraciones remotas, cambios en main ni gasto.
 
 **Siguiente paso:** convertir la salida real del host coordinator (docker create → inspect → validate) en el artefacto canónico firmado por el workflow dedicado de desarrollo, verificar el bundle en Edge local y demostrar que cualquier cambio de un campo del inspect, workflow, run o commit se rechaza. Solo después revisar una prueba TEST aislada, todavía con las flags apagadas.
+
+
+## E2E de host Docker + Sigstore en Edge Runtime — CI #39 — 2026-12-30
+
+- CI #39 (run `52729486563`, commit `4df8dc11f50b7196d07feaa4feecd5948e1037f7`) completó SUCCESS.
+- El primer job ejecutó el coordinador real del host: `docker create` → `docker inspect` → validación fail-closed → envelope canónico. El contenedor permaneció en estado `created` y nunca se arrancó; se eliminó al terminar. GitHub generó una Artifact Attestation real sobre los bytes canónicos exactos de ese envelope.
+- El segundo job descargó el mismo bundle y evidencia, levantó un Supabase Edge Runtime local y verificó la firma, Fulcio, Rekor, issuer, SAN y subject digest. Resultado: `verified=true`, `sandboxEvidenceSigstoreVerified=true`, y los nueve negativos fueron rechazados. El artefacto de CI quedó preservado (7 días) y los diagnósticos de Edge también.
+- CI #1632 (run `52729486529`, mismo commit) también terminó SUCCESS con los tres trabajos obligatorios; el OIDC opcional se omitió.
+- Esto cierra la prueba técnica host Docker real → evidencia canónica → GitHub Artifact Attestation → verificación Sigstore dentro de Supabase Edge Runtime local. **Todavía no es una ingesta OIDC end-to-end**: el signer usado fue `autonomiq-sigstore-fixture.yml`, no el workflow de desarrollo permitido por la política (`autonomiq-development-agent.yml`). No se ha llamado a la función remota ni a la RPC real.
+- El siguiente paso es portar el mismo flujo al workflow dedicado de desarrollo, conservando el evento `workflow_dispatch`, y preparar una prueba local que verifique conjuntamente el token OIDC real y el bundle. Para ejecutar el dispatch manual seguirá siendo necesario que el workflow esté registrado en la rama por defecto; no modificar `main` sin autorización.
+- No se inició el contenedor, no se enviaron propuestas, no se activó la cola ni se realizaron cambios remotos.
