@@ -111,7 +111,7 @@
         "No repository write permission",
         "No Supabase endpoint call or side effect"
       ],
-      "ownerGate": "Dedicated agent workflow is workflow_dispatch-only; migration 006 accepts workflow_dispatch. CI #1422 proved push OIDC on autonomiq-checks, not the dedicated workflow. Dedicated workflow identity proof remains unverified."
+      "ownerGate": "GitHub Actions workflow_dispatch is not triggerable through the current connected GitHub action set. CI #1557 passed required jobs but the optional OIDC push proof and dedicated manual workflow were not run. Owner must invoke Actions > AUTONOMIQ Development Agent - OIDC identity check > Run workflow on feature/auth-recovery-test; this proof must remain read-only and no Supabase call is allowed."
     },
     {
       "id": "AGENT-02",
