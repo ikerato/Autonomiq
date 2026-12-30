@@ -48,7 +48,7 @@ jobs:
           FIXTURE_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           mkdir -p dist
-          printf '{"purpose":"AUTONOMIQ disposable Sigstore verification fixture","schemaVersion":1}\n' > dist/autonomiq-sigstore-fixture.json
+          node -e "require('node:fs').writeFileSync('dist/autonomiq-sigstore-fixture.json', JSON.stringify({purpose:'AUTONOMIQ sandbox evidence signature-binding fixture',schemaVersion:1}))"
           jq -n \
             --arg repository "$FIXTURE_REPOSITORY" \
             --arg ref "$FIXTURE_REF" \
@@ -224,7 +224,9 @@ jobs:
           supabase init
           mkdir -p supabase/functions/sigstore-runtime-test
           cp "$GITHUB_WORKSPACE/tests/fixtures/sigstore-edge-runtime/index.ts" supabase/functions/sigstore-runtime-test/index.ts
+          cp "$GITHUB_WORKSPACE/supabase/functions/_shared/sandbox_sigstore_attestation_verifier.ts" supabase/functions/sigstore-runtime-test/sandbox_sigstore_attestation_verifier.ts
           test -s supabase/functions/sigstore-runtime-test/index.ts
+          test -s supabase/functions/sigstore-runtime-test/sandbox_sigstore_attestation_verifier.ts
           echo "Local-only project created under $LOCAL_PROJECT; no remote link, token or project ref is used."
 
       - name: Start only the local services required for the Edge Runtime
@@ -260,6 +262,8 @@ jobs:
         env:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REF: ${{ github.ref }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
           RUNNER_TEMP: ${{ runner.temp }}
         run: |
           set -euo pipefail
@@ -288,7 +292,10 @@ jobs:
             artifactBase64: artifact.toString('base64'),
             expectedCommit: process.env.GITHUB_SHA,
             expectedRef: process.env.GITHUB_REF,
-            expectedWorkflow: '.github/workflows/autonomiq-sigstore-fixture.yml'
+            expectedWorkflow: '.github/workflows/autonomiq-sigstore-fixture.yml',
+            expectedRunId: process.env.GITHUB_RUN_ID,
+            expectedRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
+            sandboxEvidence: JSON.parse(artifact.toString('utf8'))
           };
           fs.writeFileSync(process.env.REQUEST_PATH, JSON.stringify(body));
           console.log("request_bytes=" + fs.statSync(process.env.REQUEST_PATH).size);
@@ -317,7 +324,7 @@ jobs:
             exit "$STATUS"
           }
           cat "$DEBUG_LOG"
-          jq -e '.verified == true and .runtime == "supabase-edge-runtime" and .trustRootUpdateMode == "pinned_snapshot_not_live_tuf" and (.rejected | length == 9)' \
+          jq -e '.verified == true and .sandboxEvidenceSigstoreVerified == true and .runtime == "supabase-edge-runtime" and .trustRootUpdateMode == "pinned_snapshot_not_live_tuf" and (.rejected | length == 9)' \
             "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json"
 
       - name: Upload disposable Edge Runtime diagnostics
