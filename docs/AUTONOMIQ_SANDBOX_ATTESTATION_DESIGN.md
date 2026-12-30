@@ -109,3 +109,10 @@ CI #1644 (`52732534985`, commit `b229242ba68b131d3bab8e7e1e680d128f6bcdb0`) pass
 ## OIDC token lifetime hardening — CI #1649 — 2026-12-30
 
 The disposable local Edge Runtime is now initialized and warmed before requesting the single short-lived OIDC token. The same token is then bound to Docker evidence and the GitHub Artifact Attestation and verified by the local Edge fixture. It is stored only in runner temp with mode 0600 and removed with an always-run cleanup step; it is not uploaded. The job timeout is 25 minutes for local stack initialization. CI #1649 (`52733844667`, commit `2c45396ba41b1ec5615bc040a0e3186abbf105f0`) passed 3/3 required jobs. Dedicated workflow dispatch is still blocked by default-branch registration, so the end-to-end proof remains prepared, not live-verified.
+
+
+## Estado de verificación consolidado — CI #1650 — 2026-12-30
+
+La verificación de una Artifact Attestation real dentro de Supabase Edge Runtime ya está demostrada en CI #33–#35 y CI #39. El test usa el bundle real generado por GitHub, evidencia de inspección Docker del host y el snapshot oficial fijado de Sigstore TUF; nueve mutaciones/casos negativos son rechazados. El snapshot no se actualiza mediante TUF en vivo.
+
+El workflow integrado de OIDC real + Docker host evidence + Artifact Attestation + Edge Runtime sigue siendo una capa adicional preparada en `autonomiq-development-agent.yml`, todavía no ejecutada. CI #1650 pasó 3/3 jobs obligatorios; el job opcional OIDC fue omitido. No activar ingesta, replay ledger remoto, queue, writer ni workers por el mero resultado de CI.
