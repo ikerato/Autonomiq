@@ -61,4 +61,31 @@ Deno.test("OIDC proposal ingestion verifies runner identity and atomically recor
 Deno.test("OIDC proposal ingestion rejects replay/policy failure and malformed envelopes",async()=>{const f=await fixture({rpc:false});const response=await createOidcProposalIngestHandler(f.deps as any)(request({token:f.token,record:await proposalRecord(),sandboxEvidence:await sandboxEvidence()}));const malformed=await createOidcProposalIngestHandler(f.deps as any)(request({token:f.token,record:await proposalRecord(),sandboxEvidence:await sandboxEvidence(),sandboxAttestationBundle:{testFixture:true},executionAllowed:true}));const replayBody=await response.json();const malformedBody=await malformed.json();assert(response.status===409&&malformed.status===400,"replay and self-asserted fields must be rejected: replay="+JSON.stringify(replayBody)+" malformed="+JSON.stringify(malformedBody));});
 
 Deno.test("OIDC proposal ingestion rejects missing or invalid Sigstore proof before database access",async()=>{const f=await fixture({sigstore:false});const response=await createOidcProposalIngestHandler(f.deps as any)(request({token:f.token,record:await proposalRecord(),sandboxEvidence:await sandboxEvidence(),sandboxAttestationBundle:{testFixture:true}}));const body=await response.json();assert(response.status===401&&body.error==="Cryptographic sandbox attestation rejected"&&f.calls.length===0,"unverified Sigstore evidence must fail closed before persistence");});
+
+Deno.test("OIDC proposal ingestion rejects sandbox evidence with a changed Docker security profile before persistence",async()=>{
+ const f=await fixture(),record=await proposalRecord(),evidence=await sandboxEvidence();
+ evidence.inspection.HostConfig.NetworkMode="bridge";
+ const response=await createOidcProposalIngestHandler(f.deps as any)(request({token:f.token,record,sandboxEvidence:evidence}));
+ const body=await response.json();
+ assert(response.status===401&&body.error==="Sandbox inspection evidence rejected"&&f.calls.length===0,
+  "tampered network isolation evidence must be rejected before the atomic RPC");
+});
+Deno.test("OIDC proposal ingestion rejects sandbox evidence replayed across workflow runs",async()=>{
+ const f=await fixture(),record=await proposalRecord(),evidence=await sandboxEvidence();
+ evidence.runId="52550000001";
+ const response=await createOidcProposalIngestHandler(f.deps as any)(request({token:f.token,record,sandboxEvidence:evidence}));
+ const body=await response.json();
+ assert(response.status===401&&body.error==="Sandbox inspection evidence rejected"&&f.calls.length===0,
+  "sandbox evidence must be bound to the exact OIDC run identity");
+});
+Deno.test("OIDC proposal ingestion rejects oversized streamed envelopes before persistence",async()=>{
+ const f=await fixture();
+ const raw=JSON.stringify({token:f.token,record:await proposalRecord(),sandboxEvidence:await sandboxEvidence(),
+  sandboxAttestationBundle:{testFixture:true},padding:"x".repeat(1_150_000)});
+ const req=new Request("https://project.supabase.co/functions/v1/platform-proposal-ingest-oidc",{
+  method:"POST",headers:{"Content-Type":"application/json"},body:raw});
+ const response=await createOidcProposalIngestHandler(f.deps as any)(req);
+ assert(response.status===400&&f.calls.length===0,
+  "oversized chunked request must be rejected before database access");
+});
 Deno.test("OIDC proposal ingestion rejects a proposal based on a different commit than the runner token",async()=>{const f=await fixture();const record=await proposalRecord("c".repeat(40));const response=await createOidcProposalIngestHandler(f.deps as any)(request({token:f.token,record,sandboxEvidence:await sandboxEvidence()}));const body=await response.json();assert(response.status===409&&f.calls.length===0,"proposal base SHA must equal the signed runner commit: status="+response.status+" body="+JSON.stringify(body));});
