@@ -386,13 +386,21 @@
         "conclusion": "success",
         "sha": "d3087414cb9beb6f4027e8dd9fee1a0e3200d162",
         "integratedProof": "success"
+      },
+      {
+        "run": 1685,
+        "id": 52774161343,
+        "status": "completed",
+        "conclusion": "failure",
+        "sha": "13511ccf086f8dbecf9954a4e99c053257ebc169",
+        "integratedProof": "positive passed; 7/8 negative cases passed; Merkle proof mutation accepted"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "Reusable workflow (`workflow_call`) on feature/auth-recovery-test. Caller is gated by explicit commit marker [run-live-oidc-sigstore-edge]. Caller and callee OIDC claims independently pinned; signer SAN pinned to callee reusable workflow. No main-branch change needed.",
     "workflowDispatchBlocker": "RESOLVED WITHOUT MAIN CHANGE: the existing feature-branch autonomiq-checks.yml now invokes autonomiq-development-agent.yml as a local reusable workflow (`workflow_call`) only when a push commit message contains [run-live-oidc-sigstore-edge]. GitHub OIDC policy binds workflow_ref to the exact caller autonomiq-checks.yml and job_workflow_ref/job_workflow_sha to the exact reusable autonomiq-development-agent.yml at the same feature ref/commit. The live reusable job has not yet been triggered.",
-    "safeNextStep": "Complete CI #1682/#1683 for eight negative attestation mutations. If required checks pass, trigger one explicit same-run live proof with [run-live-oidc-sigstore-edge] and require all eight negative cases to be rejected by local Edge Runtime while the real bundle is accepted. Keep main untouched, and do not enable remote ingestion, queue, writer or workers.",
+    "safeNextStep": "Run required CI for independent Merkle proof verification. If static tests pass, trigger one explicit same-run live proof with [run-live-oidc-sigstore-edge]. Require original bundle to pass both SET and proof-only verification, and all eight negative mutations to be rejected, especially altered Merkle rootHash. Keep remote execution gates off.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -418,7 +426,7 @@
     "lastTrustRootAuditRunId": 52659011412,
     "sandboxSigstoreEvidenceBinding": "PASS: CI #39 (run 52729486563) used actual Docker host coordinator output, signed canonical evidence file with GitHub Artifact Attestation, and verified same bundle in local Supabase Edge Runtime. All nine negative cases rejected. CI #1632 (run 52729486529) passed 3/3 required jobs. No container start, remote Supabase, remote migration, proposal submission or worker execution.",
     "branchHeadTracking": "Read the live feature/auth-recovery-test ref from GitHub when starting a session; do not store the roadmap's own commit SHA here because each roadmap update advances the branch. Last code commit validated: 4df8dc11f50b7196d07feaa4feecd5948e1037f7.",
-    "sameRunOidcSigstoreWorkflow": "POSITIVE LIVE PROOF PASSED in CI #1678 (run 52767833713, commit d3087414...). Real GitHub OIDC + exact reusable caller/callee claims + pre-start Docker evidence + real actions/attest@v4 bundle were verified together inside disposable local Supabase Edge Runtime. Evidence artifact 18248515879 retained until 2027-01-06; canonical evidence SHA-256 matches signed subject digest. Token cleanup and local Supabase shutdown passed. Next gate: same Edge runtime must reject eight independent mutations (evidence/digest, repository, commit, workflow, run identity, subject digest, signature, transparency). Changes submitted; CI #1682/#1683 pending.",
+    "sameRunOidcSigstoreWorkflow": "POSITIVE LIVE PROOF PASSED in CI #1678. First live negative run CI #1685 created a real bundle and verified positive path, then rejected 7/8 mutations. The mutated Merkle inclusionProof.rootHash was accepted because a valid SET satisfied the tlog threshold. Fixed verifier to require independent second proof-only verification after removing inclusionPromise from a cloned bundle; missing inclusionProof/canonicalizedBody now fails closed. Static CI and next live negative proof pending.",
     "liveOidcFirstAttempt": {
       "run": 1671,
       "id": 52739850308,
@@ -470,6 +478,19 @@
       ],
       "remoteEffects": false,
       "executionAllowed": false
+    },
+    "lastNegativeAttestationRun": {
+      "run": 1685,
+      "id": 52774161343,
+      "sha": "13511ccf086f8dbecf9954a4e99c053257ebc169",
+      "status": "completed",
+      "conclusion": "failure",
+      "positiveBundleAccepted": true,
+      "negativeCases": 8,
+      "rejected": 7,
+      "accepted": 1,
+      "acceptedMutation": "transparency_proof_tampered",
+      "reason": "valid SET satisfied transparency threshold even though inclusionProof.rootHash was altered"
     }
   },
   "phases": [
