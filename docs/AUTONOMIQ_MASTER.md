@@ -3,7 +3,7 @@
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-30.
 > Bloque activo: verificador Sigstore oficial validado dentro de Supabase Edge Runtime local (CI #33 PASS; nueve negativos rechazados) usando un trusted-root snapshot fijado. #34 PASS; #35 verifica la etiqueta de procedencia/modo del snapshot. Siguiente gate: ciclo de vida seguro del trust root y conexión de evidencia del sandbox Docker con la política OIDC. Ingesta, cola, writer y workers siguen desactivados.
-> HEAD de trabajo: `f580d2584820863c83b788a495b2ba9ff93ae091` · main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · último CI de código completo: #1608 (commit `923297f297b8291c24fff803cd7ef26bd1a7d94f`).
+> Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · HEAD exacto y último CI se registran en `.github/autonomiq-development-roadmap.json`.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -12,7 +12,7 @@
 
 ## 0. Estado ejecutivo vigente — 2026-12-30
 
-- **Repositorio/rama:** `ikerato/Autonomiq` / `feature/auth-recovery-test`. HEAD documental actual: `f580d2584820863c83b788a495b2ba9ff93ae091`. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no se ha hecho merge.
+- **Repositorio/rama:** `ikerato/Autonomiq` / `feature/auth-recovery-test`. HEAD exacto: consultar `currentVerifiedState.latestBranchHead` en el roadmap JSON para evitar duplicar un SHA que cambia con cada actualización documental. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no se ha hecho merge.
 - **CI de rama:** #1608 pasó los tres trabajos obligatorios (static checks, PostgreSQL aislado y deployed TEST smoke); la prueba OIDC opcional fue omitida.
 - **Sigstore:** workflow #33 pasó en Supabase Edge Runtime 1.82.0 / Deno 2.1.4. La attestación real fue aceptada y los nueve casos negativos fueron rechazados. #34 también pasó. #35 está ejecutando la misma prueba con una aserción explícita del modo trust-root.
 - **Modelo de confianza:** se usa el verificador oficial de bajo nivel con un `trusted_root.json` fijado desde `@sigstore/tuf@5.0.2`. No es una actualización TUF en vivo. Antes de producción falta definir y probar pin/provenance del paquete, control de validez/expiración, actualización revisada y rollout seguro.
