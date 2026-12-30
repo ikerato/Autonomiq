@@ -16219,3 +16219,20 @@ CI #1755 (`52788002244`, HEAD `89997b840643da2f2fc2cf5466eb1d0fc1845ca9`) SUCCES
 HEAD de rama `feature/auth-recovery-test`: `89997b840643da2f2fc2cf5466eb1d0fc1845ca9`. `main` sigue intacta en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. Sin llamadas a modelos, cambios remotos, producción, push de propuestas ni despliegues.
 
 **Siguiente gate:** diseñar un endpoint server-side de promoción deshabilitado que vuelva a consultar la ledger de nonce consumido y todos los hashes/scope/HEAD/task en la misma operación; mantenerlo sin escritura. Antes de habilitarlo, definir cómo se provisiona la identidad del owner y cómo se pasa DEVAGENT-001 de blocked a pending con autorización explícita. Push/merge/deploy seguirán siendo autorizaciones separadas.
+
+
+## Server-side promotion preflight added and verified (2026-12-30)
+
+Se ha añadido un endpoint Edge independiente `platform-promotion-preflight`, con `PLATFORM_PROMOTION_PREFLIGHT_ENABLED` desactivado salvo activación explícita. Solo hace lecturas y devuelve `preflight_passed_disabled`; no contiene operaciones de escritura, commit, push ni deploy.
+
+El handler comprueba en servidor: sesión autenticada y owner activo; review persistida e integridad de su hash; propuesta canónica y SHA-256 del diff; tarea aún pending y path allowlisted; ledger de aprobación con owner/approval/proposal hash coincidentes, nonce ya consumido y autorización no caducada; y HEAD actual de GitHub igual al base SHA aprobado. Rechaza tarea bloqueada, nonce sin consumir, owner distinto y HEAD obsoleto. No confía en un recibo aportado por el cliente: recupera los datos de las tablas privadas.
+
+La entrada de la Edge Function solo conecta dependencias; no se ha desplegado ni activado. El endpoint permanece deshabilitado. Tests Deno con dependencias simuladas cubren disabled-by-default, camino válido read-only, task bloqueada, nonce sin consumir, sustitución de owner, HEAD obsoleto y payload extra. Type-check y tests de Edge pasan.
+
+CI #1761 (`52788990033`, HEAD `4178eab75c0bfd07b451dbd43aecf1771562d513`) SUCCESS: 3/3 jobs obligatorios; static-checks, resend-postgres-isolated y deployed-test-smoke. OIDC opcional skipped por diseño.
+
+El task real `DEVAGENT-001` continúa sembrado como `blocked` en la migración local/CI; por tanto el camino positivo solo se prueba con fixtures sintéticos. No se ha habilitado el endpoint, provisionado owner, desbloqueado la tarea ni desplegado a Supabase.
+
+HEAD actual de rama: `4178eab75c0bfd07b451dbd43aecf1771562d513`; `main` sigue intacta en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. Sin llamadas de IA, cambios remotos, producción, promoción, push o merge.
+
+**Siguiente gate pendiente de autorización:** definir el proceso de alta de la identidad owner y desbloqueo de `DEVAGENT-001`. Hasta entonces, mantener endpoint desactivado y tarea bloqueada. Después se podrá evaluar una operación separada para escribir únicamente en una rama temporal; push/merge/deploy seguirán requiriendo autorización independiente.
