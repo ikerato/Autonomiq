@@ -16176,3 +16176,14 @@ CI #1740 (`52784892399`, HEAD `65692382754d6c2f2241ca14567498c931ccc4f3`) termin
 La cola sigue deshabilitada, el snapshot sigue pausado, `executionAllowed=false`, `modelCallsAllowed=false`. Ningún modelo fue invocado. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; la rama de trabajo sigue divergente y no se hará merge/rebase.
 
 Siguiente auditoría: revisar el límite de escritura del proposal workspace y comprobar que el pipeline de propuestas no puede saltarse el selector, aplicar diffs al checkout fuente, ni escribir fuera del archivo allowlisted. Mantener writer/queue/workers/model calls apagados.
+
+
+## Proposal workspace cycle now consumes single-worker policy (2026-12-30)
+
+La auditoría del límite de escritura confirmó que `workspace_patch_runner.cjs` ya exporta un snapshot de commit a un directorio temporal, no copia metadata Git al workspace de propuesta, valida un único archivo allowlisted, rechaza symlinks/hardlinks, compara el árbol antes/después, verifica que el checkout fuente permanece idéntico y limpia el workspace. `workspace_patch_cycle.cjs` crea un commit temporal solo en un segundo checkout de validación, ejecuta el runner read-only y elimina ambos directorios; no hace commit/push al repositorio.
+
+Se encontró que el orquestador del ciclo no consumía explícitamente la política single-worker. Ahora `runProposalWorkspaceCycle` valida la política canónica antes de crear cualquier workspace. Si se solicita más de un agente o una llamada concurrente, bloquea con `patch=null` y sin escribir archivos. El resultado expone la política preview-only (1 agente, 1 llamada concurrente, cero llamadas de modelo). Se añadió prueba que verifica el bloqueo antes de crear workspace y que el checkout fuente no cambia.
+
+CI #1743 (`52785633524`, HEAD `ca1d5396e4f33ec69ef8d8df0ed942c4a1362447`) SUCCESS: 3/3 jobs obligatorios; task queue, single-worker, proposal workspace cycle, 33 pruebas en Docker y E2E pasaron. OIDC opcional skipped por diseño.
+
+No se ha activado writer, worker, cola ni modelo. El ciclo sigue siendo una validación de propuesta temporal, no una aprobación ni promoción. Siguiente auditoría: comprobar el vínculo de la aprobación del propietario al hash exacto de propuesta/diff y que no existe ninguna ruta de promoción o escritura a fuente sin aprobación explícita.
