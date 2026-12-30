@@ -203,6 +203,11 @@ jobs:
           name: autonomiq-sigstore-real-attestation-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/autonomiq-sigstore-fixture
 
+      - name: Set up Node.js for disposable request assembly
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
@@ -265,7 +270,16 @@ jobs:
           test -s "$BUNDLE_PATH"
           test -s "$ARTIFACT_PATH"
           export BUNDLE_PATH ARTIFACT_PATH REQUEST_PATH
-          node <<'NODE'
+          DEBUG_LOG="$RUNNER_TEMP/sigstore-edge-diagnostics.log"
+          : > "$DEBUG_LOG"
+          {
+            echo "phase=preflight"
+            command -v node
+            node --version
+            command -v curl
+            ls -l "$REQUEST_PATH" "$BUNDLE_PATH" "$ARTIFACT_PATH"
+            echo "phase=assemble_request"
+            node <<'NODE'
           const fs = require('node:fs');
           const bundle = JSON.parse(fs.readFileSync(process.env.BUNDLE_PATH, 'utf8'));
           const artifact = fs.readFileSync(process.env.ARTIFACT_PATH);
@@ -277,30 +291,48 @@ jobs:
             expectedWorkflow: '.github/workflows/autonomiq-sigstore-fixture.yml'
           };
           fs.writeFileSync(process.env.REQUEST_PATH, JSON.stringify(body));
+          console.log("request_bytes=" + fs.statSync(process.env.REQUEST_PATH).size);
           NODE
-          set +e
-          command -v curl
-          ls -l "$REQUEST_PATH" "$BUNDLE_PATH" "$ARTIFACT_PATH"
-          set +e
-          curl -v --max-time 120 -D "$RUNNER_TEMP/edge-response-headers.txt" \
-            -H 'content-type: application/json' \
-            --data-binary "@$REQUEST_PATH" \
-            http://127.0.0.1:54321/functions/v1/sigstore-runtime-test \
-            > "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json" \
-            2> "$RUNNER_TEMP/edge-curl-error.txt"
-          CURL_STATUS=$?
-          set -e
-          echo "curl_exit_status=$CURL_STATUS"
-          cat "$RUNNER_TEMP/edge-response-headers.txt" || true
-          cat "$RUNNER_TEMP/edge-curl-error.txt" || true
-          cat "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json" || true
-          if [ "$CURL_STATUS" -ne 0 ]; then
+            echo "phase=post_request_assembly"
+            curl -v --max-time 120 -D "$RUNNER_TEMP/edge-response-headers.txt" \
+              -H 'content-type: application/json' \
+              --data-binary "@$REQUEST_PATH" \
+              http://127.0.0.1:54321/functions/v1/sigstore-runtime-test \
+              > "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json" \
+              2> "$RUNNER_TEMP/edge-curl-error.txt"
+            echo "curl_exit_status=$?"
+            echo "phase=response_headers"
+            cat "$RUNNER_TEMP/edge-response-headers.txt" || true
+            echo "phase=curl_stderr"
+            cat "$RUNNER_TEMP/edge-curl-error.txt" || true
+            echo "phase=response_body"
+            cat "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json" || true
+            echo "phase=edge_worker_log"
             cat "$RUNNER_TEMP/supabase-functions-serve.log" || true
+            echo "phase=docker_ps"
             docker ps -a || true
-            exit "$CURL_STATUS"
-          fi
+          } > "$DEBUG_LOG" 2>&1 || {
+            STATUS=$?
+            cat "$DEBUG_LOG"
+            exit "$STATUS"
+          }
+          cat "$DEBUG_LOG"
           jq -e '.verified == true and .runtime == "supabase-edge-runtime" and (.rejected | length == 8)' \
             "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json"
+
+      - name: Upload disposable Edge Runtime diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autonomiq-sigstore-edge-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/sigstore-edge-diagnostics.log
+            ${{ runner.temp }}/supabase-functions-serve.log
+            ${{ runner.temp }}/edge-response-headers.txt
+            ${{ runner.temp }}/edge-curl-error.txt
+            ${{ runner.temp }}/autonomiq-sigstore-edge-result.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Stop the disposable local Supabase stack
         if: always()
