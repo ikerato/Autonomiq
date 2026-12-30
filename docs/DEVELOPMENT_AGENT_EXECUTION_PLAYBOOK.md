@@ -846,3 +846,8 @@ CI #1770 / `52814073029` passed 3/3 required jobs, including Node and Deno tests
 The preflight handler now enforces a 4,000-byte request limit while streaming, cancels oversized bodies and rejects invalid UTF-8. It no longer buffers an unbounded chunked body before checking size. Added tests for expired approval, future consumed_at, mismatched approval ID, missing owner membership, GitHub API failure and oversized input. CI #1774 passed 3/3 required jobs.
 
 Keep endpoint disabled and DEVAGENT-001 blocked. No model calls or external effects.
+
+
+## Owner approval migration privilege contract (2026-12-30)
+
+A required CI test now asserts RLS, least-privilege service_role grants, SECURITY DEFINER/search_path safety, function EXECUTE revocation for public/anon/authenticated, active-owner checks, atomic one-use/unexpired nonce consumption and task/path scope trigger. CI #1777 passed 3/3 required jobs. No remote migration or endpoint activation.
