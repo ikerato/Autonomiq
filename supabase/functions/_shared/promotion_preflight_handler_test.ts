@@ -1,0 +1,156 @@
+import { createPromotionPreflightHandler } from "./promotion_preflight_handler.ts";
+
+const ownerId = "11111111-1111-4111-8111-111111111111";
+const baseSha = "a".repeat(40);
+const now = 1800000000000;
+const path = "scripts/development-agent/example.cjs";
+const proposal = {
+  version: 1,
+  proposalId: "PROP-PREFLIGHT-001",
+  repository: "ikerato/Autonomiq",
+  branch: "feature/auth-recovery-test",
+  baseSha,
+  taskId: "DEVAGENT-PREFLIGHT-001",
+  summary: "Prepare one isolated source change for owner review.",
+  path,
+  baseBlobSha: "b".repeat(40),
+  unifiedDiff: [
+    `diff --git a/${path} b/${path}`,
+    "index 1111111..2222222 100644",
+    `--- a/${path}`,
+    `+++ b/${path}`,
+    "@@ -1 +1 @@",
+    "-old",
+    "+new",
+  ].join("\n"),
+};
+const proposalPayload = {
+  version: proposal.version, proposalId: proposal.proposalId,
+  repository: proposal.repository, branch: proposal.branch, baseSha: proposal.baseSha,
+  taskId: proposal.taskId, summary: proposal.summary, path: proposal.path,
+  baseBlobSha: proposal.baseBlobSha, unifiedDiff: proposal.unifiedDiff,
+};
+async function hash(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+async function makeReviewRow() {
+  const proposalSha256 = await hash(JSON.stringify(proposalPayload));
+  const reviewId = "REV-PREFLIGHT-001";
+  const record: Record<string, unknown> = {
+    version: 1, reviewId, status: "awaiting_owner_review", createdAt: now - 10000,
+    proposal, proposalSha256,
+    preview: {
+      path, baseBlobSha: proposal.baseBlobSha, proposedBlobSha: "c".repeat(40),
+      content: "new\n", changedLines: 2, diffHunks: 1,
+    },
+    approvalRequired: true, executionAllowed: false, sideEffectsPerformed: false,
+    recordSha256: "",
+  };
+  const payload = {
+    version: record.version, reviewId: record.reviewId, status: record.status,
+    createdAt: record.createdAt, proposal: record.proposal, proposalSha256: record.proposalSha256,
+    preview: record.preview, approvalRequired: record.approvalRequired,
+    executionAllowed: record.executionAllowed, sideEffectsPerformed: record.sideEffectsPerformed,
+  };
+  record.recordSha256 = await hash(JSON.stringify(payload));
+  return {
+    review_id: reviewId, task_id: proposal.taskId, repository: proposal.repository,
+    branch: proposal.branch, base_sha: baseSha, path, proposal_sha256: proposalSha256,
+    record_sha256: record.recordSha256, status: "awaiting_owner_review", record_payload: record,
+  };
+}
+function request(body: unknown = { reviewId: "REV-PREFLIGHT-001", approvalId: "APR-PREFLIGHT-001" }) {
+  return new Request("https://project.supabase.co/functions/v1/platform-promotion-preflight", {
+    method: "POST",
+    headers: { Authorization: "Bearer valid-test-jwt", Origin: "https://app.example.test", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+async function fixture(options: {
+  enabled?: boolean; taskStatus?: string; consumed?: boolean; owner?: string; head?: string;
+} = {}) {
+  const review = await makeReviewRow();
+  const values: Record<string, string> = {
+    APP_ALLOWED_ORIGINS: "https://app.example.test",
+    SUPABASE_URL: "https://project.supabase.co",
+    SUPABASE_ANON_KEY: "test-anon",
+    SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
+    PLATFORM_PROMOTION_PREFLIGHT_ENABLED: options.enabled === false ? "false" : "true",
+  };
+  const deps = {
+    env: (name: string) => values[name],
+    now: () => now,
+    fetch: async () => new Response(JSON.stringify({ commit: { sha: options.head ?? baseSha } }), { status: 200 }),
+    createUserClient: () => ({
+      auth: { getUser: async () => ({ data: { user: { id: ownerId } }, error: null }) },
+    }) as any,
+    createAdmin: () => ({
+      from: (table: string) => {
+        const filters: Record<string, unknown> = {};
+        const query = {
+          select() { return this; },
+          eq(column: string, value: unknown) { filters[column] = value; return this; },
+          maybeSingle: async () => {
+            if (table === "platform_memberships") return { data: { user_id: ownerId }, error: null };
+            if (table === "platform_development_proposal_reviews") return { data: review, error: null };
+            if (table === "platform_development_tasks") return { data: {
+              task_id: proposal.taskId, repository: proposal.repository, branch: proposal.branch,
+              status: options.taskStatus ?? "pending", allowed_paths: ["scripts/development-agent/"],
+            }, error: null };
+            if (table === "platform_approval_nonces") return { data: {
+              approval_id: "APR-PREFLIGHT-001", proposal_sha256: review.proposal_sha256,
+              owner_user_id: options.owner ?? ownerId,
+              expires_at: new Date(now + 60000).toISOString(),
+              consumed_at: options.consumed === false ? null : new Date(now - 1000).toISOString(),
+            }, error: null };
+            return { data: null, error: null };
+          },
+        };
+        return query as any;
+      },
+    }) as any,
+  };
+  return { handler: createPromotionPreflightHandler(deps as any), review };
+}
+Deno.test("promotion preflight is disabled by default unless explicitly enabled", async () => {
+  const f = await fixture({ enabled: false });
+  const result = await f.handler(request());
+  assert(result.status === 503, "disabled preflight must fail before reading authorization data");
+});
+Deno.test("promotion preflight verifies exact consumed approval, task and current GitHub HEAD without writes", async () => {
+  const f = await fixture();
+  const result = await f.handler(request());
+  const body = await result.json();
+  assert(result.status === 200 && body.preflightPassed === true, "valid preflight should pass");
+  assert(body.state === "preflight_passed_disabled", "preflight must remain disabled");
+  assert(body.promotionAllowed === false && body.executionAllowed === false &&
+    body.sideEffectsPerformed === false && body.filesWritten === 0 &&
+    body.commitsCreated === false && body.pushPerformed === false,
+    "preflight must never execute or mutate");
+});
+Deno.test("promotion preflight rejects a blocked task", async () => {
+  const f = await fixture({ taskStatus: "blocked" });
+  const result = await f.handler(request());
+  assert(result.status === 403, "blocked task must fail closed");
+});
+Deno.test("promotion preflight rejects an unconsumed nonce", async () => {
+  const f = await fixture({ consumed: false });
+  const result = await f.handler(request());
+  assert(result.status === 403, "unconsumed approval must fail closed");
+});
+Deno.test("promotion preflight rejects owner substitution in nonce ledger", async () => {
+  const f = await fixture({ owner: "22222222-2222-4222-8222-222222222222" });
+  const result = await f.handler(request());
+  assert(result.status === 403, "nonce must belong to the authenticated owner");
+});
+Deno.test("promotion preflight rejects stale branch HEAD", async () => {
+  const f = await fixture({ head: "d".repeat(40) });
+  const result = await f.handler(request());
+  assert(result.status === 409, "approved base must still be current HEAD");
+});
+Deno.test("promotion preflight rejects extra request fields", async () => {
+  const f = await fixture();
+  const result = await f.handler(request({ reviewId: "REV-PREFLIGHT-001", approvalId: "APR-PREFLIGHT-001", proposal }));
+  assert(result.status === 400, "caller cannot supply proposal payload");
+});
