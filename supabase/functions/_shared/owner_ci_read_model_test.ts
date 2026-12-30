@@ -1,0 +1,129 @@
+"use strict";
+
+import { createOwnerApprovalHandler } from "./owner_approval_handler.ts";
+
+const ownerId = "11111111-1111-4111-8111-111111111111";
+const baseEnv: Record<string, string> = {
+  APP_ALLOWED_ORIGINS: "https://app.example.test",
+  SUPABASE_URL: "https://project.supabase.co",
+  SUPABASE_ANON_KEY: "test-anon",
+  SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
+  PLATFORM_APPROVAL_SIGNING_KEY: "synthetic-owner-approval-key-with-at-least-32-bytes",
+  PLATFORM_OWNER_APPROVAL_ENABLED: "true",
+};
+const sha = "a".repeat(40);
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+function request(body: unknown, auth = true, origin = "https://app.example.test") {
+  return new Request("https://project.supabase.co/functions/v1/platform-owner-approval", {
+    method: "POST",
+    headers: {
+      ...(auth ? { Authorization: "Bearer synthetic-owner-jwt" } : {}),
+      Origin: origin,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+function fixture(options: {
+  enabled?: boolean; user?: boolean; member?: boolean;
+  fetchImpl?: typeof fetch; env?: Record<string, string>;
+} = {}) {
+  const values = { ...baseEnv, ...(options.env ?? {}) };
+  if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
+  const calls: unknown[] = [];
+  const deps = {
+    env: (name: string) => values[name],
+    now: () => 1800000000000,
+    crypto,
+    fetchImpl: options.fetchImpl ?? (async () => new Response(JSON.stringify({ workflow_runs: [] }), {
+      status: 200, headers: { "Content-Type": "application/json" },
+    })),
+    createUserClient: () => ({
+      auth: { getUser: async () => ({
+        data: { user: options.user === false ? null : { id: ownerId } }, error: null,
+      }) },
+    }),
+    createAdmin: () => ({
+      from: (table: string) => {
+        const query: any = {
+          select: (_columns: string) => query,
+          eq: (_column: string, _value: unknown) => query,
+          order: (_column: string, _options: unknown) => query,
+          limit: (_count: number) => query,
+          maybeSingle: async () => ({
+            data: table === "platform_memberships" && options.member !== false
+              ? { user_id: ownerId } : null,
+            error: null,
+          }),
+          then: (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null }),
+        };
+        return query;
+      },
+      rpc: async () => ({ data: false, error: null }),
+    }),
+  };
+  return { deps, calls };
+}
+function run(id = 123, runNumber = 1808) {
+  return {
+    id, run_number: runNumber, name: "AUTONOMIQ branch checks",
+    status: "completed", conclusion: "success", head_sha: sha,
+    event: "push", created_at: "2026-12-31T10:00:00Z",
+    updated_at: "2026-12-31T10:02:00Z",
+    html_url: "https://github.com/ikerato/Autonomiq/actions/runs/123",
+  };
+}
+
+Deno.test("CI read model is owner-authenticated and fails closed before GitHub fetch", async () => {
+  let fetches = 0;
+  const fetchImpl = async () => {
+    fetches++;
+    return new Response(JSON.stringify({ workflow_runs: [] }));
+  };
+  const disabled = fixture({ enabled: false, fetchImpl });
+  const a = await createOwnerApprovalHandler(disabled.deps as any)(request({ action: "ci" }));
+  const noAuth = fixture({ fetchImpl });
+  const b = await createOwnerApprovalHandler(noAuth.deps as any)(request({ action: "ci" }, false));
+  const nonOwner = fixture({ member: false, fetchImpl });
+  const c = await createOwnerApprovalHandler(nonOwner.deps as any)(request({ action: "ci" }));
+  assert(a.status === 503 && b.status === 401 && c.status === 403,
+    "CI model must require enabled endpoint, valid session and active platform owner");
+  assert(fetches === 0, "unauthorized requests must not call GitHub");
+});
+
+Deno.test("CI read model returns bounded sanitized runs with source and freshness metadata", async () => {
+  let requestedUrl = "";
+  const f = fixture({ fetchImpl: async (input) => {
+    requestedUrl = String(input);
+    return new Response(JSON.stringify({ workflow_runs: [run()] }), { status: 200 });
+  } });
+  const response = await createOwnerApprovalHandler(f.deps as any)(request({ action: "ci" }));
+  const body = await response.json();
+  assert(response.status === 200 && body.success === true, "owner can read CI status");
+  assert(requestedUrl.includes("branch=feature%2Fauth-recovery-test") && requestedUrl.endsWith("&per_page=5"),
+    "GitHub query must be pinned to the working branch and limited to five runs");
+  assert(body.ci.runs.length === 1 && body.ci.runs[0].runNumber === 1808 &&
+    body.ci.runs[0].conclusion === "success", "only normalized run metadata is returned");
+  assert(body.ci.source.type === "github_actions_api" && body.ci.source.fetchedAt === 1800000000000 &&
+    body.ci.source.staleAfterSeconds === 900, "source and freshness metadata are explicit");
+  assert(body.executionAllowed === false && body.sideEffectsPerformed === false,
+    "CI read model never grants execution or performs side effects");
+  assert(body.ci.runs[0].headSha === sha && body.ci.runs[0].url.startsWith("https://github.com/"),
+    "commit and safe GitHub link are preserved");
+});
+
+Deno.test("CI read model rejects extra request fields and invalid upstream payloads", async () => {
+  const f = fixture();
+  const handler = createOwnerApprovalHandler(f.deps as any);
+  const extra = await handler(request({ action: "ci", branch: "main" }));
+  const invalid = fixture({ fetchImpl: async () => new Response(JSON.stringify({
+    workflow_runs: [{ ...run(), head_sha: "not-a-sha" }],
+  }), { status: 200 }) });
+  const bad = await createOwnerApprovalHandler(invalid.deps as any)(request({ action: "ci" }));
+  const upstreamFailure = fixture({ fetchImpl: async () => new Response("unavailable", { status: 502 }) });
+  const failed = await createOwnerApprovalHandler(upstreamFailure.deps as any)(request({ action: "ci" }));
+  assert(extra.status === 400 && bad.status === 503 && failed.status === 503,
+    "extra fields, malformed run data and GitHub failures must fail closed");
+});
