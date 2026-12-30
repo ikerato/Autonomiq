@@ -15990,3 +15990,10 @@ CI #1678 (`52767833713`, commit `d3087414…`) completed successfully: all 3 req
 Downloaded artifact `autonomiq-live-oidc-sandbox-proof-52767833713-1` (ID `18248515879`, expires 2027-01-06). Canonical evidence SHA-256 `9be6cef56c4c1ed9ab1f30abe0a39c4aa4e8335852424f09d38defb215bf10c9` matches the signed statement subject digest. Docker evidence records network none, read-only rootfs, uid/gid 1000:1000, all capabilities dropped, non-privileged, 256 MiB memory and 64 PID limit. This proves positive verification only; it does not authorize agent execution or remote side effects.
 
 Added the next negative gate: eight independent tamper cases (evidence, repository, commit, workflow, run identity, subject digest, signature and transparency proof) must be rejected by the same Edge verifier. Changes are under CI #1682/#1683; not yet live-verified.
+
+
+## 2026-12-30 — Require independent Merkle inclusion proof verification
+
+The live negative run in CI #1685 accepted 7/8 mutations. Evidence/digest, repository, commit, workflow, run identity, subject digest and signature tampering were rejected. A modified `inclusionProof.rootHash` was accepted because the bundle also carried a valid signed entry timestamp (SET), which satisfied the transparency threshold without independently requiring the Merkle proof.
+
+The verifier now performs two passes: normal Sigstore bundle verification, then a second proof-only verification of the same statement and signer after removing `inclusionPromise` from a cloned bundle. It also fails closed if inclusion proof or canonicalized body is absent. CI must demonstrate that the valid real bundle passes both passes and all eight negative mutations fail before this gate is marked complete.
