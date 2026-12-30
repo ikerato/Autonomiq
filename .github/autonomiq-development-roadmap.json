@@ -44,7 +44,7 @@
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
     "lastCodeCommitUnderValidation": null,
-    "lastCiRunInProgress": null,
+    "lastCiRunInProgress": 1653,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
     "sandboxAttestation": "REAL HOST→SIGSTORE→EDGE LOCAL proof passed in CI #39. The separate same-run OIDC+Docker+Sigstore+Edge workflow is implemented and contract-checked on feature/auth-recovery-test, but has not been dispatched. CI #1650 passed 3/3 required jobs; optional OIDC identity proof skipped. The integrated workflow remains PREPARED, not live-verified.",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
@@ -350,13 +350,20 @@
         "status": "completed",
         "conclusion": "success",
         "sha": "3c32729d61ceb65ccf8989b01468ca92fe012727"
+      },
+      {
+        "run": 1653,
+        "id": 52736370336,
+        "status": "in_progress",
+        "conclusion": null,
+        "sha": "d8621de62d51e0343862d3c356b8b8e9cb8f27ba"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run",
     "workflowDispatchBlocker": "verified: .github/workflows/autonomiq-development-agent.yml exists on feature/auth-recovery-test but is absent from repository default branch; GitHub requires workflow file on default branch for manual workflow_dispatch; do not copy to main without owner approval",
-    "safeNextStep": "Keep production main untouched. The standalone real Sigstore + Docker host evidence + Edge proof already passed CI #39, and Sigstore Edge negative cases passed CI #33-#35. Next gate is the integrated same-run OIDC+Docker+Sigstore+Edge workflow; it is contract-tested but cannot be manually dispatched until GitHub sees it on default branch. Do not copy it to main without explicit owner approval. Continue with read-only audit of workflow permissions and offline replay/identity/predicate binding tests; keep OIDC ingestion feature flag, queue, writer and workers disabled. CI #1650 passed 3/3 required jobs; optional OIDC proof skipped.",
+    "safeNextStep": "Wait for CI #1653 to finish and inspect any failure before further changes. Keep main untouched. Standalone real Sigstore + Docker host evidence + Edge proof already passed CI #39; Sigstore Edge negative cases passed CI #33-#35. The remaining integrated gate is live OIDC + Docker + Sigstore + Edge in one run. Do not copy workflow to main without explicit owner approval. Keep ingestion feature flag, queue, writer and workers disabled.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -382,7 +389,7 @@
     "lastTrustRootAuditRunId": 52659011412,
     "sandboxSigstoreEvidenceBinding": "PASS: CI #39 (run 52729486563) used actual Docker host coordinator output, signed canonical evidence file with GitHub Artifact Attestation, and verified same bundle in local Supabase Edge Runtime. All nine negative cases rejected. CI #1632 (run 52729486529) passed 3/3 required jobs. No container start, remote Supabase, remote migration, proposal submission or worker execution.",
     "branchHeadTracking": "Read the live feature/auth-recovery-test ref from GitHub when starting a session; do not store the roadmap's own commit SHA here because each roadmap update advances the branch. Last code commit validated: 4df8dc11f50b7196d07feaa4feecd5948e1037f7.",
-    "sameRunOidcSigstoreWorkflow": "IMPLEMENTED ON FEATURE BRANCH, CONTRACT-TESTED AND TYPE-CHECKED; NOT LIVE-EXECUTED. Workflow dispatch only; contents:read, id-token:write, attestations:write, artifact-metadata:write. Supabase local Edge Runtime is warmed before requesting the single short-lived OIDC token; token is stored only in runner temp (0600), never uploaded, and removed in an always-run cleanup step. Real Docker pre-start envelope and predicate are signed, then same token+evidence+bundle are verified in disposable local Edge Runtime. CI #1650 (run 52734464228, HEAD 3c32729) passed 3/3 required jobs; optional OIDC check skipped. Manual dispatch blocked until workflow registered on default branch; no main change approved. Note: Sigstore+Edge alone is already proven by CI #33-#35 and #39."
+    "sameRunOidcSigstoreWorkflow": "IMPLEMENTED ON FEATURE BRANCH, CONTRACT-TESTED AND TYPE-CHECKED; NOT LIVE-EXECUTED. Added always-run teardown of disposable local Supabase stack (`supabase stop --no-backup`) and contract assertion. CI #1653 (run 52736370336, HEAD d8621de) is in progress; deployed TEST smoke passed, static-checks and isolated Postgres still running. Previous CI #1650 passed 3/3 required jobs. Sigstore+Edge separately proven in CI #33-#35 and #39. OIDC dispatch still blocked by default-branch registration; no main change approved."
   },
   "phases": [
     {
