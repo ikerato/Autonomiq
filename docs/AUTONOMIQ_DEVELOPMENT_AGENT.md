@@ -15948,3 +15948,8 @@ Live refs: `feature/auth-recovery-test` = `3c32729d61ceb65ccf8989b01468ca92fe012
 Correction to older roadmap wording: Supabase Edge Runtime compatibility for real Sigstore Artifact Attestations is already proven by CI #33–#35 and CI #39. The local fixture verified a real Docker host evidence artifact and real GitHub bundle, and rejected nine independent negative cases. Trust material is the official pinned `@sigstore/tuf@5.0.2` snapshot; live TUF refresh is not implemented.
 
 OIDC replay controls exist in the migration/handler path: unique `jti`, unique `(run_id, run_attempt)`, service-role-only atomic RPC and active owner-policy binding. They remain feature-gated; do not infer remote activation. The same-run workflow that combines live OIDC + Docker evidence + Sigstore + Edge remains prepared/contract-tested but not dispatched. GitHub's default-branch requirement remains; do not modify `main` without explicit owner approval. Queue/writer/execution remain disabled.
+
+
+## 2026-12-30 — Disposable Edge teardown added
+
+Added an `if: always()` teardown step to stop the disposable local Supabase stack (`supabase stop --no-backup`) and extended the workflow contract test to require it. CI #1653 (`52736370336`, commit `d8621de62d51e0343862d3c356b8b8e9cb8f27ba`) is running; deployed TEST smoke succeeded, while static-checks and isolated Postgres jobs are still in progress. Do not mark the commit validated until the run completes.
