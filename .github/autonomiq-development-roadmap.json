@@ -44,7 +44,7 @@
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
     "lastCodeCommitUnderValidation": "b4c80bed21d7bda3a4c4cbdc0b186de8dd30d85f",
-    "lastCiRunInProgress": 1574,
+    "lastCiRunInProgress": 1579,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
     "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
@@ -84,7 +84,7 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "caf3cf680aa45fc2487325f51354714641a5b04a",
+    "latestBranchHead": "b8304f12e59c62f2601cd1f0cd3c0ee0c804c957",
     "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim.",
     "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion",
     "sandboxHostCoordinator": "implemented and CI-verified in #1547/#1548; mocked Docker create->inspect->fail-closed validate->v1 envelope; no start/submission; live workflow/OIDC handoff/TEST RPC not integrated",
@@ -92,8 +92,11 @@
     "hostAttestationOption": "GitHub Artifact Attestations/Sigstore is available for public repos on GitHub Free and avoids long-lived signing keys; proposed signed in-toto custom predicate binds sandbox evidence digest + workflow identity. Not implemented yet: official JS verifier requires Node >=18.17; Supabase Edge Deno compatibility/TUF/Rekor/CT validation unproven. Next gate: pinned official verifier compatibility spike against real fixture. Do not hand-roll crypto or enable ingestion.",
     "sigstoreRuntimeResearch": "Supabase officially supports pinned npm packages in Edge Functions; Deno 2.8 Node compatibility reports Node v26.3, while sigstore 5.0.3 requires Node >=22.22.2. Runtime compatibility is plausible, not proven for hosted Supabase Edge Runtime. Next: isolated compatibility spike against same Edge Runtime and known-good GitHub Artifact Attestation bundle, including negative cryptographic cases. No production imports, deployment, secrets or feature flags.",
     "sigstoreDenoSpike": "CI #1554/#1555 passed import and malformed-bundle rejection. Real GitHub Artifact Attestation generation now confirmed in isolated feature-branch workflow; Deno valid-bundle verification and negative identity/digest/predicate/signature/transparency suite remain pending.",
-    "sigstoreRealAttestationGeneration": "actions/attest@v4 successfully created and uploaded real public-good Sigstore attestations for disposable fixture; example repository attestation 88663724 / Rekor log index 4639144213 from run 52650289572. This proves generation/signing/upload only.",
-    "sigstoreBundleVerification": "NOT VERIFIED YET: Deno sigstore@5.0.3 positive-bundle attempts currently fail on isolated runner permission setup (env/home/TUF cache/temp files), not cryptographic rejection. Latest workflow run #14 queued at documentation snapshot; recheck current run. Latest fix sanitizes environment and scopes writes to runner temp + /tmp. Do not enable Supabase ingestion."
+    "sigstoreRealAttestationGeneration": "PASS: real GitHub Artifact Attestation generated, signed by GitHub Actions OIDC/Fulcio and published to Rekor; repository attestation 88665656, Rekor log index 4639234088, subject SHA-256 9e6a1ad9639abcd5a63c13245728e0a56f600735b788ff9caf0e50ab93d36bd9.",
+    "sigstoreBundleVerification": "PASS in GitHub Actions Deno 2 with pinned sigstore@5.0.3: verified DSSE bundle, trusted root/TUF, Fulcio certificate, exact issuer and exact workflow SAN. Negative tests passed for wrong issuer/workflow/repository, mismatched commit, modified predicate, signature, transparency proof and subject digest. GitHub CLI positive policy verified repository, signer workflow, predicate type, issuer, source ref and source digest.",
+    "lastSuccessfulSigstoreRun": 18,
+    "lastSuccessfulSigstoreRunId": 52650890793,
+    "sigstoreSupabaseEdgeRuntime": "NOT TESTED: next gate is to run the same verifier/fixture suite inside the actual Supabase Edge Runtime on AUTONOMIQ-TEST, without production access or deployment. Do not integrate or enable worker/queue until verified."
   },
   "phases": [
     {
