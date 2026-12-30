@@ -1,12 +1,21 @@
 # AUTONOMIQ — Documento maestro de continuidad
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
-> Última actualización: 2026-12-29.
-> Bloque activo: roadmap completo persistente y workflow manual de identidad OIDC añadidos en feature/auth-recovery-test. El workflow no se ha ejecutado; OIDC real, ingestión, writer con permisos, llamadas Gemini y autonomía continua siguen desactivados.
+> Última actualización: 2026-12-30.
+> Bloque activo: verificador Sigstore oficial validado dentro de Supabase Edge Runtime local (CI #33 y #34 PASS; nueve negativos rechazados) usando un trust-root snapshot fijado. #35 está verificando la etiqueta del modo snapshot. Siguiente gate: lifecycle/provenance/validez del trust root e integración con evidencia host-side Docker y política OIDC. Ingesta, cola, writer y workers siguen desactivados.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
 > Entorno de pruebas: `AUTONOMIQ-TEST` (separado de producción).
+
+
+## 0. Estado ejecutivo vigente — 2026-12-30
+
+- El verificador oficial de bajo nivel (`@sigstore/verify@4.1.5`) ha aceptado una attestación real de GitHub dentro de Supabase Edge Runtime 1.82.0 / Deno 2.1.4.
+- CI #33 y #34 pasaron: nueve casos negativos rechazados. CI #35 añade una aserción explícita para distinguir snapshot fijado de TUF en vivo y está en curso.
+- El trust root procede de un snapshot oficial incluido en `@sigstore/tuf@5.0.2`; no se hace refresh TUF en el Edge Runtime. Antes de producción falta fijar el ciclo de actualización, provenance, monitorización de vigencia/expiración, revisión y rollout.
+- El pipeline completo Docker host → evidencia → OIDC → política → propuesta → aprobación no está cerrado. Estado host-side: `host_observed_unverified`.
+- Sin Supabase remoto, tokens, despliegues, migraciones, producción ni gasto. OIDC ingestion, cola, writer y workers permanecen apagados.
 
 ## 1. Misión y objetivo de producto
 
