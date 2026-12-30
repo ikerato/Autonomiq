@@ -53,7 +53,8 @@ const previewResult = {
   },
 };
 const review = createProposalReviewRecord({
-  proposal, previewResult, repository, branch, baseSha, task, createdAt: 1800000000000,
+  proposal, previewResult, repository, branch, baseSha, task,
+  baseFile: { path: filePath, content: baseContent }, createdAt: 1800000000000,
 });
 assert.equal(review.accepted, true);
 const nowMs = 1800000001000;
