@@ -74,6 +74,8 @@ console.log("Sandbox host lifecycle evidence contract passed");
 function runInterruptedSandboxScenario(startResult) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-lifecycle-interruption-"));
   const fixture = createGitCheckout(root, {});
+  // The host runner invokes the Git CLI, which requires refs/heads even for this detached synthetic fixture.
+  fs.mkdirSync(path.join(root, ".git", "refs", "heads"), { recursive: true });
   const containerId = "c".repeat(64);
   const imageId = "sha256:" + "d".repeat(64);
   const baseImageEnv = [
