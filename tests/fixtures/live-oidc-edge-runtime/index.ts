@@ -8,8 +8,9 @@ const EXPECTED = {
   repositoryId: "1503359773" as const,
   repositoryOwnerId: "371124626" as const,
   ref: "refs/heads/feature/auth-recovery-test" as const,
-  workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test" as const,
-  eventName: "workflow_dispatch" as const,
+  workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-checks.yml@refs/heads/feature/auth-recovery-test" as const,
+  jobWorkflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test" as const,
+  eventName: "push" as const,
 };
 
 function fail(reason: string, status = 401) {
@@ -31,7 +32,7 @@ Deno.serve(async (request) => {
     if (!oidc.verified || !oidc.identity) return fail("live_oidc_identity_rejected:" + String(oidc.reason));
     const identity = oidc.identity;
     if (identity.runId !== body.expectedRunId || identity.runAttempt !== body.expectedRunAttempt ||
-        identity.workflowRef !== EXPECTED.workflowRef || identity.eventName !== "workflow_dispatch") {
+        identity.workflowRef !== EXPECTED.workflowRef || identity.jobWorkflowRef !== EXPECTED.jobWorkflowRef || identity.eventName !== "push") {
       return fail("live_oidc_run_context_mismatch");
     }
     const docker = await verifySandboxInspectionEvidence(body.sandboxEvidence, identity);
@@ -49,6 +50,7 @@ Deno.serve(async (request) => {
       ref: identity.ref,
       commit: identity.sha,
       workflowRef: identity.workflowRef,
+      jobWorkflowRef: identity.jobWorkflowRef,
       runId: identity.runId,
       runAttempt: identity.runAttempt,
       inspectionSha256: docker.inspectionSha256,
