@@ -16,7 +16,7 @@
 - **CI de rama:** #1611 pasó los tres trabajos obligatorios (static checks, PostgreSQL aislado y deployed TEST smoke); la prueba OIDC opcional fue omitida.
 - **Sigstore:** workflows #33, #34 y #35 pasaron en Supabase Edge Runtime 1.82.0 / Deno 2.1.4. La attestación real fue aceptada y los nueve casos negativos fueron rechazados. #35 además exigió en CI que la respuesta declarase `pinned_snapshot_not_live_tuf`.
 - **Modelo de confianza:** se usa el verificador oficial de bajo nivel con un `trusted_root.json` fijado desde `@sigstore/tuf@5.0.2`; no es una actualización TUF en vivo. La política operativa está en `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md`. Auditoría npm/procedencia y vigencia CI #1 (run `52659011412`) terminó SUCCESS; esto valida el workflow, no implica que todos los paquetes tengan provenance publicada ni que exista actualización automática.
-- **Límites:** solo proyecto Supabase local desechable dentro de CI; sin link remoto, token Supabase, migraciones, despliegues ni escrituras en TEST/producción. El pipeline completo de evidencia Docker todavía no está cerrado; el estado host-side sigue `host_observed_unverified`.
+- **Límites:** #1694 verificó evidencia Docker de prearranque dentro de Supabase Edge local; el contenedor no se inició y `/workspace` fue RW. No demuestra todavía la ejecución aislada de agentes. Sin Supabase remoto, migraciones ni despliegues; ingesta, queue, writer y workers apagados.
 - **Autonomía:** OIDC proposal ingestion, task queue, writer, workers y ejecución autónoma siguen desactivados. No permitir que el agente apruebe sus propios cambios.
 
 ## 1. Misión y objetivo de producto
@@ -16071,13 +16071,9 @@ Auditoría retomada directamente desde GitHub. Estado de rama consultado en el r
 - `main` conserva `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. Sin merge, despliegue ni cambios en producción.
 - Comparación GitHub: feature está 2.853 commits ahead y 5 behind respecto a main (merge-base `65d212d05bebcb9f4687dda49bd347e3f7202631`). La divergencia exige auditoría antes de PR; no intentar merge/rebase automático.
 - CI #1694 (run `52777052269`) para HEAD `025366a`: SUCCESS. Los workflows de deploy de email y webhook disparados por el mismo push figuran `skipped`; no hubo despliegue.
-- La prueba integrada real #1678 (run `52767833713`, commit probado `d3087414cb9beb6f4027e8dd9fee1a0e3200d162`) terminó SUCCESS: tres jobs obligatorios y job reusable OIDC + Docker + Sigstore + Edge local. La prueba no corre en #1694; el estado live positivo sigue siendo el de #1678.
-- Artefacto #1678: ID `18248515879`, `autonomiq-live-oidc-sandbox-proof-52767833713-1`, vence 2027-01-06. Descargado e inspeccionado: evidencia, predicate y bundle Sigstore. SHA-256 canonical de evidencia `9be6cef56c4c1ed9ab1f30abe0a39c4aa4e8335852424f09d38defb215bf10c9` coincide con el subject digest firmado.
-- Inspección Docker #1678 comprobada: imagen fijada `node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e`; red `none`; rootfs read-only; usuario `1000:1000`; `CapDrop=ALL`; no-new-privileges; 256 MiB; 1 CPU; 64 PIDs. El contenedor estaba en estado `created`, no iniciado, y el bind mount `/workspace` era RW. Por ello la evidencia demuestra configuración pre-start, no ejecución del sandbox ni que el workspace fuese read-only.
-- En #1678 el OIDC token se eliminó de RUNNER_TEMP y Supabase local se detuvo. No se conectó Supabase remoto ni se habilitó ejecución; `executionAllowed=false`, sin efectos secundarios.
-- CI #1685 rechazó 7/8 mutaciones; la mutación de `inclusionProof.rootHash` no probaba corrupción de audit path al ser un campo duplicado no confiable mientras el checkpoint firmado permanecía válido.
-- CI #1689 falló cuando se intentó una segunda verificación proof-only eliminando SET. Esa modificación se revirtió.
-- HEAD actual contiene fixture que altera `inclusionProof.hashes[0]`, nodo real de Merkle audit path. **Aún no se ha demostrado live que el bundle real pase y las ocho mutaciones fallen**. #1694 solo es CI de rama; no sustituye esta prueba integrada.
+- La prueba integrada real más reciente es CI #1694 (run `52777052269`, commit `025366aa27e50188145fdfe3570adb6613932e22`): 3/3 jobs obligatorios y el reusable OIDC + Docker + Sigstore + Edge local SUCCESS; bundle original aceptado y 8/8 mutaciones negativas rechazadas. Artefacto ID `18252960071`; digest canonical `0dd3a073ee99b0e59125ff73508428779b71d227a640c45774b1218954907aca` coincide con el subject firmado.
+- El proof #1678 (commit `d3087414...`) fue el primer positivo integrado; #1685 detectó una mutación no significativa en rootHash; #1689 falló con un ensayo proof-only experimental revertido. #1694 supera ese gate al mutar `inclusionProof.hashes[0]`.
+- En #1694 el contenedor quedó `created`, no iniciado, y `/workspace` seguía montado RW. Se verificó pre-start; no ejecución de código dentro del sandbox. Token eliminado, Supabase local detenido, sin efectos remotos y `executionAllowed=false`.
 - La política Sigstore está en `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md`; la ruta raíz sin `docs/` no existe. CI de auditoría de trust-root #1 finalizó SUCCESS. El snapshot es fijado, no TUF live; provenance publicada debe verificarse paquete por paquete.
 
 Siguiente gate seguro:
@@ -16092,3 +16088,16 @@ Riesgos/documentación por corregir en una siguiente pasada:
 - Varias frases introductorias del master, desarrollo-agent y roadmap todavía declaran que same-run OIDC no se ha ejecutado. Actualizar esas afirmaciones con #1678, conservando explícitamente la limitación pre-start.
 - El playbook está en `docs/DEVELOPMENT_AGENT_EXECUTION_PLAYBOOK.md`, no en la raíz.
 - Feature vs main: no rebase ni PR automático debido a 2.853/5 divergencia.
+
+
+## CI #1694 — OIDC + Docker + Sigstore + Edge, prueba positiva y 8 negativas superadas (2026-12-30)
+
+- Run `52777052269`, commit de código `025366aa27e50188145fdfe3570adb6613932e22`: 3/3 jobs obligatorios y el job reusable integrado SUCCESS.
+- GitHub emitió un OIDC real. Se verificaron identidad del caller y reusable callee, SHA exacto, evidencia Docker pre-start, Artifact Attestation real y el mismo token/evidencia/bundle dentro del Supabase Edge Runtime local desechable.
+- Resultado del Edge: `verified=true`, `oidcVerified=true`, `dockerEvidenceVerified=true`, `sigstoreVerified=true`, `negativeCasesPassed=8`. Rechazó las ocho manipulaciones: digest de evidencia, repository, commit, workflow, run identity, subject digest, firma y nodo de Merkle `inclusionProof.hashes[0]`.
+- Artefacto ID `18252960071`, nombre `autonomiq-live-oidc-sandbox-proof-52777052269-1`, vence 2027-01-06 15:08:35 UTC. Evidencia canonical SHA-256 `0dd3a073ee99b0e59125ff73508428779b71d227a640c45774b1218954907aca`; coincide con el digest del subject firmado. Predicate y evidencia apuntan al commit `025366a...`, run `52777052269` y workflow reusable esperado.
+- La inspección Docker confirmó red none, rootfs read-only, usuario 1000:1000, CapDrop ALL, no-new-privileges, 256 MiB, 1 CPU y 64 PIDs. **El contenedor permaneció created/not started y el bind mount /workspace fue RW**: prueba pre-start, no ejecución aislada de código. No afirmar que el agente ya ejecute tareas.
+- El token OIDC se eliminó de RUNNER_TEMP y Supabase local se detuvo. `executionAllowed=false`, `sideEffectsPerformed=false`. Los workflows de deploy de email y webhook del mismo push quedaron skipped. No se llamó a Supabase remoto ni hubo despliegues.
+- Fallos históricos conservados: #1685 rechazó 7/8 al mutar el campo redundante rootHash; #1689 falló con el ensayo proof-only y se revirtió. La corrección actual muta un nodo real del audit path y quedó validada en #1694.
+
+**Siguiente bloque técnico:** diseñar y validar el ciclo de ejecución real del sandbox sin activar writer/queue/workers: checkout inmutable/read-only para el worker, scratch workspace aislado con permisos mínimos, start/exit/timeout observables desde host, limpieza comprobable y atestación del ciclo completo. Mantener la ingesta OIDC feature-gated y no aplicar migraciones/despliegues remotos.
