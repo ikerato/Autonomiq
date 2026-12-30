@@ -17,6 +17,10 @@ assert.match(source, /select\("review_id, task_id, repository, branch, base_sha,
 assert.match(source, /approvalIssued: false/);
 assert.match(source, /executionAllowed: false/);
 assert.match(source, /sideEffectsPerformed: false/);
-assert.doesNotMatch(source, /body\.action === "list"[\s\S]{0,1800}\.select\([^)]*record_payload/);
+const listStart = source.indexOf('if (body.action === "list") {');
+const reviewLookup = source.indexOf('const { data: review, error: reviewError }', listStart);
+assert.ok(listStart >= 0 && reviewLookup > listStart, "list action must finish before single-review lookup");
+const listBlock = source.slice(listStart, reviewLookup);
+assert.doesNotMatch(listBlock, /record_payload|unifiedDiff|preview/);
 
 console.log("Owner Control Plane proposal review list contract passed");
