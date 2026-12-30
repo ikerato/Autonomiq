@@ -279,7 +279,10 @@ jobs:
           fs.writeFileSync(process.env.REQUEST_PATH, JSON.stringify(body));
           NODE
           set +e
-          curl -sS -D "$RUNNER_TEMP/edge-response-headers.txt" \
+          command -v curl
+          ls -l "$REQUEST_PATH" "$BUNDLE_PATH" "$ARTIFACT_PATH"
+          set +e
+          curl -v --max-time 120 -D "$RUNNER_TEMP/edge-response-headers.txt" \
             -H 'content-type: application/json' \
             --data-binary "@$REQUEST_PATH" \
             http://127.0.0.1:54321/functions/v1/sigstore-runtime-test \
@@ -287,10 +290,15 @@ jobs:
             2> "$RUNNER_TEMP/edge-curl-error.txt"
           CURL_STATUS=$?
           set -e
+          echo "curl_exit_status=$CURL_STATUS"
           cat "$RUNNER_TEMP/edge-response-headers.txt" || true
           cat "$RUNNER_TEMP/edge-curl-error.txt" || true
           cat "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json" || true
-          test "$CURL_STATUS" -eq 0
+          if [ "$CURL_STATUS" -ne 0 ]; then
+            cat "$RUNNER_TEMP/supabase-functions-serve.log" || true
+            docker ps -a || true
+            exit "$CURL_STATUS"
+          fi
           jq -e '.verified == true and .runtime == "supabase-edge-runtime" and (.rejected | length == 8)' \
             "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json"
 
