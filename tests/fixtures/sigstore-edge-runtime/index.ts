@@ -37,6 +37,23 @@ function policyOptions(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function assertPredicateMatches(
+  statement: any,
+  expectedCommit: string,
+  expectedRef: string,
+  expectedWorkflow: string,
+  expectedRepository = "ikerato/Autonomiq",
+) {
+  const predicate = statement.predicate ?? {};
+  assert(
+    predicate.repository === expectedRepository &&
+    predicate.ref === expectedRef &&
+    predicate.commit === expectedCommit &&
+    predicate.workflow === expectedWorkflow,
+    "signed_predicate_identity_or_commit_mismatch",
+  );
+}
+
 async function mustReject(
   label: string,
   bundle: unknown,
@@ -73,16 +90,16 @@ Deno.serve(async (request) => {
       "subject_digest_mismatch",
     );
     const predicate = statement.predicate ?? {};
-    assert(
-      predicate.repository === "ikerato/Autonomiq" &&
-      predicate.ref === body.expectedRef &&
-      predicate.commit === body.expectedCommit &&
-      predicate.workflow === body.expectedWorkflow,
-      "signed_predicate_identity_or_commit_mismatch",
+    assertPredicateMatches(
+      statement,
+      body.expectedCommit,
+      body.expectedRef,
+      body.expectedWorkflow,
     );
 
+    // Sigstore's data argument is the attested artifact bytes, not the DSSE statement payload.
     // This executes in Supabase's Edge Runtime container, not the GitHub-hosted Deno CLI process.
-    const signer = await verify(bundle, Buffer.from(statementBytes), policyOptions());
+    const signer = await verify(bundle, Buffer.from(artifact), policyOptions());
     assert(signer?.identity?.extensions?.issuer === EXPECTED_ISSUER, "verified_issuer_mismatch");
     assert(
       signer?.identity?.subjectAlternativeName ===
@@ -91,14 +108,14 @@ Deno.serve(async (request) => {
     );
 
     const rejected: string[] = [];
-    rejected.push(await mustReject("wrong_issuer", bundle, statementBytes, policyOptions({
+    rejected.push(await mustReject("wrong_issuer", bundle, artifact, policyOptions({
       certificateIssuer: "https://issuer.invalid",
     })));
-    rejected.push(await mustReject("wrong_workflow", bundle, statementBytes, policyOptions({
+    rejected.push(await mustReject("wrong_workflow", bundle, artifact, policyOptions({
       certificateIdentityURI:
         "^https://github\\.com/ikerato/Autonomiq/\\.github/workflows/not-the-signer\\.yml@refs/heads/feature/auth-recovery-test$",
     })));
-    rejected.push(await mustReject("wrong_repository", bundle, statementBytes, policyOptions({
+    rejected.push(await mustReject("wrong_repository", bundle, artifact, policyOptions({
       certificateIdentityURI:
         "^https://github\\.com/attacker/other-repository/\\.github/workflows/autonomiq-sigstore-fixture\\.yml@refs/heads/feature/auth-recovery-test$",
     })));
@@ -109,20 +126,20 @@ Deno.serve(async (request) => {
     changedPredicate.dsseEnvelope.payload = encodeBase64(
       new TextEncoder().encode(JSON.stringify(changedStatement)),
     );
-    rejected.push(await mustReject("modified_predicate", changedPredicate, statementBytes));
+    rejected.push(await mustReject("modified_predicate", changedPredicate, artifact));
 
     const changedSignature = structuredClone(bundle);
     const signature = changedSignature.dsseEnvelope?.signatures?.[0]?.sig;
     assert(typeof signature === "string" && signature.length > 4, "dsse_signature_missing");
     changedSignature.dsseEnvelope.signatures[0].sig =
       (signature[0] === "A" ? "B" : "A") + signature.slice(1);
-    rejected.push(await mustReject("modified_signature", changedSignature, statementBytes));
+    rejected.push(await mustReject("modified_signature", changedSignature, artifact));
 
     const changedTransparency = structuredClone(bundle);
     const hashes = changedTransparency.verificationMaterial?.tlogEntries?.[0]?.inclusionProof?.hashes;
     assert(Array.isArray(hashes) && hashes.length > 0, "transparency_inclusion_proof_missing");
     hashes[0] = (hashes[0][0] === "A" ? "B" : "A") + hashes[0].slice(1);
-    rejected.push(await mustReject("modified_transparency_proof", changedTransparency, statementBytes));
+    rejected.push(await mustReject("modified_transparency_proof", changedTransparency, artifact));
 
     const changedArtifact = new Uint8Array([...artifact, 0x20]);
     const changedArtifactDigest = await sha256(changedArtifact);
@@ -130,11 +147,36 @@ Deno.serve(async (request) => {
       !statement.subject?.some((subject: any) => subject.digest?.sha256 === changedArtifactDigest),
       "modified_subject_digest_accepted",
     );
+    rejected.push(await mustReject("modified_subject_digest", bundle, changedArtifact));
 
-    const wrongExpectedCommit = "0".repeat(40);
-    assert(predicate.commit !== wrongExpectedCommit, "wrong_source_commit_accepted");
-    rejected.push("modified_subject_digest");
+    let wrongCommitRejected = false;
+    try {
+      assertPredicateMatches(
+        statement,
+        "0".repeat(40),
+        body.expectedRef,
+        body.expectedWorkflow,
+      );
+    } catch {
+      wrongCommitRejected = true;
+    }
+    assert(wrongCommitRejected, "wrong_source_commit_accepted");
     rejected.push("wrong_source_commit");
+
+    let wrongRepositoryRejected = false;
+    try {
+      assertPredicateMatches(
+        statement,
+        body.expectedCommit,
+        body.expectedRef,
+        body.expectedWorkflow,
+        "attacker/other-repository",
+      );
+    } catch {
+      wrongRepositoryRejected = true;
+    }
+    assert(wrongRepositoryRejected, "wrong_predicate_repository_accepted");
+    rejected.push("wrong_predicate_repository");
 
     return Response.json({
       verified: true,
