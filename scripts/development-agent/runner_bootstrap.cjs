@@ -6,7 +6,7 @@ const {
   ALLOWED_BRANCH,
   validateDevelopmentTaskQueue,
 } = require("./task_queue.cjs");
-const { buildSingleWorkerPolicy } = require("./single_worker_execution_policy.cjs");
+const { buildSingleWorkerPolicy, DEFAULT_SINGLE_WORKER_POLICY_INPUT } = require("./single_worker_execution_policy.cjs");
 
 const ALLOWED_REPOSITORY = "ikerato/Autonomiq";
 
@@ -16,16 +16,7 @@ function buildReadOnlyRunnerReport({ repository, branch, enabled, queue }) {
   if (branch !== ALLOWED_BRANCH) contextErrors.push("branch_not_allowed");
 
   const queueErrors = validateDevelopmentTaskQueue(queue, branch);
-  const singleWorkerPolicy = buildSingleWorkerPolicy({
-    enabled: false,
-    requestedAgents: 1,
-    maxConcurrentModelCalls: 1,
-    maxModelCallsPerRun: 3,
-    paidFallback: false,
-    retryOnQuotaExhaustion: false,
-    quotaVerified: false,
-    accountPlan: "unverified",
-  });
+  const singleWorkerPolicy = buildSingleWorkerPolicy(DEFAULT_SINGLE_WORKER_POLICY_INPUT);
   const workerPolicyErrors = singleWorkerPolicy.errors;
   const contextValid = contextErrors.length === 0;
   const queueValid = queueErrors.length === 0;
