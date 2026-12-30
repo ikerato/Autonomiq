@@ -89,6 +89,25 @@ function runInterruptedSandboxScenario(startResult) {
   let cidFile = null;
   const spawn = (command, args, options) => {
     events.push({ command, args: [...args] });
+    if (command === "git") {
+      if (args[0] === "init") {
+        fs.mkdirSync(path.join(args[2], ".git"), { recursive: true });
+        return { status: 0, stdout: "", stderr: "" };
+      }
+      if (args[0] === "rev-parse" && args[1] === "--show-toplevel") {
+        return { status: 0, stdout: root, stderr: "" };
+      }
+      if (args[0] === "rev-parse" && args[1] === "HEAD") {
+        return { status: 0, stdout: fixture.commitSha, stderr: "" };
+      }
+      if (args[0] === "-C" && args[2] === "rev-parse" && args[3] === "--verify") {
+        return { status: 0, stdout: fixture.commitSha, stderr: "" };
+      }
+      if (args[0] === "-C" && args[2] === "remote") {
+        return { status: 0, stdout: "", stderr: "" };
+      }
+      return { status: 0, stdout: "", stderr: "" };
+    }
     if (command !== "docker") return realSpawnSync(command, args, options);
     if (args[0] === "image" && args[1] === "inspect" && args[2] === "--format" && args[3] === "{{.Id}}") {
       return { status: 0, stdout: imageId, stderr: "" };
