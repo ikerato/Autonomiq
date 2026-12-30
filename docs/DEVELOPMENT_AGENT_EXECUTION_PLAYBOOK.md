@@ -851,3 +851,8 @@ Keep endpoint disabled and DEVAGENT-001 blocked. No model calls or external effe
 ## Owner approval migration privilege contract (2026-12-30)
 
 A required CI test now asserts RLS, least-privilege service_role grants, SECURITY DEFINER/search_path safety, function EXECUTE revocation for public/anon/authenticated, active-owner checks, atomic one-use/unexpired nonce consumption and task/path scope trigger. CI #1777 passed 3/3 required jobs. No remote migration or endpoint activation.
+
+
+## OIDC ingestion: sandbox tampering, run replay and request-size tests (2026-12-30)
+
+Added Deno rejection coverage for changed Docker network isolation, evidence bound to a different workflow run and oversized streamed envelopes. Added migration contract checks for JTI/run-attempt uniqueness and final Sigstore-bound RPC arguments, signer identity and old-signature retirement. CI #1781 passed 3/3 required jobs. The tests are synthetic/offline and do not prove live Supabase ingestion. Keep endpoints disabled and DEVAGENT-001 blocked.
