@@ -73,3 +73,9 @@ The local Docker lifecycle gate is implemented and CI-validated: docker create â
 - Report-label correction: this test uses a pinned trusted-root snapshot from `@sigstore/tuf@5.0.2/seeds.json`, not live TUF metadata refresh. The next workflow #34 (commit `e777015394b81b79c7002f7e59978d8aeb37df3c`) asserts this mode explicitly in the JSON result. It is a rerun/metadata-accuracy check, not a new cryptographic design.
 - This closes the direct official verifier compatibility gate in the local Edge Runtime. It does NOT mean the complete sandbox evidence pipeline is finished: Docker host evidence is still `host_observed_unverified`, OIDC proposal ingestion is disabled, and no worker/queue executes. Production use requires a controlled trust-root snapshot update process with package pin/provenance, validity/expiry monitoring, review and rollout; stale or invalid roots must fail closed.
 - No remote Supabase project link, token, deployment, migration, production write, or paid service was used.
+
+
+### Follow-up report integrity reruns â€” 2026-12-30
+
+- Clarification to the previous entry: the trust-root label-only rerun is workflow #34 (run 52657167579, commit e418fe336dd126bd05fb4ed827765ce12a7c7a0b); it is in progress. Workflow #35 (run 52657199108, commit e777015394b81b79c7002f7e59978d8aeb37df3c) adds an explicit CI assertion that the result reports `trustRootUpdateMode=pinned_snapshot_not_live_tuf` and nine rejected cases; it is queued.
+- AUTONOMIQ branch checks #1608 (run 52656811306) completed SUCCESS on commit 923297f297b8291c24fff803cd7ef26bd1a7d94f. Required static, isolated PostgreSQL/integration and deployed TEST smoke jobs passed; optional OIDC identity proof was skipped.
