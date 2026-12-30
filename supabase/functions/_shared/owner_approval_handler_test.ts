@@ -54,14 +54,24 @@ function reorderObjectKeys(value: unknown): unknown {
   }
   return value;
 }
+async function gitBlobSha1(content: string): Promise<string> {
+  const bytes = new TextEncoder().encode(content);
+  const header = new TextEncoder().encode("blob " + bytes.length + "\\0");
+  const payload = new Uint8Array(header.length + bytes.length);
+  payload.set(header);
+  payload.set(bytes, header.length);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-1", payload));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 async function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2de9877acad275e1c265032497b08b34b47168ca0260cc3ef6") {
   const reviewId = "REV-" + value.proposalId.slice(5);
+  const previewContent = "safe preview content";
   const recordPayload: Record<string, unknown> = {
     version: 1, reviewId, status: "awaiting_owner_review", createdAt: 1800000000000,
     proposal: value, proposalSha256,
     preview: {
-      path: value.path, baseBlobSha: value.baseBlobSha, proposedBlobSha: "d".repeat(40),
-      content: "safe preview content", changedLines: 2, diffHunks: 1,
+      path: value.path, baseBlobSha: value.baseBlobSha, proposedBlobSha: await gitBlobSha1(previewContent),
+      content: previewContent, changedLines: 2, diffHunks: 1,
     },
     approvalRequired: true, executionAllowed: false, sideEffectsPerformed: false,
   };
@@ -167,6 +177,58 @@ Deno.test("platform owner approval fails closed when signing configuration is mi
   const f = await fixture({ env: { PLATFORM_APPROVAL_SIGNING_KEY: "" } });
   const response = await createOwnerApprovalHandler(f.deps as any)(request());
   assert(response.status === 503 && !f.calls.some((x) => x.startsWith("rpc:")), "missing signing key must prevent issuance");
+});
+Deno.test("platform owner can inspect exact diff and preview before requesting approval", async () => {
+  const f = await fixture();
+  const response = await createOwnerApprovalHandler(f.deps as any)(request({ action: "inspect", reviewId: "REV-AGENT-001" }));
+  const body = await response.json();
+  assert(response.status === 200 && body.success === true, "owner inspection should return the persisted review packet");
+  const packet = body.reviewPacket;
+  assert(packet.reviewId === "REV-AGENT-001" && packet.repository === proposal.repository &&
+    packet.branch === proposal.branch && packet.baseSha === proposal.baseSha &&
+    packet.path === proposal.path && packet.summary === proposal.summary,
+    "review packet must bind the exact repository, branch, base commit and path");
+  assert(packet.unifiedDiff === proposal.unifiedDiff && packet.preview.content === "safe preview content",
+    "owner must receive both the exact diff and the persisted preview");
+  assert(packet.proposalSha256.length === 64 && packet.recordSha256.length === 64 &&
+    packet.diffSha256.length === 64 && packet.baseBlobSha === proposal.baseBlobSha &&
+    packet.proposedBlobSha.length === 40,
+    "review packet must expose the hashes binding proposal, record, diff and source/result blobs");
+  assert(packet.approvalRequired === true && packet.executionAllowed === false &&
+    body.executionAllowed === false && body.sideEffectsPerformed === false,
+    "inspection must not approve or execute anything");
+  assert(!f.calls.some((x) => x.startsWith("rpc:")),
+    "inspection must not issue or consume an approval nonce");
+});
+Deno.test("platform owner inspection rejects a preview whose Git blob hash does not match its content", async () => {
+  const f = await fixture();
+  const bad = await makeReviewRow();
+  bad.record_payload.preview.content = "tampered preview";
+  const recordPayload = { ...bad.record_payload };
+  delete recordPayload.recordSha256;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(stableJson(recordPayload)));
+  const recordSha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  bad.record_payload.recordSha256 = recordSha256;
+  bad.record_sha256 = recordSha256;
+  // Replace the fixture's persisted review with a correctly re-hashed but content/hash-inconsistent record.
+  const invalid = await fixture();
+  (invalid as any).setReview;
+  const response = await createOwnerApprovalHandler({
+    ...f.deps,
+    createAdmin: () => ({
+      from: (table: string) => ({
+        select() { return this; }, eq() { return this; },
+        maybeSingle: async () => table === "platform_memberships"
+          ? { data: { user_id: ownerId }, error: null }
+          : table === "platform_development_proposal_reviews"
+            ? { data: bad, error: null }
+            : { data: { task_id: proposal.taskId, status: "pending", repository: proposal.repository,
+                branch: proposal.branch, allowed_paths: ["tests/"] }, error: null },
+      }),
+      rpc: async () => { throw new Error("RPC must not be called"); },
+    }) as any,
+  })(request({ action: "inspect", reviewId: "REV-AGENT-001" }));
+  assert(response.status === 409, "preview hash/content mismatch must fail closed");
 });
 Deno.test("platform owner approval issues a signed, scoped, non-executable approval", async () => {
   const f = await fixture();
