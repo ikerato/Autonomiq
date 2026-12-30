@@ -780,3 +780,12 @@ No realizar llamadas de modelo mientras `EXECUTION_HARD_LOCKED=true` o la cuota 
 No repetir la construcción de snapshot/workspace/patch ni el validador read-only existente. El nuevo contrato host-side `sandbox_lifecycle_evidence.cjs` vincula commit, hash container, inspección pre-start, inspección post-run, outcome y cleanup. `isolated_validation_runner.cjs` verifica la ausencia real del contenedor con `docker inspect` después de `docker rm --force`, y verifica cidfile y temp-root. Falta de post-run evidence tras timeout/cancelación = ciclo incompleto y bloqueado.
 
 Perfil actualizado a 33 pruebas; CI #1711 ya pasó runner contract, sandbox bounded validation y E2E de workspace. Esperar 3/3 jobs antes de cerrar. No habilitar agente/model calls, writer, queue ni workers.
+
+
+## CI and interruption classification correction (2026-12-30)
+
+Correction to the previous status note: CI #1713 (run ID `52780649480`, HEAD `695106b3...`) completed with all three required jobs SUCCESS: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`. The two optional OIDC jobs were skipped by design. That version's required CI gate is green.
+
+A follow-up change added `classifySandboxExecution()` to the real runner path. Lifecycle tests now cover successful exit, non-zero exit, ETIMEDOUT + SIGTERM, SIGKILL, and host error without signal. The allowlisted profile remains at 33 tests; no duplicate test or sandbox rebuild was introduced. Test commit: `ff685c8a3c2b45b69731c2c3d12ce4a18695b14b`; its CI result is pending.
+
+There is still no separate explicit stop command: on timeout/interruption cleanup uses `docker rm --force` and independently verifies absence; missing post-run inspection keeps the lifecycle blocked/incomplete. The added test validates classification only, not a real Docker daemon timeout. Model execution remains disabled.
