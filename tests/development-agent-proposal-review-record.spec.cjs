@@ -92,8 +92,8 @@ assert.equal(verifyProposalReviewRecord({ record: staleBase, repository, branch,
 
 const forgedPreview = {
   ...preview,
-  preview: { ...preview.preview, content: "module.exports = 999;\\n",
-    proposedBlobSha: gitBlobSha1("module.exports = 999;\\n") },
+  preview: { ...preview.preview, content: "module.exports = 999;\n",
+    proposedBlobSha: gitBlobSha1("module.exports = 999;\n") },
 };
 assert.equal(createProposalReviewRecord({ ...input, previewResult: forgedPreview }).accepted, false,
   "review record must recompute preview from the exact base blob and unified diff");
