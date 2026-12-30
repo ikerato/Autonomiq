@@ -6,6 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { validatePreStartInspection } = require("../../.github/agent-runner/sandbox_host_observation.cjs");
+const { buildSandboxLifecycleEvidence, canonical } = require("./sandbox_lifecycle_evidence.cjs");
 
 const REPOSITORY = "ikerato/Autonomiq";
 const BRANCH = "feature/auth-recovery-test";
@@ -158,11 +159,11 @@ function assertNoLinksOrHardlinks(directory) {
   }
 }
 
-function cleanupContainer(cidFile) {
-  if (!fs.existsSync(cidFile)) return;
+function cleanupContainer(cidFile, spawn = spawnSync) {
+  if (!fs.existsSync(cidFile)) return { containerAbsent: true, cidFileRemoved: true, containerIdHash: null };
   const id = fs.readFileSync(cidFile, "utf8").trim();
   if (/^[a-f0-9]{64}$/.test(id)) {
-    const result = spawnSync("docker", ["rm", "--force", id], {
+    const result = spawn("docker", ["rm", "--force", id], {
       encoding: "utf8", timeout: 30000, windowsHide: true,
       env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp" },
     });
@@ -172,7 +173,17 @@ function cleanupContainer(cidFile) {
   } else {
     throw new Error("sandbox_container_id_invalid");
   }
+  const absent = spawn("docker", ["inspect", id], {
+    encoding: "utf8", timeout: 30000, windowsHide: true,
+    env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp" },
+  });
+  const absentText = String(absent.stderr ?? "") + String(absent.stdout ?? "");
+  if (absent.error || absent.status === 0 || !/no such (object|container)/i.test(absentText)) {
+    throw new Error("sandbox_container_absence_not_verified");
+  }
   fs.rmSync(cidFile, { force: true });
+  if (fs.existsSync(cidFile)) throw new Error("sandbox_cidfile_cleanup_failed");
+  return { containerAbsent: true, cidFileRemoved: true, containerIdHash: crypto.createHash("sha256").update(id).digest("hex") };
 }
 
 function runIsolatedValidation(context, dependencies = {}) {
@@ -198,6 +209,11 @@ function runIsolatedValidation(context, dependencies = {}) {
   };
 
   let report;
+  let preStartInspectionSha256 = null;
+  let postRunInspectionSha256 = null;
+  let containerIdHash = null;
+  let executionOutcome = { state: "interrupted", exitCode: null, timedOut: false, signal: null };
+  let cleanupResult = { containerAbsent: false, cidFileRemoved: false, workspaceRemoved: false };
   let failureStage = "checkout_initialization";
   try {
     failureStage = "verify_source_repository";
@@ -266,6 +282,8 @@ function runIsolatedValidation(context, dependencies = {}) {
       checkoutPath: checkout, user: `${uid}:${gid}`, baseImageEnv,
     });
     if (!preStartVerification.accepted) throw new Error("sandbox_host_prestart_attestation_rejected:" + preStartVerification.errors.join(","));
+    preStartInspectionSha256 = crypto.createHash("sha256").update(canonical(preStartInspection[0]), "utf8").digest("hex");
+    containerIdHash = crypto.createHash("sha256").update(containerId, "utf8").digest("hex");
     failureStage = "execute_preinspected_read_only_sandbox";
     const docker = spawn("docker", ["start", "--attach", containerId], {
       cwd: sourceRoot, encoding: "utf8", timeout: 240000, maxBuffer: MAX_CONTAINER_OUTPUT,
@@ -273,7 +291,15 @@ function runIsolatedValidation(context, dependencies = {}) {
       env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp" },
     });
     const output = String(docker.stdout ?? "").trim();
-    if (docker.error || docker.signal) throw new Error("sandbox_validation_execution_failed");
+    if (docker.error || docker.signal) {
+      executionOutcome = {
+        state: "interrupted", exitCode: null,
+        timedOut: docker.error?.code === "ETIMEDOUT",
+        signal: typeof docker.signal === "string" ? docker.signal.replace(/[^A-Z0-9]/g, "").slice(0, 20) || null : null,
+      };
+      throw new Error("sandbox_validation_execution_failed");
+    }
+    executionOutcome = { state: docker.status === 0 ? "completed" : "failed", exitCode: docker.status, timedOut: false, signal: null };
     failureStage = "verify_host_container_postrun_inspection";
     const inspectedText = run("docker", ["inspect", containerId], 30000, 1024 * 1024);
     let inspected;
@@ -283,6 +309,7 @@ function runIsolatedValidation(context, dependencies = {}) {
       checkoutPath: checkout, user: `${uid}:${gid}`, exitCode: docker.status, baseImageEnv,
     });
     if (!hostVerification.accepted) throw new Error("sandbox_host_attestation_rejected:" + hostVerification.errors.join(","));
+    postRunInspectionSha256 = hostVerification.attestation.inspectionSha256;
     hostVerification.attestation.preStartObservation = preStartVerification.attestation;
     failureStage = "validate_sandbox_report";
     if (docker.status !== 0 && !output) throw new Error("sandbox_validation_execution_failed");
@@ -329,15 +356,48 @@ function runIsolatedValidation(context, dependencies = {}) {
       executionAllowed: false, diffsApplied: false, commitsCreated: false, sideEffectsPerformed: false,
     };
   } finally {
-    try { cleanupContainer(cidFile); } catch {
+    try {
+      const removed = cleanupContainer(cidFile, spawn);
+      cleanupResult = { ...removed, workspaceRemoved: false };
+    } catch {
+      cleanupResult = { containerAbsent: false, cidFileRemoved: !fs.existsSync(cidFile), containerIdHash, workspaceRemoved: false };
+    }
+    try {
+      fs.rmSync(root, { recursive: true, force: true });
+      cleanupResult.workspaceRemoved = !fs.existsSync(root);
+    } catch {
+      cleanupResult.workspaceRemoved = false;
+    }
+    let lifecycleEvidence = null;
+    if (preStartInspectionSha256 && containerIdHash) {
+      try {
+        lifecycleEvidence = buildSandboxLifecycleEvidence({
+          commitSha: context.commitSha, containerIdHash,
+          preStartInspectionSha256, postRunInspectionSha256,
+          outcome: executionOutcome, cleanup: cleanupResult,
+        });
+      } catch {
+        lifecycleEvidence = null;
+      }
+    }
+    if (!cleanupResult.containerAbsent || !cleanupResult.cidFileRemoved || !cleanupResult.workspaceRemoved) {
       report = {
+        ...(report ?? {}),
         success: false, state: "blocked", repository: REPOSITORY, branch: BRANCH,
         commitSha: context.commitSha, profile: PROFILE,
-        errors: ["sandbox_container_cleanup_failed"],
+        errors: [...(report?.errors ?? []), "sandbox_cleanup_verification_failed"],
         executionAllowed: false, diffsApplied: false, commitsCreated: false, sideEffectsPerformed: false,
+        cleanupEvidence: cleanupResult, lifecycleEvidence,
       };
+    } else if (report) {
+      report.cleanupEvidence = cleanupResult;
+      report.lifecycleEvidence = lifecycleEvidence;
+      if (executionOutcome.state === "interrupted") {
+        report.success = false;
+        report.state = "blocked";
+        report.errors = [...(report.errors ?? []), "sandbox_execution_interrupted"];
+      }
     }
-    fs.rmSync(root, { recursive: true, force: true });
   }
   return report;
 }
@@ -357,5 +417,5 @@ if (require.main === module) {
 
 module.exports = {
   BRANCH, IMAGE, PROFILE, REPOSITORY,
-  buildDockerArgs, runIsolatedValidation, validateDockerInspection, validateRunContext,
+  buildDockerArgs, cleanupContainer, runIsolatedValidation, validateDockerInspection, validateRunContext,
 };
