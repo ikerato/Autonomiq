@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-31.
-> Bloque activo: Owner Control Plane — consola privada de solo lectura y revisión de propuestas. CI #1805 (run `52865400088`, commit `46e9ba6bd0fc6e8c536e6ec3a8d025eaa1eb9c81`) SUCCESS: 3/3 jobs obligatorios; tests de listado OCP, UI y navegador correctos. Siguiente paso: mostrar preview y hashes completos del paquete de revisión, y después añadir read models autenticados de CI/agente/auditoría/roadmap con source/freshness metadata. Ingesta, cola, writer y workers siguen desactivados.
+> Bloque activo: Owner Control Plane — consola privada de solo lectura y revisión de propuestas. CI #1808 (run `52865794969`, commit `073ed23b210eaf690f8a7627a4b50e52cf873be5`) SUCCESS: 3/3 jobs obligatorios; UI de paquete completo y validación de navegador correctas. Siguiente paso: implementar read models autenticados de CI/agente/tareas/auditoría/roadmap con source/freshness metadata. Ingesta, cola, writer y workers siguen desactivados.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · HEAD exacto y último CI se registran en `.github/autonomiq-development-roadmap.json`.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -16359,3 +16359,12 @@ Commits:
 CI #1808 (run `52865794969`) está en ejecución; el smoke de AUTONOMIQ-TEST ya terminó success, mientras static-checks y PostgreSQL aislado siguen ejecutándose. No declarar este incremento validado hasta que CI finalice con éxito. OCP-01 sigue en progreso: faltan read models autenticados de CI/agente/tareas/auditoría/roadmap, fuente y frescura de datos y navegación autenticada.
 
 No se ha desplegado ni activado el endpoint; el feature flag sigue desactivado. No se han ejecutado migraciones remotas, no se ha habilitado cola/IA/writer, y `DEVAGENT-001` permanece bloqueada. Producción y rama `main` no se han tocado.
+
+
+## 2026-12-31 — Owner Control Plane: paquete de revisión validado (CI #1808)
+
+GitHub Actions run #1808 (`52865794969`) para `feature/auth-recovery-test`, HEAD de código `073ed23b210eaf690f8a7627a4b50e52cf873be5`, terminó `completed/success`. Los tres jobs obligatorios (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`) finalizaron SUCCESS. En `static-checks` pasaron los contratos de listado owner-only, UI privada OCP, renderizado de preview/hashes y validación Playwright/Chromium. El job PostgreSQL aislado pasó migraciones locales y pruebas de concurrencia; el smoke de AUTONOMIQ-TEST pasó. Las comprobaciones autenticadas de Resend, preferencias y Gemini aparecen SKIPPED en el job smoke y no se consideran revalidadas. Los dos jobs opcionales OIDC/Sigstore también fueron SKIPPED.
+
+La rama de trabajo verificada al actualizar este registro está en `52e825ddf559b17b4069f369aa9f18882a7c0dfd`; `main` continúa en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. No se hizo merge, despliegue, migración remota ni activación de flags. La UI OCP sigue siendo una página de rama no desplegada. `DEVAGENT-001` permanece bloqueada; cola, ingesta, writer, workers y llamadas de modelo siguen desactivados.
+
+Siguiente bloque seguro: construir únicamente read models autenticados de CI, estado del agente, tareas, auditoría y roadmap. Cada dato debe exponer fuente, timestamp/frescura, estado de error y límites; no se permiten estados simulados ni endpoints que habiliten efectos secundarios. Antes de implementar, inspeccionar fuentes y contratos existentes para reutilizarlos.
