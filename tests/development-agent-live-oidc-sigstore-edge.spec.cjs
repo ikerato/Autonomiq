@@ -14,7 +14,7 @@ const sigstore = fs.readFileSync("supabase/functions/_shared/sandbox_sigstore_at
 assert.match(workflow, /workflow_call:/);
 assert.match(workflow, /github.event_name == 'push'/);
 assert.match(checksWorkflow, /live-oidc-sigstore-edge:/);
-assert.match(checksWorkflow, /\\[run-live-oidc-sigstore-edge\\]/);
+assert.ok(checksWorkflow.includes('[run-live-oidc-sigstore-edge]'));
 assert.match(checksWorkflow, /uses: \.\/\.github\/workflows\/autonomiq-development-agent\.yml/);
 assert.match(oidcVerifier, /job_workflow_ref/);
 assert.match(oidcVerifier, /oidc_reusable_workflow_mismatch/);
