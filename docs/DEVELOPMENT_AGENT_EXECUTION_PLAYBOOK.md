@@ -734,3 +734,10 @@ CI #1653 terminó SUCCESS, 3/3 trabajos obligatorios. El contrato del workflow i
 No se necesita publicar el workflow en `main`. El caller existente `autonomiq-checks.yml` invoca el reusable `autonomiq-development-agent.yml` solo cuando el commit de `feature/auth-recovery-test` contiene `[run-live-oidc-sigstore-edge]`. El token debe demostrar `workflow_ref` exacto del caller y `job_workflow_ref` + `job_workflow_sha` exactos del reusable workflow. El signer Sigstore debe ser el reusable workflow.
 
 CI #1670 pasó 3/3 trabajos obligatorios y validó los contratos, tests de identidad reusable, evidencia Docker y Sigstore. La ejecución integrada real aún no se ha disparado. Al hacer el commit de activación, revisar el job reusable por separado; no habilitar ingesta, queue, writer ni workers aunque el proof sea verde.
+
+
+## Diagnóstico y corrección de la primera ejecución OIDC real — 2026-12-30
+
+En CI #1671 el job reusable inició Edge local y descargó la imagen Docker fijada, pero la comprobación estricta del endpoint OIDC rechazó su URL antes de pedir el token. Se amplió la validación para admitir HTTPS por puerto implícito o 443 explícito, conservando el host exacto y los controles anti-redirect/credenciales. Los mensajes de error solo deben exponer metadatos sanitizados.
+
+También se evita imprimir claves locales efímeras: redirigir `supabase start` a un log temporal y enmascarar `sb_publishable_` y `sb_secret_` en el tail de errores. No es una credencial remota, pero no debe quedar en logs de Actions. Repetir el workflow solo tras pasar CI estático; no activar side effects remotos.
