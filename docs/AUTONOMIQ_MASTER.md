@@ -15990,3 +15990,8 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - El workflow integrado ahora ejecuta `supabase stop --no-backup` en un paso `if: always()` para cerrar el stack Supabase local incluso si falla la prueba OIDC/Sigstore.
 - Se amplió `tests/development-agent-live-oidc-sigstore-edge.spec.cjs` para exigir el paso de teardown y su comando. No se añadió ninguna operación remota.
 - CI #1653 (`52736370336`, commit `d8621de62d51e0343862d3c356b8b8e9cb8f27ba`) está en ejecución; `deployed-test-smoke` ya terminó SUCCESS, mientras `static-checks` y `resend-postgres-isolated` siguen en curso. No declarar el commit validado hasta el resultado final.
+
+
+## Resultado final del teardown local — CI #1653 — 2026-12-30
+
+CI #1653 (`52736370336`, commit `d8621de62d51e0343862d3c356b8b8e9cb8f27ba`) terminó SUCCESS: 3/3 trabajos obligatorios (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`). El test `Verify same-run live OIDC, Docker evidence and Sigstore Edge proof contract` pasó, así como los type-checks y contratos OIDC/sandbox. El job opcional de identidad OIDC fue omitido. El nuevo teardown `if: always()` también quedó cubierto por el test de contrato. Esto valida el workflow como código/contrato; no ejecuta el workflow dedicado ni demuestra todavía el recorrido OIDC integrado en vivo.
