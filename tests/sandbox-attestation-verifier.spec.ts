@@ -51,3 +51,23 @@ Deno.test("sandbox evidence rejects self-asserted trust fields and non-dispatch 
   assert(!extra.verified && extra.reason === "sandbox_evidence_shape_invalid", "extra trust claims must fail");
   assert(!push.verified && push.reason === "sandbox_runner_identity_binding_failed", "push identity must fail");
 });
+
+Deno.test("sandbox evidence accepts only the exact reusable caller and called workflow pair", async () => {
+  const reusableIdentity = {
+    ...identity,
+    workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-checks.yml@refs/heads/feature/auth-recovery-test",
+    jobWorkflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test",
+    eventName: "push",
+  };
+  const valid = await verifySandboxInspectionEvidence(
+    await evidence({ workflowRef: reusableIdentity.workflowRef }),
+    reusableIdentity,
+  );
+  const wrongCalledWorkflow = await verifySandboxInspectionEvidence(
+    await evidence({ workflowRef: reusableIdentity.workflowRef }),
+    { ...reusableIdentity, jobWorkflowRef: "attacker/repo/.github/workflows/agent.yml@refs/heads/main" },
+  );
+  assert(valid.verified, "exact reusable caller/callee pair should pass");
+  assert(!wrongCalledWorkflow.verified && wrongCalledWorkflow.reason === "sandbox_runner_identity_binding_failed",
+    "different reusable workflow must fail closed");
+});
