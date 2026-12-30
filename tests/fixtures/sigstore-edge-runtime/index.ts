@@ -2,7 +2,7 @@
 // Debug runs persist worker logs in the disposable GitHub runner temp directory.
 import { Buffer } from "node:buffer";
 import { verify } from "npm:sigstore@5.0.3";
-import { initTUF } from "npm:@sigstore/tuf@5.0.2";
+import tufSeeds from "npm:@sigstore/tuf@5.0.2/seeds.json" with { type: "json" };
 
 const EXPECTED_PREDICATE_TYPE = "https://autonomiq.dev/attestation/sandbox-evidence/v1";
 const EXPECTED_ISSUER = "https://token.actions.githubusercontent.com";
@@ -11,12 +11,28 @@ const EXPECTED_IDENTITY =
 const TUF_CACHE = "/tmp/autonomiq-sigstore-edge-runtime/tuf-cache";
 
 
-// Supabase permits sync filesystem APIs during module evaluation only.
-// Pre-initialize the Sigstore TUF cache here so verify() does not need mkdirSync in a request.
-const tufInitialization = initTUF({ cachePath: TUF_CACHE });
+// Supabase permits selected sync filesystem APIs during module evaluation only.
+// Seed the exact embedded TUF root/targets from the pinned official @sigstore/tuf package here.
+// TUFClient will see the existing cache and skip mkdirSync/writeFileSync inside the request worker.
+const TUF_MIRROR_URL = "https://tuf-repo-cdn.sigstore.dev";
+const TUF_REPO_CACHE = `${TUF_CACHE}/tuf-repo-cdn.sigstore.dev`;
+const TUF_TARGETS_CACHE = `${TUF_REPO_CACHE}/targets`;
+const tufSeed = (tufSeeds as Record<string, any>)[TUF_MIRROR_URL];
+assertTufSeed(tufSeed);
+Deno.mkdirSync(TUF_TARGETS_CACHE, { recursive: true });
+Deno.writeFileSync(`${TUF_REPO_CACHE}/root.json`, Uint8Array.from(atob(tufSeed["root.json"]), (c) => c.charCodeAt(0)));
+for (const [targetName, targetBase64] of Object.entries(tufSeed.targets as Record<string, string>)) {
+  Deno.writeFileSync(`${TUF_TARGETS_CACHE}/${targetName}`, Uint8Array.from(atob(targetBase64), (c) => c.charCodeAt(0)));
+}
 
 function assert(condition: unknown, reason: string): asserts condition {
   if (!condition) throw new Error(reason);
+}
+
+function assertTufSeed(seed: any): asserts seed is { "root.json": string; targets: Record<string, string> } {
+  if (!seed || typeof seed["root.json"] !== "string" || !seed.targets || typeof seed.targets !== "object") {
+    throw new Error("sigstore_embedded_tuf_seed_missing");
+  }
 }
 
 function decodeBase64(value: string): Uint8Array {
@@ -75,9 +91,6 @@ async function mustReject(
 Deno.serve(async (request) => {
   if (request.method !== "POST") return new Response("method_not_allowed", { status: 405 });
   try {
-    // The TUF cache directories/root were created synchronously during module evaluation.
-    // Await remote metadata refresh asynchronously per request, before invoking Sigstore.
-    await tufInitialization;
     const body = await request.json();
     assert(body && typeof body === "object", "request_body_invalid");
     assert(typeof body.expectedCommit === "string" && /^[a-f0-9]{40}$/.test(body.expectedCommit), "expected_commit_invalid");
