@@ -36,15 +36,15 @@
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
-    "lastCodeCommitValidated": "2bd7ed791505e968baed5c43f167d411d91aeeb6",
-    "lastSuccessfulCiRun": 1605,
+    "lastCodeCommitValidated": "923297f297b8291c24fff803cd7ef26bd1a7d94f",
+    "lastSuccessfulCiRun": 1608,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": "923297f297b8291c24fff803cd7ef26bd1a7d94f",
-    "lastCiRunInProgress": 1608,
+    "lastCodeCommitUnderValidation": "e777015394b81b79c7002f7e59978d8aeb37df3c",
+    "lastCiRunInProgress": 34,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
     "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
@@ -224,13 +224,34 @@
         "status": "in_progress",
         "conclusion": null,
         "sha": "923297f297b8291c24fff803cd7ef26bd1a7d94f"
+      },
+      {
+        "run": 1608,
+        "id": 52656811306,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "923297f297b8291c24fff803cd7ef26bd1a7d94f"
+      },
+      {
+        "run": 34,
+        "id": 52657167579,
+        "status": "in_progress",
+        "conclusion": null,
+        "sha": "e418fe336dd126bd05fb4ed827765ce12a7c7a0b"
+      },
+      {
+        "run": 35,
+        "id": 52657199108,
+        "status": "pending",
+        "conclusion": null,
+        "sha": "e777015394b81b79c7002f7e59978d8aeb37df3c"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run",
     "workflowDispatchBlocker": "verified: .github/workflows/autonomiq-development-agent.yml exists on feature/auth-recovery-test but is absent from repository default branch; GitHub requires workflow file on default branch for manual workflow_dispatch; do not copy to main without owner approval",
-    "safeNextStep": "Complete workflow #33. Confirm all nine negative cases reject independently while valid bundle remains accepted. If green, design and implement trust-root lifecycle (official pinned package/provenance, expiry/validity checks, controlled update/review and deployment). Then test integration into AUTONOMIQ-TEST only after verifying project ref and isolation; do not activate OIDC ingestion, proposal submission, queue or workers.",
+    "safeNextStep": "Let #34 and #35 finish to confirm report labels and CI assertions. Then design the trust-root lifecycle: pin package and verify npm provenance, monitor trusted root validity/expiry, refresh via controlled CI, review changes and deploy only with owner approval. After that, integrate the verifier into host attestation validation and the OIDC proposal ingestion gate, still with queue/workers disabled until replay, expiry, identity, commit, digest, sandbox and authorization controls are end-to-end tested.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -238,7 +259,7 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "c9e874cd3b9de81521b03c40a5b280070aa57a93",
+    "latestBranchHead": "03ad536acf615069bb6bde5ebdb7534a8b43cd27",
     "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim.",
     "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion",
     "sandboxHostCoordinator": "implemented and CI-verified in #1547/#1548; mocked Docker create->inspect->fail-closed validate->v1 envelope; no start/submission; live workflow/OIDC handoff/TEST RPC not integrated",
@@ -250,7 +271,8 @@
     "sigstoreBundleVerification": "PASS in GitHub Actions Deno 2 with pinned sigstore@5.0.3: verified DSSE bundle, trusted root/TUF, Fulcio certificate, exact issuer and exact workflow SAN. Negative tests passed for wrong issuer/workflow/repository, mismatched commit, modified predicate, signature, transparency proof and subject digest. GitHub CLI positive policy verified repository, signer workflow, predicate type, issuer, source ref and source digest.",
     "lastSuccessfulSigstoreRun": 18,
     "lastSuccessfulSigstoreRunId": 52650890793,
-    "sigstoreSupabaseEdgeRuntime": "POSITIVE VERIFICATION DEMONSTRATED ONCE; FULL GATE NOT YET GREEN. Workflow #32 (run 52656201625) passed local Supabase Edge Runtime function startup and verified the genuine GitHub Artifact Attestation with the direct official @sigstore/verify core and pinned trusted_root.json snapshot. It then failed the first negative test because the test used high-level sigstore option names; lower-level Verifier expects policy.extensions.issuer and policy.subjectAlternativeName. Fixed in commit 923297f297b8291c24fff803cd7ef26bd1a7d94f. Workflow #33 (run 52656811292) is in progress to rerun all nine negative outcomes. Static trust-root snapshot requires controlled refresh/provenance/validity process before production adoption. No remote project link/ref/token/deployment."
+    "sigstoreSupabaseEdgeRuntime": "PASS: workflow #33 (run 52656811292, commit 923297f297b8291c24fff803cd7ef26bd1a7d94f) verified a genuine GitHub Artifact Attestation inside local Supabase Edge Runtime 1.82.0 / Deno 2.1.4 using official @sigstore/verify@4.1.5 with pinned trusted_root.json from @sigstore/tuf@5.0.2. Valid bundle accepted; certificate chain, exact issuer/workflow SAN, DSSE signature, Rekor inclusion proof and subject digest checked. All nine negative outcomes rejected. IMPORTANT: trust root is a pinned snapshot, not live TUF refresh; controlled package pin/provenance/validity/expiry/update process is required before production. #34 (run 52657167579, commit e418fe336dd126bd05fb4ed827765ce12a7c7a0b) reruns after accurate result labeling; #35 (run 52657199108, commit e777015394b81b79c7002f7e59978d8aeb37df3c) adds jq assertion for pinned_snapshot_not_live_tuf and nine negatives. Both are reporting/integrity reruns, not new verifier architecture. No remote project link/ref/token/deployment.",
+    "lastCiRunPending": 35
   },
   "phases": [
     {
