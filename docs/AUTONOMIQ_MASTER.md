@@ -16101,3 +16101,12 @@ Riesgos/documentación por corregir en una siguiente pasada:
 - Fallos históricos conservados: #1685 rechazó 7/8 al mutar el campo redundante rootHash; #1689 falló con el ensayo proof-only y se revirtió. La corrección actual muta un nodo real del audit path y quedó validada en #1694.
 
 **Siguiente bloque técnico:** diseñar y validar el ciclo de ejecución real del sandbox sin activar writer/queue/workers: checkout inmutable/read-only para el worker, scratch workspace aislado con permisos mínimos, start/exit/timeout observables desde host, limpieza comprobable y atestación del ciclo completo. Mantener la ingesta OIDC feature-gated y no aplicar migraciones/despliegues remotos.
+
+
+## Decisión vinculante: un único agente y presupuesto gratuito (2026-12-30)
+
+Se confirma que AUTONOMIQ tendrá **un solo agente de desarrollo**, no varios agentes en paralelo. Los roles de planificar, analizar, implementar, revisar y probar serán fases secuenciales del mismo agente/worker. Una tarea por ejecución, una llamada al modelo concurrente y un único workspace temporal. El dispatcher multi-agent queda desactivado y no debe incorporarse al camino operativo.
+
+La ejecución de modelos sigue bloqueada: `EXECUTION_HARD_LOCKED=true`, no hay llamadas Gemini/Workers AI, no hay fallback pagado y no se autoriza facturación. Los límites técnicos previstos son máximo 3 llamadas por ejecución y 3 al día, pero no se utilizarán hasta verificar cuota gratuita real y obtener autorización expresa; por ahora el límite operativo es cero. No reintentar por cuota agotada ni cambiar de proveedor automáticamente.
+
+El siguiente bloque de ingeniería será integrar la política de agente único con bootstrap/selector, y especificar la separación source read-only + scratch temporal, evidencia host-side pre/post, exit/timeout y cleanup. El proof OIDC/Sigstore #1694 es pre-start; no prueba que el agente ya ejecute código. Cola, writer, ejecución de modelos, ingesta OIDC remota y scheduler permanecen apagados. Ver `docs/SINGLE_AGENT_EXECUTION_POLICY.md`.
