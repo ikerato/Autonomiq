@@ -72,6 +72,14 @@ async function readBody(request: Request): Promise<Record<string, unknown> | nul
 function hex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+async function gitBlobSha1(content: string, cryptoImpl: Crypto): Promise<string> {
+  const bytes = new TextEncoder().encode(content);
+  const header = new TextEncoder().encode("blob " + bytes.length + "\\0");
+  const payload = new Uint8Array(header.length + bytes.length);
+  payload.set(header);
+  payload.set(bytes, header.length);
+  return hex(new Uint8Array(await cryptoImpl.subtle.digest("SHA-1", payload)));
+}
 function safePath(path: unknown): path is string {
   if (typeof path !== "string" || path.length < 1 || path.length > 300 ||
       !/^(?:docs|tests|scripts\/development-agent)\/[A-Za-z0-9._/-]+$/.test(path)) return false;
@@ -237,9 +245,9 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       return respond({ error: "Authentication required" }, 401);
     }
     const body = await readBody(request);
-    if (!body || !["issue", "consume"].includes(String(body.action)) ||
+    if (!body || !["inspect", "issue", "consume"].includes(String(body.action)) ||
         typeof body.reviewId !== "string" || !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId) ||
-        (body.action === "issue" && (Object.keys(body).length !== 2 ||
+        (["inspect", "issue"].includes(String(body.action)) && (Object.keys(body).length !== 2 ||
           Object.keys(body).some((key) => !["action", "reviewId"].includes(key)))) ||
         (body.action === "consume" && (Object.keys(body).length !== 3 ||
           Object.keys(body).some((key) => !["action", "reviewId", "approval"].includes(key)) ||
@@ -291,6 +299,37 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       if (proposalSha256 !== review.proposal_sha256) {
         return respond({ error: "Persisted proposal hash does not match its content" }, 409);
       }
+      const preview = review.record_payload.preview as Record<string, unknown>;
+      const reviewPacket = {
+        reviewId: body.reviewId,
+        status: "awaiting_owner_review",
+        createdAt: review.record_payload.createdAt,
+        repository: proposal.repository,
+        branch: proposal.branch,
+        baseSha: proposal.baseSha,
+        taskId: proposal.taskId,
+        summary: proposal.summary,
+        path: proposal.path,
+        proposalSha256,
+        recordSha256: review.record_sha256,
+        diffSha256: await sha256Hex(String(proposal.unifiedDiff), cryptoImpl),
+        baseBlobSha: proposal.baseBlobSha,
+        proposedBlobSha: preview.proposedBlobSha,
+        unifiedDiff: proposal.unifiedDiff,
+        preview: {
+          content: preview.content,
+          changedLines: preview.changedLines,
+          diffHunks: preview.diffHunks,
+        },
+        approvalRequired: true,
+        executionAllowed: false,
+        sideEffectsPerformed: false,
+      };
+      if (body.action === "inspect") {
+        return respond({ success: true, reviewPacket, approvalAvailable: true,
+          executionAllowed: false, sideEffectsPerformed: false });
+      }
+
       const now = (deps.now ?? Date.now)();
       if (!Number.isSafeInteger(now)) return respond({ error: "Owner approval unavailable" }, 503);
 
