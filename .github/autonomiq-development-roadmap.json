@@ -408,7 +408,7 @@
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "Reusable workflow (`workflow_call`) on feature/auth-recovery-test. Caller is gated by explicit commit marker [run-live-oidc-sigstore-edge]. Caller and callee OIDC claims independently pinned; signer SAN pinned to callee reusable workflow. No main-branch change needed.",
     "workflowDispatchBlocker": "RESOLVED WITHOUT MAIN CHANGE: the existing feature-branch autonomiq-checks.yml now invokes autonomiq-development-agent.yml as a local reusable workflow (`workflow_call`) only when a push commit message contains [run-live-oidc-sigstore-edge]. GitHub OIDC policy binds workflow_ref to the exact caller autonomiq-checks.yml and job_workflow_ref/job_workflow_sha to the exact reusable autonomiq-development-agent.yml at the same feature ref/commit. The live reusable job has not yet been triggered.",
-    "safeNextStep": "Inspect task selector and queue modules against SINGLE_AGENT_EXECUTION_POLICY; add only missing enforcement and tests. Do not enable model calls or workers.",
+    "safeNextStep": "Inspect workspace_patch_runner.cjs and workspace_patch_cycle.cjs for selector bypasses, source checkout mutation, path/symlink race and write-scope violations. Reuse existing protections and add only missing tests. Keep all execution/model gates off.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -494,11 +494,15 @@
     },
     "latestBranchCheck": {
       "branch": "feature/auth-recovery-test",
-      "head": "4381348677a48629c7c7a472833bf1561878243d",
+      "head": "65692382754d6c2f2241ca14567498c931ccc4f3",
       "main": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
       "mainChanged": false,
-      "ciRun": 1730,
-      "ciRunId": 52783607214,
+      "divergence": {
+        "aheadBy": 2931,
+        "behindBy": 5
+      },
+      "ciRun": 1740,
+      "ciRunId": 52784892399,
       "ciConclusion": "success",
       "requiredJobsPassed": 3,
       "optionalOidcJobs": "skipped_by_design"
@@ -645,6 +649,35 @@
       "classificationCi": "pending",
       "caveat": "No explicit docker stop command; timeout path relies on docker rm --force followed by independent inspect. Classification tests do not simulate a real Docker daemon timeout.",
       "safety": "model calls disabled; writer/queue/workers disabled; no production changes"
+    },
+    "singleWorkerEnforcement": {
+      "status": "verified",
+      "ciRun": 1740,
+      "ciRunId": 52784892399,
+      "ciConclusion": "success",
+      "requiredJobsPassed": 3,
+      "canonicalPolicySource": "scripts/development-agent/single_worker_execution_policy.cjs",
+      "consumers": [
+        "runner_bootstrap.cjs",
+        "read_only_task_snapshot.cjs",
+        "task_queue.cjs selector",
+        "sandbox_validation_entrypoint.cjs",
+        "isolated_validation_runner.cjs host report validation"
+      ],
+      "invariants": {
+        "agentCount": 1,
+        "maxConcurrentModelCalls": 1,
+        "modelCallsAllowed": false,
+        "queueEnabled": false,
+        "executionAllowed": false
+      },
+      "tests": [
+        "read-only snapshot rejects two agents",
+        "task selector rejects two agents",
+        "sandbox profile 33/33 passed",
+        "workspace E2E passed"
+      ],
+      "nextGate": "Audit proposal workspace write boundary and selector bypass paths; prove proposal changes remain temporary and allowlisted, never applied to source checkout."
     }
   },
   "phases": [
