@@ -16022,3 +16022,10 @@ El nuevo CI aún debe ejecutar estos cambios. No considerar el OIDC en vivo apro
 ## Segunda ejecución real OIDC — CI #1675 — 2026-12-30
 
 Tras el hardening del endpoint OIDC y el redaction de claves locales, el commit `edb6d8dbffba648396bb8abf7dbdb70c99a15447` activó CI #1675 (`52767021710`). Los tres jobs requeridos estaban aún en ejecución/terminación y el job integrado había completado setup de Deno, type-check, Supabase CLI y creación del proyecto local; estaba ejecutando `supabase start`. Todavía no hay resultado del token OIDC ni de la attestación. No declarar éxito hasta revisar los pasos posteriores. La ejecución sigue siendo local/efímera y no modifica producción.
+
+
+## Diagnóstico definitivo del host OIDC regional — CI #1675 — 2026-12-30
+
+La segunda ejecución (CI #1675, `52767021710`, commit `edb6d8db…`) volvió a detenerse antes de pedir el token, pero ahora el diagnóstico sanitizado identificó el host real: `run-actions-1-azure-eastus.actions.githubusercontent.com`. La allowlist anterior solo admitía `pipelines.actions.githubusercontent.com`; no era un fallo de token, firma ni attestation.
+
+Se amplió la allowlist a dos patrones cerrados: `pipelines.actions.githubusercontent.com` y `run-actions-[a-z0-9-]+.actions.githubusercontent.com`, siempre con HTTPS, sin credenciales/fragmentos y con puerto implícito o 443. Se añadió test de contrato para el patrón regional. Los logs de Supabase local siguen redacted. El próximo CI debe verificar el nuevo patrón antes de una nueva activación real.
