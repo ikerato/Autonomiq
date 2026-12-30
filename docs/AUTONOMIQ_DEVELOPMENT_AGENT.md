@@ -15697,3 +15697,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Canonical JSON hashing matches the server verifier's recursive key-sorted serialization. The envelope intentionally contains no `host_authenticated`, `trustLevel`, or other self-asserted trust claim. This is a host-side data-shape adapter, not a cryptographic host signature or independent Docker attestation.
 - Added `tests/development-agent-sandbox-evidence-envelope.spec.cjs` for exact key set, identity propagation, canonical digest, created-state evidence, unsafe network rejection and invalid attestation ID rejection. Wired it into `.github/workflows/autonomiq-checks.yml` static checks.
 - Not yet wired into the live workflow or Supabase ingestion call. The dedicated workflow still does not create/inspect the sandbox or submit the envelope. CI must pass before this adapter is considered verified. No remote writes, deployment, secrets or worker activation.
+
+
+## Sandbox evidence envelope CI verification — 2026-12-30
+
+- CI #1542 and #1544 passed all three required jobs (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`) on the feature branch. The new host evidence envelope contract test is included in static checks and passed.
+- CI #1543 had a transient 30-second timeout on the unauthenticated AUTONOMIQ-TEST Edge Function smoke request; the same smoke test passed in subsequent run #1544. No application code change was required for that transient failure.
+- The evidence envelope adapter is now statically tested and the local migration chain remains green. It is still not wired to the live development-agent workflow; the real OIDC proof is skipped and no host cryptographic attestation is claimed. Queue remains disabled; no remote migration or production action.
