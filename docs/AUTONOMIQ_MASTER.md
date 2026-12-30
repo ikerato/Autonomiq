@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-30.
-> Bloque activo: verificador Sigstore oficial validado dentro de Supabase Edge Runtime local (CI #33, #34 y #35 PASS; nueve negativos rechazados) usando un trusted-root snapshot fijado. #35 también confirma explícitamente `pinned_snapshot_not_live_tuf`. Siguiente gate: integrar la política de ciclo de vida del trust root (definida y auditada en CI #1) y conectar la evidencia del sandbox Docker con la política OIDC. Ingesta, cola, writer y workers siguen desactivados.
+> Bloque activo: prueba integrada real OIDC → Docker pre-start evidence → GitHub Artifact Attestation → verificación Sigstore dentro de Supabase Edge Runtime local completada en CI #1694 (run `52777052269`), con ocho mutaciones negativas rechazadas. La política de trust root sigue usando snapshot fijado (`pinned_snapshot_not_live_tuf`); siguiente gate: cerrar su auditoría de vigencia/provenance y lifecycle. Ingesta de propuestas, cola, writer y workers siguen desactivados.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · HEAD exacto y último CI se registran en `.github/autonomiq-development-roadmap.json`.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -13,8 +13,8 @@
 ## 0. Estado ejecutivo vigente — 2026-12-30
 
 - **Repositorio/rama:** `ikerato/Autonomiq` / `feature/auth-recovery-test`. HEAD exacto: consultar `currentVerifiedState.latestBranchHead` en el roadmap JSON para evitar duplicar un SHA que cambia con cada actualización documental. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no se ha hecho merge.
-- **CI de rama:** #1611 pasó los tres trabajos obligatorios (static checks, PostgreSQL aislado y deployed TEST smoke); la prueba OIDC opcional fue omitida.
-- **Sigstore:** workflows #33, #34 y #35 pasaron en Supabase Edge Runtime 1.82.0 / Deno 2.1.4. La attestación real fue aceptada y los nueve casos negativos fueron rechazados. #35 además exigió en CI que la respuesta declarase `pinned_snapshot_not_live_tuf`.
+- **CI de rama:** #1694 validó el proof integrado real; #1698 y #1699 pasaron los tres trabajos obligatorios (static checks, PostgreSQL aislado y deployed TEST smoke), con proof opcional omitido en esos dos runs. `main` no se modificó.
+- **Sigstore:** CI #1694 (run `52777052269`, commit `025366aa27e50188145fdfe3570adb6613932e22`) generó una attestación real de GitHub para la evidencia Docker pre-start de ese mismo run y verificó OIDC, Docker evidence y bundle dentro de Supabase Edge Runtime local. Ocho negativos se rechazaron: digest de evidencia, repository claim, commit claim, workflow claim, run identity, subject digest, firma alterada y nodo Merkle de transparencia alterado. Se descargó y revisó el artefacto de evidencia: el SHA-256 del subject coincide con el fichero; el SAN del certificado identifica el reusable workflow exacto. El trust root sigue siendo snapshot fijado, no TUF en vivo.
 - **Modelo de confianza:** se usa el verificador oficial de bajo nivel con un `trusted_root.json` fijado desde `@sigstore/tuf@5.0.2`; no es una actualización TUF en vivo. La política operativa está en `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md`. Auditoría npm/procedencia y vigencia CI #1 (run `52659011412`) terminó SUCCESS; esto valida el workflow, no implica que todos los paquetes tengan provenance publicada ni que exista actualización automática.
 - **Límites:** #1694 verificó evidencia Docker de prearranque dentro de Supabase Edge local; el contenedor no se inició y `/workspace` fue RW. No demuestra todavía la ejecución aislada de agentes. Sin Supabase remoto, migraciones ni despliegues; ingesta, queue, writer y workers apagados.
 - **Autonomía:** OIDC proposal ingestion, task queue, writer, workers y ejecución autónoma siguen desactivados. No permitir que el agente apruebe sus propios cambios.
@@ -16110,3 +16110,17 @@ Se confirma que AUTONOMIQ tendrá **un solo agente de desarrollo**, no varios ag
 La ejecución de modelos sigue bloqueada: `EXECUTION_HARD_LOCKED=true`, no hay llamadas Gemini/Workers AI, no hay fallback pagado y no se autoriza facturación. Los límites técnicos previstos son máximo 3 llamadas por ejecución y 3 al día, pero no se utilizarán hasta verificar cuota gratuita real y obtener autorización expresa; por ahora el límite operativo es cero. No reintentar por cuota agotada ni cambiar de proveedor automáticamente.
 
 El siguiente bloque de ingeniería será integrar la política de agente único con bootstrap/selector, y especificar la separación source read-only + scratch temporal, evidencia host-side pre/post, exit/timeout y cleanup. El proof OIDC/Sigstore #1694 es pre-start; no prueba que el agente ya ejecute código. Cola, writer, ejecución de modelos, ingesta OIDC remota y scheduler permanecen apagados. Ver `docs/SINGLE_AGENT_EXECUTION_POLICY.md`.
+
+
+
+## Proof integrado real OIDC + Docker + Sigstore + Edge — CI #1694 — 2026-12-30
+
+- CI #1694 (`52777052269`, commit `025366aa27e50188145fdfe3570adb6613932e22`) pasó 3/3 jobs obligatorios y el job reusable integrado.
+- GitHub OIDC validó el caller `autonomiq-checks.yml` y el reusable callee `autonomiq-development-agent.yml`; el certificado Fulcio/Sigstore tiene SAN exacto del reusable workflow en `feature/auth-recovery-test`.
+- Se creó una Artifact Attestation real (predicate type `https://autonomiq.dev/attestation/sandbox-evidence/v1`) y se verificó en Supabase Edge Runtime local, junto con la evidencia Docker pre-start.
+- El subject SHA-256 del bundle (`0dd3a073ee99b0e59125ff73508428779b71d227a640c45774b1218954907aca`) coincide con el SHA-256 del fichero de evidencia descargado. El bundle contiene una firma y una entrada Rekor.
+- Ocho mutaciones fueron rechazadas dentro de Edge Runtime: evidence digest, repository, commit, workflow, run ID, subject digest, firma y Merkle inclusion path. CI devolvió `negativeCasesPassed: 8`.
+- El token OIDC se eliminó del runner temporal; Supabase local se detuvo. No hubo permisos `contents: write`, despliegue, remote Supabase, migraciones, queue, writer ni ejecución de worker.
+- Artefacto conservado: `autonomiq-live-oidc-sandbox-proof-52777052269-1` (retención hasta 2027-01-06). El artefacto fue descargado y revisado. No almacenar tokens ni exportar claves privadas.
+- #1698 y #1699 pasaron 3/3 jobs obligatorios en commits posteriores; en ambos el proof opcional quedó omitido, por lo que la evidencia integrada específica sigue siendo CI #1694.
+- Próximo gate: reforzar trust-root lifecycle: comprobar `validFor` de autoridades/logs, pinning transitivo y provenance de cada paquete, expiración/rotación y negative tests al actualizar snapshot. Mantener el modo snapshot explícito y fail-closed.
