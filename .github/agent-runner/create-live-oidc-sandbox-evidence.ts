@@ -26,8 +26,13 @@ function required(name: string): string {
 async function requestOidcToken(): Promise<string> {
   const url = new URL(required("ACTIONS_ID_TOKEN_REQUEST_URL"));
   if (url.protocol !== "https:" || url.hostname !== "pipelines.actions.githubusercontent.com" ||
-      url.port || url.username || url.password || url.hash) {
-    throw new Error("github_oidc_request_url_untrusted");
+      (url.port !== "" && url.port !== "443") || url.username || url.password || url.hash ||
+      !url.pathname.startsWith("/") || url.pathname.startsWith("//")) {
+    throw new Error("github_oidc_request_url_untrusted:" + JSON.stringify({
+      protocol: url.protocol, hostname: url.hostname, portAllowed: url.port === "" || url.port === "443",
+      hasCredentials: Boolean(url.username || url.password), hasFragment: Boolean(url.hash),
+      pathShapeAllowed: url.pathname.startsWith("/") && !url.pathname.startsWith("//"),
+    }));
   }
   url.searchParams.set("audience", EXPECTED.audience);
   const response = await fetch(url, {
