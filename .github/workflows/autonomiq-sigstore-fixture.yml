@@ -317,7 +317,7 @@ jobs:
             exit "$STATUS"
           }
           cat "$DEBUG_LOG"
-          jq -e '.verified == true and .runtime == "supabase-edge-runtime" and (.rejected | length == 9)' \
+          jq -e '.verified == true and .runtime == "supabase-edge-runtime" and .trustRootUpdateMode == "pinned_snapshot_not_live_tuf" and (.rejected | length == 9)' \
             "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json"
 
       - name: Upload disposable Edge Runtime diagnostics
