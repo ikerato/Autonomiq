@@ -408,7 +408,7 @@
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "Reusable workflow (`workflow_call`) on feature/auth-recovery-test. Caller is gated by explicit commit marker [run-live-oidc-sigstore-edge]. Caller and callee OIDC claims independently pinned; signer SAN pinned to callee reusable workflow. No main-branch change needed.",
     "workflowDispatchBlocker": "RESOLVED WITHOUT MAIN CHANGE: the existing feature-branch autonomiq-checks.yml now invokes autonomiq-development-agent.yml as a local reusable workflow (`workflow_call`) only when a push commit message contains [run-live-oidc-sigstore-edge]. GitHub OIDC policy binds workflow_ref to the exact caller autonomiq-checks.yml and job_workflow_ref/job_workflow_sha to the exact reusable autonomiq-development-agent.yml at the same feature ref/commit. The live reusable job has not yet been triggered.",
-    "safeNextStep": "Continue offline/read-only audit of owner approval and promotion preflight invariants. Do not provision owner, unblock DEVAGENT-001, enable/deploy endpoints or permit model calls without explicit authorization.",
+    "safeNextStep": "Continue offline/read-only review of promotion boundary. Any future branch-writing operation must independently recheck owner authorization, approval scope and current HEAD immediately before mutation; keep deployment, owner provisioning, task unblock and model calls disabled until explicitly authorized.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -494,11 +494,11 @@
     },
     "latestBranchCheck": {
       "branch": "feature/auth-recovery-test",
-      "codeHead": "2afae46caa7a83c9bb38625acec982977febd595",
+      "codeHead": "43115f308d32dfff8912bbfc260d568a0858932f",
       "main": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
       "mainChanged": false,
-      "latestCodeCiRun": 1770,
-      "latestCodeCiRunId": 52814073029,
+      "latestCodeCiRun": 1774,
+      "latestCodeCiRunId": 52816048363,
       "latestCodeCiConclusion": "success",
       "requiredJobsPassed": 3,
       "optionalOidcJobs": "skipped_by_design"
@@ -827,6 +827,28 @@
       "executionStillDisabled": true,
       "taskStillBlocked": "DEVAGENT-001",
       "noRemoteChanges": true,
+      "modelCalls": 0
+    },
+    "promotionPreflightHardening": {
+      "status": "verified",
+      "ciRun": 1774,
+      "ciRunId": 52816048363,
+      "ciConclusion": "success",
+      "requiredJobsPassed": 3,
+      "codeHead": "43115f308d32dfff8912bbfc260d568a0858932f",
+      "requestBodyLimitBytes": 4000,
+      "parser": "streaming bounded reads; cancel on overflow; fatal UTF-8 decoding; no unbounded request.text",
+      "negativeTests": [
+        "expired approval rejected before GitHub request",
+        "future consumed_at rejected before GitHub request",
+        "approval ID mismatch rejected",
+        "missing or revoked owner membership rejected",
+        "GitHub API failure rejected",
+        "oversized request body rejected"
+      ],
+      "executionEnabled": false,
+      "endpointDeployed": false,
+      "task": "DEVAGENT-001 remains blocked",
       "modelCalls": 0
     }
   },
