@@ -69,8 +69,10 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Verify the real bundle with pinned official Sigstore JavaScript in Deno
+        env:
+          __MINIMATCH_TESTING_PLATFORM__: linux
         run: |
-          deno run --allow-read --allow-net scripts/sigstore/verify-attestation.ts \
+          deno run --allow-read --allow-net --allow-env=__MINIMATCH_TESTING_PLATFORM__ scripts/sigstore/verify-attestation.ts \
             "${{ steps.attest.outputs.bundle-path }}" \
             dist/autonomiq-sigstore-fixture.json \
             "${{ github.sha }}" \
@@ -78,8 +80,10 @@ jobs:
             .github/workflows/autonomiq-sigstore-fixture.yml
 
       - name: Confirm a different commit claim is rejected by policy
+        env:
+          __MINIMATCH_TESTING_PLATFORM__: linux
         run: |
-          if deno run --allow-read --allow-net scripts/sigstore/verify-attestation.ts \
+          if deno run --allow-read --allow-net --allow-env=__MINIMATCH_TESTING_PLATFORM__ scripts/sigstore/verify-attestation.ts \
             "${{ steps.attest.outputs.bundle-path }}" \
             dist/autonomiq-sigstore-fixture.json \
             0000000000000000000000000000000000000000 \
