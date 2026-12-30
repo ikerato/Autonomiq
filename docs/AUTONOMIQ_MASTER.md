@@ -16046,3 +16046,12 @@ Siguiente gate añadido: probar dentro del mismo Edge Runtime que una attestaci�
 ## Preparación del gate negativo en Edge — CI #1683 — 2026-12-30
 
 CI #1683 (`52772917074`, commit `e694376f…`) terminó con los 3 jobs obligatorios correctos; los contratos estáticos de ocho mutaciones negativas pasaron. Se ha preparado una única ejecución integrada con el marcador `[run-live-oidc-sigstore-edge]` para validar las ocho mutaciones sobre el bundle real recién generado. La prueba se limita al Supabase local efímero y debe aceptar el bundle original y rechazar todas las variantes manipuladas. No se habilita ejecución ni efectos remotos.
+
+
+## Incidencia CI #1685 — prueba Merkle no exigida de forma independiente — 2026-12-30
+
+La ejecución integrada CI #1685 (`52774161343`) creó correctamente una nueva attestación real y aceptó el bundle original en Edge. De las ocho mutaciones, siete se rechazaron: evidencia/digest, repositorio, commit, workflow, run identity, subject digest y firma. Una mutación que alteraba `inclusionProof.rootHash` fue aceptada porque el bundle también incluía un Signed Entry Timestamp (SET) válido; la librería pudo satisfacer el umbral de transparencia con el SET sin necesitar la prueba Merkle alterada.
+
+Corrección aplicada: `sandbox_sigstore_attestation_verifier.ts` exige ahora ambos materiales. Primero verifica el bundle original; después crea una copia de verificación que elimina `inclusionPromise` y vuelve a verificar el mismo statement/identidad, forzando que Sigstore valide la inclusión Merkle. Rechaza bundle sin `inclusionProof`/`canonicalizedBody` y cualquier proof-only verification fallida. Se añadió contrato estático para esta segunda verificación.
+
+CI #1685 no supera el gate negativo completo; no ocultar ni reinterpretar el fallo. El siguiente CI debe probar que el bundle real válido pasa ambas verificaciones y que las ocho mutaciones se rechazan. Sin ejecución autónoma ni efectos remotos.
