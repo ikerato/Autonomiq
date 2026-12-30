@@ -16081,3 +16081,14 @@ Correction to the previous status note: CI #1713 (run ID `52780649480`, HEAD `69
 A follow-up change added `classifySandboxExecution()` to the real runner path. Lifecycle tests now cover successful exit, non-zero exit, ETIMEDOUT + SIGTERM, SIGKILL, and host error without signal. The allowlisted profile remains at 33 tests; no duplicate test or sandbox rebuild was introduced. Test commit: `ff685c8a3c2b45b69731c2c3d12ce4a18695b14b`; its CI result is pending.
 
 There is still no separate explicit stop command: on timeout/interruption cleanup uses `docker rm --force` and independently verifies absence; missing post-run inspection keeps the lifecycle blocked/incomplete. The added test validates classification only, not a real Docker daemon timeout. Model execution remains disabled.
+
+
+## Timeout/cancellation integration — verified (2026-12-30)
+
+The existing lifecycle test now exercises the actual `runIsolatedValidation()` orchestration with mocked host Git and Docker for timeout (ETIMEDOUT/SIGTERM) and cancellation (SIGTERM). It verifies start → forced removal → independent absence inspect, cidfile/workspace cleanup, blocked state, no execution permission, and incomplete lifecycle evidence when post-run inspection is absent. Git commands are mocked because the pinned Node slim validation image does not include Git; no dependency was installed in the image.
+
+The allowlisted profile remains at 33 tests. Safe diagnostics preserve partial test results and the reason lifecycle evidence could not be constructed. Fixture issues (Git metadata, imports and cidfile newline) were corrected.
+
+CI #1730 (run ID `52783607214`, HEAD `4381348677a48629c7c7a472833bf1561878243d`) completed SUCCESS with all three required jobs: static-checks, resend-postgres-isolated, deployed-test-smoke. Runner contract, 33-test bounded Docker validation and workspace E2E passed. Optional OIDC jobs skipped by design.
+
+No model calls, no writer/queue/workers activation, no production changes. Next gate: audit single-worker policy consumption by selector/queue and ensure proposal workspace remains the only write target; model execution remains hard-locked.
