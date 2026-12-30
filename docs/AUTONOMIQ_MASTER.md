@@ -15995,3 +15995,14 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 ## Resultado final del teardown local — CI #1653 — 2026-12-30
 
 CI #1653 (`52736370336`, commit `d8621de62d51e0343862d3c356b8b8e9cb8f27ba`) terminó SUCCESS: 3/3 trabajos obligatorios (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`). El test `Verify same-run live OIDC, Docker evidence and Sigstore Edge proof contract` pasó, así como los type-checks y contratos OIDC/sandbox. El job opcional de identidad OIDC fue omitido. El nuevo teardown `if: always()` también quedó cubierto por el test de contrato. Esto valida el workflow como código/contrato; no ejecuta el workflow dedicado ni demuestra todavía el recorrido OIDC integrado en vivo.
+
+
+## Desbloqueo seguro del workflow OIDC integrado — 2026-12-30
+
+- Se resolvió el bloqueo de `workflow_dispatch` sin modificar `main`: `.github/workflows/autonomiq-development-agent.yml` ahora es un reusable workflow (`workflow_call`) y `.github/workflows/autonomiq-checks.yml` lo invoca solo si el mensaje del commit contiene `[run-live-oidc-sigstore-edge]`, en la rama `feature/auth-recovery-test`.
+- El token OIDC se valida con dos identidades independientes: `workflow_ref` debe identificar al caller `autonomiq-checks.yml`, y `job_workflow_ref` + `job_workflow_sha` deben identificar al reusable workflow `autonomiq-development-agent.yml` y el mismo commit. El signer de Sigstore se fija al reusable workflow, no al caller.
+- Se amplió `github_actions_oidc_verifier.ts` y sus tests para aceptar únicamente el par caller/callee exacto y rechazar workflow reutilizable inesperado, caller distinto, callee distinto o SHA del reusable workflow diferente.
+- La verificación de evidencia Docker también distingue el par exacto de workflows y el evento `push`. Se añadieron tests para el par válido y para callee alterado.
+- CI #1670 (`52739128977`, commit `c371563e440d16bcb0238b87b8488c61474918a9`) pasó 3/3 trabajos obligatorios; el test de contrato del workflow integrado, los tests OIDC reutilizables, los tests Docker y los type-checks Sigstore pasaron. El job real integrado fue omitido porque todavía no se había incluido el marcador de activación en un commit.
+- CI #1669 falló únicamente por una expresión regular mal escapada en el nuevo test estático; se corrigió y #1670 pasó.
+- Siguiente paso: activar una sola ejecución con un commit explícito que incluya `[run-live-oidc-sigstore-edge]`. El job solo genera y verifica evidencias en el runner efímero y en Supabase local; no hace llamadas remotas, migraciones, despliegues ni ejecución de tareas. Mantener queue/writer/ingesta desactivados.
