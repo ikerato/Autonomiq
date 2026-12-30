@@ -19,6 +19,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - name: Check out the selected feature branch without persisted credentials
         uses: actions/checkout@v4
@@ -42,8 +44,127 @@ jobs:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: deno run --allow-env=ACTIONS_ID_TOKEN_REQUEST_URL,ACTIONS_ID_TOKEN_REQUEST_TOKEN,GITHUB_REPOSITORY,GITHUB_REF,GITHUB_SHA,GITHUB_EVENT_NAME --allow-net=*.actions.githubusercontent.com,pipelines.actions.githubusercontent.com,token.actions.githubusercontent.com .github/agent-runner/verify-live-oidc.ts
 
+      - name: Type-check live OIDC and sandbox evidence coordinator
+        run: deno check .github/agent-runner/verify-live-oidc.ts .github/agent-runner/create-live-oidc-sandbox-evidence.ts
+
+      - name: Set up Node.js and Supabase CLI for disposable local Edge verification
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+
+      - name: Pull the pinned disposable sandbox image
+        run: docker pull node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+
+      - name: Verify live OIDC identity and create real pre-start Docker evidence
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          AUTONOMIQ_SANDBOX_IMAGE: node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          deno run --allow-env --allow-net=*.actions.githubusercontent.com,pipelines.actions.githubusercontent.com,token.actions.githubusercontent.com --allow-run=docker --allow-read --allow-write .github/agent-runner/create-live-oidc-sandbox-evidence.ts
+
+      - name: Create a real GitHub Artifact Attestation for the live OIDC sandbox evidence
+        id: live-attest
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/autonomiq-live-oidc-sandbox-evidence.json
+          predicate-type: https://autonomiq.dev/attestation/sandbox-evidence/v1
+          predicate-path: dist/autonomiq-live-oidc-sandbox-predicate.json
+          show-summary: false
+          github-token: ${{ github.token }}
+
+      - name: Copy the live OIDC attestation bundle into the disposable local test input
+        run: |
+          cp "${{ steps.live-attest.outputs.bundle-path }}" dist/autonomiq-live-oidc-sandbox-attestation.json
+          test -s dist/autonomiq-live-oidc-sandbox-attestation.json
+          test -s dist/autonomiq-live-oidc-sandbox-evidence.json
+
+      - name: Create a fresh isolated local Supabase project for same-run OIDC and Sigstore verification
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+        run: |
+          set -euo pipefail
+          LOCAL_PROJECT="${RUNNER_TEMP}/autonomiq-live-oidc-local"
+          mkdir -p "$LOCAL_PROJECT"
+          cd "$LOCAL_PROJECT"
+          supabase init
+          mkdir -p supabase/functions/live-oidc-runtime-test
+          cp "$GITHUB_WORKSPACE/tests/fixtures/live-oidc-edge-runtime/index.ts" supabase/functions/live-oidc-runtime-test/index.ts
+          cp "$GITHUB_WORKSPACE/supabase/functions/_shared/github_actions_oidc_verifier.ts" supabase/functions/live-oidc-runtime-test/github_actions_oidc_verifier.ts
+          cp "$GITHUB_WORKSPACE/supabase/functions/_shared/sandbox_attestation_verifier.ts" supabase/functions/live-oidc-runtime-test/sandbox_attestation_verifier.ts
+          cp "$GITHUB_WORKSPACE/supabase/functions/_shared/sandbox_sigstore_attestation_verifier.ts" supabase/functions/live-oidc-runtime-test/sandbox_sigstore_attestation_verifier.ts
+          echo "Disposable local project created; no remote link, token or Supabase project ref is used."
+
+      - name: Start only local Supabase services required for Edge Runtime
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}/autonomiq-live-oidc-local"
+          supabase start -x studio,imgproxy,logflare,vector,mailpit,storage-api,realtime,postgres-meta,supavisor
+
+      - name: Serve the local same-run OIDC and Sigstore verifier
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}/autonomiq-live-oidc-local"
+          nohup supabase functions serve live-oidc-runtime-test --no-verify-jwt > "${RUNNER_TEMP}/live-oidc-edge-serve.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            status=$(curl -sS -o /dev/null -w "%{http_code}" -X GET http://127.0.0.1:54321/functions/v1/live-oidc-runtime-test || true)
+            if [ "$status" = "405" ]; then echo "Local live OIDC Edge verifier is ready."; exit 0; fi
+            sleep 2
+          done
+          cat "${RUNNER_TEMP}/live-oidc-edge-serve.log"
+          exit 1
+
+      - name: Verify the same real OIDC token, Docker evidence and Sigstore bundle inside Edge Runtime
+        env:
+          OIDC_TOKEN_PATH: ${{ runner.temp }}/autonomiq-live-oidc-token-${{ github.run_id }}-${{ github.run_attempt }}.tmp
+          EVIDENCE_PATH: ${{ github.workspace }}/dist/autonomiq-live-oidc-sandbox-evidence.json
+          BUNDLE_PATH: ${{ github.workspace }}/dist/autonomiq-live-oidc-sandbox-attestation.json
+          EDGE_FUNCTION_URL: http://127.0.0.1:54321/functions/v1/live-oidc-runtime-test
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: node .github/agent-runner/post-live-oidc-edge-proof.cjs
+
+      - name: Preserve non-secret evidence and bundle for audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: autonomiq-live-oidc-sandbox-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/autonomiq-live-oidc-sandbox-evidence.json
+            dist/autonomiq-live-oidc-sandbox-predicate.json
+            dist/autonomiq-live-oidc-sandbox-attestation.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove short-lived OIDC token from runner temp
+        if: always()
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: rm -f "$RUNNER_TEMP/autonomiq-live-oidc-token-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tmp"
+
       - name: Confirm no repository write or deployment permissions were granted
         run: |
           echo "contents: read"
-          echo "id-token: write (identity proof only)"
-          echo "No contents write, pull-request write, deployment, secrets, or billing permissions."
+          echo "id-token: write (short-lived identity only)"
+          echo "attestations: write (GitHub artifact proof only)"
+          echo "No contents write, pull-request write, deployment, secrets, billing, remote Supabase or worker execution permissions."
