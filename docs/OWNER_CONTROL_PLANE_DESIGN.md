@@ -363,3 +363,15 @@ La nueva acción es de solo lectura y no emite ni consume aprobaciones, no cambi
 Añadida la página `owner-control.html` en la rama de trabajo. Utiliza la sesión Supabase existente y la clave publishable; la autorización real se delega a la Edge Function, que comprueba la membresía activa de platform owner. La página permite consultar propuestas pendientes e inspeccionar el diff. Presenta cinco idiomas (es/en/fr/it/de), utiliza `textContent` para contenido no confiable y no contiene botones ni llamadas para emitir o consumir aprobaciones.
 
 El contrato estático de la UI se ejecuta en CI. La consola aún no está desplegada ni integrada en el menú del dashboard. El endpoint permanece desactivado por feature flag y no se han realizado despliegues ni escrituras.
+
+
+## Estado actualizado de implementación — 2026-12-31 (CI #1805)
+
+Las secciones históricas anteriores describen el estado de diseño de fechas previas y quedan superadas por los incrementos de esta fecha. En la rama `feature/auth-recovery-test` ya existen:
+- Endpoint de listado de propuestas y acción de inspección, ambos detrás del feature flag y con autorización server-side de membresía activa `platform_owner`.
+- Página separada `owner-control.html` de solo lectura, con cinco idiomas, que reutiliza la sesión Supabase y no contiene secretos privilegiados ni acciones de aprobación/consumo.
+- Validación CI #1805: 3/3 jobs obligatorios correctos; pruebas del contrato de UI, endpoint y navegador pasaron.
+
+La interfaz se ha ampliado en el commit `073ed23b210eaf690f8a7627a4b50e52cf873be5` para mostrar el paquete de revisión completo: resumen, diff, contenido de preview y hashes de propuesta/registro/diff/blobs. El test contractual se ha ampliado en `15f6163dc1022791d75bef7853e2f7f940e04163`. CI #1808 (run `52865794969`) está pendiente/en ejecución para validar estos cambios; no se consideran verificados hasta que termine correctamente.
+
+Sigue pendiente: read models autenticados para estado CI, agente/tareas, auditoría y roadmap; metadatos de fuente/actualización; navegación autenticada desde Settings. No desplegar ni enlazar la consola públicamente. Mantener `PLATFORM_OWNER_APPROVAL_ENABLED` desactivado, cola/IA/escrituras automáticas desactivadas y `DEVAGENT-001` bloqueada. No ejecutar migraciones remotas ni tocar producción.
