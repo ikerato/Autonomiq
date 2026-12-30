@@ -1,0 +1,71 @@
+import { verify } from "npm:sigstore@5.0.3";
+
+const [bundlePath, artifactPath, expectedCommit, expectedRef, expectedWorkflow] = Deno.args;
+if (!bundlePath || !artifactPath || !expectedCommit || !expectedRef || !expectedWorkflow) {
+  throw new Error("usage: verify-attestation.ts <bundle> <artifact> <commit> <ref> <workflow>");
+}
+
+const bundle = JSON.parse(await Deno.readTextFile(bundlePath));
+const artifact = await Deno.readFile(artifactPath);
+const encoder = new TextEncoder();
+const decode = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+const encode = (value: Uint8Array) => btoa(String.fromCharCode(...value));
+const digest = async (value: Uint8Array) => {
+  const hash = await crypto.subtle.digest("SHA-256", value);
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+};
+const statementBytes = decode(bundle.dsseEnvelope.payload);
+const statement = JSON.parse(new TextDecoder().decode(statementBytes));
+const expectedPredicateType = "https://autonomiq.dev/attestation/sandbox-evidence/v1";
+
+if (statement.predicateType !== expectedPredicateType) throw new Error("predicate_type_mismatch");
+if (!statement.subject?.some((subject: any) => subject.digest?.sha256 === await digest(artifact))) {
+  throw new Error("subject_digest_mismatch");
+}
+const predicate = statement.predicate ?? {};
+if (predicate.repository !== "ikerato/Autonomiq" || predicate.commit !== expectedCommit ||
+    predicate.ref !== expectedRef || predicate.workflow !== expectedWorkflow) {
+  throw new Error("signed_predicate_identity_or_commit_mismatch");
+}
+
+// Verify the actual DSSE payload, Fulcio certificate, Sigstore trust material and transparency proof.
+await verify(bundle, statementBytes, {
+  certificateIssuer: "https://token.actions.githubusercontent.com",
+});
+
+async function mustReject(label: string, candidate: unknown, payload = statementBytes, issuer = "https://token.actions.githubusercontent.com") {
+  let rejected = false;
+  try {
+    await verify(candidate as never, payload, { certificateIssuer: issuer });
+  } catch {
+    rejected = true;
+  }
+  if (!rejected) throw new Error(`negative_fixture_accepted:${label}`);
+}
+
+await mustReject("wrong_issuer", bundle, statementBytes, "https://issuer.invalid");
+
+// Mutate the signed in-toto declaration without re-signing it.
+const changedStatement = structuredClone(bundle);
+const changedPayload = JSON.parse(new TextDecoder().decode(statementBytes));
+changedPayload.predicate.commit = "0".repeat(40);
+changedStatement.dsseEnvelope.payload = encode(encoder.encode(JSON.stringify(changedPayload)));
+await mustReject("modified_predicate", changedStatement);
+
+// Mutate the DSSE signature.
+const changedSignature = structuredClone(bundle);
+const signature = changedSignature.dsseEnvelope?.signatures?.[0]?.sig;
+if (typeof signature !== "string" || signature.length < 4) throw new Error("dsse_signature_missing");
+changedSignature.dsseEnvelope.signatures[0].sig = (signature[0] === "A" ? "B" : "A") + signature.slice(1);
+await mustReject("modified_signature", changedSignature);
+
+// Mutate the transparency inclusion proof; a valid bundle must contain one.
+const changedTransparency = structuredClone(bundle);
+const hashes = changedTransparency.verificationMaterial?.tlogEntries?.[0]?.inclusionProof?.hashes;
+if (!Array.isArray(hashes) || hashes.length === 0) throw new Error("transparency_inclusion_proof_missing");
+hashes[0] = (hashes[0][0] === "A" ? "B" : "A") + hashes[0].slice(1);
+await mustReject("modified_transparency_proof", changedTransparency);
+
+// Wrong commit must fail the signed predicate policy, even when the signature itself is valid.
+if (predicate.commit === "0".repeat(40)) throw new Error("unexpected_test_commit");
+console.log("Sigstore real-bundle positive verification and negative issuer/predicate/signature/transparency checks passed.");
