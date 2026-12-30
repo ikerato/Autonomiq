@@ -722,3 +722,8 @@ El ledger de replay (JTI y run ID/attempt únicos) existe en migración y RPC co
 ## Limpieza del Edge Runtime local — 2026-12-30
 
 El workflow integrado debe detener el Supabase local mediante `supabase stop --no-backup` en un paso `if: always()`. El test de contrato exige este teardown. CI #1653 está en curso; no dar por validado el cambio hasta que todos los jobs obligatorios terminen correctamente.
+
+
+## Resultado CI #1653 — 2026-12-30
+
+CI #1653 terminó SUCCESS, 3/3 trabajos obligatorios. El contrato del workflow integrado, incluido `supabase stop --no-backup` en `if: always()`, pasó. La prueba OIDC opcional se omitió. No marcar el gate OIDC+Docker+Sigstore+Edge como validado en vivo: el workflow dedicado no se ha despachado.
