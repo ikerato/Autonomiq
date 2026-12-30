@@ -1,3 +1,4 @@
+// This function is copied into a fresh temporary Supabase project in CI; never deploy it.
 import { Buffer } from "node:buffer";
 import { verify } from "npm:sigstore@5.0.3";
 
