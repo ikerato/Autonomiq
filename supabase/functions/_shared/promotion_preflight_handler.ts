@@ -74,6 +74,16 @@ function proposalPayload(proposal: Record<string, unknown>) {
 function reviewPayload(record: Record<string, unknown>) {
   return Object.fromEntries(REVIEW_KEYS.filter((key) => key !== "recordSha256").map((key) => [key, record[key]]));
 }
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return "{" + Object.keys(object).sort().map((key) =>
+      JSON.stringify(key) + ":" + stableJson(object[key])
+    ).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -140,7 +150,7 @@ export function createPromotionPreflightHandler(deps: PromotionPreflightDependen
           record.status !== "awaiting_owner_review" || record.approvalRequired !== true ||
           record.executionAllowed !== false || record.sideEffectsPerformed !== false ||
           record.recordSha256 !== review.record_sha256 ||
-          await sha256(JSON.stringify(reviewPayload(record))) !== review.record_sha256) {
+          await sha256(stableJson(reviewPayload(record))) !== review.record_sha256) {
         return respond({ error: "Persisted review record integrity failed" }, 409);
       }
       const proposal = record.proposal;
