@@ -4,7 +4,8 @@ const assert = require("node:assert/strict");
 const {
   hashDevelopmentProposal,
   signOwnerApprovalForTrustedServer,
-  verifyOwnerApproval,\n  APPROVAL_LIFETIME_MS,
+  verifyOwnerApproval,
+  APPROVAL_LIFETIME_MS,
 } = require("../scripts/development-agent/owner_approval_contract.cjs");
 
 const nowMs = 1800000000000;
