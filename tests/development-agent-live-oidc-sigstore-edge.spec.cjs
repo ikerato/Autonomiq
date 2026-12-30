@@ -17,7 +17,7 @@ assert.match(workflow, /artifact-metadata:\s*write/);
 assert.doesNotMatch(workflow, /contents:\s*write|pull-requests:\s*write|deployments:\s*write|secrets:/);
 assert.match(workflow, /create-live-oidc-sandbox-evidence\.ts/);
 assert.match(workflow, /actions\/attest@v4/);
-assert.match(workflow, /autonomiq-development-agent\.yml/);
+assert.match(coordinator, /autonomiq-development-agent\.yml/);
 assert.match(workflow, /live-oidc-runtime-test/);
 assert.match(workflow, /post-live-oidc-edge-proof\.cjs/);
 assert.match(workflow, /if: always\(\)/);
