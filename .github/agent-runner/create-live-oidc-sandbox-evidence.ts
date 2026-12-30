@@ -25,7 +25,7 @@ function required(name: string): string {
 
 async function requestOidcToken(): Promise<string> {
   const url = new URL(required("ACTIONS_ID_TOKEN_REQUEST_URL"));
-  if (url.protocol !== "https:" || url.hostname !== "pipelines.actions.githubusercontent.com" ||
+  if (url.protocol !== "https:" || !/^(?:pipelines|run-actions-[a-z0-9-]+)\.actions\.githubusercontent\.com$/.test(url.hostname) ||
       (url.port !== "" && url.port !== "443") || url.username || url.password || url.hash ||
       !url.pathname.startsWith("/") || url.pathname.startsWith("//")) {
     throw new Error("github_oidc_request_url_untrusted:" + JSON.stringify({
