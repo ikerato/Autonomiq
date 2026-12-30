@@ -16185,3 +16185,10 @@ Expanded `proposal_oidc_ingest_handler_test.ts` with rejection tests for modifie
 Expanded `platform-oidc-proposal-ingest-migration-contract.spec.cjs` to cover the final migration state (runner replay uniqueness, sandbox evidence persistence, Sigstore subject digest and exact signer identity, service_role-only final RPC, and retirement of the earlier RPC signature).
 
 CI #1781 (`52820246221`, HEAD `f7a49e25aed66ba1175c906d7500c92542c8c9ca`) passed all 3 required jobs. New OIDC tests and final migration contract passed. Optional live OIDC/Sigstore jobs were skipped by design. Tests use synthetic token/policy/Sigstore fixtures; no real Supabase ingestion was performed. No remote migrations, deployment, secrets, owner provisioning, task unblocking or model calls.
+
+
+## Review preview provenance bound to exact base blob and diff — CI #1787 verified (2026-12-30)
+
+`createProposalReviewRecord` now requires the exact base-file snapshot and independently reruns `applySingleFileProposalPreview` using the proposal, repository, branch, base SHA, task and base blob. It canonically compares the recomputed preview with the supplied preview and rejects any mismatch. The dry-run pipeline now passes the base snapshot. A regression test supplies forged preview content with a self-consistent Git blob SHA and confirms it is rejected because it was not derived from the exact base blob + unified diff.
+
+CI #1787 (`52821707802`, HEAD `8d57026c38ebf0acd9c07ee93c44c7d54564d2f4`) passed all 3 required jobs. Important boundary: recomputation occurs in the trusted local pipeline; the Edge ingestion handler does not independently fetch the GitHub base blob and reconstruct the diff. Human review must show both diff and preview. No remote changes, deployment, owner provisioning, task unblock or model calls.
