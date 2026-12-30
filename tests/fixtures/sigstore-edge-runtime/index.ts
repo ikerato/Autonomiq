@@ -13,7 +13,7 @@ const TUF_CACHE = "/tmp/autonomiq-sigstore-edge-runtime/tuf-cache";
 
 // Supabase permits sync filesystem APIs during module evaluation only.
 // Pre-initialize the Sigstore TUF cache here so verify() does not need mkdirSync in a request.
-await initTUF({ cachePath: TUF_CACHE });
+const tufInitialization = initTUF({ cachePath: TUF_CACHE });
 
 function assert(condition: unknown, reason: string): asserts condition {
   if (!condition) throw new Error(reason);
@@ -75,6 +75,9 @@ async function mustReject(
 Deno.serve(async (request) => {
   if (request.method !== "POST") return new Response("method_not_allowed", { status: 405 });
   try {
+    // The TUF cache directories/root were created synchronously during module evaluation.
+    // Await remote metadata refresh asynchronously per request, before invoking Sigstore.
+    await tufInitialization;
     const body = await request.json();
     assert(body && typeof body === "object", "request_body_invalid");
     assert(typeof body.expectedCommit === "string" && /^[a-f0-9]{40}$/.test(body.expectedCommit), "expected_commit_invalid");
