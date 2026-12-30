@@ -349,3 +349,10 @@ The new manual OIDC workflow is only an identity proof; it does not ingest propo
 
 
 CI #1368 (commit 48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105) passed 3/3 jobs. The workflow contract and Deno type-check passed. This does not represent a live OIDC token run; the manual workflow has not been dispatched.
+
+
+## Incremento de implementación — índice privado de propuestas (2026-12-31)
+
+Implementado en la rama de trabajo, sin despliegue: la Edge Function existente `platform-owner-approval` acepta `{ action: "list" }`. Revalida sesión y membresía activa `platform_owner` en servidor y devuelve hasta 50 registros pendientes con metadata mínima. No incluye diff/preview ni payload completo; esos datos solo se obtienen mediante la acción `inspect` para un review ID concreto. La consulta está limitada a `ikerato/Autonomiq`, `feature/auth-recovery-test` y estado `awaiting_owner_review`.
+
+La nueva acción es de solo lectura y no emite ni consume aprobaciones, no cambia el estado de tareas y no ejecuta efectos secundarios. Se añadió un contrato estático CI. La consola web sigue sin estar implementada; tampoco se ha desplegado la función ni activado el flag. La validación CI del nuevo commit está pendiente.
