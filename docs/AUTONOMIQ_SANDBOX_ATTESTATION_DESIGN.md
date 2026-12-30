@@ -88,3 +88,12 @@ The local Docker lifecycle gate is implemented and CI-validated: docker create �
 - CI #38 (run 52727703458) PASS verified a genuine GitHub bundle inside local Supabase Edge Runtime and bound it to the exact canonical fixture evidence. CI #1626 (run 52727891431) PASS validated handler and local migration tests. CI #1628 is pending with an added negative handler test.
 - This is not yet a full host-to-ingestion E2E: CI #38 signs a synthetic fixture JSON, not the actual Docker host coordinator output. The live development-agent workflow must generate and attest that exact evidence using its own workflow identity. The fixture workflow signer is explicitly not authorized by the ingest policy.
 - Keep all ingestion flags, queue, writer and workers disabled. No remote project link, token, deployment, migration or production write.
+
+
+## Real Docker-to-Sigstore Edge proof — CI #39 — 2026-12-30
+
+- CI #39 (`52729486563`, commit `4df8dc11f50b7196d07feaa4feecd5948e1037f7`) passed end-to-end in an isolated GitHub-hosted runner and disposable local Supabase Edge Runtime.
+- The host coordinator executed real Docker create → inspect → policy validation and serialized the canonical evidence. The container remained stopped (`created`) and was removed in cleanup. GitHub Artifact Attestations signed the exact evidence file.
+- The same downloaded bundle and evidence were verified inside Supabase Edge Runtime 1.82.0 / Deno 2.1.4. The response asserted `sandboxEvidenceSigstoreVerified=true`, exact signer identity, subject SHA-256, pinned trust-root mode, and rejection of all nine negative cases.
+- This closes the real Docker host evidence + Sigstore + local Edge Runtime cryptographic proof. It does not close live OIDC ingestion because the signer workflow was the isolated fixture workflow, not the exact `autonomiq-development-agent.yml` identity required by the ingest policy. No remote function/RPC call, migration or worker execution occurred.
+- Next: port this workflow into the dedicated development-agent workflow, retain `workflow_dispatch` as the only authorized event, and locally verify the real OIDC token and Sigstore bundle from the same run. Manual dispatch remains blocked until the workflow is present on default branch; do not modify `main` without explicit owner approval.
