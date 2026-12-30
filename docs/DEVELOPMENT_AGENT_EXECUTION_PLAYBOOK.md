@@ -803,3 +803,12 @@ CI #1730 / `52783607214` passed 3/3 required jobs. The bounded 33-test Docker va
 Use the canonical `DEFAULT_SINGLE_WORKER_POLICY_INPUT` from `single_worker_execution_policy.cjs`. Bootstrap, read-only snapshot and task selector now share it. Snapshot and selector reject multi-worker settings; sandbox entrypoint checks one agent/one concurrent call/zero model calls; host runner independently validates the returned policy. Queue remains disabled and no task is selected.
 
 CI #1740 / `52784892399` passed 3/3 required jobs, including 33-test bounded Docker validation and workspace E2E. Next: audit proposal workspace path/write boundaries and verify the proposal pipeline cannot bypass selector or mutate source checkout. Do not enable model calls or workers.
+
+
+## Owner approval binding audit — closed without enabling promotion (2026-12-30)
+
+The server handler loads a persisted review; browser-supplied proposal payloads are rejected. It verifies active platform-owner identity, pending task and allowed path, recalculates the canonical proposal SHA-256 including unified diff and base SHA, and signs the approval scope to the authenticated owner. The nonce is stored hashed and consumed atomically; replay, expiry, tampering and owner substitution are rejected by Deno/SQL tests.
+
+Issuing/consuming approval still returns `executionAllowed=false`; it does not apply diffs, write source, commit, push or deploy. Do not treat approval consumption as promotion permission. CI #1743 passed 3/3 required jobs; later docs-only commits were skipped. Main unchanged.
+
+Next: design a separate disabled promotion operation with exact consumed-approval/proposal hash binding and HEAD/task revalidation. Temporary branch only; push/merge/deploy require separate explicit authorization.
