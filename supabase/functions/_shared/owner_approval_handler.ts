@@ -200,8 +200,10 @@ async function validateStoredReview(
       !SHA40.test(preview.proposedBlobSha ?? "") ||
       typeof preview.content !== "string" || new TextEncoder().encode(preview.content).length > 1048576 ||
       preview.content.includes("\0") || preview.content.includes("\r") ||
+      await gitBlobSha1(preview.content, cryptoImpl) !== preview.proposedBlobSha ||
       !Number.isSafeInteger(preview.changedLines) || preview.changedLines < 1 ||
-      !Number.isSafeInteger(preview.diffHunks) || preview.diffHunks < 1) return null;
+      !Number.isSafeInteger(preview.diffHunks) || preview.diffHunks < 1 ||
+      preview.diffHunks !== (proposal.unifiedDiff as string).split("\n").filter((line) => line.startsWith("@@ ")).length) return null;
   return proposal;
 }
 function approvalPayload(approval: Record<string, unknown>) {
