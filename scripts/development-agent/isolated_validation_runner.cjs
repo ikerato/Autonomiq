@@ -370,8 +370,11 @@ function runIsolatedValidation(context, dependencies = {}) {
     if (docker.status !== 0 && !output) throw new Error("sandbox_validation_execution_failed");
     try { report = JSON.parse(output); } catch { throw new Error("sandbox_validation_report_invalid"); }
     if (!report || report.profile !== PROFILE || typeof report.success !== "boolean" ||
-        !Array.isArray(report.tests) || report.tests.length !== 33 ||
+        !Array.isArray(report.tests) || report.tests.length > 33 ||
         report.tests.some((item) => !item || typeof item.test !== "string" || typeof item.passed !== "boolean") ||
+        report.testCount !== 33 ||
+        report.passedCount !== report.tests.filter((item) => item.passed).length ||
+        (report.success && (report.tests.length !== 33 || report.passedCount !== 33)) ||
         !report.checkoutAttestation || report.checkoutAttestation.commitSha !== context.commitSha ||
         report.checkoutAttestation.headVerified !== true || report.checkoutAttestation.commitObjectVerified !== true ||
         report.checkoutAttestation.treeObjectVerified !== true ||
