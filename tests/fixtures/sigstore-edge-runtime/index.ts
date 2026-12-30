@@ -5,6 +5,7 @@ import { bundleFromJSON } from "npm:@sigstore/bundle@5.0.1";
 import { TrustedRoot } from "npm:@sigstore/protobuf-specs@0.5.2";
 import { toSignedEntity, toTrustMaterial, Verifier } from "npm:@sigstore/verify@4.1.5";
 import tufSeeds from "npm:@sigstore/tuf@5.0.2/seeds.json" with { type: "json" };
+import { verifySandboxSigstoreAttestation } from "./sandbox_sigstore_attestation_verifier.ts";
 
 const EXPECTED_PREDICATE_TYPE = "https://autonomiq.dev/attestation/sandbox-evidence/v1";
 const EXPECTED_ISSUER = "https://token.actions.githubusercontent.com";
@@ -104,6 +105,8 @@ Deno.serve(async (request) => {
 
     const bundle = body.bundle;
     assert(bundle?.dsseEnvelope?.payload, "dsse_payload_missing");
+    assert(body.sandboxEvidence && typeof body.sandboxEvidence === "object", "sandbox_evidence_missing");
+    assert(typeof body.expectedRunId === "string" && typeof body.expectedRunAttempt === "string", "expected_run_identity_missing");
     const artifact = decodeBase64(body.artifactBase64);
     const statementBytes = decodeBase64(bundle.dsseEnvelope.payload);
     const statement = JSON.parse(new TextDecoder().decode(statementBytes));
@@ -125,6 +128,12 @@ Deno.serve(async (request) => {
     // Verify with the official @sigstore/verify core and pinned official trusted_root.json.
     // This executes in Supabase's Edge Runtime container without invoking Node fs/TUF cache.
     const signer = verifyBundle(bundle, statementBytes, policyOptions());
+    const sandboxSigstore = await verifySandboxSigstoreAttestation(bundle, body.sandboxEvidence, {
+      repository: "ikerato/Autonomiq", ref: body.expectedRef, sha: body.expectedCommit,
+      workflowRef: "ikerato/Autonomiq/" + body.expectedWorkflow + "@" + body.expectedRef,
+      runId: body.expectedRunId, runAttempt: body.expectedRunAttempt,
+    });
+    assert(sandboxSigstore.verified, "sandbox_evidence_sigstore_binding_failed:" + (sandboxSigstore as any).reason);
     assert(signer?.identity?.extensions?.issuer === EXPECTED_ISSUER, "verified_issuer_mismatch");
     assert(
       signer?.identity?.subjectAlternativeName ===
@@ -205,6 +214,9 @@ Deno.serve(async (request) => {
 
     return Response.json({
       verified: true,
+      sandboxEvidenceSigstoreVerified: sandboxSigstore.verified,
+      sandboxEvidenceSubjectSha256: sandboxSigstore.subjectSha256,
+      sandboxEvidenceSignerIdentity: sandboxSigstore.signerIdentity,
       runtime: "supabase-edge-runtime",
       trustRootSource: "@sigstore/tuf@5.0.2/seeds.json:trusted_root.json",
       trustRootUpdateMode: "pinned_snapshot_not_live_tuf",
