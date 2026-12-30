@@ -675,3 +675,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 
 - Clarification to the previous entry: the trust-root label-only rerun is workflow #34 (run 52657167579, commit e418fe336dd126bd05fb4ed827765ce12a7c7a0b); it is in progress. Workflow #35 (run 52657199108, commit e777015394b81b79c7002f7e59978d8aeb37df3c) adds an explicit CI assertion that the result reports `trustRootUpdateMode=pinned_snapshot_not_live_tuf` and nine rejected cases; it is queued.
 - AUTONOMIQ branch checks #1608 (run 52656811306) completed SUCCESS on commit 923297f297b8291c24fff803cd7ef26bd1a7d94f. Required static, isolated PostgreSQL/integration and deployed TEST smoke jobs passed; optional OIDC identity proof was skipped.
+
+
+## Sigstore verifier gate closure — 2026-12-30
+
+- CI #33 (run 52656811292), #34 (52657167579) and #35 (52657199108) all completed SUCCESS. The actual local Supabase Edge Runtime accepted a real GitHub Artifact Attestation and rejected nine independent negative cases.
+- CI #35 asserted the result metadata: `trustRootSource=@sigstore/tuf@5.0.2/seeds.json:trusted_root.json` and `trustRootUpdateMode=pinned_snapshot_not_live_tuf`. This is a pinned official trust-root snapshot, not live TUF refresh.
+- Branch checks #1611 (run 52657199112) completed SUCCESS; optional OIDC proof was skipped. No remote Supabase project link, token, deployment, migration, production write or paid service was used.
+- Next safe work: design controlled trust-root package provenance, expiry/validity monitoring, isolated refresh, review and rollout; then integrate the verifier with host-side Docker evidence and OIDC proposal policy. Keep ingestion, queue and workers disabled until end-to-end gates pass.
