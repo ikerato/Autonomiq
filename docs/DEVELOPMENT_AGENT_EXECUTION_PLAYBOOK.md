@@ -708,3 +708,12 @@ No declarar el gate como validado en vivo: el workflow dedicado no se ha podido 
 ## Hardening de token OIDC efímero — CI #1649 — 2026-12-30
 
 Preparar primero Supabase Edge Runtime local; después solicitar un único token OIDC y usarlo inmediatamente para el mismo-run proof. El token queda en `RUNNER_TEMP` con modo 0600, nunca en artifacts, y se elimina con `if: always()`. Timeout del job: 25 minutos para el stack local. CI #1649 pasó 3/3 checks obligatorios, pero el workflow dedicado sigue sin dispatch real. No modificar `main` ni habilitar ingesta para sortear esta limitación.
+
+
+## Fuente de verdad y estado de los gates criptográficos — CI #1650 — 2026-12-30
+
+Al retomar trabajo, consultar refs actuales en GitHub; no confiar en SHA guardados en el roadmap. Estado auditado: feature `3c32729d61ceb65ccf8989b01468ca92fe012727`; main `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; CI #1650 3/3 required success; optional OIDC job skipped.
+
+No repetir como pendiente la compatibilidad Sigstore-Edge: ya pasó con bundle real en CI #33–#35 y #39, incluyendo nueve negativos. Lo pendiente es únicamente el workflow integrado OIDC + Docker host evidence + Sigstore + Edge en un mismo run. No se ha despachado por el requisito de GitHub de registrar `workflow_dispatch` en la rama por defecto. No publicar/cambiar `main` para desbloquearlo sin aprobación.
+
+El ledger de replay (JTI y run ID/attempt únicos) existe en migración y RPC con pruebas, pero la ingesta está feature-gated y no debe activarse. Mantener queue, writer y workers apagados.
