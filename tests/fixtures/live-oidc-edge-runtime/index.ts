@@ -41,11 +41,22 @@ Deno.serve(async (request) => {
       body.sandboxAttestationBundle, body.sandboxEvidence, identity,
     );
     if (!sigstore.verified) return fail("sandbox_sigstore_rejected:" + sigstore.reason);
+    const negativeCases = Array.isArray(body.negativeCases) ? body.negativeCases : [];
+    if (negativeCases.length > 12) return fail("negative_case_limit_exceeded", 400);
+    const negativeResults = [];
+    for (const testCase of negativeCases) {
+      if (!testCase || typeof testCase.name !== "string" ||
+          !testCase.evidence || !testCase.bundle) return fail("negative_case_invalid", 400);
+      const rejected = await verifySandboxSigstoreAttestation(testCase.bundle, testCase.evidence, identity);
+      negativeResults.push({ name: testCase.name, rejected: !rejected.verified,
+        reason: rejected.verified ? "unexpectedly_verified" : rejected.reason });
+    }
     return Response.json({
       verified: true,
       oidcVerified: true,
       dockerEvidenceVerified: true,
       sigstoreVerified: true,
+      negativeResults,
       repository: identity.repository,
       ref: identity.ref,
       commit: identity.sha,
