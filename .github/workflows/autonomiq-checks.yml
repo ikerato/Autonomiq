@@ -40,6 +40,9 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+
+      - name: Verify pinned Sigstore npm package in Deno compatibility runtime
+        run: deno test tests/sigstore-deno-compat.spec.ts
       - name: Type-check push-triggered OIDC proof
         run: deno check .github/agent-runner/verify-live-oidc-push.ts
       - name: Verify short-lived GitHub OIDC token locally
