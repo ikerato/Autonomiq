@@ -861,3 +861,8 @@ Added Deno rejection coverage for changed Docker network isolation, evidence bou
 ## Bind preview provenance to the exact source snapshot (2026-12-30)
 
 Review-record creation now requires `baseFile`, reruns the preview engine against the exact base blob and unified diff, and rejects a supplied preview that differs—even if its proposed Git blob SHA is internally valid. The dry-run pipeline passes the base snapshot. CI #1787 passed 3/3 required jobs, including the regression for forged preview content. Edge ingestion still does not independently fetch/reconstruct the base blob; owner review must show both diff and preview.
+
+
+## Owner review packet before approval (2026-12-31)
+
+Call the owner approval endpoint with `action: "inspect"` to obtain the persisted proposal, exact unified diff, preview content and proposal/record/diff/blob hashes. Render the diff and preview together before presenting a separate explicit approval action. Inspection is read-only and must not issue/consume a nonce. The handler validates the preview's Git blob SHA-1 and hunk count. CI #1795 passed 3/3 required jobs. The Owner Control Plane UI is not yet connected; do not imply a human has reviewed a packet merely because inspection succeeded.
