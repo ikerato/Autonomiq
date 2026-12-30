@@ -234,6 +234,7 @@ function finalizeSandboxLifecycle({
     cleanupResult.workspaceRemoved = false;
   }
   let lifecycleEvidence = null;
+  let lifecycleEvidenceError = null;
   const verifiedContainerIdHash = containerIdHash ?? cleanupResult.containerIdHash ?? null;
   if (preStartInspectionSha256 && verifiedContainerIdHash) {
     try {
@@ -241,11 +242,13 @@ function finalizeSandboxLifecycle({
         commitSha, containerIdHash: verifiedContainerIdHash, preStartInspectionSha256,
         postRunInspectionSha256, outcome, cleanup: cleanupResult,
       });
-    } catch {
+    } catch (error) {
       lifecycleEvidence = null;
+      lifecycleEvidenceError = typeof error?.message === "string" && /^sandbox_lifecycle_[a-z0-9_]+$/.test(error.message)
+        ? error.message : "sandbox_lifecycle_evidence_build_failed";
     }
   }
-  return { cleanupResult, lifecycleEvidence };
+  return { cleanupResult, lifecycleEvidence, lifecycleEvidenceError };
 }
 
 function runIsolatedValidation(context, dependencies = {}) {
@@ -421,6 +424,7 @@ function runIsolatedValidation(context, dependencies = {}) {
     });
     cleanupResult = finalized.cleanupResult;
     const lifecycleEvidence = finalized.lifecycleEvidence;
+    const lifecycleEvidenceError = finalized.lifecycleEvidenceError;
     if (!cleanupResult.containerAbsent || !cleanupResult.cidFileRemoved || !cleanupResult.workspaceRemoved) {
       report = {
         ...(report ?? {}),
@@ -428,11 +432,12 @@ function runIsolatedValidation(context, dependencies = {}) {
         commitSha: context.commitSha, profile: PROFILE,
         errors: [...(report?.errors ?? []), "sandbox_cleanup_verification_failed"],
         executionAllowed: false, diffsApplied: false, commitsCreated: false, sideEffectsPerformed: false,
-        cleanupEvidence: cleanupResult, lifecycleEvidence,
+        cleanupEvidence: cleanupResult, lifecycleEvidence, lifecycleEvidenceError,
       };
     } else if (report) {
       report.cleanupEvidence = cleanupResult;
       report.lifecycleEvidence = lifecycleEvidence;
+      if (lifecycleEvidenceError) report.lifecycleEvidenceError = lifecycleEvidenceError;
       if (executionOutcome.state === "interrupted") {
         report.success = false;
         report.state = "blocked";
