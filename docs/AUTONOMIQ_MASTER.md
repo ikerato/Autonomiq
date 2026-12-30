@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-30.
-> Bloque activo: verificador Sigstore oficial validado dentro de Supabase Edge Runtime local (CI #33 PASS; nueve negativos rechazados) usando un trusted-root snapshot fijado. #34 PASS; #35 verifica la etiqueta de procedencia/modo del snapshot. Siguiente gate: ciclo de vida seguro del trust root y conexión de evidencia del sandbox Docker con la política OIDC. Ingesta, cola, writer y workers siguen desactivados.
+> Bloque activo: verificador Sigstore oficial validado dentro de Supabase Edge Runtime local (CI #33, #34 y #35 PASS; nueve negativos rechazados) usando un trusted-root snapshot fijado. #35 también confirma explícitamente `pinned_snapshot_not_live_tuf`. Siguiente gate: ciclo de vida seguro del trust root y conexión de evidencia del sandbox Docker con la política OIDC. Ingesta, cola, writer y workers siguen desactivados.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · HEAD exacto y último CI se registran en `.github/autonomiq-development-roadmap.json`.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -13,8 +13,8 @@
 ## 0. Estado ejecutivo vigente — 2026-12-30
 
 - **Repositorio/rama:** `ikerato/Autonomiq` / `feature/auth-recovery-test`. HEAD exacto: consultar `currentVerifiedState.latestBranchHead` en el roadmap JSON para evitar duplicar un SHA que cambia con cada actualización documental. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no se ha hecho merge.
-- **CI de rama:** #1608 pasó los tres trabajos obligatorios (static checks, PostgreSQL aislado y deployed TEST smoke); la prueba OIDC opcional fue omitida.
-- **Sigstore:** workflow #33 pasó en Supabase Edge Runtime 1.82.0 / Deno 2.1.4. La attestación real fue aceptada y los nueve casos negativos fueron rechazados. #34 también pasó. #35 está ejecutando la misma prueba con una aserción explícita del modo trust-root.
+- **CI de rama:** #1611 pasó los tres trabajos obligatorios (static checks, PostgreSQL aislado y deployed TEST smoke); la prueba OIDC opcional fue omitida.
+- **Sigstore:** workflows #33, #34 y #35 pasaron en Supabase Edge Runtime 1.82.0 / Deno 2.1.4. La attestación real fue aceptada y los nueve casos negativos fueron rechazados. #35 además exigió en CI que la respuesta declarase `pinned_snapshot_not_live_tuf`.
 - **Modelo de confianza:** se usa el verificador oficial de bajo nivel con un `trusted_root.json` fijado desde `@sigstore/tuf@5.0.2`. No es una actualización TUF en vivo. Antes de producción falta definir y probar pin/provenance del paquete, control de validez/expiración, actualización revisada y rollout seguro.
 - **Límites:** solo proyecto Supabase local desechable dentro de CI; sin link remoto, token Supabase, migraciones, despliegues ni escrituras en TEST/producción. El pipeline completo de evidencia Docker todavía no está cerrado; el estado host-side sigue `host_observed_unverified`.
 - **Autonomía:** OIDC proposal ingestion, task queue, writer, workers y ejecución autónoma siguen desactivados. No permitir que el agente apruebe sus propios cambios.
@@ -197,7 +197,7 @@ No repetir las correcciones anteriores salvo que una nueva evidencia demuestre u
 
 ## 9. Siguiente paso exacto — estado vigente 2026-12-30
 
-1. Terminar CI #35 y confirmar la etiqueta explícita `pinned_snapshot_not_live_tuf` en la respuesta del verificador.
+1. Diseñar y probar el ciclo de vida del trust root fijado: provenance del paquete, monitorización de vigencia/expiración, actualización aislada, revisión y rollout controlado.
 2. Diseñar el ciclo de vida del trust root: dependencias exactas, verificación de procedencia del paquete, monitorización de vigencia/expiración, actualización controlada, revisión y rollout. No aceptar roots enviados por clientes ni desactivar validaciones.
 3. Integrar el verificador en la validación de evidencia host-side del sandbox Docker y en el gate de propuestas OIDC. Añadir pruebas de replay/JTI, run attempt, expiración, repo/workflow/ref/commit, digest, predicate, firma, transparencia, permisos y fail-closed.
 4. Mantener la ingesta, cola y workers apagados hasta que la cadena completa de evidencia y autorización esté probada. No hacer despliegues remotos ni tocar producción sin autorización.
