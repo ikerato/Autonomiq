@@ -767,3 +767,9 @@ No habilitar workers. Antes de avanzar, exigir que la misma prueba Edge rechace 
 CI #1694 (`52777052269`, code SHA `025366aa27e50188145fdfe3570adb6613932e22`) terminó SUCCESS: 3/3 jobs obligatorios y job reusable integrado SUCCESS. El mismo Edge Runtime local verificó OIDC real, caller/callee, evidencia Docker pre-start y Artifact Attestation; aceptó el bundle original y rechazó las ocho mutaciones, incluida `inclusionProof.hashes[0]`. Artefacto `18252960071`; evidencia canonical SHA-256 `0dd3a073ee99b0e59125ff73508428779b71d227a640c45774b1218954907aca` coincide con el subject firmado. Token eliminado y Supabase local detenido; sin efectos remotos.
 
 Límite explícito: Docker container quedó `created` sin iniciar y `/workspace` mount RW. No existe aún prueba de ejecución aislada del worker. El siguiente bloque es diseño y contrato offline de ciclo completo de ejecución sandbox: source inmutable/read-only, scratch separado, start/exit/timeout y cleanup comprobados, evidencia host-bound. No habilitar writer/queue/workers ni ingesta remota.
+
+## Regla de ejecución: un único agente (2026-12-30)
+
+Toda tarea futura se ejecuta secuencialmente por un único agente/worker. Nunca despachar agentes paralelos. Seleccionar una sola tarea, permitir como máximo una llamada concurrente y un workspace efímero. Los roles internos son fases del mismo agente. El dispatcher multi-agent no se usa.
+
+No realizar llamadas de modelo mientras `EXECUTION_HARD_LOCKED=true` o la cuota gratuita no esté verificada y autorizada. Sin fallback pagado ni reintentos por agotamiento. El tope técnico previsto es 3 llamadas/run y 3/día, pero el consumo actual permitido es cero. El diff no se aplica al checkout fuente y ninguna promoción se hace sin aprobación humana. Ver `docs/SINGLE_AGENT_EXECUTION_POLICY.md`.
