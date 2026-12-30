@@ -796,3 +796,10 @@ There is still no separate explicit stop command: on timeout/interruption cleanu
 The existing lifecycle test now exercises the host runner end-to-end with mocked Git/Docker for timeout and cancellation. Required order is start → `docker rm --force` → independent `docker inspect` confirming absence. Cidfile and workspace removal must be verified. Without post-run inspection, evidence remains incomplete and the runner blocks. The Node slim image has no Git, so the test mocks host Git commands rather than installing Git into the sandbox.
 
 CI #1730 / `52783607214` passed 3/3 required jobs. The bounded 33-test Docker validation and workspace E2E passed. Keep model calls, writer, queue and workers disabled. Next: audit selector/queue consumption of the single-worker policy before any activation.
+
+
+## Single-worker policy consumption gate — closed (2026-12-30)
+
+Use the canonical `DEFAULT_SINGLE_WORKER_POLICY_INPUT` from `single_worker_execution_policy.cjs`. Bootstrap, read-only snapshot and task selector now share it. Snapshot and selector reject multi-worker settings; sandbox entrypoint checks one agent/one concurrent call/zero model calls; host runner independently validates the returned policy. Queue remains disabled and no task is selected.
+
+CI #1740 / `52784892399` passed 3/3 required jobs, including 33-test bounded Docker validation and workspace E2E. Next: audit proposal workspace path/write boundaries and verify the proposal pipeline cannot bypass selector or mutate source checkout. Do not enable model calls or workers.
