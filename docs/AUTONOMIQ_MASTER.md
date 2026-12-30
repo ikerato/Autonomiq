@@ -1,8 +1,8 @@
 # AUTONOMIQ — Documento maestro de continuidad
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
-> Última actualización: 2026-12-30.
-> Bloque activo: prueba integrada real OIDC → Docker pre-start evidence → GitHub Artifact Attestation → verificación Sigstore dentro de Supabase Edge Runtime local completada en CI #1694 (run `52777052269`), con ocho mutaciones negativas rechazadas. La política de trust root sigue usando snapshot fijado (`pinned_snapshot_not_live_tuf`); siguiente gate: cerrar su auditoría de vigencia/provenance y lifecycle. Ingesta de propuestas, cola, writer y workers siguen desactivados.
+> Última actualización: 2026-12-31.
+> Bloque activo: Owner Control Plane — consola privada de solo lectura y revisión de propuestas. CI #1805 (run `52865400088`, commit `46e9ba6bd0fc6e8c536e6ec3a8d025eaa1eb9c81`) SUCCESS: 3/3 jobs obligatorios; tests de listado OCP, UI y navegador correctos. Siguiente paso: mostrar preview y hashes completos del paquete de revisión, y después añadir read models autenticados de CI/agente/auditoría/roadmap con source/freshness metadata. Ingesta, cola, writer y workers siguen desactivados.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · HEAD exacto y último CI se registran en `.github/autonomiq-development-roadmap.json`.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -16329,3 +16329,18 @@ Se añadió `tests/owner-control-ui-contract.spec.cjs` al workflow. La página e
 ### Corrección detectada por CI — Owner Control Plane
 
 CI #1800 identificó un error real de tipado Deno en el nuevo handler: el identificador de revisión llegaba como `unknown` al validador. Se corrigió convirtiéndolo a string únicamente después de la validación estricta del formato. El nuevo commit `46e9ba6` está pendiente de CI. CI #1799 también falló por una aserción estática demasiado amplia en el test del listado; se reemplazó por una comprobación acotada al bloque `list`. No declarar validado el incremento hasta que CI sobre el HEAD actual pase.
+
+
+## Owner Control Plane — validación CI #1805 (2026-12-31)
+
+CI #1805 (run `52865400088`, HEAD validado `46e9ba6bd0fc6e8c536e6ec3a8d025eaa1eb9c81`) terminó **SUCCESS**, con los tres trabajos obligatorios correctos:
+- `static-checks`: success; incluye contrato del endpoint owner-only de listado, contrato de `owner-control.html`, type-check Edge Functions y validación de navegador/AI Manager.
+- `resend-postgres-isolated`: success; migraciones aplicadas únicamente a PostgreSQL local aislado y pruebas de concurrencia/integración correctas.
+- `deployed-test-smoke`: success; smoke de Edge Functions AUTONOMIQ-TEST correcto. Las pruebas autenticadas de Resend, persistencia de preferencias y Gemini se omitieron, por lo que este run no las revalida.
+- Los dos jobs opcionales de OIDC/Sigstore se omitieron por diseño y no forman parte de esta validación.
+
+El HEAD actual de la rama avanzó después mediante commits documentales; CI #1805 valida el código OCP introducido en `46e9ba6`. La rama de trabajo sigue siendo `feature/auth-recovery-test`; `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+La consola privada de solo lectura y el endpoint autenticado de listado/inspección quedan validados en CI. Límite pendiente detectado al revisar la UI: la vista de detalle muestra el unified diff, pero aún no representa el contenido `preview.content`, el resumen y todos los hashes que ya devuelve el paquete de inspección. El siguiente incremento será mostrar esos campos con `textContent` y añadir una prueba contractual específica. Después se completarán los read models autenticados de CI, estado del agente, auditoría y roadmap, con fuente y fecha de actualización visibles.
+
+No se ha desplegado la Edge Function ni publicado `owner-control.html`; `PLATFORM_OWNER_APPROVAL_ENABLED` permanece desactivado. No se han aplicado migraciones remotas, emitido aprobaciones, habilitado la cola, desbloqueado `DEVAGENT-001` ni realizado llamadas a modelos. No se han activado servicios de pago ni efectuado cambios en producción.
