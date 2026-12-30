@@ -49,7 +49,29 @@
     "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
-    "lastCiVerification": [],
+    "lastCiVerification": [
+      {
+        "run": 1544,
+        "id": 52641384980,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "a274df0884e915d79aebd248bd2ff65bc1336e57"
+      },
+      {
+        "run": 1543,
+        "id": 52641085515,
+        "status": "completed",
+        "conclusion": "failure",
+        "sha": "81e4cb1b4865e34e153ec12bc2d1b02d291ee741"
+      },
+      {
+        "run": 1542,
+        "id": 52640987548,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2bbb1dd492c7b33bc8bf3fa7d30cded2152f477f"
+      }
+    ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run",
@@ -62,9 +84,9 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "c23d091326890a43530a8a6661399394514221af",
+    "latestBranchHead": "d36f6d08cccdab85942d1259afe547bab756f37f",
     "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim.",
-    "sandboxEvidenceEnvelope": "implemented host-side adapter and static contract test; exact server v1 shape and canonical digest; no self-asserted host trust; CI pending; not yet wired to live workflow or Supabase ingestion"
+    "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion"
   },
   "phases": [
     {
