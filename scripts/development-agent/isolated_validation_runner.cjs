@@ -272,7 +272,10 @@ function runIsolatedValidation(context, dependencies = {}) {
       cwd: sourceRoot, encoding: "utf8", timeout, maxBuffer, windowsHide: true,
       env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp" },
     });
-    if (result.error || result.status !== 0 || result.signal) throw new Error("sandbox_host_command_failed");
+    if (result.error || result.status !== 0 || result.signal) {
+      const reason = result.error?.code ?? (Number.isInteger(result.status) ? String(result.status) : "signal");
+      throw new Error("sandbox_host_command_failed:" + command + ":" + reason.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24));
+    }
     return String(result.stdout ?? "").trim();
   };
 
