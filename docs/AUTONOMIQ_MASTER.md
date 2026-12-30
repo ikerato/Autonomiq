@@ -15858,3 +15858,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 
 - Follow-up to the module-startup cache fix: the initial implementation awaited `initTUF()` at module top-level, which also waits for remote TUF metadata refresh before the function begins serving requests. To avoid delaying worker readiness on network I/O, the fixture now calls `initTUF({ cachePath: TUF_CACHE })` during module evaluation without awaiting it, then awaits the returned promise asynchronously at the start of the request handler.
 - This preserves the critical boundary: the TUF client constructor synchronously creates/seeds the cache during module evaluation (the phase where Supabase permits sync filesystem APIs); network refresh remains asynchronous and is awaited before `verify()`. The change is test-only. New workflow run will validate this lifecycle.
+
+
+### Supabase TUF cache: use native Deno seeding, not Node fs — 2026-12-30
+
+- Workflow #29 (run 52654214491) confirmed that calling the official `initTUF()` at module evaluation is still insufficient: the TUF package seeds its embedded root through Node `fs.writeFileSync`, which reaches `Deno.openSync`; Supabase blocks that API in the Edge worker. The function therefore failed before becoming ready, and no verification request was processed.
+- Revised the test-only strategy: import the embedded `seeds.json` from the exact pinned official package `npm:@sigstore/tuf@5.0.2/seeds.json`, then create the cache directory and write its root/targets using Supabase-supported native `Deno.mkdirSync` and `Deno.writeFileSync` during module evaluation. This avoids Node `fs` sync calls. When `sigstore@5.0.3` constructs its TUF client inside the request, the cache and root already exist, so `initTufCache`/`seedCache` should skip blocked mkdir/write operations; TUF metadata refresh and target reads remain asynchronous.
+- This approach is still experimental until workflow #31 passes. It uses the official package's embedded root, not a user-provided or downloaded trust root. Do not patch around or disable Edge Runtime filesystem restrictions.
