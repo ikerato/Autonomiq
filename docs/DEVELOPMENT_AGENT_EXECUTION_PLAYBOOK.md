@@ -696,3 +696,10 @@ Use `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md` as the operational policy for exact 
 The host coordinator now produces a canonical envelope from a real Docker create/inspect pre-start check. GitHub Artifact Attestations signs that exact file, and the same bundle is verified inside a disposable local Supabase Edge Runtime. CI #39 (`52729486563`) passed; all nine negative cases were rejected. The container was not started and was removed. CI #1632 (`52729486529`) passed the three required branch checks.
 
 This test uses the isolated Sigstore fixture workflow identity. It is not accepted by the OIDC proposal-ingest policy, which remains pinned to `autonomiq-development-agent.yml`. Next gate: move the real host-attestation path into that dedicated workflow and verify OIDC token plus Sigstore bundle in the same local-only run. Do not copy the workflow to `main`, dispatch it, call remote Supabase, or enable ingestion without the required owner authorization.
+
+
+## Gate OIDC same-run — 2026-12-30
+
+El workflow `.github/workflows/autonomiq-development-agent.yml` está preparado para probar en el mismo run el token OIDC, evidencia Docker pre-start y Artifact Attestation Sigstore dentro de Edge Runtime local. El token es efímero, se guarda solo en runner temp y se elimina; el bundle no incluye el token. CI #1644 pasó 3/3 jobs obligatorios y el test de contrato.
+
+No declarar el gate como validado en vivo: el workflow dedicado no se ha podido despachar porque GitHub exige que `workflow_dispatch` esté registrado en la rama por defecto. No modificar `main` sin aprobación del propietario. No habilitar ingesta, queue, writer ni workers mientras no se complete la ejecución real y la posterior revisión de replay/owner policy.
