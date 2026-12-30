@@ -186,6 +186,31 @@ function cleanupContainer(cidFile, spawn = spawnSync) {
   return { containerAbsent: true, cidFileRemoved: true, containerIdHash: crypto.createHash("sha256").update(id).digest("hex") };
 }
 
+function classifySandboxExecution(result) {
+  if (!result || typeof result !== "object") {
+    return { state: "interrupted", exitCode: null, timedOut: false, signal: null };
+  }
+  if (result.error || result.signal) {
+    return {
+      state: "interrupted",
+      exitCode: null,
+      timedOut: result.error?.code === "ETIMEDOUT",
+      signal: typeof result.signal === "string"
+        ? result.signal.replace(/[^A-Z0-9]/g, "").slice(0, 20) || null
+        : null,
+    };
+  }
+  if (!Number.isInteger(result.status)) {
+    return { state: "interrupted", exitCode: null, timedOut: false, signal: null };
+  }
+  return {
+    state: result.status === 0 ? "completed" : "failed",
+    exitCode: result.status,
+    timedOut: false,
+    signal: null,
+  };
+}
+
 function runIsolatedValidation(context, dependencies = {}) {
   const errors = validateRunContext(context);
   if (errors.length) return { success: false, state: "blocked", errors, sideEffectsPerformed: false };
@@ -291,15 +316,8 @@ function runIsolatedValidation(context, dependencies = {}) {
       env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp" },
     });
     const output = String(docker.stdout ?? "").trim();
-    if (docker.error || docker.signal) {
-      executionOutcome = {
-        state: "interrupted", exitCode: null,
-        timedOut: docker.error?.code === "ETIMEDOUT",
-        signal: typeof docker.signal === "string" ? docker.signal.replace(/[^A-Z0-9]/g, "").slice(0, 20) || null : null,
-      };
-      throw new Error("sandbox_validation_execution_failed");
-    }
-    executionOutcome = { state: docker.status === 0 ? "completed" : "failed", exitCode: docker.status, timedOut: false, signal: null };
+    executionOutcome = classifySandboxExecution(docker);
+    if (executionOutcome.state === "interrupted") throw new Error("sandbox_validation_execution_failed");
     failureStage = "verify_host_container_postrun_inspection";
     const inspectedText = run("docker", ["inspect", containerId], 30000, 1024 * 1024);
     let inspected;
@@ -417,5 +435,5 @@ if (require.main === module) {
 
 module.exports = {
   BRANCH, IMAGE, PROFILE, REPOSITORY,
-  buildDockerArgs, cleanupContainer, runIsolatedValidation, validateDockerInspection, validateRunContext,
+  buildDockerArgs, classifySandboxExecution, cleanupContainer, runIsolatedValidation, validateDockerInspection, validateRunContext,
 };
