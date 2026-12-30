@@ -812,3 +812,14 @@ The server handler loads a persisted review; browser-supplied proposal payloads 
 Issuing/consuming approval still returns `executionAllowed=false`; it does not apply diffs, write source, commit, push or deploy. Do not treat approval consumption as promotion permission. CI #1743 passed 3/3 required jobs; later docs-only commits were skipped. Main unchanged.
 
 Next: design a separate disabled promotion operation with exact consumed-approval/proposal hash binding and HEAD/task revalidation. Temporary branch only; push/merge/deploy require separate explicit authorization.
+
+
+## Promotion preflight — verified but non-executable (2026-12-30)
+
+The approval issuer and Node contract now agree on a five-minute lifetime. Successful nonce consumption returns a receipt bound to review ID, approval ID, proposal hash, diff hash, repository/branch/base SHA/path, authenticated owner and consumed timestamp.
+
+`buildPromotionPreflight` verifies that receipt against the proposal/review, requires current HEAD to equal approved base SHA, requires a pending task and allowed path, and rechecks the single-worker policy. It only returns `preflight_passed_disabled`; promotionAllowed and executionAllowed remain false, with zero files/commits/push. Treat this as structural validation only. A future server endpoint must re-query the persisted nonce ledger and all authorization facts itself; never trust a client-supplied receipt.
+
+CI #1755 / `52788002244` passed 3/3 required jobs. The real seeded task `DEVAGENT-001` is currently blocked by migration, so no real approval is eligible; synthetic tests use pending tasks. Do not unblock or enable endpoint without explicit authorization.
+
+Next: server-side disabled promotion revalidation and explicit owner provisioning/task-unblock design. No writes or external actions.
