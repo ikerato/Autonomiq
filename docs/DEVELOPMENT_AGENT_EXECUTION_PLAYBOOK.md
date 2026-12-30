@@ -16,6 +16,7 @@ El propietario no debe tener que añadir contexto funcional repetidamente. El ag
 2. .github/autonomiq-development-roadmap.json: backlog completo, dependencias, estados, criterios de aceptación y gates.
 3. .github/autonomiq-development-tasks.json: cola ejecutable acotada; actualmente enabled=false, no activarla por inferencia.
 4. Este playbook: procedimiento de ejecución, selección, pruebas, reintentos y seguridad.
+5. docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md: contratos de evidencia, límites criptográficos y estado de validación del sandbox.
 6. docs/OWNER_CONTROL_PLANE_DESIGN.md: diseño de la consola privada.
 7. CI y commits de GitHub: evidencia real más reciente. CI green no equivale a despliegue o integración productiva.
 
