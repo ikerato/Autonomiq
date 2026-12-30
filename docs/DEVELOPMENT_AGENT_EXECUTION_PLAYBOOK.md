@@ -703,3 +703,8 @@ This test uses the isolated Sigstore fixture workflow identity. It is not accept
 El workflow `.github/workflows/autonomiq-development-agent.yml` está preparado para probar en el mismo run el token OIDC, evidencia Docker pre-start y Artifact Attestation Sigstore dentro de Edge Runtime local. El token es efímero, se guarda solo en runner temp y se elimina; el bundle no incluye el token. CI #1644 pasó 3/3 jobs obligatorios y el test de contrato.
 
 No declarar el gate como validado en vivo: el workflow dedicado no se ha podido despachar porque GitHub exige que `workflow_dispatch` esté registrado en la rama por defecto. No modificar `main` sin aprobación del propietario. No habilitar ingesta, queue, writer ni workers mientras no se complete la ejecución real y la posterior revisión de replay/owner policy.
+
+
+## Hardening de token OIDC efímero — CI #1649 — 2026-12-30
+
+Preparar primero Supabase Edge Runtime local; después solicitar un único token OIDC y usarlo inmediatamente para el mismo-run proof. El token queda en `RUNNER_TEMP` con modo 0600, nunca en artifacts, y se elimina con `if: always()`. Timeout del job: 25 minutos para el stack local. CI #1649 pasó 3/3 checks obligatorios, pero el workflow dedicado sigue sin dispatch real. No modificar `main` ni habilitar ingesta para sortear esta limitación.
