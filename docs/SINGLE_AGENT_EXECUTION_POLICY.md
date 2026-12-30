@@ -72,3 +72,12 @@ Los límites de 3 llamadas son tech caps, no una afirmación de que la cuota gra
 5. Probar con tareas sintéticas y sin llamadas de modelo. Solo después, solicitar autorización para comprobar cuota gratuita y habilitar un único piloto con una llamada acotada.
 
 **No habilitar ejecución autónoma por un CI verde aislado. No usar más de un agente. No gastar cuotas gratuitas en ejecuciones paralelas.**
+
+
+## Implementación verificada en progreso — lifecycle host-side (2026-12-30)
+
+El trabajo existente de snapshot, workspace efímero, diff allowlisted, source immutability y Docker read-only pre/post se conserva. Se añadió `sandbox_lifecycle_evidence.cjs` para enlazar SHA del commit, hash del container, hashes de inspección pre/post, outcome y cleanup. El runner ahora comprueba de forma independiente que el contenedor desapareció tras `docker rm --force`, que el cidfile se eliminó y que el temp-root desapareció. Si falla cualquier verificación, bloquea. Un timeout/interrupción sin inspección post-run no se considera lifecycle completo.
+
+El perfil aislado contiene ahora 33 pruebas (31 anteriores + lifecycle evidence + cleanup). CI #1710 ha pasado el runner contract, la validación Docker de las 33 pruebas y el E2E del workspace cycle; jobs globales aún en curso al escribir esta actualización.
+
+Queda pendiente: pruebas explícitas de timeout/cancelación con mocks que acrediten parada/cleanup y evidencia incompleta segura; después decidir si el host debe detener explícitamente antes de inspeccionar. No activar modelo, agente writer, queue, workers ni servicios pagados.
