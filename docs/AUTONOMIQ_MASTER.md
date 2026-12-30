@@ -16236,3 +16236,20 @@ El task real `DEVAGENT-001` continúa sembrado como `blocked` en la migración l
 HEAD actual de rama: `4178eab75c0bfd07b451dbd43aecf1771562d513`; `main` sigue intacta en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. Sin llamadas de IA, cambios remotos, producción, promoción, push o merge.
 
 **Siguiente gate pendiente de autorización:** definir el proceso de alta de la identidad owner y desbloqueo de `DEVAGENT-001`. Hasta entonces, mantener endpoint desactivado y tarea bloqueada. Después se podrá evaluar una operación separada para escribir únicamente en una rama temporal; push/merge/deploy seguirán requiriendo autorización independiente.
+
+
+## JSONB review-hash canonicalization fixed — CI #1770 green (2026-12-30)
+
+La auditoría del nuevo preflight detectó un fallo real de interoperabilidad: el hash del registro de revisión se calculaba con `JSON.stringify` sensible al orden de claves. PostgreSQL `jsonb` puede reordenar claves de objetos al persistir/devolver el payload; el hash podía fallar aunque el contenido no hubiera cambiado.
+
+Corrección aplicada:
+- El contrato Node de `proposal_review_record.cjs` calcula `recordSha256` mediante serialización JSON canónica recursiva con claves de objetos ordenadas; los arrays conservan orden.
+- El preflight Edge usa la misma canonicalización al verificar `record_payload` recuperado de Supabase.
+- El handler de owner approval ahora también recalcula y verifica `recordSha256` en servidor antes de emitir/consumir una aprobación.
+- Tests Node y Deno reordenan recursivamente las claves de los objetos simulando el round-trip de JSONB y comprueban que el registro válido sigue siendo aceptado. Las pruebas mantienen rechazo de modificaciones reales.
+
+CI #1770 (`52814073029`, HEAD `2afae46caa7a83c9bb38625acec982977febd595`) SUCCESS: 3/3 jobs obligatorios (static-checks, resend-postgres-isolated, deployed-test-smoke). Pasaron el test Node del review record, el preflight Node, los tests Deno de owner approval y promotion preflight, type-check Edge y el resto de comprobaciones. OIDC opcional skipped por diseño.
+
+HEAD de rama `feature/auth-recovery-test`: `2afae46caa7a83c9bb38625acec982977febd595`; `main` intacta en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. Sin cambios remotos, despliegues, activación de endpoint, desbloqueo de tarea ni llamadas a modelos.
+
+**Estado operativo no cambia:** `DEVAGENT-001` sigue bloqueada; endpoint de promoción desactivado; owner no provisionado; modelo hardlock; cero side effects.
