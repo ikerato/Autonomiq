@@ -343,7 +343,6 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "d0cd8992a8942a0e0a5a14bf8531b365c15a3283",
     "oidcSandboxE2E": "NOT COMPLETE: Docker host evidence + real GitHub Sigstore attestation + local Edge Runtime verification passed in CI #39. OIDC proposal handler separately requires both verified OIDC token and Sigstore bundle, but the test signer workflow differs from allowed autonomiq-development-agent.yml; no same-run real OIDC→Docker→Sigstore→ingest proof yet. All ingestion flags remain disabled.",
     "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion",
     "sandboxHostCoordinator": "implemented and CI-verified in #1547/#1548; mocked Docker create->inspect->fail-closed validate->v1 envelope; no start/submission; live workflow/OIDC handoff/TEST RPC not integrated",
@@ -360,7 +359,8 @@
     "sigstoreTrustRootLifecycle": "Policy documented in docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md. CI workflow run 52659011412 (run #1) completed SUCCESS: npm registry signature/provenance audit and pinned Sigstore TUF root expiry/structure checks. Important limitation: this confirms the audit workflow completed, not that every dependency has a published provenance attestation; live TUF refresh and automated root updates are not implemented.",
     "lastSuccessfulTrustRootAuditRun": 1,
     "lastTrustRootAuditRunId": 52659011412,
-    "sandboxSigstoreEvidenceBinding": "PASS: CI #39 (run 52729486563) used actual Docker host coordinator output, signed canonical evidence file with GitHub Artifact Attestation, and verified same bundle in local Supabase Edge Runtime. All nine negative cases rejected. CI #1632 (run 52729486529) passed 3/3 required jobs. No container start, remote Supabase, remote migration, proposal submission or worker execution."
+    "sandboxSigstoreEvidenceBinding": "PASS: CI #39 (run 52729486563) used actual Docker host coordinator output, signed canonical evidence file with GitHub Artifact Attestation, and verified same bundle in local Supabase Edge Runtime. All nine negative cases rejected. CI #1632 (run 52729486529) passed 3/3 required jobs. No container start, remote Supabase, remote migration, proposal submission or worker execution.",
+    "branchHeadTracking": "Read the live feature/auth-recovery-test ref from GitHub when starting a session; do not store the roadmap's own commit SHA here because each roadmap update advances the branch. Last code commit validated: 4df8dc11f50b7196d07feaa4feecd5948e1037f7."
   },
   "phases": [
     {
