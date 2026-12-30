@@ -79,4 +79,6 @@ assert.doesNotMatch(post, /console\.log\([^)]*token/);
 assert.match(sigstore, /sandbox_sigstore_predicate_identity_mismatch/);
 assert.match(sigstore, /sandbox_sigstore_subject_digest_mismatch/);
 assert.match(sigstore, /sandbox_sigstore_signer_identity_mismatch/);
+assert.match(sigstore, /delete entry\.inclusionPromise/);
+assert.match(sigstore, /sandbox_sigstore_transparency_proof_invalid/);
 console.log("Live OIDC + Docker evidence + Sigstore same-run Edge proof contract passed");
