@@ -149,6 +149,17 @@ jobs:
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: rm -f "$RUNNER_TEMP/autonomiq-live-oidc-token-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tmp"
 
+      - name: Stop the disposable local Supabase stack
+        if: always()
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          if [ -d "$RUNNER_TEMP/autonomiq-live-oidc-local/supabase" ]; then
+            cd "$RUNNER_TEMP/autonomiq-live-oidc-local"
+            supabase stop --no-backup || true
+          fi
+
       - name: Confirm no repository write or deployment permissions were granted
         run: |
           echo "contents: read"
