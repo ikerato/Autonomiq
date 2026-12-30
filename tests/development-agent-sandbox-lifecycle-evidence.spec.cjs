@@ -2,9 +2,13 @@
 
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const { spawnSync: realSpawnSync } = require("node:child_process");
 const { buildSandboxLifecycleEvidence, canonical } = require("../scripts/development-agent/sandbox_lifecycle_evidence.cjs");
 const { classifySandboxExecution, runIsolatedValidation, BRANCH, IMAGE, PROFILE, REPOSITORY } = require("../scripts/development-agent/isolated_validation_runner.cjs");
+const { createGitCheckout } = require("./helpers/development-agent-git-fixture.cjs");
 
 const hash = (value) => crypto.createHash("sha256").update(value, "utf8").digest("hex");
 const base = {
@@ -100,7 +104,7 @@ function runInterruptedSandboxScenario(startResult) {
       const mount = args.find((value) => value.startsWith("type=bind,src="));
       assert.ok(mount, "Docker create must include the isolated checkout mount");
       createdCheckout = mount.slice("type=bind,src=".length).split(",dst=/repo,readonly")[0];
-      fs.writeFileSync(cidFile, containerId + "\\n", { mode: 0o600 });
+      fs.writeFileSync(cidFile, containerId + "\n", { mode: 0o600 });
       return { status: 0, stdout: containerId, stderr: "" };
     }
     if (args[0] === "inspect" && args[1] === containerId && !removed) {
