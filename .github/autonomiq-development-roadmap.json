@@ -408,7 +408,7 @@
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "Reusable workflow (`workflow_call`) on feature/auth-recovery-test. Caller is gated by explicit commit marker [run-live-oidc-sigstore-edge]. Caller and callee OIDC claims independently pinned; signer SAN pinned to callee reusable workflow. No main-branch change needed.",
     "workflowDispatchBlocker": "RESOLVED WITHOUT MAIN CHANGE: the existing feature-branch autonomiq-checks.yml now invokes autonomiq-development-agent.yml as a local reusable workflow (`workflow_call`) only when a push commit message contains [run-live-oidc-sigstore-edge]. GitHub OIDC policy binds workflow_ref to the exact caller autonomiq-checks.yml and job_workflow_ref/job_workflow_sha to the exact reusable autonomiq-development-agent.yml at the same feature ref/commit. The live reusable job has not yet been triggered.",
-    "safeNextStep": "Integrate the single-agent policy into bootstrap/task selection, then define and test the isolated source-readonly + bounded scratch lifecycle and host-bound post-run evidence. Keep model calls at zero until free quota is verified and explicitly authorized; no multi-agent dispatch.",
+    "safeNextStep": "Wait for CI #1710 full 3/3 required jobs. If green, add isolated mocked timeout/cancellation tests proving host stop/cleanup and explicitly incomplete post-run evidence; preserve the one-agent and zero-model-call lock.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -493,11 +493,14 @@
       "mergeBase": "65d212d05bebcb9f4687dda49bd347e3f7202631"
     },
     "latestBranchCheck": {
-      "run": 1696,
-      "id": 52778803060,
-      "conclusion": "success",
-      "requiredJobs": "3/3 success",
-      "optionalLiveOidc": "skipped (no marker)",
+      "run": 1710,
+      "id": 52780302408,
+      "head": "992af587063a7334c018326f9cd062948db6c304",
+      "status": "in_progress",
+      "deployedTestSmoke": "success",
+      "staticChecks": "in_progress; bounded 33-test Docker validation and workspace E2E passed",
+      "resendPostgres": "in_progress",
+      "optionalOidc": "skipped",
       "deployWorkflows": "skipped"
     },
     "lastAuditAppend": {
@@ -592,6 +595,32 @@
       "multiAgentDispatch": "disabled_not_in_operational_path",
       "workerAndQueueEnabled": false,
       "policyDocument": "docs/SINGLE_AGENT_EXECUTION_POLICY.md"
+    },
+    "sandboxLifecycle": {
+      "status": "implementation_added_ci_partial_success",
+      "codeHeadAtVerification": "992af587063a7334c018326f9cd062948db6c304",
+      "ciRun": 1710,
+      "ciRunId": 52780302408,
+      "testsInProfile": 33,
+      "additions": [
+        "sandbox_lifecycle_evidence.cjs",
+        "sandbox lifecycle evidence contract test",
+        "independent Docker absence verification after rm",
+        "cidfile removal verification",
+        "temp-root removal verification",
+        "explicit incomplete lifecycle on interrupted run without post-run inspect"
+      ],
+      "verifiedSteps": {
+        "hostInspectedRunnerContract": "success",
+        "boundedReadOnly33TestValidation": "success",
+        "proposalWorkspaceReadOnlyDockerE2E": "success"
+      },
+      "remainingCiJobs": "static-checks and resend-postgres-isolated still running at documentation update",
+      "gaps": [
+        "explicit host-side timeout/cancellation mocks and stop/cleanup ordering",
+        "post-run inspection evidence for interrupted execution remains incomplete by design and blocks"
+      ],
+      "safety": "no model calls; no writer/queue/workers; no remote OIDC ingestion; no production deployment"
     }
   },
   "phases": [
@@ -654,7 +683,7 @@
         "Cleanup verified",
         "Worker cannot mint or alter trust evidence"
       ],
-      "ownerGate": "Pre-start Docker host inspection + real GitHub Artifact Attestation + local Edge verification are live-verified in CI #1694 with 8/8 negative mutations rejected. Remaining gap: the container was not started and /workspace bind is RW; implement and validate the full execution lifecycle and host-observed cleanup before any worker run."
+      "ownerGate": "Existing source snapshot, temporary workspace, patch validation and Docker read-only lifecycle were reused. New host lifecycle evidence binds pre/post inspection, commit, outcome and independently verified container/cidfile/temp-root cleanup. CI #1710 has passed the 33-test bounded Docker validation and E2E workspace cycle; await full required jobs. Timeout/cancellation mocks remain next gap. Keep model execution, writer, queue and workers disabled."
     },
     {
       "id": "AGENT-04",
