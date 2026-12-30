@@ -88,3 +88,11 @@ No descargar ni aceptar un trusted root enviado por el usuario, el cliente SaaS 
 - CI de rama #1611: PASS.
 - Workflow de auditoría npm/procedencia: primera ejecución en curso a 2026-12-30.
 - Ingesta OIDC, cola, writer y workers: desactivados.
+
+
+
+## Integrated OIDC/Docker proof evidence — CI #1694 — 2026-12-30
+
+The integrated proof is now real and passed in CI #1694 (`52777052269`, commit `025366aa27e50188145fdfe3570adb6613932e22`). It verifies the GitHub OIDC identity, exact reusable-workflow signer, real GitHub Artifact Attestation, canonical evidence subject digest, and Rekor transparency inside disposable local Supabase Edge Runtime. Eight live negative mutations were rejected, including a changed Merkle inclusion-path node. This does not change the trust-root update mode: it remains a pinned snapshot from `@sigstore/tuf@5.0.2`, not a live TUF refresh.
+
+The next implementation gate is to extend the audit beyond TUF root metadata expiry and structural presence: verify `validFor` windows of certificate authorities, Rekor logs, CT logs and timestamp authorities; pin the full transitive runtime dependency graph/integrity; and record per-package registry signatures/provenance outcomes. Keep fail-closed behavior and do not enable proposal ingestion or workers.
