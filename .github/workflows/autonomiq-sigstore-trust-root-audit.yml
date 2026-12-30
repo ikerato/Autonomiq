@@ -1,0 +1,111 @@
+name: AUTONOMIQ Sigstore trust-root and npm provenance audit
+
+on:
+  push:
+    branches:
+      - feature/auth-recovery-test
+    paths:
+      - "tests/fixtures/sigstore-edge-runtime/**"
+      - ".github/workflows/autonomiq-sigstore-trust-root-audit.yml"
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autonomiq-sigstore-trust-root-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit-pinned-trust-root:
+    name: Verify npm signatures/provenance and pinned root freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source without persisted credentials
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Verify registry signatures and published provenance
+        working-directory: tests/fixtures/sigstore-edge-runtime/npm-audit
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
+          NPM_CONFIG_AUDIT: "false"
+          NPM_CONFIG_FUND: "false"
+        run: |
+          set -euo pipefail
+          npm --version
+          npm install --ignore-scripts --no-audit --no-fund
+          npm audit signatures --json --include-attestations > "${RUNNER_TEMP}/sigstore-npm-signatures.json"
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/sigstore-npm-signatures.json', 'utf8'));
+          console.log(JSON.stringify({
+            reportKeys: Object.keys(report),
+            verifiedCount: Array.isArray(report.verified) ? report.verified.length : null,
+            invalidCount: Array.isArray(report.invalid) ? report.invalid.length : null,
+            missingCount: Array.isArray(report.missing) ? report.missing.length : null
+          }));
+          NODE
+
+      - name: Check pinned Sigstore TUF root expiry and trusted-root structure
+        working-directory: tests/fixtures/sigstore-edge-runtime/npm-audit
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const seedsPath = require.resolve('@sigstore/tuf/seeds.json');
+          const seeds = JSON.parse(fs.readFileSync(seedsPath, 'utf8'));
+          const mirror = seeds['https://tuf-repo-cdn.sigstore.dev'];
+          if (!mirror || !mirror['root.json'] || !mirror.targets?.['trusted_root.json']) {
+            throw new Error('official_sigstore_tuf_seed_missing');
+          }
+          const root = JSON.parse(Buffer.from(mirror['root.json'], 'base64').toString('utf8'));
+          const trustedRoot = JSON.parse(Buffer.from(mirror.targets['trusted_root.json'], 'base64').toString('utf8'));
+          const expiresAt = Date.parse(root.signed?.expires);
+          const minExpiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
+          if (!Number.isFinite(expiresAt) || expiresAt <= minExpiry) {
+            throw new Error('sigstore_tuf_root_expires_within_30_days_or_invalid');
+          }
+          if (!Array.isArray(trustedRoot.certificateAuthorities) ||
+              trustedRoot.certificateAuthorities.length === 0 ||
+              !Array.isArray(trustedRoot.tlogs) ||
+              trustedRoot.tlogs.length === 0) {
+            throw new Error('trusted_root_required_authorities_or_tlogs_missing');
+          }
+          const summary = {
+            package: '@sigstore/tuf@5.0.2',
+            mirror: 'https://tuf-repo-cdn.sigstore.dev',
+            tufRootVersion: root.signed.version,
+            tufRootExpiresAt: root.signed.expires,
+            trustedRootCertificateAuthorities: trustedRoot.certificateAuthorities.length,
+            trustedRootTransparencyLogs: trustedRoot.tlogs.length,
+            trustRootMode: 'pinned_snapshot_not_live_tuf'
+          };
+          fs.writeFileSync(process.env.RUNNER_TEMP + '/sigstore-trust-root-summary.json', JSON.stringify(summary, null, 2));
+          console.log(JSON.stringify(summary));
+          NODE
+
+      - name: Upload npm provenance and trust-root audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autonomiq-sigstore-trust-root-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/sigstore-npm-signatures.json
+            ${{ runner.temp }}/sigstore-trust-root-summary.json
+            tests/fixtures/sigstore-edge-runtime/npm-audit/package-lock.json
+          if-no-files-found: ignore
+          retention-days: 30
