@@ -408,7 +408,7 @@
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "Reusable workflow (`workflow_call`) on feature/auth-recovery-test. Caller is gated by explicit commit marker [run-live-oidc-sigstore-edge]. Caller and callee OIDC claims independently pinned; signer SAN pinned to callee reusable workflow. No main-branch change needed.",
     "workflowDispatchBlocker": "RESOLVED WITHOUT MAIN CHANGE: the existing feature-branch autonomiq-checks.yml now invokes autonomiq-development-agent.yml as a local reusable workflow (`workflow_call`) only when a push commit message contains [run-live-oidc-sigstore-edge]. GitHub OIDC policy binds workflow_ref to the exact caller autonomiq-checks.yml and job_workflow_ref/job_workflow_sha to the exact reusable autonomiq-development-agent.yml at the same feature ref/commit. The live reusable job has not yet been triggered.",
-    "safeNextStep": "Continue auditing owner-review presentation and promotion boundary so the exact diff and recomputed preview are both visible and bound to the approved hashes. Keep OIDC ingestion and promotion endpoints disabled; do not provision owner or unblock DEVAGENT-001; no model calls.",
+    "safeNextStep": "Implement or locate the Owner Control Plane review UI and connect it to action=inspect. Show exact diff and preview side by side, clearly display proposal/record/diff/base/proposed blob hashes and task scope, then require a separate explicit owner confirmation before action=issue. Keep endpoints disabled in deployed environments, DEVAGENT-001 blocked, model calls zero, and no remote deployment/migration.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -494,11 +494,11 @@
     },
     "latestBranchCheck": {
       "branch": "feature/auth-recovery-test",
-      "codeHead": "8d57026c38ebf0acd9c07ee93c44c7d54564d2f4",
+      "codeHead": "0a1346a22cc8533c0d928ce4d8a8a741d0bf0aeb",
       "main": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
       "mainChanged": false,
-      "latestCodeCiRun": 1787,
-      "latestCodeCiRunId": 52821707802,
+      "latestCodeCiRun": 1795,
+      "latestCodeCiRunId": 52863622936,
       "latestCodeCiConclusion": "success",
       "requiredJobsPassed": 3,
       "optionalOidcJobs": "skipped_by_design"
@@ -917,6 +917,43 @@
       "regression": "forged preview content with internally valid Git blob SHA is rejected",
       "knownBoundary": "Edge ingestion validates record integrity and OIDC/Sigstore binding but does not independently fetch the GitHub base blob to reconstruct the diff. Human approval must inspect both diff and preview.",
       "executionEnabled": false,
+      "task": "DEVAGENT-001 remains blocked",
+      "modelCalls": 0
+    },
+    "ownerReviewPacketInspection": {
+      "status": "verified_in_ci",
+      "endpoint": "supabase/functions/_shared/owner_approval_handler.ts",
+      "action": "inspect",
+      "ciRun": 1795,
+      "ciRunId": 52863622936,
+      "ciConclusion": "success",
+      "requiredJobsPassed": 3,
+      "codeHead": "0a1346a22cc8533c0d928ce4d8a8a741d0bf0aeb",
+      "returns": [
+        "proposal scope",
+        "exact unified diff",
+        "persisted preview content",
+        "proposal SHA-256",
+        "record SHA-256",
+        "diff SHA-256",
+        "base Git blob SHA-1",
+        "proposed Git blob SHA-1"
+      ],
+      "validation": [
+        "preview Git blob SHA-1 recomputed from content",
+        "preview hunk count matches unified diff"
+      ],
+      "tests": [
+        "inspect returns exact diff and preview packet",
+        "inspect exposes binding hashes",
+        "inspect performs no nonce issue/consume RPC",
+        "tampered preview content rejected even when outer record hash is recomputed"
+      ],
+      "ownerUi": "not yet implemented/connected; must render diff and preview together and require a separate explicit owner action before issue",
+      "liveApprovalPerformed": false,
+      "nonceIssued": false,
+      "endpointDeployed": false,
+      "remoteMigrationPerformed": false,
       "task": "DEVAGENT-001 remains blocked",
       "modelCalls": 0
     }
