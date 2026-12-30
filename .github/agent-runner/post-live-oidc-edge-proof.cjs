@@ -30,8 +30,13 @@ async function main() {
     Buffer.from(originalSignature, "base64").map((byte, index) => index === 0 ? byte ^ 1 : byte).toString("base64");
   const alteredTransparency = clone(sandboxAttestationBundle);
   const proof = alteredTransparency.verificationMaterial?.tlogEntries?.[0]?.inclusionProof;
-  if (!proof) throw new Error("live_attestation_transparency_proof_missing");
-  proof.rootHash = Buffer.alloc(32).toString("base64");
+  if (!proof || !Array.isArray(proof.hashes) || proof.hashes.length === 0) {
+    throw new Error("live_attestation_transparency_proof_missing");
+  }
+  // rootHash/treeSize are redundant untrusted fields; the verifier uses the
+  // signed checkpoint. Mutate an actual Merkle path node to test proof validity.
+  proof.hashes[0] = Buffer.from(proof.hashes[0], "base64")
+    .map((byte, index) => index === 0 ? byte ^ 1 : byte).toString("base64");
   const negativeCases = [
     { name: "evidence_digest_tampered", evidence: { ...sandboxEvidence, attestationId: sandboxEvidence.attestationId + "-tampered" }, bundle: sandboxAttestationBundle },
     { name: "repository_claim_tampered", evidence: sandboxEvidence, bundle: rewriteStatement(sandboxAttestationBundle, (s) => { s.predicate.repository = "attacker/Other"; }) },
