@@ -147,6 +147,8 @@ jobs:
         run: node tests/development-agent-sandbox-prestart-gate.spec.cjs
       - name: Verify host Docker inspection to server sandbox evidence envelope
         run: node tests/development-agent-sandbox-evidence-envelope.spec.cjs
+      - name: Verify trusted-host sandbox pre-start coordinator
+        run: node tests/development-agent-sandbox-host-coordinator.spec.cjs
 
       - name: Verify disposable development agent container sandbox
         run: node scripts/development-agent/sandbox_harness.cjs
