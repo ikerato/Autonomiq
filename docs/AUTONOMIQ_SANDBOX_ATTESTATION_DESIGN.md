@@ -131,3 +131,13 @@ El flujo reusable push-triggered ya completó en CI #1694 la identidad OIDC real
 **Límite:** el contenedor de ese proof permaneció `created/not started` y el bind `/workspace` fue RW. La prueba no acredita ejecución de código dentro del sandbox. El runner de validación allowlisted sí tiene un ciclo local Docker pre-inspect → start → post-inspect → cleanup con el checkout `/repo` read-only, pero ejecuta un perfil fijo de pruebas, no código de un agente IA. Mantener esta distinción en cualquier reporte.
 
 La política de agente único se documenta en `docs/SINGLE_AGENT_EXECUTION_POLICY.md`: un agente, roles secuenciales, una tarea/run, una llamada concurrente, sin multi-agent dispatch. Modelo hard-locked; cuota gratuita no verificada y cero llamadas permitidas hasta autorización. No habilitar ingesta remota, queue, writer ni workers.
+
+
+
+## Real same-run GitHub OIDC + Docker + Artifact Attestation + Edge proof — CI #1694 — 2026-12-30
+
+CI #1694 (`52777052269`, commit `025366aa27e50188145fdfe3570adb6613932e22`) completed the same-run flow using the exact caller/reusable-workflow identity pair. The host coordinator obtained a real short-lived GitHub OIDC token, created pre-start Docker evidence for the pinned image, and GitHub `actions/attest@v4` produced a real DSSE/Sigstore bundle. The bundle and evidence were verified inside disposable local Supabase Edge Runtime.
+
+Eight negative mutations were rejected in that runtime: evidence bytes/digest mismatch; repository, commit, workflow and run identity predicate drift; subject digest drift; modified DSSE signature; and modified Rekor Merkle inclusion path. The bundle subject digest matched the downloaded evidence file; the certificate SAN matched the exact reusable workflow. The token was deleted and the local Supabase stack stopped. The artifact was retained for seven days.
+
+This proves the integrated CI proof path, not production readiness. The verifier still uses a pinned trusted-root snapshot, not live TUF refresh; the trust-root lifecycle/provenance/validity process remains a separate gate. The Docker evidence is pre-start and does not authorize worker execution. Proposal ingestion, queue, writer, workers, remote Supabase operations and production remain disabled.
