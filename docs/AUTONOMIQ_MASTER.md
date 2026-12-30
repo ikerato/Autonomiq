@@ -16006,3 +16006,15 @@ CI #1653 (`52736370336`, commit `d8621de62d51e0343862d3c356b8b8e9cb8f27ba`) term
 - CI #1670 (`52739128977`, commit `c371563e440d16bcb0238b87b8488c61474918a9`) pasó 3/3 trabajos obligatorios; el test de contrato del workflow integrado, los tests OIDC reutilizables, los tests Docker y los type-checks Sigstore pasaron. El job real integrado fue omitido porque todavía no se había incluido el marcador de activación en un commit.
 - CI #1669 falló únicamente por una expresión regular mal escapada en el nuevo test estático; se corrigió y #1670 pasó.
 - Siguiente paso: activar una sola ejecución con un commit explícito que incluya `[run-live-oidc-sigstore-edge]`. El job solo genera y verifica evidencias en el runner efímero y en Supabase local; no hace llamadas remotas, migraciones, despliegues ni ejecución de tareas. Mantener queue/writer/ingesta desactivados.
+
+
+## Incidencia CI #1671 — endpoint OIDC y protección de logs — 2026-12-30
+
+La primera ejecución real del reusable workflow se activó correctamente en CI #1671 (`52739850308`, commit `b7383600…`). Los tres jobs obligatorios pasaron; el job integrado avanzó por el arranque de Supabase Edge local y la descarga de la imagen Docker fijada, pero falló en la solicitud OIDC antes de crear evidencia/attestation: `github_oidc_request_url_untrusted`. El cleanup eliminó el token temporal (si existía) y detuvo Supabase local correctamente. No hubo llamada remota ni despliegue.
+
+Correcciones aplicadas en la rama feature:
+- Permitir explícitamente el puerto HTTPS canónico 443 además del puerto implícito, manteniendo host exacto `pipelines.actions.githubusercontent.com`, HTTPS obligatorio y rechazo de credenciales/fragmentos/rutas malformadas. El error ahora expone solo metadatos sanitizados, nunca la URL completa ni el token.
+- Redirigir el output de `supabase start` a un fichero temporal y no imprimir las claves efímeras generadas por el entorno local en GitHub Actions logs; diagnósticos de fallo enmascaran patrones `sb_publishable_` y `sb_secret_`.
+- El test de contrato exige ambas protecciones.
+
+El nuevo CI aún debe ejecutar estos cambios. No considerar el OIDC en vivo aprobado hasta que la siguiente ejecución complete el job integrado y la verificación real dentro de Edge Runtime. Mantener main intacta y todos los workers/queue/writer/ingesta remota apagados.
