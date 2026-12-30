@@ -16169,3 +16169,10 @@ Promotion preflight now has additional Deno negative tests for expired approvals
 The request parser was changed from unbounded `request.text()` to streaming reads with a strict 4,000-byte cap, early cancellation on overflow, and fatal UTF-8 decoding. A regression test covers oversized request bodies without relying on Content-Length.
 
 CI #1774 (`52816048363`, HEAD `43115f308d32dfff8912bbfc260d568a0858932f`) passed all 3 required jobs. Optional OIDC jobs skipped by design. No endpoint activation/deployment, remote Supabase change, owner provisioning, task unblocking or model calls.
+
+
+## Owner approval database privilege contract — added and CI verified (2026-12-30)
+
+Added `tests/platform-owner-approval-migration-contract.spec.cjs` to required CI. It checks RLS and revokes on private owner/task/nonce/review tables, minimum service_role grants, SECURITY DEFINER functions with pinned search_path, no public/anon/authenticated function execution, service_role-only issue/consume RPCs, active-owner checks, atomic unused/unexpired nonce consumption and proposal task/path trigger scope.
+
+CI #1777 (`52816935670`, HEAD `833b21c3c692122b1ebd87774e99139a8a56f0f8`) passed all 3 required jobs. This is a static migration contract plus local/CI migration validation, not a remote Supabase migration or runtime activation. DEVAGENT-001 remains blocked; owner not provisioned; endpoints disabled; model calls zero.
