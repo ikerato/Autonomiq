@@ -16253,3 +16253,14 @@ CI #1770 (`52814073029`, HEAD `2afae46caa7a83c9bb38625acec982977febd595`) SUCCES
 HEAD de rama `feature/auth-recovery-test`: `2afae46caa7a83c9bb38625acec982977febd595`; `main` intacta en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. Sin cambios remotos, despliegues, activación de endpoint, desbloqueo de tarea ni llamadas a modelos.
 
 **Estado operativo no cambia:** `DEVAGENT-001` sigue bloqueada; endpoint de promoción desactivado; owner no provisionado; modelo hardlock; cero side effects.
+
+
+## Promotion preflight negative-path and request-boundary hardening — CI #1774 green (2026-12-30)
+
+La auditoría adicional ha ampliado las pruebas de `platform-promotion-preflight`: rechaza aprobación caducada, consumo con timestamp futuro, approval ID que no coincide con el ledger, owner sin membership activa y fallo de disponibilidad de GitHub. Los casos que invalidan el ledger deben fallar antes de consultar GitHub.
+
+También se ha corregido un límite de entrada: el parser anterior usaba `request.text()` antes de medir bytes, por lo que un cuerpo chunked sin Content-Length podía consumirse entero en memoria. Ahora lee el stream por chunks, aplica un límite real de 4.000 bytes, cancela al excederlo y valida UTF-8 estricto. Se añadió test de cuerpo sobredimensionado.
+
+CI #1774 (`52816048363`, HEAD `43115f308d32dfff8912bbfc260d568a0858932f`) SUCCESS: 3/3 jobs obligatorios; static-checks, resend-postgres-isolated y deployed-test-smoke. OIDC opcional skipped por diseño.
+
+No se habilitó ni desplegó ninguna Edge Function, no se tocó Supabase remoto, no se provisionó owner ni se desbloqueó DEVAGENT-001. Sin llamadas de IA, commits/promociones desde el agente ni efectos externos.
