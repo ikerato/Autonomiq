@@ -15918,3 +15918,10 @@ El handler OIDC ahora requiere `sandboxAttestationBundle` además de `sandboxEvi
 CI #38 (run 52727703458) verificó el módulo con un bundle real dentro del Supabase Edge Runtime local y confirmó el binding al fixture canónico. CI #1626 pasó 3/3 jobs obligatorios con la migración local y pruebas del handler. CI #1628 está pendiente tras añadir el test fail-closed para bundle inválido.
 
 Limitación importante: el artefacto firmado del CI #38 es una fixture JSON, no la salida de un docker inspect real. El flujo de producción sigue sin cerrar hasta que el workflow dedicado de desarrollo genere y firme el envelope del host coordinator. El workflow signer de fixture no se acepta para ingesta. Ingesta OIDC, cola, writer y workers siguen desactivados; no hay despliegues ni escrituras remotas.
+
+
+## 2026-12-30 — Real Docker evidence signed and verified in Edge
+
+CI #39 (`52729486563`, commit `4df8dc11f50b7196d07feaa4feecd5948e1037f7`) completó SUCCESS. El coordinador del host creó un contenedor Docker real, inspeccionó su configuración antes de arrancarlo, validó el perfil y produjo el envelope canónico. GitHub firmó ese archivo mediante Artifact Attestations. El segundo job verificó el mismo bundle dentro de Supabase Edge Runtime local: `verified=true`, `sandboxEvidenceSigstoreVerified=true` y nueve negativos rechazados. El contenedor no se arrancó y fue eliminado.
+
+CI #1632 (`52729486529`) pasó también los tres trabajos obligatorios. Esta prueba cierra host Docker → bundle Sigstore → Edge Runtime local, pero no la ingesta OIDC completa: se utilizó el workflow signer de fixture, mientras que la política de ingestión solo acepta `autonomiq-development-agent.yml`. No hubo token OIDC real enviado al handler, llamada a Supabase remoto ni ejecución de tareas. La siguiente etapa es portar el mismo flujo al workflow dedicado y probar OIDC+Sigstore en el mismo run, sin activar la ingesta.
