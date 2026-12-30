@@ -219,10 +219,6 @@ jobs:
           supabase init
           mkdir -p supabase/functions/sigstore-runtime-test
           cp "$GITHUB_WORKSPACE/tests/fixtures/sigstore-edge-runtime/index.ts" supabase/functions/sigstore-runtime-test/index.ts
-          cat >> supabase/config.toml <<'EOF'
-          [functions.sigstore-runtime-test]
-          verify_jwt = false
-          EOF
           test -s supabase/functions/sigstore-runtime-test/index.ts
           echo "Local-only project created under $LOCAL_PROJECT; no remote link, token or project ref is used."
 
@@ -233,6 +229,27 @@ jobs:
           set -euo pipefail
           cd "${RUNNER_TEMP}/autonomiq-sigstore-local"
           supabase start -x studio,imgproxy,logflare,vector,mailpit,storage-api,realtime,postgres-meta,supavisor
+
+      - name: Serve only the local test function without JWT verification
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}/autonomiq-sigstore-local"
+          nohup supabase functions serve sigstore-runtime-test --no-verify-jwt \
+            > "${RUNNER_TEMP}/supabase-functions-serve.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            status=$(curl -sS -o /dev/null -w "%{http_code}" -X GET \
+              http://127.0.0.1:54321/functions/v1/sigstore-runtime-test || true)
+            if [ "$status" = "405" ]; then
+              echo "Local Edge Runtime function is serving without JWT."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "${RUNNER_TEMP}/supabase-functions-serve.log"
+          echo "Local Edge Runtime function did not become ready."
+          exit 1
 
       - name: Verify the real bundle inside the Supabase Edge Runtime container
         env:
@@ -261,11 +278,19 @@ jobs:
           };
           fs.writeFileSync(process.env.REQUEST_PATH, JSON.stringify(body));
           NODE
-          curl --fail-with-body --retry 30 --retry-connrefused --retry-delay 2 \
+          set +e
+          curl -sS -D "$RUNNER_TEMP/edge-response-headers.txt" \
             -H 'content-type: application/json' \
             --data-binary "@$REQUEST_PATH" \
             http://127.0.0.1:54321/functions/v1/sigstore-runtime-test \
-            | tee "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json"
+            > "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json" \
+            2> "$RUNNER_TEMP/edge-curl-error.txt"
+          CURL_STATUS=$?
+          set -e
+          cat "$RUNNER_TEMP/edge-response-headers.txt" || true
+          cat "$RUNNER_TEMP/edge-curl-error.txt" || true
+          cat "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json" || true
+          test "$CURL_STATUS" -eq 0
           jq -e '.verified == true and .runtime == "supabase-edge-runtime" and (.rejected | length == 8)' \
             "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json"
 
