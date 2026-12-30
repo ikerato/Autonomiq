@@ -90,9 +90,19 @@ function request(body: unknown = { reviewId: "REV-PREFLIGHT-001", approvalId: "A
   });
 }
 async function fixture(options: {
-  enabled?: boolean; taskStatus?: string; consumed?: boolean; owner?: string; head?: string;
+  enabled?: boolean;
+  taskStatus?: string;
+  consumed?: boolean;
+  owner?: string;
+  head?: string;
+  approvalId?: string;
+  expiresAt?: string;
+  consumedAt?: string | null;
+  member?: boolean;
+  headStatus?: number;
 } = {}) {
   const review = await makeReviewRow();
+  const calls: string[] = [];
   const values: Record<string, string> = {
     APP_ALLOWED_ORIGINS: "https://app.example.test",
     SUPABASE_URL: "https://project.supabase.co",
@@ -103,7 +113,12 @@ async function fixture(options: {
   const deps = {
     env: (name: string) => values[name],
     now: () => now,
-    fetch: async () => new Response(JSON.stringify({ commit: { sha: options.head ?? baseSha } }), { status: 200 }),
+    fetch: async () => {
+      calls.push("github-head");
+      return new Response(JSON.stringify({ commit: { sha: options.head ?? baseSha } }), {
+        status: options.headStatus ?? 200,
+      });
+    },
     createUserClient: () => ({
       auth: { getUser: async () => ({ data: { user: { id: ownerId } }, error: null }) },
     }) as any,
@@ -114,17 +129,20 @@ async function fixture(options: {
           select() { return this; },
           eq(column: string, value: unknown) { filters[column] = value; return this; },
           maybeSingle: async () => {
-            if (table === "platform_memberships") return { data: { user_id: ownerId }, error: null };
+            if (table === "platform_memberships") return { data: options.member === false ? null : { user_id: ownerId }, error: null };
             if (table === "platform_development_proposal_reviews") return { data: review, error: null };
             if (table === "platform_development_tasks") return { data: {
               task_id: proposal.taskId, repository: proposal.repository, branch: proposal.branch,
               status: options.taskStatus ?? "pending", allowed_paths: ["scripts/development-agent/"],
             }, error: null };
             if (table === "platform_approval_nonces") return { data: {
-              approval_id: "APR-PREFLIGHT-001", proposal_sha256: review.proposal_sha256,
+              approval_id: options.approvalId ?? "APR-PREFLIGHT-001",
+              proposal_sha256: review.proposal_sha256,
               owner_user_id: options.owner ?? ownerId,
-              expires_at: new Date(now + 60000).toISOString(),
-              consumed_at: options.consumed === false ? null : new Date(now - 1000).toISOString(),
+              expires_at: options.expiresAt ?? new Date(now + 60000).toISOString(),
+              consumed_at: options.consumedAt !== undefined
+                ? options.consumedAt
+                : options.consumed === false ? null : new Date(now - 1000).toISOString(),
             }, error: null };
             return { data: null, error: null };
           },
@@ -133,7 +151,7 @@ async function fixture(options: {
       },
     }) as any,
   };
-  return { handler: createPromotionPreflightHandler(deps as any), review };
+  return { handler: createPromotionPreflightHandler(deps as any), review, calls };
 }
 Deno.test("promotion preflight is disabled by default unless explicitly enabled", async () => {
   const f = await fixture({ enabled: false });
@@ -165,6 +183,35 @@ Deno.test("promotion preflight rejects owner substitution in nonce ledger", asyn
   const f = await fixture({ owner: "22222222-2222-4222-8222-222222222222" });
   const result = await f.handler(request());
   assert(result.status === 403, "nonce must belong to the authenticated owner");
+});
+Deno.test("promotion preflight rejects an expired approval before checking GitHub", async () => {
+  const f = await fixture({ expiresAt: new Date(now - 1).toISOString() });
+  const result = await f.handler(request());
+  assert(result.status === 403 && !f.calls.includes("github-head"),
+    "expired approval must fail before branch verification");
+});
+Deno.test("promotion preflight rejects an approval consumed in the future", async () => {
+  const f = await fixture({ consumedAt: new Date(now + 1).toISOString() });
+  const result = await f.handler(request());
+  assert(result.status === 403 && !f.calls.includes("github-head"),
+    "future consumption timestamp must fail closed");
+});
+Deno.test("promotion preflight rejects an approval ledger row for another approval ID", async () => {
+  const f = await fixture({ approvalId: "APR-OTHER-001" });
+  const result = await f.handler(request());
+  assert(result.status === 403 && !f.calls.includes("github-head"),
+    "approval ID must match the exact ledger row");
+});
+Deno.test("promotion preflight rejects revoked or missing owner membership", async () => {
+  const f = await fixture({ member: false });
+  const result = await f.handler(request());
+  assert(result.status === 403 && !f.calls.includes("github-head"),
+    "owner membership must still be active");
+});
+Deno.test("promotion preflight fails closed when GitHub cannot verify the branch head", async () => {
+  const f = await fixture({ headStatus: 503 });
+  const result = await f.handler(request());
+  assert(result.status === 503, "GitHub API failure must not pass preflight");
 });
 Deno.test("promotion preflight rejects stale branch HEAD", async () => {
   const f = await fixture({ head: "d".repeat(40) });
