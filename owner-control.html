@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AUTONOMIQ · Owner Control Plane</title>
+<style>
+:root{color-scheme:dark;font-family:Arial,sans-serif;background:#0b1020;color:#f1f5f9}
+*{box-sizing:border-box}body{margin:0}header{padding:22px 6%;border-bottom:1px solid #293650;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+a{color:#93c5fd}main{max-width:1100px;margin:36px auto;padding:0 20px}.muted{color:#94a3b8}.card{background:#151e32;border:1px solid #293650;border-radius:12px;padding:20px;margin:18px 0}
+button,select{border:0;border-radius:7px;padding:11px 15px;font-weight:700}button{background:#3b82f6;color:white;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#475569}
+.status{padding:12px;border-radius:8px;background:#10192b;border:1px solid #34425e;white-space:pre-wrap}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:12px;border-bottom:1px solid #293650;vertical-align:top;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#10192b;border:1px solid #34425e;padding:14px;border-radius:8px;max-height:520px;overflow:auto}.actions{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none}.notice{border-left:3px solid #60a5fa;padding-left:12px}
+@media(max-width:650px){main{margin:20px auto}th,td{padding:9px;font-size:12px}header{padding:16px 5%}}
+</style>
+</head>
+<body>
+<header><strong>AUTONOMIQ · OWNER CONTROL PLANE</strong><div><label for="language" id="languageLabel">Idioma</label> <select id="language"><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select> · <a href="./index.html" id="backLink">Volver a AUTONOMIQ</a></div></header>
+<main>
+<h1 id="title">Consola privada de supervisión</h1>
+<p class="muted" id="subtitle">Revisión de propuestas del agente de desarrollo. Esta consola no ejecuta cambios.</p>
+<section class="card">
+<h2 id="sessionTitle">Sesión y permisos</h2>
+<p id="sessionStatus" class="status" role="status" aria-live="polite">Comprobando sesión...</p>
+<div class="actions"><button id="refresh" disabled>Actualizar propuestas</button></div>
+<p class="muted notice" id="safety">Solo lectura. La autorización no aplica cambios. No hay ejecución, despliegue ni escrituras desde esta consola.</p>
+</section>
+<section class="card">
+<h2 id="proposalsTitle">Propuestas pendientes</h2>
+<p id="listStatus" class="muted" role="status" aria-live="polite">Pulsa actualizar para consultar el servidor.</p>
+<div style="overflow-x:auto"><table><thead><tr><th id="thTask">Tarea</th><th id="thPath">Archivo</th><th id="thDate">Fecha</th><th id="thAction">Acción</th></tr></thead><tbody id="proposalRows"></tbody></table></div>
+</section>
+<section class="card hidden" id="detailCard">
+<h2 id="detailTitle">Detalle de propuesta</h2><div id="detailMeta" class="muted"></div><pre id="detailDiff"></pre>
+<p class="notice" id="detailSafety">La inspección es informativa. No se ha emitido ninguna aprobación ni se ha ejecutado nada.</p>
+</section>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const supabase=createClient('https://agizfwkfguahrkjxedrc.supabase.co','sb_publishable_QwDF1GpcRF0B5Ou1voeqPA_OQxuolOY');
+const copy={
+es:{language:'Idioma',back:'Volver a AUTONOMIQ',title:'Consola privada de supervisión',subtitle:'Revisión de propuestas del agente de desarrollo. Esta consola no ejecuta cambios.',session:'Sesión y permisos',checking:'Comprobando sesión...',refresh:'Actualizar propuestas',safety:'Solo lectura. La autorización no aplica cambios. No hay ejecución, despliegue ni escrituras desde esta consola.',proposals:'Propuestas pendientes',prompt:'Pulsa actualizar para consultar el servidor.',task:'Tarea',path:'Archivo',date:'Fecha',action:'Acción',inspect:'Inspeccionar',empty:'No hay propuestas pendientes.',signedOut:'Inicia sesión en AUTONOMIQ y vuelve a esta consola.',denied:'El servidor no ha autorizado el acceso. Se requiere una membresía de propietario de plataforma activa.',unavailable:'El servicio de revisión no está disponible o permanece desactivado.',failed:'No se han podido cargar las propuestas.',detail:'Detalle de propuesta',detailSafety:'La inspección es informativa. No se ha emitido ninguna aprobación ni se ha ejecutado nada.'},
+en:{language:'Language',back:'Back to AUTONOMIQ',title:'Private supervision console',subtitle:'Review development-agent proposals. This console does not execute changes.',session:'Session and permissions',checking:'Checking session...',refresh:'Refresh proposals',safety:'Read-only. Approval does not apply changes. No execution, deployment or writes are available here.',proposals:'Pending proposals',prompt:'Select refresh to query the server.',task:'Task',path:'File',date:'Date',action:'Action',inspect:'Inspect',empty:'No pending proposals.',signedOut:'Sign in to AUTONOMIQ and return to this console.',denied:'The server did not authorize access. An active platform-owner membership is required.',unavailable:'The review service is unavailable or remains disabled.',failed:'Could not load proposals.',detail:'Proposal details',detailSafety:'Inspection is informational. No approval was issued and nothing was executed.'},
+fr:{language:'Langue',back:'Retour à AUTONOMIQ',title:'Console privée de supervision',subtitle:'Examen des propositions de l’agent de développement. Cette console n’exécute aucun changement.',session:'Session et autorisations',checking:'Vérification de la session...',refresh:'Actualiser les propositions',safety:'Lecture seule. L’approbation ne modifie rien. Aucune exécution, publication ou écriture depuis cette console.',proposals:'Propositions en attente',prompt:'Actualisez pour interroger le serveur.',task:'Tâche',path:'Fichier',date:'Date',action:'Action',inspect:'Inspecter',empty:'Aucune proposition en attente.',signedOut:'Connectez-vous à AUTONOMIQ puis revenez à cette console.',denied:'Accès refusé par le serveur. Une adhésion active de propriétaire de plateforme est requise.',unavailable:'Le service de revue est indisponible ou désactivé.',failed:'Impossible de charger les propositions.',detail:'Détail de la proposition',detailSafety:'Inspection informative. Aucune approbation émise et aucune exécution.'},
+it:{language:'Lingua',back:'Torna ad AUTONOMIQ',title:'Console privata di supervisione',subtitle:'Revisione delle proposte dell’agente di sviluppo. Questa console non esegue modifiche.',session:'Sessione e autorizzazioni',checking:'Verifica della sessione...',refresh:'Aggiorna proposte',safety:'Sola lettura. L’approvazione non applica modifiche. Nessuna esecuzione, distribuzione o scrittura da questa console.',proposals:'Proposte in attesa',prompt:'Premi aggiorna per interrogare il server.',task:'Attività',path:'File',date:'Data',action:'Azione',inspect:'Ispeziona',empty:'Nessuna proposta in attesa.',signedOut:'Accedi ad AUTONOMIQ e torna a questa console.',denied:'Accesso non autorizzato dal server. È richiesta una membership attiva di platform owner.',unavailable:'Il servizio di revisione non è disponibile o è disattivato.',failed:'Impossibile caricare le proposte.',detail:'Dettagli proposta',detailSafety:'L’ispezione è informativa. Nessuna approvazione emessa e nessuna esecuzione.'},
+de:{language:'Sprache',back:'Zurück zu AUTONOMIQ',title:'Private Überwachungskonsole',subtitle:'Prüfung von Vorschlägen des Entwicklungsagenten. Diese Konsole führt keine Änderungen aus.',session:'Sitzung und Berechtigungen',checking:'Sitzung wird geprüft...',refresh:'Vorschläge aktualisieren',safety:'Nur Lesezugriff. Eine Genehmigung wendet keine Änderungen an. Keine Ausführung, Bereitstellung oder Schreibvorgänge über diese Konsole.',proposals:'Ausstehende Vorschläge',prompt:'Aktualisieren, um den Server abzufragen.',task:'Aufgabe',path:'Datei',date:'Datum',action:'Aktion',inspect:'Prüfen',empty:'Keine ausstehenden Vorschläge.',signedOut:'Bei AUTONOMIQ anmelden und zu dieser Konsole zurückkehren.',denied:'Der Server hat den Zugriff verweigert. Eine aktive Platform-Owner-Mitgliedschaft ist erforderlich.',unavailable:'Der Prüfdienst ist nicht verfügbar oder deaktiviert.',failed:'Vorschläge konnten nicht geladen werden.',detail:'Vorschlagsdetails',detailSafety:'Die Prüfung dient nur zur Information. Keine Genehmigung erteilt und nichts ausgeführt.'}
+};
+let lang='es',session=null;
+const el=id=>document.getElementById(id);
+function tr(k){return copy[lang][k]||copy.es[k]||k}
+function renderLanguage(){const keys={languageLabel:'language',backLink:'back',title:'title',subtitle:'subtitle',sessionTitle:'session',sessionStatus:'checking',refresh:'refresh',safety:'safety',proposalsTitle:'proposals',listStatus:'prompt',thTask:'task',thPath:'path',thDate:'date',thAction:'action',detailTitle:'detail',detailSafety:'detailSafety'};for(const [id,key] of Object.entries(keys))el(id).textContent=tr(key);document.documentElement.lang=lang}
+function setStatus(key){el('sessionStatus').textContent=tr(key)}
+function makeCell(value){const td=document.createElement('td');td.textContent=String(value??'');return td}
+async function invoke(body){const {data,error}=await supabase.functions.invoke('platform-owner-approval',{body});if(error)throw error;return data}
+async function checkSession(){const {data,error}=await supabase.auth.getSession();session=data?.session||null;if(error||!session){setStatus('signedOut');el('refresh').disabled=true;return false}setStatus('checking');el('refresh').disabled=false;return true}
+async function refresh(){el('refresh').disabled=true;el('listStatus').textContent=tr('prompt');el('proposalRows').replaceChildren();el('detailCard').classList.add('hidden');try{const data=await invoke({action:'list'});if(!data?.success||data.executionAllowed!==false||data.approvalIssued!==false||data.sideEffectsPerformed!==false)throw new Error('invalid response');setStatus('checking');if(!Array.isArray(data.reviews)||!data.reviews.length){el('listStatus').textContent=tr('empty');return}el('listStatus').textContent='';for(const item of data.reviews){const row=document.createElement('tr');row.append(makeCell(item.taskId),makeCell(item.path),makeCell(item.createdAt));const td=document.createElement('td');const button=document.createElement('button');button.textContent=tr('inspect');button.addEventListener('click',()=>inspect(item.reviewId));td.append(button);row.append(td);el('proposalRows').append(row)}}catch(error){const status=error?.context?.status||error?.status;if(status===401){setStatus('signedOut');el('listStatus').textContent=tr('signedOut')}else if(status===403){setStatus('denied');el('listStatus').textContent=tr('denied')}else if(status===503){setStatus('unavailable');el('listStatus').textContent=tr('unavailable')}else{el('listStatus').textContent=tr('failed')}}finally{el('refresh').disabled=false}}
+async function inspect(reviewId){el('detailCard').classList.remove('hidden');el('detailMeta').textContent='';el('detailDiff').textContent='';try{const data=await invoke({action:'inspect',reviewId});const p=data?.reviewPacket;if(!data?.success||!p||p.executionAllowed!==false||p.sideEffectsPerformed!==false)throw new Error('invalid response');el('detailMeta').textContent=[p.taskId,p.path,p.baseSha,p.proposalSha256].join(' · ');el('detailDiff').textContent=p.unifiedDiff;el('detailCard').scrollIntoView({behavior:'smooth',block:'start'})}catch(error){el('detailMeta').textContent=tr('failed');el('detailDiff').textContent=''}}
+el('language').addEventListener('change',()=>{lang=el('language').value;renderLanguage()});
+el('refresh').addEventListener('click',refresh);
+renderLanguage();
+await checkSession();
+</script>
+</body>
+</html>
