@@ -51,18 +51,11 @@
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": [
       {
-        "run": 1549,
-        "id": 52643624024,
-        "status": "in_progress",
-        "conclusion": null,
-        "sha": "b60d7720a5bc694e5dba3a06ac301bb27c2ae545"
-      },
-      {
-        "run": 1548,
-        "id": 52643327752,
+        "run": 1550,
+        "id": 52643974754,
         "status": "completed",
         "conclusion": "success",
-        "sha": "000850399249d2a5489cb9254dff6b5f65fde926"
+        "sha": "5b21ec49d4dcb0ad8551833c8517071dd358a741"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
@@ -77,10 +70,11 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "764a0e9c5c76fb4ba5304f43d6a4cd6c5a9954bf",
+    "latestBranchHead": "bc043c05cc8c1c512323a0a1a3a2a4f2966606fa",
     "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim.",
     "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion",
-    "sandboxHostCoordinator": "implemented and CI-verified in #1547/#1548; mocked Docker create->inspect->fail-closed validate->v1 envelope; no start/submission; live workflow/OIDC handoff/TEST RPC not integrated"
+    "sandboxHostCoordinator": "implemented and CI-verified in #1547/#1548; mocked Docker create->inspect->fail-closed validate->v1 envelope; no start/submission; live workflow/OIDC handoff/TEST RPC not integrated",
+    "oidcHostTrustBoundary": "OPEN BLOCKER: GitHub OIDC identity is independently verified server-side and binds claims to envelope, but raw Docker inspection JSON is submitted by workflow and has no cryptographic host provenance. Do not enable OIDC ingestion flags, add signing/service-role secrets to GitHub, submit proposals, or activate workers. Need signed host attestation verifiable server-side; evaluate free-tier support before design."
   },
   "phases": [
     {
