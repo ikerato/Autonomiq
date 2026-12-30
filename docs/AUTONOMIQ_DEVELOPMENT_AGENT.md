@@ -16052,3 +16052,13 @@ No construir un enjambre de agentes. Un único agente/worker ejecuta secuencialm
 La ejecución del modelo sigue hard-locked; cuota gratuita y plan no están verificados. No llamar a Gemini/Workers AI, no hacer fallback de pago y no reintentar ante 429/cuota. Los tech caps (máximo 3 llamadas/run y 3/día) no habilitan consumo; el límite efectivo actual es cero. Cualquier futuro piloto requiere autorización expresa y verificación previa de cuota.
 
 El sandbox de validación actual ejecuta pruebas allowlisted en Docker read-only. El proof OIDC #1694 es pre-start y no inició el contenedor; no equivale a ejecución de un agente escritor. Mantener cola, writer, scheduler, workers e ingesta remota apagados. Contrato completo: `docs/SINGLE_AGENT_EXECUTION_POLICY.md`.
+
+
+
+## 2026-12-30 — Live same-run OIDC + Docker + Sigstore + Edge proof (CI #1694)
+
+CI #1694 (`52777052269`, commit `025366aa27e50188145fdfe3570adb6613932e22`) passed the three required branch jobs and the integrated reusable workflow. The same run obtained a GitHub OIDC token, validated exact caller/callee workflow claims, created real pre-start Docker evidence, generated a GitHub Artifact Attestation, and verified the bundle plus evidence inside disposable local Supabase Edge Runtime.
+
+Eight live mutations were rejected inside Edge Runtime: altered evidence digest, repository claim, commit claim, workflow claim, run identity, subject digest, signature, and Rekor Merkle inclusion path. The artifact subject digest matches the downloaded evidence file SHA-256. Fulcio certificate SAN is the exact reusable workflow identity. The token was removed and local Supabase stopped. No remote Supabase, migration, deployment, repository write permission, queue, writer or worker execution occurred.
+
+Trust-root mode remains `pinned_snapshot_not_live_tuf`; this is not production-ready trust-root refresh. CI #1698 and #1699 passed required jobs after the proof, but skipped the optional integrated proof. Keep autonomous ingestion and all execution gates disabled. Next gate: trust-root lifecycle audit, package provenance/transitive pinning and `validFor` expiry coverage.
