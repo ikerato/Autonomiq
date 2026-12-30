@@ -64,7 +64,7 @@ try {
         "alpha\nbeta changed\n");
       return {
         success: true, state: "validated", profile: "node-contract-only",
-        commitSha: context.commitSha, testCount: 31, passedCount: 31,
+        commitSha: context.commitSha, testCount: 33, passedCount: 33,
         hostAttestation: { verified: true, source: "docker_inspect_host" },
       };
     },
@@ -73,7 +73,7 @@ try {
   assert.equal(result.state, "validated");
   assert.equal(result.proposalAccepted, true);
   assert.equal(result.validation.success, true);
-  assert.equal(result.validation.testCount, 31);
+  assert.equal(result.validation.testCount, 33);
   assert.equal(result.executionAllowed, false);
   assert.equal(result.approvalRequired, true);
   assert.equal(result.workspaceFilesWritten, 1);
