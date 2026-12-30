@@ -41,6 +41,10 @@ assert.equal(blocked.workerPolicy.requestedAgents, 1);
 assert.equal(blocked.workerPolicy.maxConcurrentModelCalls, 1);
 assert.equal(blocked.workerPolicy.modelCallsAllowed, false);
 
+
+const runnable = structuredClone(queue);
+runnable.tasks[0].status = "pending";
+
 const multiWorkerSelection = selectNextDevelopmentTask(runnable, ALLOWED_BRANCH, {
   ...DEFAULT_SINGLE_WORKER_POLICY_INPUT,
   requestedAgents: 2,
@@ -50,10 +54,6 @@ assert.equal(multiWorkerSelection.task, null);
 assert.ok(multiWorkerSelection.errors.includes("single_agent_required"));
 assert.ok(multiWorkerSelection.errors.includes("single_concurrent_model_call_required"));
 assert.equal(multiWorkerSelection.workerPolicy.executionAllowed, false);
-
-
-const runnable = structuredClone(queue);
-runnable.tasks[0].status = "pending";
 assert.equal(selectNextDevelopmentTask(runnable).task, null, "disabled queue must never select work");
 assert.deepEqual(selectNextDevelopmentTask(runnable).errors, []);
 
