@@ -18,6 +18,7 @@ export type SandboxAttestationIdentity = {
   ref: string;
   sha: string;
   workflowRef: string;
+  jobWorkflowRef?: string;
   runId: string;
   runAttempt: string;
 };
@@ -34,9 +35,10 @@ export function canonicalSandboxEvidence(value: unknown): string {
   return "{" + Object.keys(record).sort().map((key) => JSON.stringify(key) + ":" + canonicalSandboxEvidence(record[key])).join(",") + "}";
 }
 function workflowPath(identity: SandboxAttestationIdentity): string | null {
+  const signerWorkflowRef = identity.jobWorkflowRef ?? identity.workflowRef;
   const prefix = identity.repository + "/";
-  if (!identity.workflowRef.startsWith(prefix)) return null;
-  const remainder = identity.workflowRef.slice(prefix.length);
+  if (!signerWorkflowRef.startsWith(prefix)) return null;
+  const remainder = signerWorkflowRef.slice(prefix.length);
   const separator = remainder.lastIndexOf("@");
   if (separator <= 0) return null;
   const path = remainder.slice(0, separator);
@@ -85,7 +87,7 @@ export async function verifySandboxSigstoreAttestation(
         !statement.subject.some((subject: any) => subject?.digest?.sha256 === subjectSha256)) {
       return { verified: false, reason: "sandbox_sigstore_subject_digest_mismatch" };
     }
-    const expectedSigner = "https://github.com/" + identity.workflowRef;
+    const expectedSigner = "https://github.com/" + (identity.jobWorkflowRef ?? identity.workflowRef);
     const parsed = bundleFromJSON(bundle as never);
     const signedEntity = toSignedEntity(parsed, Buffer.from(statementBytes));
     const signer = verifier.verify(signedEntity, {
