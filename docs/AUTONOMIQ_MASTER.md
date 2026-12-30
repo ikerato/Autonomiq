@@ -16042,3 +16042,7 @@ Se descargó e inspeccionó el artefacto `autonomiq-live-oidc-sandbox-proof-5276
 **Límite:** esto demuestra verificación positiva de una attestación real en el Edge Runtime local, no habilita ejecución de agentes, ingesta remota ni escrituras. La cola, writer y workers siguen desactivados.
 
 Siguiente gate añadido: probar dentro del mismo Edge Runtime que una attestación válida deja de aceptarse cuando se altera evidencia/digest, repositorio, commit, workflow, run identity, subject digest, firma o prueba de transparencia. Se añadieron ocho mutaciones negativas al fixture local y al script de CI; CI #1682/#1683 está validando esos cambios. No considerar este gate superado hasta una ejecución real que muestre las ocho negativas rechazadas.
+
+## Preparación del gate negativo en Edge — CI #1683 — 2026-12-30
+
+CI #1683 (`52772917074`, commit `e694376f…`) terminó con los 3 jobs obligatorios correctos; los contratos estáticos de ocho mutaciones negativas pasaron. Se ha preparado una única ejecución integrada con el marcador `[run-live-oidc-sigstore-edge]` para validar las ocho mutaciones sobre el bundle real recién generado. La prueba se limita al Supabase local efímero y debe aceptar el bundle original y rechazar todas las variantes manipuladas. No se habilita ejecución ni efectos remotos.
