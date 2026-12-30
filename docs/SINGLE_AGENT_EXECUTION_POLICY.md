@@ -139,3 +139,8 @@ This does not enable execution: DEVAGENT-001 remains blocked, promotion prefligh
 ## Preflight input boundary and rejection coverage (2026-12-30)
 
 Promotion preflight enforces a streaming 4,000-byte body cap and cancels oversized input; malformed UTF-8 is rejected. Negative tests cover expired/future-consumed approvals, approval ID mismatch, missing owner membership and GitHub API failure. CI #1774 passed 3/3 required jobs. Execution remains disabled, DEVAGENT-001 blocked and model calls zero.
+
+
+## Owner approval database boundary verified (2026-12-30)
+
+Required CI now checks private-table RLS, minimal service_role grants, protected SECURITY DEFINER RPCs, active owner checks, one-use/unexpired nonce consumption and task/path scope enforcement. CI #1777 passed 3/3 required jobs. No remote migration; agent remains paused and model calls zero.
