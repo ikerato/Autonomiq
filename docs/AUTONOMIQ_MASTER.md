@@ -16284,3 +16284,14 @@ El contrato de migración se ha ampliado para cubrir el estado final tras las mi
 CI #1781 (`52820246221`, HEAD `f7a49e25aed66ba1175c906d7500c92542c8c9ca`) SUCCESS: 3/3 jobs obligatorios (static-checks, resend-postgres-isolated, deployed-test-smoke). Las pruebas OIDC nuevas pasaron y el contrato SQL final pasó. Los jobs OIDC live opcionales se omitieron por diseño.
 
 Alcance: pruebas Deno con identidad, política y Sigstore simulados; contrato de migraciones estático y suite CI local. No es una ingestión real contra Supabase ni una prueba live de GitHub OIDC/Sigstore. No se aplicaron migraciones remotas, no se desplegó endpoint, no se configuraron secretos, no se provisionó owner ni se desbloqueó DEVAGENT-001. Cero llamadas de IA y cero efectos externos.
+
+
+## Review preview now recomputed from exact base blob + unified diff — CI #1787 green (2026-12-30)
+
+La auditoría del paso propuesta→preview→registro encontró que `createProposalReviewRecord` comprobaba el hash del contenido de preview y los metadatos, pero confiaba en que el `previewResult` recibido procediera realmente de aplicar el diff al blob base. Se ha cerrado ese hueco: ahora el creador del registro exige el snapshot exacto `baseFile`, vuelve a ejecutar `applySingleFileProposalPreview` con propuesta, repo, rama, SHA, tarea y blob base, y compara canónicamente el preview recalculado con el recibido. Si el preview no deriva exactamente del blob base y del unified diff, el registro se rechaza.
+
+El pipeline `proposal_dry_run_pipeline.cjs` pasa el snapshot base al creador. Se actualizó el contrato de prueba de promotion preflight y se añadió una regresión con contenido de preview falsificado (con su propio blob SHA válido) que debe rechazarse por no corresponder al diff/base.
+
+CI #1787 (`52821707802`, HEAD `8d57026c38ebf0acd9c07ee93c44c7d54564d2f4`) SUCCESS: 3/3 jobs obligatorios. Pasaron el review-record contract, el dry-run checkout-to-review, el promotion preflight contract y las pruebas de sandbox/ingestión previas.
+
+Límite explícito: la recomputación ocurre en el creador de registro del pipeline de confianza que recibe el snapshot base. La Edge Function valida integridad/hash y el vínculo OIDC/Sigstore, pero no vuelve a descargar el blob de GitHub para reconstruir el diff de forma independiente. La aprobación humana debe mostrar diff y preview. No hay despliegue, migración remota, owner provisioning, task unblock ni llamadas a modelos.
