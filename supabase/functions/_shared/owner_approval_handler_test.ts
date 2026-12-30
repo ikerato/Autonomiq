@@ -203,12 +203,13 @@ Deno.test("platform owner can inspect exact diff and preview before requesting a
 Deno.test("platform owner inspection rejects a preview whose Git blob hash does not match its content", async () => {
   const f = await fixture();
   const bad = await makeReviewRow();
-  bad.record_payload.preview.content = "tampered preview";
-  const recordPayload = { ...bad.record_payload };
+  const badRecord = bad.record_payload as Record<string, any>;
+  (badRecord.preview as Record<string, unknown>).content = "tampered preview";
+  const recordPayload = { ...badRecord };
   delete recordPayload.recordSha256;
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(stableJson(recordPayload)));
   const recordSha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  bad.record_payload.recordSha256 = recordSha256;
+  badRecord.recordSha256 = recordSha256;
   bad.record_sha256 = recordSha256;
   // Replace the fixture's persisted review with a correctly re-hashed but content/hash-inconsistent record.
   const response = await createOwnerApprovalHandler({
