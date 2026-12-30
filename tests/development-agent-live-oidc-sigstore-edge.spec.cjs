@@ -1,0 +1,55 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+const workflow = fs.readFileSync(".github/workflows/autonomiq-development-agent.yml", "utf8");
+const coordinator = fs.readFileSync(".github/agent-runner/create-live-oidc-sandbox-evidence.ts", "utf8");
+const edge = fs.readFileSync("tests/fixtures/live-oidc-edge-runtime/index.ts", "utf8");
+const post = fs.readFileSync(".github/agent-runner/post-live-oidc-edge-proof.cjs", "utf8");
+const sigstore = fs.readFileSync("supabase/functions/_shared/sandbox_sigstore_attestation_verifier.ts", "utf8");
+
+assert.match(workflow, /workflow_dispatch:/);
+assert.match(workflow, /github\.ref == 'refs\/heads\/feature\/auth-recovery-test'/);
+assert.match(workflow, /id-token:\s*write/);
+assert.match(workflow, /attestations:\s*write/);
+assert.match(workflow, /artifact-metadata:\s*write/);
+assert.doesNotMatch(workflow, /contents:\s*write|pull-requests:\s*write|deployments:\s*write|secrets:/);
+assert.match(workflow, /create-live-oidc-sandbox-evidence\.ts/);
+assert.match(workflow, /actions\/attest@v4/);
+assert.match(workflow, /autonomiq-development-agent\.yml/);
+assert.match(workflow, /live-oidc-runtime-test/);
+assert.match(workflow, /post-live-oidc-edge-proof\.cjs/);
+assert.match(workflow, /if: always\(\)/);
+assert.match(workflow, /Remove short-lived OIDC token from runner temp/);
+assert.doesNotMatch(workflow, /supabase functions deploy|supabase db push|SUPABASE_SERVICE_ROLE_KEY/);
+
+for (const claim of ["workflow_dispatch", "runId", "runAttempt", "workflowRef", "verifyGitHubActionsOidcToken"]) {
+  assert.ok(coordinator.includes(claim), "host coordinator must bind live OIDC claim: " + claim);
+}
+assert.match(coordinator, /createSandboxPreStartEvidence/);
+assert.match(coordinator, /tokenStoredOnlyInRunnerTemp:\s*true/);
+assert.match(coordinator, /tokenPrinted:\s*false/);
+assert.match(coordinator, /started:\s*result\.started/);
+assert.match(coordinator, /canonical\(result\.envelope\)/);
+
+assert.match(edge, /verifyGitHubActionsOidcToken/);
+assert.match(edge, /verifySandboxInspectionEvidence/);
+assert.match(edge, /verifySandboxSigstoreAttestation/);
+assert.match(edge, /identity\.runId !== body\.expectedRunId/);
+assert.match(edge, /identity\.runAttempt !== body\.expectedRunAttempt/);
+assert.match(edge, /executionAllowed:\s*false/);
+assert.match(edge, /sideEffectsPerformed:\s*false/);
+
+assert.match(post, /OIDC_TOKEN_PATH/);
+assert.match(post, /sandboxEvidence/);
+assert.match(post, /sandboxAttestationBundle/);
+assert.match(post, /oidcVerified !== true/);
+assert.match(post, /dockerEvidenceVerified !== true/);
+assert.match(post, /sigstoreVerified !== true/);
+assert.doesNotMatch(post, /console\.log\([^)]*token/);
+
+assert.match(sigstore, /sandbox_sigstore_predicate_identity_mismatch/);
+assert.match(sigstore, /sandbox_sigstore_subject_digest_mismatch/);
+assert.match(sigstore, /sandbox_sigstore_signer_identity_mismatch/);
+console.log("Live OIDC + Docker evidence + Sigstore same-run Edge proof contract passed");
