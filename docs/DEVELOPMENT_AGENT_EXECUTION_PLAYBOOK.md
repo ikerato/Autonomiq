@@ -773,3 +773,10 @@ Límite explícito: Docker container quedó `created` sin iniciar y `/workspace`
 Toda tarea futura se ejecuta secuencialmente por un único agente/worker. Nunca despachar agentes paralelos. Seleccionar una sola tarea, permitir como máximo una llamada concurrente y un workspace efímero. Los roles internos son fases del mismo agente. El dispatcher multi-agent no se usa.
 
 No realizar llamadas de modelo mientras `EXECUTION_HARD_LOCKED=true` o la cuota gratuita no esté verificada y autorizada. Sin fallback pagado ni reintentos por agotamiento. El tope técnico previsto es 3 llamadas/run y 3/día, pero el consumo actual permitido es cero. El diff no se aplica al checkout fuente y ninguna promoción se hace sin aprobación humana. Ver `docs/SINGLE_AGENT_EXECUTION_POLICY.md`.
+
+
+## Gate de lifecycle y cleanup (2026-12-30)
+
+No repetir la construcción de snapshot/workspace/patch ni el validador read-only existente. El nuevo contrato host-side `sandbox_lifecycle_evidence.cjs` vincula commit, hash container, inspección pre-start, inspección post-run, outcome y cleanup. `isolated_validation_runner.cjs` verifica la ausencia real del contenedor con `docker inspect` después de `docker rm --force`, y verifica cidfile y temp-root. Falta de post-run evidence tras timeout/cancelación = ciclo incompleto y bloqueado.
+
+Perfil actualizado a 33 pruebas; CI #1710 ya pasó runner contract, sandbox bounded validation y E2E de workspace. Esperar 3/3 jobs antes de cerrar. No habilitar agente/model calls, writer, queue ni workers.
