@@ -16317,3 +16317,10 @@ La petición `{ action: "list" }` no admite campos adicionales. La respuesta dec
 CI #1796 (run `52864165791`, intento 2, HEAD `71c11a567d6e6163dfb872ee55cda93f9eea7b9c`) terminó SUCCESS: static-checks, resend-postgres-isolated y deployed-test-smoke correctos. Este resultado es anterior al nuevo cambio de índice; la validación del cambio nuevo queda pendiente del CI que se dispara con los commits de código.
 
 Límites: se ha implementado solo el endpoint de listado, no la UI OCP. No se ha desplegado la Edge Function ni aplicado migración remota. El endpoint permanece detrás de `PLATFORM_OWNER_APPROVAL_ENABLED`; la cola, IA y escrituras automáticas continúan desactivadas. No se han emitido aprobaciones ni ejecutado propuestas.
+
+
+## Owner Control Plane — consola privada de solo lectura (2026-12-31)
+
+Se añadió `owner-control.html` como consola separada del dashboard de clientes. Reutiliza el cliente Supabase público (publishable key) y la sesión existente; no contiene service-role key ni claves de firma. La consulta de propuestas y la inspección de una propuesta concreta se hacen mediante `supabase.functions.invoke('platform-owner-approval')`, que vuelve a validar en servidor la membresía activa `platform_owner`. La interfaz muestra lista y diff con `textContent`, no interpreta HTML de la propuesta y no ofrece acciones `issue` ni `consume`. Tiene textos en español, inglés, francés, italiano y alemán.
+
+Se añadió `tests/owner-control-ui-contract.spec.cjs` al workflow. La página es código de rama, no está desplegada ni enlazada desde producción. La Edge Function conserva `PLATFORM_OWNER_APPROVAL_ENABLED` como gate; no se ha activado ni desplegado. El CI de la primera versión del índice seguía en curso al iniciar este bloque; la validación del nuevo conjunto de commits queda pendiente. No se ha habilitado la cola, IA ni escritura automática.
