@@ -52,8 +52,8 @@ if (!result.success) throw new Error("workspace_cycle_e2e_failed:" + JSON.string
 assert.equal(result.state, "validated");
 assert.equal(result.validation.success, true);
 assert.equal(result.validation.profile, "node-contract-only");
-assert.equal(result.validation.testCount, 31);
-assert.equal(result.validation.passedCount, 31);
+assert.equal(result.validation.testCount, 33);
+assert.equal(result.validation.passedCount, 33);
 assert.equal(result.validation.hostAttestation?.verified, true);
 assert.equal(result.executionAllowed, false);
 assert.equal(result.approvalRequired, true);
@@ -68,4 +68,4 @@ assert.equal(fs.readFileSync(absolutePath, "utf8"), baseContent);
 const head = spawnSync("git", ["rev-parse", "HEAD"], { cwd: repositoryRoot, encoding: "utf8" });
 assert.equal(head.status, 0);
 assert.equal(head.stdout.trim(), baseSha);
-process.stdout.write("Isolated proposal write -> Docker read-only validation -> cleanup passed (31/31 tests).\n");
+process.stdout.write("Isolated proposal write -> Docker read-only validation -> cleanup passed (33/33 tests).\n");
