@@ -15953,3 +15953,8 @@ OIDC replay controls exist in the migration/handler path: unique `jti`, unique `
 ## 2026-12-30 — Disposable Edge teardown added
 
 Added an `if: always()` teardown step to stop the disposable local Supabase stack (`supabase stop --no-backup`) and extended the workflow contract test to require it. CI #1653 (`52736370336`, commit `d8621de62d51e0343862d3c356b8b8e9cb8f27ba`) is running; deployed TEST smoke succeeded, while static-checks and isolated Postgres jobs are still in progress. Do not mark the commit validated until the run completes.
+
+
+## 2026-12-30 — CI #1653 passed after local Edge teardown
+
+CI #1653 (`52736370336`, commit `d8621de62d51e0343862d3c356b8b8e9cb8f27ba`) completed SUCCESS with all 3 required jobs. The same-run OIDC/Docker/Sigstore/Edge workflow contract test passed, including the always-run local Supabase teardown requirement; OIDC optional proof was skipped. This is static/contract validation only; the dedicated integrated workflow has not been dispatched.
