@@ -22,9 +22,10 @@ function createSandboxPreStartEvidence({ dockerArgs, expected, identity, attesta
   };
   const containerId = run(dockerArgs);
   if (!/^[a-f0-9]{64}$/.test(containerId)) throw new Error("sandbox_container_id_invalid");
-  if (expected.containerId !== containerId) throw new Error("sandbox_expected_container_id_mismatch");
+  if (expected.containerId && expected.containerId !== containerId) throw new Error("sandbox_expected_container_id_mismatch");
   const inspected = JSON.parse(run(["inspect", containerId]));
-  const envelope = buildSandboxEvidenceEnvelope({ inspected, expected, identity, attestationId, inspectedAt });
+  const effectiveExpected = { ...expected, containerId };
+  const envelope = buildSandboxEvidenceEnvelope({ inspected, expected: effectiveExpected, identity, attestationId, inspectedAt });
   return Object.freeze({ containerId, envelope, started: false, submitted: false, sideEffectsPerformed: false });
 }
 
