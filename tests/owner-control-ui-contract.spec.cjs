@@ -15,6 +15,15 @@ assert.match(html, /data\.sideEffectsPerformed!==false/);
 assert.match(html, /p\.executionAllowed!==false/);
 assert.match(html, /p\.sideEffectsPerformed!==false/);
 assert.match(html, /textContent=p\.unifiedDiff/);
+
+assert.match(html, /id="detailPreview"/);
+assert.match(html, /id="detailHashes"/);
+assert.match(html, /el\('detailPreview'\)\.textContent=p\.preview\?\.content/);
+assert.match(html, /p\.recordSha256/);
+assert.match(html, /p\.diffSha256/);
+assert.match(html, /p\.baseBlobSha/);
+assert.match(html, /p\.proposedBlobSha/);
+assert.match(html, /line\.textContent=label\+': '\+String\(value\?\?'unavailable'\)/);
 assert.doesNotMatch(html, /action:'issue'|action:'consume'|SUPABASE_SERVICE_ROLE_KEY|PLATFORM_APPROVAL_SIGNING_KEY/);
 for (const language of ["es", "en", "fr", "it", "de"]) {
   assert.match(html, new RegExp(language + ":\\{"));
