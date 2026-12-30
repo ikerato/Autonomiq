@@ -57,3 +57,10 @@ The local Docker lifecycle gate is implemented and CI-validated: docker create â
 - Workflow #31 (run 52654871626): genuine Artifact Attestation and Deno verification PASS; local Supabase function served and POST reached TUF bootstrap, but bootstrap failed (`root was signed by 0/3 keys`). No positive Edge bundle verification or negative suite completion.
 - Workflow #32 (run 52656201625): testing the direct official verifier-core approach in local Supabase Edge Runtime. Not yet complete. Require the real bundle to verify and all nine negative cases to be rejected before declaring compatibility.
 - All testing is on `feature/auth-recovery-test` with a disposable local Supabase project. No remote project link, TEST/production deployment, secret, migration, proposal ingestion, queue or worker activation.
+
+
+### Direct verifier Edge Runtime result and policy correction â€” 2026-12-30
+
+- Workflow #32 (run 52656201625) reached the local Supabase Edge Runtime, loaded the pinned official `trusted_root.json`, and successfully verified the genuine GitHub Artifact Attestation with `@sigstore/verify` (certificate chain, signer issuer/SAN, DSSE signature and transparency proof). The function then failed at the first negative test, `wrong_issuer`, because the fixture still passed the high-level `sigstore` option names (`certificateIssuer`/`certificateIdentityURI`) instead of the lower-level `Verifier` policy shape (`extensions.issuer`/`subjectAlternativeName`). This is a test-policy mapping error, not a failure of positive cryptographic verification.
+- Corrected the negative fixtures to use the documented `Verifier` policy fields. The next run (#33, triggered by commit `923297f297b8291c24fff803cd7ef26bd1a7d94f`) must demonstrate rejection of all nine negative cases before the Edge Runtime gate is green.
+- Positive Edge Runtime verification is now demonstrated once with a pinned trust-root snapshot. Production adoption remains gated on complete negative coverage and a controlled trusted-root refresh/provenance/validity process.
