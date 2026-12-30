@@ -37,12 +37,39 @@ function response(body: unknown, status: number, headers: Record<string, string>
 }
 async function readBody(request: Request): Promise<Record<string, unknown> | null> {
   try {
-    const length = Number(request.headers.get("content-length") || "0");
-    if (length > 4000 || !request.body) return null;
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).length > 4000) return null;
+    const declaredLength = request.headers.get("content-length");
+    if (declaredLength !== null && (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > 4000)) {
+      return null;
+    }
+    if (!request.body) return null;
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        total += part.value.byteLength;
+        if (total > 4000) {
+          await reader.cancel();
+          return null;
+        }
+        chunks.push(part.value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    const raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     const value = JSON.parse(raw);
-    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? value as Record<string, unknown>
+      : null;
   } catch { return null; }
 }
 function safePath(value: unknown): value is string {
