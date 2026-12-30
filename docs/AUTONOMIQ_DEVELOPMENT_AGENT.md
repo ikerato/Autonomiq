@@ -16160,3 +16160,12 @@ Node review-record hashing and both Edge handlers now use the same recursive can
 CI #1770 (`52814073029`, HEAD `2afae46caa7a83c9bb38625acec982977febd595`) passed all 3 required jobs. Node review-record/preflight tests, Deno owner approval/preflight tests and Edge type-check passed. Optional OIDC jobs skipped by design.
 
 Main remains unchanged. No remote Supabase changes, deployment, endpoint activation, owner provisioning, task unblocking or model calls. DEVAGENT-001 remains blocked; execution remains disabled.
+
+
+## Promotion preflight request-boundary and negative-path hardening — verified (2026-12-30)
+
+Promotion preflight now has additional Deno negative tests for expired approvals, future consumption timestamps, mismatched approval IDs, missing/revoked owner membership, and GitHub API failure. Invalid ledger cases must fail before GitHub is queried.
+
+The request parser was changed from unbounded `request.text()` to streaming reads with a strict 4,000-byte cap, early cancellation on overflow, and fatal UTF-8 decoding. A regression test covers oversized request bodies without relying on Content-Length.
+
+CI #1774 (`52816048363`, HEAD `43115f308d32dfff8912bbfc260d568a0858932f`) passed all 3 required jobs. Optional OIDC jobs skipped by design. No endpoint activation/deployment, remote Supabase change, owner provisioning, task unblocking or model calls.
