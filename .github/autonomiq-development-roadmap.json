@@ -408,7 +408,7 @@
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "Reusable workflow (`workflow_call`) on feature/auth-recovery-test. Caller is gated by explicit commit marker [run-live-oidc-sigstore-edge]. Caller and callee OIDC claims independently pinned; signer SAN pinned to callee reusable workflow. No main-branch change needed.",
     "workflowDispatchBlocker": "RESOLVED WITHOUT MAIN CHANGE: the existing feature-branch autonomiq-checks.yml now invokes autonomiq-development-agent.yml as a local reusable workflow (`workflow_call`) only when a push commit message contains [run-live-oidc-sigstore-edge]. GitHub OIDC policy binds workflow_ref to the exact caller autonomiq-checks.yml and job_workflow_ref/job_workflow_sha to the exact reusable autonomiq-development-agent.yml at the same feature ref/commit. The live reusable job has not yet been triggered.",
-    "safeNextStep": "Pause before owner provisioning/task unblocking: these are authorization-sensitive. Keep platform-promotion-preflight disabled, DEVAGENT-001 blocked, model calls at zero. Continue only with offline/read-only tests and design until explicit owner authorization.",
+    "safeNextStep": "Continue offline/read-only audit of owner approval and promotion preflight invariants. Do not provision owner, unblock DEVAGENT-001, enable/deploy endpoints or permit model calls without explicit authorization.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -494,11 +494,11 @@
     },
     "latestBranchCheck": {
       "branch": "feature/auth-recovery-test",
-      "codeHead": "4178eab75c0bfd07b451dbd43aecf1771562d513",
+      "codeHead": "2afae46caa7a83c9bb38625acec982977febd595",
       "main": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
       "mainChanged": false,
-      "latestCodeCiRun": 1761,
-      "latestCodeCiRunId": 52788990033,
+      "latestCodeCiRun": 1770,
+      "latestCodeCiRunId": 52814073029,
       "latestCodeCiConclusion": "success",
       "requiredJobsPassed": 3,
       "optionalOidcJobs": "skipped_by_design"
@@ -803,6 +803,31 @@
       "deploy": false,
       "actualTask": "DEVAGENT-001 remains blocked; valid test uses synthetic pending fixture",
       "authorizationGate": "Owner identity provisioning and explicit task-unblock procedure require user authorization. Keep endpoint disabled and task blocked until then."
+    },
+    "reviewHashCanonicalization": {
+      "status": "fixed_and_verified",
+      "ciRun": 1770,
+      "ciRunId": 52814073029,
+      "ciConclusion": "success",
+      "requiredJobsPassed": 3,
+      "codeHead": "2afae46caa7a83c9bb38625acec982977febd595",
+      "algorithm": "recursive canonical JSON; object keys sorted; array order preserved",
+      "producer": "scripts/development-agent/proposal_review_record.cjs",
+      "verifiers": [
+        "supabase/functions/_shared/owner_approval_handler.ts",
+        "supabase/functions/_shared/promotion_preflight_handler.ts"
+      ],
+      "tests": [
+        "Node review record survives recursive key reordering",
+        "Deno owner approval accepts JSONB-reordered persisted record",
+        "Deno promotion preflight accepts JSONB-reordered persisted record",
+        "tampered review/proposal remains rejected"
+      ],
+      "reason": "PostgreSQL JSONB may reorder object keys; insertion-order-sensitive JSON.stringify caused false integrity mismatches.",
+      "executionStillDisabled": true,
+      "taskStillBlocked": "DEVAGENT-001",
+      "noRemoteChanges": true,
+      "modelCalls": 0
     }
   },
   "phases": [
