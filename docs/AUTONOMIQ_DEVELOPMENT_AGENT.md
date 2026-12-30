@@ -16112,3 +16112,14 @@ The orchestration cycle now validates the canonical single-worker policy before 
 CI #1743 (`52785633524`, HEAD `ca1d5396e4f33ec69ef8d8df0ed942c4a1362447`) passed all 3 required jobs. Task queue, policy, workspace cycle, 33-test Docker validation and E2E passed.
 
 No writer/worker/queue/model activation. Next audit: bind owner approval to exact proposal/diff hash and verify no promotion/source-write path can run without explicit approval.
+
+
+## Owner approval exact-proposal binding audited (2026-12-30)
+
+The server-side owner approval handler loads a persisted review by review ID; the client cannot replace the proposal. It requires a verified bearer session, active platform-owner membership, a still-pending task, allowed repository/branch/path, and an eligible stored review. It recomputes SHA-256 over the canonical proposal payload including base SHA, base blob SHA and unified diff. The signed capability binds proposal hash, scope, authenticated owner subject, issue/expiry timestamps and nonce. Issued lifetime is five minutes. The nonce is stored only as a hash and consumed atomically; replay is rejected.
+
+Deno/SQL tests cover owner membership, blocked task, tampered proposal, tampered signature, owner substitution, expiry and replay. Crucially, both issue and consume return `executionAllowed=false` and `sideEffectsPerformed=false`. There is no promotion in this handler: no diff application, source write, repository commit, push or deployment. Consuming approval is evidence only, not execution permission.
+
+CI #1743 (`52785633524`, code HEAD `ca1d5396e4f33ec69ef8d8df0ed942c4a1362447`) passed all three required jobs. Later docs-only commits brought branch HEAD to `c75ba006eb5ac062e165bde4df2a057d88fa04d5`; their workflows were skipped because only docs changed. Main remains unchanged at `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+Next gate: design a separate, disabled promotion operation. It must bind consumed approval to exact proposal hash/base SHA/diff hash, recheck current HEAD and task eligibility, and write only to a temporary branch. Push, merge, remote migrations and deployment remain separately owner-authorized.
