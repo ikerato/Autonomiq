@@ -16003,4 +16003,34 @@ The verifier now performs two passes: normal Sigstore bundle verification, then 
 
 The prior test changed `inclusionProof.rootHash`, a redundant untrusted field. Sigstore correctly validates the root from the signed checkpoint rather than trusting that duplicate field, so this was not a meaningful audit-path mutation. A proof-only second pass that removed SET was attempted but the live bundle did not pass that mode, so that verifier change was reverted.
 
-The negative fixture now flips a byte in `inclusionProof.hashes[0]`, an actual Merkle audit-path node, while keeping the signed checkpoint unchanged. Official Sigstore verification must reject the resulting root mismatch. The live test must accept the original bundle and reject the mutated audit path.
+The negative fixture now flips a byte in `inclusionProof.hashes[0]`, an actual Merkle audit-path node, while keeping the signed checkpoint unchanged. Official Sigstore verification must reject the resulting root mismatch. The live test must accept the original bundle and reject the mutated audit path.\n
+
+## Continuidad auditada 2026-12-30 — CI #1678, #1685, #1689 y HEAD #025366a
+
+Auditoría retomada directamente desde GitHub. Estado de rama consultado en el ref remoto:
+- HEAD al iniciar esta actualización: `025366aa27e50188145fdfe3570adb6613932e22` (commit `test(agent): trigger corrected live Merkle audit path proof`).
+- Último commit de código previo: `341a4208b356c010db82b3fd300c67554a0156ad`; el HEAD actual añade un comentario al fixture de mutación Merkle.
+- `main` conserva `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. Sin merge, despliegue ni cambios en producción.
+- Comparación GitHub: feature está 2.853 commits ahead y 5 behind respecto a main (merge-base `65d212d05bebcb9f4687dda49bd347e3f7202631`). La divergencia exige auditoría antes de PR; no intentar merge/rebase automático.
+- CI #1694 (run `52777052269`) para HEAD `025366a`: SUCCESS. Los workflows de deploy de email y webhook disparados por el mismo push figuran `skipped`; no hubo despliegue.
+- La prueba integrada real #1678 (run `52767833713`, commit probado `d3087414cb9beb6f4027e8dd9fee1a0e3200d162`) terminó SUCCESS: tres jobs obligatorios y job reusable OIDC + Docker + Sigstore + Edge local. La prueba no corre en #1694; el estado live positivo sigue siendo el de #1678.
+- Artefacto #1678: ID `18248515879`, `autonomiq-live-oidc-sandbox-proof-52767833713-1`, vence 2027-01-06. Descargado e inspeccionado: evidencia, predicate y bundle Sigstore. SHA-256 canonical de evidencia `9be6cef56c4c1ed9ab1f30abe0a39c4aa4e8335852424f09d38defb215bf10c9` coincide con el subject digest firmado.
+- Inspección Docker #1678 comprobada: imagen fijada `node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e`; red `none`; rootfs read-only; usuario `1000:1000`; `CapDrop=ALL`; no-new-privileges; 256 MiB; 1 CPU; 64 PIDs. El contenedor estaba en estado `created`, no iniciado, y el bind mount `/workspace` era RW. Por ello la evidencia demuestra configuración pre-start, no ejecución del sandbox ni que el workspace fuese read-only.
+- En #1678 el OIDC token se eliminó de RUNNER_TEMP y Supabase local se detuvo. No se conectó Supabase remoto ni se habilitó ejecución; `executionAllowed=false`, sin efectos secundarios.
+- CI #1685 rechazó 7/8 mutaciones; la mutación de `inclusionProof.rootHash` no probaba corrupción de audit path al ser un campo duplicado no confiable mientras el checkpoint firmado permanecía válido.
+- CI #1689 falló cuando se intentó una segunda verificación proof-only eliminando SET. Esa modificación se revirtió.
+- HEAD actual contiene fixture que altera `inclusionProof.hashes[0]`, nodo real de Merkle audit path. **Aún no se ha demostrado live que el bundle real pase y las ocho mutaciones fallen**. #1694 solo es CI de rama; no sustituye esta prueba integrada.
+- La política Sigstore está en `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md`; la ruta raíz sin `docs/` no existe. CI de auditoría de trust-root #1 finalizó SUCCESS. El snapshot es fijado, no TUF live; provenance publicada debe verificarse paquete por paquete.
+
+Siguiente gate seguro:
+1. Inspeccionar código de fixture/Edge y contratos actuales; confirmar que solo cambia `hashes[0]` y el test exige ocho rechazos, sin volver a alterar `rootHash`.
+2. Tras confirmar CI #1694 verde (ya confirmado), lanzar una única prueba integrada en la rama con el marcador exacto `[run-live-oidc-sigstore-edge]`, mediante commit de activación en la rama feature. Esto genera solo evidencia efímera y verifica dentro de Supabase local; no ejecuta el contenedor ni llama servicios remotos.
+3. Si positivo + 8/8 negativos pasan, registrar el resultado. Si falla, inspeccionar logs y corregir antes de reintentar; máximo un reintento por tarea.
+4. Mantener `workflow_dispatch` manual de identidad separado; la prueba reutilizable activada por push no debe describirse como validación del manual dispatch.
+5. Después del gate Merkle, revisar la cadena host evidence → Sigstore → OIDC → stored owner policy → atomic JTI/replay ledger, todavía con ingestion flags apagados. No activar ni desplegar a AUTONOMIQ-TEST sin autorización.
+6. Antes de avanzar al desarrollo autónomo, actualizar discrepancia de fases: pruebas #1678 cubren pre-start evidence y OIDC real, pero no una ejecución de código dentro del sandbox. Workspace actual aparece RW y no hay evidencia de start/cleanup de un proceso de trabajo.
+
+Riesgos/documentación por corregir en una siguiente pasada:
+- Varias frases introductorias del master, desarrollo-agent y roadmap todavía declaran que same-run OIDC no se ha ejecutado. Actualizar esas afirmaciones con #1678, conservando explícitamente la limitación pre-start.
+- El playbook está en `docs/DEVELOPMENT_AGENT_EXECUTION_PLAYBOOK.md`, no en la raíz.
+- Feature vs main: no rebase ni PR automático debido a 2.853/5 divergencia.
