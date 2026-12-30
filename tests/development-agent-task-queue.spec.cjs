@@ -9,6 +9,7 @@ const {
   selectNextDevelopmentTask,
   preflightAllowedRepoPath,
 } = require("../scripts/development-agent/task_queue.cjs");
+const { DEFAULT_SINGLE_WORKER_POLICY_INPUT } = require("../scripts/development-agent/single_worker_execution_policy.cjs");
 
 const queuePath = path.join(__dirname, "..", ".github", "autonomiq-development-tasks.json");
 const queue = JSON.parse(fs.readFileSync(queuePath, "utf8"));
@@ -35,6 +36,21 @@ assert.equal(MAX_TASKS_PER_RUN, 1);
 const blocked = selectNextDevelopmentTask(queue);
 assert.equal(blocked.task, null, "blocked tasks must never be selected");
 assert.deepEqual(blocked.errors, []);
+assert.equal(blocked.workerPolicy.state, "preview_only");
+assert.equal(blocked.workerPolicy.requestedAgents, 1);
+assert.equal(blocked.workerPolicy.maxConcurrentModelCalls, 1);
+assert.equal(blocked.workerPolicy.modelCallsAllowed, false);
+
+const multiWorkerSelection = selectNextDevelopmentTask(runnable, ALLOWED_BRANCH, {
+  ...DEFAULT_SINGLE_WORKER_POLICY_INPUT,
+  requestedAgents: 2,
+  maxConcurrentModelCalls: 2,
+});
+assert.equal(multiWorkerSelection.task, null);
+assert.ok(multiWorkerSelection.errors.includes("single_agent_required"));
+assert.ok(multiWorkerSelection.errors.includes("single_concurrent_model_call_required"));
+assert.equal(multiWorkerSelection.workerPolicy.executionAllowed, false);
+
 
 const runnable = structuredClone(queue);
 runnable.tasks[0].status = "pending";
