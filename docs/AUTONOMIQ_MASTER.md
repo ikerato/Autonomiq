@@ -16018,3 +16018,7 @@ Correcciones aplicadas en la rama feature:
 - El test de contrato exige ambas protecciones.
 
 El nuevo CI aún debe ejecutar estos cambios. No considerar el OIDC en vivo aprobado hasta que la siguiente ejecución complete el job integrado y la verificación real dentro de Edge Runtime. Mantener main intacta y todos los workers/queue/writer/ingesta remota apagados.
+
+## Segunda ejecución real OIDC — CI #1675 — 2026-12-30
+
+Tras el hardening del endpoint OIDC y el redaction de claves locales, el commit `edb6d8dbffba648396bb8abf7dbdb70c99a15447` activó CI #1675 (`52767021710`). Los tres jobs requeridos estaban aún en ejecución/terminación y el job integrado había completado setup de Deno, type-check, Supabase CLI y creación del proyecto local; estaba ejecutando `supabase start`. Todavía no hay resultado del token OIDC ni de la attestación. No declarar éxito hasta revisar los pasos posteriores. La ejecución sigue siendo local/efímera y no modifica producción.
