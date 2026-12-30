@@ -57,40 +57,6 @@ jobs:
         with:
           version: 3.7.0
 
-      - name: Pull the pinned disposable sandbox image
-        run: docker pull node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
-
-      - name: Verify live OIDC identity and create real pre-start Docker evidence
-        env:
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_REF: ${{ github.ref }}
-          GITHUB_SHA: ${{ github.sha }}
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
-          RUNNER_TEMP: ${{ runner.temp }}
-          AUTONOMIQ_SANDBOX_IMAGE: node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          deno run --allow-env --allow-net=*.actions.githubusercontent.com,pipelines.actions.githubusercontent.com,token.actions.githubusercontent.com --allow-run=docker --allow-read --allow-write .github/agent-runner/create-live-oidc-sandbox-evidence.ts
-
-      - name: Create a real GitHub Artifact Attestation for the live OIDC sandbox evidence
-        id: live-attest
-        uses: actions/attest@v4
-        with:
-          subject-path: dist/autonomiq-live-oidc-sandbox-evidence.json
-          predicate-type: https://autonomiq.dev/attestation/sandbox-evidence/v1
-          predicate-path: dist/autonomiq-live-oidc-sandbox-predicate.json
-          show-summary: false
-          github-token: ${{ github.token }}
-
-      - name: Copy the live OIDC attestation bundle into the disposable local test input
-        run: |
-          cp "${{ steps.live-attest.outputs.bundle-path }}" dist/autonomiq-live-oidc-sandbox-attestation.json
-          test -s dist/autonomiq-live-oidc-sandbox-attestation.json
-          test -s dist/autonomiq-live-oidc-sandbox-evidence.json
-
       - name: Create a fresh isolated local Supabase project for same-run OIDC and Sigstore verification
         env:
           SUPABASE_TELEMETRY_DISABLED: "1"
@@ -129,6 +95,40 @@ jobs:
           done
           cat "${RUNNER_TEMP}/live-oidc-edge-serve.log"
           exit 1
+
+      - name: Pull the pinned disposable sandbox image
+        run: docker pull node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+
+      - name: Verify live OIDC identity and create real pre-start Docker evidence
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          AUTONOMIQ_SANDBOX_IMAGE: node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          deno run --allow-env --allow-net=*.actions.githubusercontent.com,pipelines.actions.githubusercontent.com,token.actions.githubusercontent.com --allow-run=docker --allow-read --allow-write .github/agent-runner/create-live-oidc-sandbox-evidence.ts
+
+      - name: Create a real GitHub Artifact Attestation for the live OIDC sandbox evidence
+        id: live-attest
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/autonomiq-live-oidc-sandbox-evidence.json
+          predicate-type: https://autonomiq.dev/attestation/sandbox-evidence/v1
+          predicate-path: dist/autonomiq-live-oidc-sandbox-predicate.json
+          show-summary: false
+          github-token: ${{ github.token }}
+
+      - name: Copy the live OIDC attestation bundle into the disposable local test input
+        run: |
+          cp "${{ steps.live-attest.outputs.bundle-path }}" dist/autonomiq-live-oidc-sandbox-attestation.json
+          test -s dist/autonomiq-live-oidc-sandbox-attestation.json
+          test -s dist/autonomiq-live-oidc-sandbox-evidence.json
 
       - name: Verify the same real OIDC token, Docker evidence and Sigstore bundle inside Edge Runtime
         env:
