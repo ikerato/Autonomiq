@@ -6,6 +6,7 @@ const {
   ALLOWED_BRANCH,
   validateDevelopmentTaskQueue,
 } = require("./task_queue.cjs");
+const { buildSingleWorkerPolicy } = require("./single_worker_execution_policy.cjs");
 
 const ALLOWED_REPOSITORY = "ikerato/Autonomiq";
 
@@ -15,13 +16,25 @@ function buildReadOnlyRunnerReport({ repository, branch, enabled, queue }) {
   if (branch !== ALLOWED_BRANCH) contextErrors.push("branch_not_allowed");
 
   const queueErrors = validateDevelopmentTaskQueue(queue, branch);
+  const singleWorkerPolicy = buildSingleWorkerPolicy({
+    enabled: false,
+    requestedAgents: 1,
+    maxConcurrentModelCalls: 1,
+    maxModelCallsPerRun: 3,
+    paidFallback: false,
+    retryOnQuotaExhaustion: false,
+    quotaVerified: false,
+    accountPlan: "unverified",
+  });
+  const workerPolicyErrors = singleWorkerPolicy.errors;
   const contextValid = contextErrors.length === 0;
   const queueValid = queueErrors.length === 0;
+  const workerPolicyValid = workerPolicyErrors.length === 0;
   const agentEnabled = enabled === "true";
 
   let state = "blocked";
   let reason = "invalid_context_or_queue";
-  if (contextValid && queueValid) {
+  if (contextValid && queueValid && workerPolicyValid) {
     state = "paused";
     reason = queue?.enabled !== true ? "queue_disabled" : agentEnabled ? "ready_for_read_only_validation" : "agent_disabled";
   }
@@ -31,6 +44,11 @@ function buildReadOnlyRunnerReport({ repository, branch, enabled, queue }) {
     branch: contextValid ? ALLOWED_BRANCH : "rejected",
     contextValid,
     queueValid,
+    workerPolicyValid,
+    singleWorkerPolicy,
+    agentCount: singleWorkerPolicy.requestedAgents ?? 0,
+    maxConcurrentModelCalls: singleWorkerPolicy.maxConcurrentModelCalls ?? 0,
+    modelCallsAllowed: singleWorkerPolicy.modelCallsAllowed === true,
     agentEnabled,
     queueEnabled: queue?.enabled === true,
     taskCount: Array.isArray(queue?.tasks) ? queue.tasks.length : 0,
@@ -41,7 +59,7 @@ function buildReadOnlyRunnerReport({ repository, branch, enabled, queue }) {
     executionAllowed: false,
     selectedTask: null,
     sideEffectsPerformed: false,
-    errors: [...contextErrors, ...queueErrors],
+    errors: [...contextErrors, ...queueErrors, ...workerPolicyErrors],
   };
 }
 
