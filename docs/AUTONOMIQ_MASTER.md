@@ -15892,3 +15892,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 
 - AUTONOMIQ branch checks #1605 (run 52656201658) completed SUCCESS on commit 2bd7ed791505e968baed5c43f167d411d91aeeb6: static checks, isolated PostgreSQL/integration tests and deployed TEST smoke passed; optional live OIDC proof was skipped.
 - Sigstore workflow #32 (run 52656201625) passed genuine Artifact Attestation generation, Deno verification and GitHub CLI identity/digest checks. Its local Edge Runtime job is still running through Supabase stack startup; the direct `@sigstore/verify` core has not yet been invoked at the time of this note.
+
+
+### Direct verifier Edge Runtime result and policy correction — 2026-12-30
+
+- Workflow #32 (run 52656201625) reached the local Supabase Edge Runtime, loaded the pinned official `trusted_root.json`, and successfully verified the genuine GitHub Artifact Attestation with `@sigstore/verify` (certificate chain, signer issuer/SAN, DSSE signature and transparency proof). The function then failed at the first negative test, `wrong_issuer`, because the fixture still passed the high-level `sigstore` option names (`certificateIssuer`/`certificateIdentityURI`) instead of the lower-level `Verifier` policy shape (`extensions.issuer`/`subjectAlternativeName`). This is a test-policy mapping error, not a failure of positive cryptographic verification.
+- Corrected the negative fixtures to use the documented `Verifier` policy fields. The next run (#33, triggered by commit `923297f297b8291c24fff803cd7ef26bd1a7d94f`) must demonstrate rejection of all nine negative cases before the Edge Runtime gate is green.
+- Positive Edge Runtime verification is now demonstrated once with a pinned trust-root snapshot. Production adoption remains gated on complete negative coverage and a controlled trusted-root refresh/provenance/validity process.
