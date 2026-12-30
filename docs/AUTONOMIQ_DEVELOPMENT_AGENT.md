@@ -16192,3 +16192,12 @@ CI #1781 (`52820246221`, HEAD `f7a49e25aed66ba1175c906d7500c92542c8c9ca`) passed
 `createProposalReviewRecord` now requires the exact base-file snapshot and independently reruns `applySingleFileProposalPreview` using the proposal, repository, branch, base SHA, task and base blob. It canonically compares the recomputed preview with the supplied preview and rejects any mismatch. The dry-run pipeline now passes the base snapshot. A regression test supplies forged preview content with a self-consistent Git blob SHA and confirms it is rejected because it was not derived from the exact base blob + unified diff.
 
 CI #1787 (`52821707802`, HEAD `8d57026c38ebf0acd9c07ee93c44c7d54564d2f4`) passed all 3 required jobs. Important boundary: recomputation occurs in the trusted local pipeline; the Edge ingestion handler does not independently fetch the GitHub base blob and reconstruct the diff. Human review must show both diff and preview. No remote changes, deployment, owner provisioning, task unblock or model calls.
+
+
+## Owner review packet inspection and preview digest validation — CI #1795 verified (2026-12-31)
+
+Added authenticated `action: "inspect"` to the owner approval handler. It returns a read-only packet containing the exact persisted proposal scope, unified diff, preview content, proposal/record/diff hashes and base/proposed Git blob hashes. Inspect does not issue or consume an approval nonce and always reports execution disabled. The Owner Control Plane UI still needs to call this action, visibly render diff + preview + hashes, and require a separate explicit owner action before calling `issue`; server-side inspection alone cannot prove the human read the packet.
+
+Stored review validation now recomputes the Git blob SHA-1 over `blob <byte-length>\\0<content>` and checks preview hunk count against the unified diff. Deno regressions cover exact packet fields, no RPC on inspect, and tampered preview content with a recomputed outer review-record hash.
+
+CI #1795 (`52863622936`, HEAD `0a1346a22cc8533c0d928ce4d8a8a741d0bf0aeb`) passed all 3 required jobs. No live owner approval, nonce issuance, endpoint deployment or remote migration. DEVAGENT-001 remains blocked; model calls zero.
