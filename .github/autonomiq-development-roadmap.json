@@ -408,7 +408,7 @@
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "Reusable workflow (`workflow_call`) on feature/auth-recovery-test. Caller is gated by explicit commit marker [run-live-oidc-sigstore-edge]. Caller and callee OIDC claims independently pinned; signer SAN pinned to callee reusable workflow. No main-branch change needed.",
     "workflowDispatchBlocker": "RESOLVED WITHOUT MAIN CHANGE: the existing feature-branch autonomiq-checks.yml now invokes autonomiq-development-agent.yml as a local reusable workflow (`workflow_call`) only when a push commit message contains [run-live-oidc-sigstore-edge]. GitHub OIDC policy binds workflow_ref to the exact caller autonomiq-checks.yml and job_workflow_ref/job_workflow_sha to the exact reusable autonomiq-development-agent.yml at the same feature ref/commit. The live reusable job has not yet been triggered.",
-    "safeNextStep": "Inspect workspace_patch_runner.cjs and workspace_patch_cycle.cjs for selector bypasses, source checkout mutation, path/symlink race and write-scope violations. Reuse existing protections and add only missing tests. Keep all execution/model gates off.",
+    "safeNextStep": "Design and test a separate disabled promotion contract: require an atomically consumed approval bound to exact proposal hash/base SHA/diff hash, revalidate current HEAD/task eligibility, write only to temporary branch; no push/merge/deploy.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -494,18 +494,15 @@
     },
     "latestBranchCheck": {
       "branch": "feature/auth-recovery-test",
-      "head": "65692382754d6c2f2241ca14567498c931ccc4f3",
+      "latestDocsHeadBeforeThisUpdate": "c75ba006eb5ac062e165bde4df2a057d88fa04d5",
+      "verifiedCodeHead": "ca1d5396e4f33ec69ef8d8df0ed942c4a1362447",
       "main": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
       "mainChanged": false,
-      "divergence": {
-        "aheadBy": 2931,
-        "behindBy": 5
-      },
-      "ciRun": 1740,
-      "ciRunId": 52784892399,
-      "ciConclusion": "success",
+      "latestCodeCiRun": 1743,
+      "latestCodeCiRunId": 52785633524,
+      "latestCodeCiConclusion": "success",
       "requiredJobsPassed": 3,
-      "optionalOidcJobs": "skipped_by_design"
+      "docsOnlyRunsSkipped": true
     },
     "lastAuditAppend": {
       "auditedAt": "2026-12-30",
@@ -583,7 +580,7 @@
         "noPaidServices": true
       }
     },
-    "latestVerifiedCodeHead": "025366aa27e50188145fdfe3570adb6613932e22",
+    "latestVerifiedCodeHead": "ca1d5396e4f33ec69ef8d8df0ed942c4a1362447",
     "singleAgentPolicy": {
       "architecture": "one_development_agent_with_sequential_specialized_roles",
       "requestedAgents": 1,
@@ -678,6 +675,50 @@
         "workspace E2E passed"
       ],
       "nextGate": "Audit proposal workspace write boundary and selector bypass paths; prove proposal changes remain temporary and allowlisted, never applied to source checkout."
+    },
+    "latestDocsHeadBeforeThisUpdate": "c75ba006eb5ac062e165bde4df2a057d88fa04d5",
+    "ownerApprovalBinding": {
+      "status": "audited",
+      "ciRun": 1743,
+      "ciRunId": 52785633524,
+      "ciConclusion": "success",
+      "requiredJobsPassed": 3,
+      "binding": [
+        "canonical proposal SHA-256 includes unifiedDiff and baseSha",
+        "repository",
+        "branch",
+        "path",
+        "authenticated owner subject",
+        "issuedAt and expiresAt",
+        "one-time nonce"
+      ],
+      "protections": [
+        "persisted review required",
+        "active platform_owner membership required",
+        "task must remain pending and path allowlisted",
+        "five-minute approval lifetime",
+        "HMAC signature",
+        "nonce stored hashed and atomically consumed",
+        "replay rejected"
+      ],
+      "tests": [
+        "Deno handler: tampered proposal rejected",
+        "Deno handler: tampered signature rejected before nonce consume",
+        "Deno handler: owner substitution rejected",
+        "Deno handler: expired/invalid scope rejected",
+        "Deno handler: replay rejected",
+        "SQL: nonce consumption is single-use"
+      ],
+      "promotionBoundary": {
+        "approvalIssueExecutionAllowed": false,
+        "approvalConsumeExecutionAllowed": false,
+        "sideEffectsPerformed": false,
+        "sourceWrite": false,
+        "commit": false,
+        "push": false,
+        "deploy": false
+      },
+      "nextGate": "Design (do not enable) a separate promotion operation requiring consumed approval bound to exact proposal hash/base SHA/diff hash, with current HEAD and task revalidation and temporary-branch-only writes. Push/merge/deploy remain separate explicit owner approvals."
     }
   },
   "phases": [
