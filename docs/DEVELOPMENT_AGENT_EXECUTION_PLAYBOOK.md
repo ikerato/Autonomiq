@@ -596,3 +596,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - The local Edge Runtime workflow incorrectly looked for both files under $RUNNER_TEMP/autonomiq-sigstore-fixture/dist/. Its preflight test -s therefore exited before request assembly and before the POST. The Edge Function did not receive the bundle. This explains the earlier #21/#23 symptoms as the same harness path defect; they were NOT Sigstore verifier failures and did NOT test compatibility.
 - Corrected the workflow to read the files directly from $RUNNER_TEMP/autonomiq-sigstore-fixture/. A new run is triggered by the workflow change. The local Supabase stack and function-serving steps have succeeded, but actual Edge Runtime verification remains NOT YET TESTED until the corrected run reaches the POST and passes the positive/negative suite.
 - Also aligned the fixture verifier with the already-proven Deno implementation: pass the DSSE statement payload as a Node Buffer to verify(bundle, data, options), and separately check the artifact's subject SHA-256 against the bytes. The negative suite now has nine asserted outcomes, including explicit wrong commit and wrong predicate repository checks.
+
+
+### CI and corrected local Edge Runtime run — 2026-12-30
+
+- AUTONOMIQ branch checks #1596 (run 52653553272) completed SUCCESS on commit 762f7242a8a0ef3e835bfbf9e306797f27a33a24. Static checks, isolated PostgreSQL/integration tests and deployed TEST smoke passed; optional live OIDC proof was skipped.
+- The first run after correcting artifact extraction paths is Sigstore workflow #28 (run 52653449007, commit 437c4e4219f752c36fa57ef36edf1e10835e7da0). Its genuine attestation generation and Deno verification job completed SUCCESS, including the negative checks. The local Edge Runtime job has started; at this update it is still in the local Supabase stack startup step. No Edge verification result yet.
+- TEST deployment workflows triggered by these commits were skipped; no production deployment occurred.
