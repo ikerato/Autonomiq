@@ -15983,3 +15983,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - El ledger de replay OIDC ya está diseñado e implementado en la migración `202612290006_platform_autonomy_runner_attestations.sql`: `jti` y `(run_id, run_attempt)` únicos, RPC service-role-only y política activa ligada al owner. La migración y el handler tienen pruebas locales/CI; la ingesta sigue feature-gated y no debe considerarse activada en Supabase remoto.
 - El único gate criptográfico pendiente de este bloque es la ejecución conjunta en un mismo run del workflow `autonomiq-development-agent.yml`: OIDC real + evidencia Docker host-side + Artifact Attestation + verificación Edge. El workflow está preparado y contract-checked en la rama feature, pero no se ha despachado porque GitHub exige que exista en la rama por defecto. No copiarlo a `main` sin autorización explícita.
 - Cola, writer, ejecución y side effects siguen desactivados. No se han realizado llamadas a Supabase remoto, migraciones, despliegues ni operaciones de producción.
+
+
+## Aislamiento y limpieza del workflow integrado — 2026-12-30
+
+- El workflow integrado ahora ejecuta `supabase stop --no-backup` en un paso `if: always()` para cerrar el stack Supabase local incluso si falla la prueba OIDC/Sigstore.
+- Se amplió `tests/development-agent-live-oidc-sigstore-edge.spec.cjs` para exigir el paso de teardown y su comando. No se añadió ninguna operación remota.
+- CI #1653 (`52736370336`, commit `d8621de62d51e0343862d3c356b8b8e9cb8f27ba`) está en ejecución; `deployed-test-smoke` ya terminó SUCCESS, mientras `static-checks` y `resend-postgres-isolated` siguen en curso. No declarar el commit validado hasta el resultado final.
