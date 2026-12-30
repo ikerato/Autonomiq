@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/autonomiq-sigstore-fixture.yml"
       - "scripts/sigstore/**"
+      - "tests/fixtures/sigstore-edge-runtime/**"
 
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
       - name: Check out the isolated feature branch
         uses: actions/checkout@v4
         with:
-          ref: feature/auth-recovery-test
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up Deno
@@ -67,6 +68,11 @@ jobs:
           predicate-path: dist/autonomiq-sigstore-predicate.json
           show-summary: false
           github-token: ${{ github.token }}
+
+      - name: Copy the real bundle into the disposable fixture artifact
+        run: |
+          cp "${{ steps.attest.outputs.bundle-path }}" dist/autonomiq-sigstore-attestation.json
+          test -s dist/autonomiq-sigstore-attestation.json
 
       - name: Verify the real bundle with pinned official Sigstore JavaScript in Deno
         env:
@@ -172,6 +178,103 @@ jobs:
           path: |
             dist/autonomiq-sigstore-fixture.json
             dist/autonomiq-sigstore-predicate.json
-            ${{ steps.attest.outputs.bundle-path }}
+            dist/autonomiq-sigstore-attestation.json
           if-no-files-found: error
           retention-days: 7
+
+  supabase-edge-runtime:
+    name: Verify the same bundle inside Supabase Edge Runtime (local only)
+    needs: real-artifact-attestation
+    if: github.repository == 'ikerato/Autonomiq' && github.ref == 'refs/heads/feature/auth-recovery-test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact attested commit without persisted credentials
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download the disposable attestation fixture and bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: autonomiq-sigstore-real-attestation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/autonomiq-sigstore-fixture
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+
+      - name: Create a fresh isolated local Supabase project
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+        run: |
+          set -euo pipefail
+          LOCAL_PROJECT="${RUNNER_TEMP}/autonomiq-sigstore-local"
+          mkdir -p "$LOCAL_PROJECT"
+          cd "$LOCAL_PROJECT"
+          supabase init
+          mkdir -p supabase/functions/sigstore-runtime-test
+          cp "$GITHUB_WORKSPACE/tests/fixtures/sigstore-edge-runtime/index.ts" supabase/functions/sigstore-runtime-test/index.ts
+          cat >> supabase/config.toml <<'EOF'
+          [functions.sigstore-runtime-test]
+          verify_jwt = false
+          EOF
+          test -s supabase/functions/sigstore-runtime-test/index.ts
+          echo "Local-only project created under $LOCAL_PROJECT; no remote link, token or project ref is used."
+
+      - name: Start only the local services required for the Edge Runtime
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}/autonomiq-sigstore-local"
+          supabase start -x studio,imgproxy,logflare,vector,mailpit,storage-api,realtime,postgres-meta,supavisor
+
+      - name: Verify the real bundle inside the Supabase Edge Runtime container
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          FIXTURE_DIR="$RUNNER_TEMP/autonomiq-sigstore-fixture"
+          BUNDLE_PATH="$FIXTURE_DIR/dist/autonomiq-sigstore-attestation.json"
+          ARTIFACT_PATH="$FIXTURE_DIR/dist/autonomiq-sigstore-fixture.json"
+          REQUEST_PATH="$RUNNER_TEMP/autonomiq-sigstore-edge-request.json"
+          test -s "$BUNDLE_PATH"
+          test -s "$ARTIFACT_PATH"
+          export BUNDLE_PATH ARTIFACT_PATH REQUEST_PATH
+          node <<'NODE'
+          const fs = require('node:fs');
+          const bundle = JSON.parse(fs.readFileSync(process.env.BUNDLE_PATH, 'utf8'));
+          const artifact = fs.readFileSync(process.env.ARTIFACT_PATH);
+          const body = {
+            bundle,
+            artifactBase64: artifact.toString('base64'),
+            expectedCommit: process.env.GITHUB_SHA,
+            expectedRef: process.env.GITHUB_REF,
+            expectedWorkflow: '.github/workflows/autonomiq-sigstore-fixture.yml'
+          };
+          fs.writeFileSync(process.env.REQUEST_PATH, JSON.stringify(body));
+          NODE
+          curl --fail-with-body --retry 30 --retry-connrefused --retry-delay 2 \
+            -H 'content-type: application/json' \
+            --data-binary "@$REQUEST_PATH" \
+            http://127.0.0.1:54321/functions/v1/sigstore-runtime-test \
+            | tee "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json"
+          jq -e '.verified == true and .runtime == "supabase-edge-runtime" and (.rejected | length == 8)' \
+            "$RUNNER_TEMP/autonomiq-sigstore-edge-result.json"
+
+      - name: Stop the disposable local Supabase stack
+        if: always()
+        env:
+          SUPABASE_TELEMETRY_DISABLED: "1"
+        run: |
+          if [ -d "${RUNNER_TEMP}/autonomiq-sigstore-local/supabase" ]; then
+            cd "${RUNNER_TEMP}/autonomiq-sigstore-local"
+            supabase stop --no-backup || true
+          fi
