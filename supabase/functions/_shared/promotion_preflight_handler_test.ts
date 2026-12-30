@@ -218,6 +218,15 @@ Deno.test("promotion preflight rejects stale branch HEAD", async () => {
   const result = await f.handler(request());
   assert(result.status === 409, "approved base must still be current HEAD");
 });
+Deno.test("promotion preflight rejects oversized bodies with a streaming byte limit", async () => {
+  const f = await fixture();
+  const result = await f.handler(request({
+    reviewId: "REV-PREFLIGHT-001",
+    approvalId: "APR-PREFLIGHT-001",
+    padding: "x".repeat(5000),
+  }));
+  assert(result.status === 400, "oversized request must be rejected before JSON validation");
+});
 Deno.test("promotion preflight rejects extra request fields", async () => {
   const f = await fixture();
   const result = await f.handler(request({ reviewId: "REV-PREFLIGHT-001", approvalId: "APR-PREFLIGHT-001", proposal }));
