@@ -43,7 +43,7 @@ try {
     const lifecycleCid = path.join(lifecycleRoot, "container.cid");
     const workspace = path.join(lifecycleRoot, "workspace");
     fs.mkdirSync(workspace);
-    fs.writeFileSync(lifecycleCid, id + "\\n");
+    fs.writeFileSync(lifecycleCid, id + "\n");
     const lifecycleCalls = [];
     const finalized = finalizeSandboxLifecycle({
       cidFile: lifecycleCid,
