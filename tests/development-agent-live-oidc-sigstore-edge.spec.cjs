@@ -35,7 +35,7 @@ assert.match(workflow, /supabase stop --no-backup/);
 assert.ok(workflow.indexOf("Serve the local same-run OIDC and Sigstore verifier") < workflow.indexOf("Verify live OIDC identity and create real pre-start Docker evidence"), "warm the local Edge Runtime before requesting the short-lived OIDC token");
 assert.doesNotMatch(workflow, /supabase functions deploy|supabase db push|SUPABASE_SERVICE_ROLE_KEY/);
 
-for (const claim of ["workflow_dispatch", "runId", "runAttempt", "workflowRef", "verifyGitHubActionsOidcToken"]) {
+for (const claim of ["push", "runId", "runAttempt", "workflowRef", "jobWorkflowRef", "verifyGitHubActionsOidcToken"]) {
   assert.ok(coordinator.includes(claim), "host coordinator must bind live OIDC claim: " + claim);
 }
 assert.match(coordinator, /createSandboxPreStartEvidence/);
