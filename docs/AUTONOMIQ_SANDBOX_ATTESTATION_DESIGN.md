@@ -116,3 +116,10 @@ The disposable local Edge Runtime is now initialized and warmed before requestin
 La verificación de una Artifact Attestation real dentro de Supabase Edge Runtime ya está demostrada en CI #33–#35 y CI #39. El test usa el bundle real generado por GitHub, evidencia de inspección Docker del host y el snapshot oficial fijado de Sigstore TUF; nueve mutaciones/casos negativos son rechazados. El snapshot no se actualiza mediante TUF en vivo.
 
 El workflow integrado de OIDC real + Docker host evidence + Artifact Attestation + Edge Runtime sigue siendo una capa adicional preparada en `autonomiq-development-agent.yml`, todavía no ejecutada. CI #1650 pasó 3/3 jobs obligatorios; el job opcional OIDC fue omitido. No activar ingesta, replay ledger remoto, queue, writer ni workers por el mero resultado de CI.
+
+
+## Caller/callee workflow identity binding — CI #1670 — 2026-12-30
+
+The integrated proof is now invoked as a local reusable workflow from the existing feature-branch checks workflow, gated by the explicit commit marker `[run-live-oidc-sigstore-edge]`. No default-branch modification is needed. The OIDC verifier independently pins caller `workflow_ref` to `autonomiq-checks.yml` and reusable `job_workflow_ref` + `job_workflow_sha` to `autonomiq-development-agent.yml` at the same feature ref/commit. The Sigstore signer identity is pinned to the reusable workflow. Docker evidence accepts only this exact caller/callee pair and `push` event.
+
+CI #1670 passed all 3 required jobs, including reusable identity tests and Sigstore verifier tests. The live integrated job was not run yet; the opt-in marker has not been used. Keep all remote ingestion and execution gates disabled.
