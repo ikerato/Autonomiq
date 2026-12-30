@@ -356,3 +356,10 @@ CI #1368 (commit 48a256d7262a8ed9cf11b3bfc82ea0fd97a2d105) passed 3/3 jobs. The 
 Implementado en la rama de trabajo, sin despliegue: la Edge Function existente `platform-owner-approval` acepta `{ action: "list" }`. Revalida sesión y membresía activa `platform_owner` en servidor y devuelve hasta 50 registros pendientes con metadata mínima. No incluye diff/preview ni payload completo; esos datos solo se obtienen mediante la acción `inspect` para un review ID concreto. La consulta está limitada a `ikerato/Autonomiq`, `feature/auth-recovery-test` y estado `awaiting_owner_review`.
 
 La nueva acción es de solo lectura y no emite ni consume aprobaciones, no cambia el estado de tareas y no ejecuta efectos secundarios. Se añadió un contrato estático CI. La consola web sigue sin estar implementada; tampoco se ha desplegado la función ni activado el flag. La validación CI del nuevo commit está pendiente.
+
+
+## Consola privada de supervisión — implementación inicial (2026-12-31)
+
+Añadida la página `owner-control.html` en la rama de trabajo. Utiliza la sesión Supabase existente y la clave publishable; la autorización real se delega a la Edge Function, que comprueba la membresía activa de platform owner. La página permite consultar propuestas pendientes e inspeccionar el diff. Presenta cinco idiomas (es/en/fr/it/de), utiliza `textContent` para contenido no confiable y no contiene botones ni llamadas para emitir o consumir aprobaciones.
+
+El contrato estático de la UI se ejecuta en CI. La consola aún no está desplegada ni integrada en el menú del dashboard. El endpoint permanece desactivado por feature flag y no se han realizado despliegues ni escrituras.
