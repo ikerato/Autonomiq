@@ -375,3 +375,12 @@ Las secciones históricas anteriores describen el estado de diseño de fechas pr
 La interfaz se ha ampliado en el commit `073ed23b210eaf690f8a7627a4b50e52cf873be5` para mostrar el paquete de revisión completo: resumen, diff, contenido de preview y hashes de propuesta/registro/diff/blobs. El test contractual se ha ampliado en `15f6163dc1022791d75bef7853e2f7f940e04163`. CI #1808 (run `52865794969`) está pendiente/en ejecución para validar estos cambios; no se consideran verificados hasta que termine correctamente.
 
 Sigue pendiente: read models autenticados para estado CI, agente/tareas, auditoría y roadmap; metadatos de fuente/actualización; navegación autenticada desde Settings. No desplegar ni enlazar la consola públicamente. Mantener `PLATFORM_OWNER_APPROVAL_ENABLED` desactivado, cola/IA/escrituras automáticas desactivadas y `DEVAGENT-001` bloqueada. No ejecutar migraciones remotas ni tocar producción.
+
+
+## Estado verificado posterior — 2026-12-31 (CI #1808)
+
+Esta actualización sustituye las afirmaciones históricas de la sección 2 que indicaban que OCP no estaba implementado. En la rama `feature/auth-recovery-test` existe una consola privada de solo lectura (`owner-control.html`) que reutiliza la sesión Supabase y consulta los endpoints owner-only `list` e `inspect`. El paquete inspeccionable muestra alcance, diff, preview y hashes de integridad; el contenido se representa mediante `textContent`. No hay controles de emisión/consumo de aprobación ni promoción en esta UI.
+
+CI #1808 (`52865794969`, código `073ed23b210eaf690f8a7627a4b50e52cf873be5`) terminó SUCCESS con los tres jobs obligatorios: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`. El job estático validó contratos de lista, UI y navegador; PostgreSQL aislado y smoke TEST también pasaron. Las pruebas autenticadas de Resend, Gemini y preferencias fueron omitidas en el smoke, y los jobs opcionales OIDC/Sigstore fueron omitidos; no deben interpretarse como revalidaciones.
+
+Límites actuales: la página permanece sin despliegue/enlace de producción; read models de CI/agente/tareas/auditoría/roadmap aún pendientes. Esos modelos deben ser autenticados server-side, de solo lectura, con fuente y frescura explícitas y sin secretos ni payloads sensibles. `DEVAGENT-001` sigue bloqueada; flags, ingesta, cola, writer, workers y llamadas de modelo siguen desactivados. No hubo cambios en `main` (`2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`), despliegue ni migración remota.
