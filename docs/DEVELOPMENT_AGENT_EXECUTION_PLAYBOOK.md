@@ -839,3 +839,10 @@ The real DEVAGENT-001 row is still blocked; the valid case uses a synthetic pend
 Review-record SHA-256 is now calculated and verified with recursive canonical JSON (sorted object keys, array order preserved) in Node and Edge. This prevents a false integrity failure when PostgreSQL JSONB returns object keys in a different order. Owner approval and promotion preflight both verify the persisted record hash. Tests simulate recursive JSONB key reordering and retain tamper rejection.
 
 CI #1770 / `52814073029` passed 3/3 required jobs, including Node and Deno tests and Edge type-check. No endpoint activation, owner provisioning, task unblock, model calls or external side effects. DEVAGENT-001 remains blocked.
+
+
+## Promotion preflight: bounded input and additional rejection tests (2026-12-30)
+
+The preflight handler now enforces a 4,000-byte request limit while streaming, cancels oversized bodies and rejects invalid UTF-8. It no longer buffers an unbounded chunked body before checking size. Added tests for expired approval, future consumed_at, mismatched approval ID, missing owner membership, GitHub API failure and oversized input. CI #1774 passed 3/3 required jobs.
+
+Keep endpoint disabled and DEVAGENT-001 blocked. No model calls or external effects.
