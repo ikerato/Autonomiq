@@ -110,6 +110,12 @@ async function main() {
     const evidencePath = join(Deno.cwd(), "dist", "autonomiq-live-oidc-sandbox-evidence.json");
     await Deno.mkdir(join(Deno.cwd(), "dist"), { recursive: true });
     await Deno.writeTextFile(evidencePath, canonical(result.envelope));
+    const predicatePath = join(Deno.cwd(), "dist", "autonomiq-live-oidc-sandbox-predicate.json");
+    await Deno.writeTextFile(predicatePath, JSON.stringify({
+      repository: identity.repository, ref: identity.ref, commit: identity.sha,
+      workflow: ".github/workflows/autonomiq-development-agent.yml", runId: identity.runId,
+      runAttempt: identity.runAttempt,
+    }));
     const tokenPath = join(runnerTemp, "autonomiq-live-oidc-token-" + runId + "-" + runAttempt + ".tmp");
     await Deno.writeTextFile(tokenPath, token, { mode: 0o600 });
     await Deno.chmod(tokenPath, 0o600);
