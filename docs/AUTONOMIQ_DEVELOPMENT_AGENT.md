@@ -15974,3 +15974,10 @@ CI #1670 (`52739128977`, commit `c371563e440d16bcb0238b87b8488c61474918a9`) pass
 CI #1671 (`52739850308`, `b7383600…`) triggered the reusable live job. Required CI jobs passed; the live job started disposable Supabase Edge, pulled the pinned Docker image and then failed before evidence creation with `github_oidc_request_url_untrusted`. Cleanup removed the token temp path and stopped local Supabase. No remote Supabase or deployment was used.
 
 Hardened the request URL check to permit canonical HTTPS port 443 while retaining exact GitHub OIDC hostname, HTTPS-only, no credentials/fragments and safe path shape. Failure diagnostics expose only sanitized URL metadata. Supabase local startup output is now redirected and local ephemeral `sb_publishable_` / `sb_secret_` values are redacted from failure tails. Contract tests require both protections. Await the next CI before claiming live OIDC success.
+
+
+## 2026-12-30 — Regional GitHub OIDC endpoint host identified
+
+CI #1675 (`52767021710`, `edb6d8db…`) failed before requesting the OIDC token because the runner supplied `run-actions-1-azure-eastus.actions.githubusercontent.com`, while the allowlist only accepted `pipelines.actions.githubusercontent.com`. The sanitized diagnostic exposed only protocol, hostname and boolean checks; no URL/token.
+
+The allowlist now accepts only `pipelines.actions.githubusercontent.com` or `run-actions-[a-z0-9-]+.actions.githubusercontent.com`, still requiring HTTPS, no credentials/fragments, safe path and default/443 port. A contract test covers the regional pattern. No attestation was created in #1675.
