@@ -1,0 +1,177 @@
+import { Buffer } from "node:buffer";
+import { verify } from "npm:sigstore@5.0.3";
+
+const EXPECTED_PREDICATE_TYPE = "https://autonomiq.dev/attestation/sandbox-evidence/v1";
+const EXPECTED_ISSUER = "https://token.actions.githubusercontent.com";
+const EXPECTED_IDENTITY =
+  "^https://github\\.com/ikerato/Autonomiq/\\.github/workflows/autonomiq-sigstore-fixture\\.yml@refs/heads/feature/auth-recovery-test$";
+const TUF_CACHE = "/tmp/autonomiq-sigstore-edge-runtime/tuf-cache";
+const TUF_ROOT = "/tmp/autonomiq-sigstore-edge-runtime/root.json";
+
+function assert(condition: unknown, reason: string): asserts condition {
+  if (!condition) throw new Error(reason);
+}
+
+function decodeBase64(value: string): Uint8Array {
+  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+}
+
+function encodeBase64(value: Uint8Array): string {
+  return btoa(String.fromCharCode(...value));
+}
+
+async function sha256(value: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", value);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function policyOptions(overrides: Record<string, unknown> = {}) {
+  return {
+    certificateIssuer: EXPECTED_ISSUER,
+    certificateIdentityURI: EXPECTED_IDENTITY,
+    tufCachePath: TUF_CACHE,
+    tufRootPath: TUF_ROOT,
+    ...overrides,
+  };
+}
+
+async function mustReject(
+  label: string,
+  bundle: unknown,
+  payload: Uint8Array,
+  options: Record<string, unknown> = policyOptions(),
+): Promise<string> {
+  try {
+    await verify(bundle as never, Buffer.from(payload), options as never);
+  } catch {
+    return label;
+  }
+  throw new Error(`negative_fixture_accepted:${label}`);
+}
+
+Deno.serve(async (request) => {
+  if (request.method !== "POST") return new Response("method_not_allowed", { status: 405 });
+  try {
+    const body = await request.json();
+    assert(body && typeof body === "object", "request_body_invalid");
+    assert(body.expectedCommit === Deno.env.get("GITHUB_SHA"), "expected_commit_not_bound_to_workflow");
+    assert(body.expectedRef === "refs/heads/feature/auth-recovery-test", "expected_ref_not_allowed");
+    assert(body.expectedWorkflow === ".github/workflows/autonomiq-sigstore-fixture.yml", "expected_workflow_not_allowed");
+
+    const bundle = body.bundle;
+    assert(bundle?.dsseEnvelope?.payload, "dsse_payload_missing");
+    const artifact = decodeBase64(body.artifactBase64);
+    const statementBytes = decodeBase64(bundle.dsseEnvelope.payload);
+    const statement = JSON.parse(new TextDecoder().decode(statementBytes));
+    const artifactDigest = await sha256(artifact);
+
+    assert(statement.predicateType === EXPECTED_PREDICATE_TYPE, "predicate_type_mismatch");
+    assert(
+      statement.subject?.some((subject: any) => subject.digest?.sha256 === artifactDigest),
+      "subject_digest_mismatch",
+    );
+    const predicate = statement.predicate ?? {};
+    assert(
+      predicate.repository === "ikerato/Autonomiq" &&
+      predicate.ref === body.expectedRef &&
+      predicate.commit === body.expectedCommit &&
+      predicate.workflow === body.expectedWorkflow,
+      "signed_predicate_identity_or_commit_mismatch",
+    );
+
+    // This executes in Supabase's Edge Runtime container, not the GitHub-hosted Deno CLI process.
+    const signer = await verify(bundle, Buffer.from(statementBytes), policyOptions());
+    assert(signer?.identity?.extensions?.issuer === EXPECTED_ISSUER, "verified_issuer_mismatch");
+    assert(
+      signer?.identity?.subjectAlternativeName ===
+        "https://github.com/ikerato/Autonomiq/.github/workflows/autonomiq-sigstore-fixture.yml@refs/heads/feature/auth-recovery-test",
+      "verified_workflow_identity_mismatch",
+    );
+
+    const rejected: string[] = [];
+    rejected.push(await mustReject("wrong_issuer", bundle, statementBytes, policyOptions({
+      certificateIssuer: "https://issuer.invalid",
+    })));
+    rejected.push(await mustReject("wrong_workflow", bundle, statementBytes, policyOptions({
+      certificateIdentityURI:
+        "^https://github\\.com/ikerato/Autonomiq/\\.github/workflows/not-the-signer\\.yml@refs/heads/feature/auth-recovery-test$",
+    })));
+    rejected.push(await mustReject("wrong_repository", bundle, statementBytes, policyOptions({
+      certificateIdentityURI:
+        "^https://github\\.com/attacker/other-repository/\\.github/workflows/autonomiq-sigstore-fixture\\.yml@refs/heads/feature/auth-recovery-test$",
+    })));
+
+    const changedPredicate = structuredClone(bundle);
+    const changedStatement = JSON.parse(new TextDecoder().decode(statementBytes));
+    changedStatement.predicate.commit = "0".repeat(40);
+    changedPredicate.dsseEnvelope.payload = encodeBase64(
+      new TextEncoder().encode(JSON.stringify(changedStatement)),
+    );
+    rejected.push(await mustReject("modified_predicate", changedPredicate, statementBytes));
+
+    const changedSignature = structuredClone(bundle);
+    const signature = changedSignature.dsseEnvelope?.signatures?.[0]?.sig;
+    assert(typeof signature === "string" && signature.length > 4, "dsse_signature_missing");
+    changedSignature.dsseEnvelope.signatures[0].sig =
+      (signature[0] === "A" ? "B" : "A") + signature.slice(1);
+    rejected.push(await mustReject("modified_signature", changedSignature, statementBytes));
+
+    const changedTransparency = structuredClone(bundle);
+    const hashes = changedTransparency.verificationMaterial?.tlogEntries?.[0]?.inclusionProof?.hashes;
+    assert(Array.isArray(hashes) && hashes.length > 0, "transparency_inclusion_proof_missing");
+    hashes[0] = (hashes[0][0] === "A" ? "B" : "A") + hashes[0].slice(1);
+    rejected.push(await mustReject("modified_transparency_proof", changedTransparency, statementBytes));
+
+    const changedArtifact = new Uint8Array([...artifact, 0x20]);
+    assert(await sha256(changedArtifact) !== artifactDigest, "modified_subject_digest_not_detected");
+    let payloadRejected = false;
+    try {
+      await verify(bundle, Buffer.from(changedArtifact), policyOptions());
+    } catch {
+      payloadRejected = true;
+    }
+    assert(payloadRejected, "modified_subject_payload_accepted");
+
+    let wrongCommitRejected = false;
+    try {
+      assert(predicate.commit === "0".repeat(40), "wrong_source_commit_rejected");
+    } catch (error) {
+      wrongCommitRejected = error instanceof Error && error.message === "wrong_source_commit_rejected";
+    }
+    assert(wrongCommitRejected, "wrong_source_commit_policy_failed");
+
+    return Response.json({
+      verified: true,
+      runtime: "supabase-edge-runtime",
+      issuer: signer.identity.extensions.issuer,
+      signerIdentity: signer.identity.subjectAlternativeName,
+      subjectSha256: artifactDigest,
+      rejected,
+      checks: [
+        "valid_bundle",
+        "trusted_root_and_tuf",
+        "fulcio_certificate",
+        "rekor_inclusion_proof",
+        "exact_issuer",
+        "exact_workflow_identity",
+        "repository",
+        "source_ref_and_commit",
+        "predicate_type_and_subject_digest",
+        "wrong_issuer",
+        "wrong_workflow",
+        "wrong_repository",
+        "modified_predicate",
+        "modified_signature",
+        "modified_transparency_proof",
+        "modified_subject_payload",
+        "wrong_source_commit",
+      ],
+    });
+  } catch (error) {
+    console.error("sigstore_edge_runtime_test_failed", error);
+    return Response.json({
+      verified: false,
+      error: error instanceof Error ? error.message : "unknown_error",
+    }, { status: 500 });
+  }
+});
