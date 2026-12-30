@@ -15965,3 +15965,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - CI #1644 (run `52732534985`, commit `b229242ba68b131d3bab8e7e1e680d128f6bcdb0`) pasó 3/3 trabajos obligatorios: static-checks, Resend/Postgres aislado y deployed TEST smoke. El check opcional OIDC fue omitido; por tanto CI valida el contrato y el type-check del coordinador, pero **no ejecutó el nuevo workflow dedicado**.
 - Bloqueo de ejecución: GitHub no permite `workflow_dispatch` de un workflow que aún no está registrado en la rama por defecto. No se ha copiado a `main` ni se ha modificado la rama de producción. Para completar la prueba real habrá que autorizar explícitamente la publicación controlada del workflow en `main`, o esperar a una vía de dispatch permitida por GitHub.
 - Estado: flujo implementado en la rama feature y contrato validado; prueba real OIDC + Docker + Sigstore + Edge en el workflow dedicado pendiente. Cola, writer, ingesta y workers siguen desactivados.
+
+
+## Hardening del workflow same-run — CI #1649 — 2026-12-30
+
+- Se eliminó la petición OIDC redundante: el workflow ahora solicita un único token efímero, después de preparar y arrancar el Edge Runtime local, para reducir el riesgo de expiración antes de la verificación.
+- Se amplió el timeout del job a 25 minutos para cubrir la inicialización de Supabase local. El token se escribe en `RUNNER_TEMP` con permisos `0600`, no se incorpora al bundle ni se sube a artifacts, y se elimina en un paso `if: always()`.
+- CI #1649 (run `52733844667`, commit `2c45396ba41b1ec5615bc040a0e3186abbf105f0`) terminó SUCCESS con 3/3 trabajos obligatorios: static-checks, Resend/Postgres aislado y deployed TEST smoke. El test nuevo de contrato pasó y el coordinador OIDC/Docker pasó `deno check`. El job OIDC opcional de `autonomiq-checks` se omitió.
+- La prueba dedicada no se ha ejecutado todavía. El bloqueo sigue siendo `workflow_dispatch` no disponible hasta que el workflow esté registrado en la rama por defecto. `main` no se ha tocado. Por tanto el gate queda preparado y contract-checked, no live-verified.
