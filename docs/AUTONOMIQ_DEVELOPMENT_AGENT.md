@@ -15981,3 +15981,12 @@ Hardened the request URL check to permit canonical HTTPS port 443 while retainin
 CI #1675 (`52767021710`, `edb6d8db…`) failed before requesting the OIDC token because the runner supplied `run-actions-1-azure-eastus.actions.githubusercontent.com`, while the allowlist only accepted `pipelines.actions.githubusercontent.com`. The sanitized diagnostic exposed only protocol, hostname and boolean checks; no URL/token.
 
 The allowlist now accepts only `pipelines.actions.githubusercontent.com` or `run-actions-[a-z0-9-]+.actions.githubusercontent.com`, still requiring HTTPS, no credentials/fragments, safe path and default/443 port. A contract test covers the regional pattern. No attestation was created in #1675.
+
+
+## 2026-12-30 — First real Artifact Attestation verified in Supabase Edge Runtime
+
+CI #1678 (`52767833713`, commit `d3087414…`) completed successfully: all 3 required jobs and the integrated reusable OIDC + Docker + Sigstore + local Supabase Edge Runtime job passed. The run obtained a real GitHub OIDC token, bound caller and reusable callee claims, created pre-start Docker evidence, generated a real `actions/attest@v4` Artifact Attestation, and verified the same token/evidence/bundle inside local Edge Runtime. Temporary token removal, evidence retention and local Supabase shutdown also passed.
+
+Downloaded artifact `autonomiq-live-oidc-sandbox-proof-52767833713-1` (ID `18248515879`, expires 2027-01-06). Canonical evidence SHA-256 `9be6cef56c4c1ed9ab1f30abe0a39c4aa4e8335852424f09d38defb215bf10c9` matches the signed statement subject digest. Docker evidence records network none, read-only rootfs, uid/gid 1000:1000, all capabilities dropped, non-privileged, 256 MiB memory and 64 PID limit. This proves positive verification only; it does not authorize agent execution or remote side effects.
+
+Added the next negative gate: eight independent tamper cases (evidence, repository, commit, workflow, run identity, subject digest, signature and transparency proof) must be rejected by the same Edge verifier. Changes are under CI #1682/#1683; not yet live-verified.
