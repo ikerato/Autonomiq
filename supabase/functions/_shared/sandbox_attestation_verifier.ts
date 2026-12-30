@@ -4,7 +4,7 @@ const ID = /^[A-Z0-9][A-Z0-9-]{7,63}$/;
 const TOP_KEYS = ["version","attestationId","repository","ref","commitSha","workflowRef","runId","runAttempt","containerIdHash","imageId","inspection","inspectionSha256","inspectedAt"] as const;
 
 export type VerifiedRunnerIdentity = {
-  repository: string; ref: string; sha: string; workflowRef: string;
+  repository: string; ref: string; sha: string; workflowRef: string; jobWorkflowRef?: string;
   runId: string; runAttempt: string; eventName: string;
 };
 
@@ -35,8 +35,16 @@ export async function verifySandboxInspectionEvidence(
   if (evidence.version !== 1 || typeof evidence.attestationId !== "string" || !ID.test(evidence.attestationId) ||
       evidence.repository !== identity.repository || evidence.ref !== identity.ref ||
       evidence.commitSha !== identity.sha || evidence.workflowRef !== identity.workflowRef ||
-      evidence.runId !== identity.runId || String(evidence.runAttempt) !== String(identity.runAttempt) ||
-      identity.eventName !== "workflow_dispatch") return { verified: false, reason: "sandbox_runner_identity_binding_failed" };
+      evidence.runId !== identity.runId || String(evidence.runAttempt) !== String(identity.runAttempt)) {
+    return { verified: false, reason: "sandbox_runner_identity_binding_failed" };
+  }
+  const directWorkflow = identity.eventName === "workflow_dispatch" &&
+    identity.workflowRef === "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test" &&
+    identity.jobWorkflowRef === undefined;
+  const reusableWorkflow = identity.eventName === "push" &&
+    identity.workflowRef === "ikerato/Autonomiq/.github/workflows/autonomiq-checks.yml@refs/heads/feature/auth-recovery-test" &&
+    identity.jobWorkflowRef === "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test";
+  if (!directWorkflow && !reusableWorkflow) return { verified: false, reason: "sandbox_runner_identity_binding_failed" };
   if (!SHA256.test(evidence.containerIdHash) || typeof evidence.imageId !== "string" ||
       !/^sha256:[a-f0-9]{64}$/.test(evidence.imageId) || !SHA256.test(evidence.inspectionSha256) ||
       !Number.isSafeInteger(evidence.inspectedAt) || evidence.inspectedAt < 0) {
