@@ -104,3 +104,10 @@ CI #1730 (`52783607214`, HEAD `4381348677a48629c7c7a472833bf1561878243d`) passed
 The canonical single-worker policy is now consumed by bootstrap, task snapshot and task selector. Invalid multi-agent/concurrent-call values block; sandbox entrypoint and host runner independently verify one agent, one concurrent call and zero model calls. The queue stays disabled and selection remains paused.
 
 CI #1740 (`52784892399`, HEAD `65692382754d6c2f2241ca14567498c931ccc4f3`) passed all required jobs 3/3. No model calls, writer activation, worker activation or production changes. Next gate: inspect proposal workspace write boundaries and selector bypass paths.
+
+
+## Owner approval is not execution permission (2026-12-30)
+
+The owner approval endpoint verifies a persisted review, active platform-owner identity, pending task, allowed path and canonical proposal hash (including unified diff and base SHA). It signs the scope to the authenticated owner and uses a hashed, atomically consumed nonce with replay protection. Issuance lifetime is five minutes. Tests cover tampering, expiry, owner substitution and replay.
+
+Both issue and consume keep `executionAllowed=false` and `sideEffectsPerformed=false`. No source mutation, commit, push, merge or deployment occurs. Any future promotion must be a separate disabled operation with exact proposal/diff hash binding and current HEAD/task revalidation. External actions remain separately authorized.
