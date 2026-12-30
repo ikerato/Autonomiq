@@ -134,3 +134,8 @@ CI #1761 passed 3/3 required jobs, including Deno type-check and handler tests. 
 All review-record hash producers/verifiers now use recursive canonical JSON serialization to tolerate PostgreSQL JSONB key reordering without weakening integrity. Owner approval and promotion preflight recompute the persisted record hash. Node/Deno regression tests simulate recursive key reordering; CI #1770 passed 3/3 required jobs.
 
 This does not enable execution: DEVAGENT-001 remains blocked, promotion preflight remains disabled, owner identity is not provisioned and model calls remain zero.
+
+
+## Preflight input boundary and rejection coverage (2026-12-30)
+
+Promotion preflight enforces a streaming 4,000-byte body cap and cancels oversized input; malformed UTF-8 is rejected. Negative tests cover expired/future-consumed approvals, approval ID mismatch, missing owner membership and GitHub API failure. CI #1774 passed 3/3 required jobs. Execution remains disabled, DEVAGENT-001 blocked and model calls zero.
