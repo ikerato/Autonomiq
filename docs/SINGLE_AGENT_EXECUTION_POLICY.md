@@ -154,3 +154,8 @@ CI now tests rejection of tampered Docker isolation evidence, sandbox evidence f
 ## Proposal preview provenance check (2026-12-30)
 
 Before a review record is created, the trusted pipeline recomputes preview from the exact base-file snapshot and unified diff and rejects any mismatch. Regression covers forged preview content with a valid self-consistent blob hash. CI #1787 passed 3/3 required jobs. Edge does not independently reconstruct the diff from GitHub; keep human review of both artifacts mandatory.
+
+
+## Owner review packet is read-only (2026-12-31)
+
+The owner approval handler exposes a read-only `inspect` action returning exact diff, preview and their binding hashes. It does not issue or consume approval nonces. Stored preview Git blob SHA-1 and hunk count are validated. UI must show diff and preview and require a separate explicit owner action. CI #1795 passed 3/3 required jobs. No live approval or execution; model hardlock remains active.
