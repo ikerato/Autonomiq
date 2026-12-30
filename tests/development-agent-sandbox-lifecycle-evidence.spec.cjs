@@ -2,8 +2,9 @@
 
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
+const { spawnSync: realSpawnSync } = require("node:child_process");
 const { buildSandboxLifecycleEvidence, canonical } = require("../scripts/development-agent/sandbox_lifecycle_evidence.cjs");
-const { classifySandboxExecution } = require("../scripts/development-agent/isolated_validation_runner.cjs");
+const { classifySandboxExecution, runIsolatedValidation, BRANCH, IMAGE, PROFILE, REPOSITORY } = require("../scripts/development-agent/isolated_validation_runner.cjs");
 
 const hash = (value) => crypto.createHash("sha256").update(value, "utf8").digest("hex");
 const base = {
@@ -65,3 +66,114 @@ for (const invalid of [
 ]) assert.throws(() => buildSandboxLifecycleEvidence(invalid));
 
 console.log("Sandbox host lifecycle evidence contract passed");
+
+function runInterruptedSandboxScenario(startResult) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "autonomiq-lifecycle-interruption-"));
+  const fixture = createGitCheckout(root, {});
+  const containerId = "c".repeat(64);
+  const imageId = "sha256:" + "d".repeat(64);
+  const baseImageEnv = [
+    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "NODE_VERSION=22.24.0",
+    "YARN_VERSION=1.22.22",
+  ];
+  const events = [];
+  let removed = false;
+  let createdCheckout = null;
+  let cidFile = null;
+  const spawn = (command, args, options) => {
+    events.push({ command, args: [...args] });
+    if (command !== "docker") return realSpawnSync(command, args, options);
+    if (args[0] === "image" && args[1] === "inspect" && args[2] === "--format" && args[3] === "{{.Id}}") {
+      return { status: 0, stdout: imageId, stderr: "" };
+    }
+    if (args[0] === "image" && args[1] === "inspect" && args[2] === "--format" && args[3] === "{{json .RepoDigests}}") {
+      return { status: 0, stdout: JSON.stringify([IMAGE]), stderr: "" };
+    }
+    if (args[0] === "image" && args[1] === "inspect" && args[2] === imageId) {
+      return { status: 0, stdout: JSON.stringify([{ Config: { Env: baseImageEnv } }]), stderr: "" };
+    }
+    if (args[0] === "create") {
+      const cidIndex = args.indexOf("--cidfile");
+      assert.ok(cidIndex >= 0 && args[cidIndex + 1], "Docker create must receive a cidfile");
+      cidFile = args[cidIndex + 1];
+      const mount = args.find((value) => value.startsWith("type=bind,src="));
+      assert.ok(mount, "Docker create must include the isolated checkout mount");
+      createdCheckout = mount.slice("type=bind,src=".length).split(",dst=/repo,readonly")[0];
+      fs.writeFileSync(cidFile, containerId + "\\n", { mode: 0o600 });
+      return { status: 0, stdout: containerId, stderr: "" };
+    }
+    if (args[0] === "inspect" && args[1] === containerId && !removed) {
+      const userIndex = events.findLastIndex((event) => event.command === "docker" && event.args[0] === "create");
+      const createArgs = events[userIndex].args;
+      const user = createArgs[createArgs.indexOf("--user") + 1];
+      const commitEnv = createArgs.find((value) => value.startsWith("AUTONOMIQ_CHECKOUT_EXPECTED_SHA="));
+      const inspection = [{
+        Id: containerId,
+        Image: imageId,
+        Config: {
+          Image: imageId, User: user, WorkingDir: "/repo",
+          Cmd: ["node", "scripts/development-agent/sandbox_validation_entrypoint.cjs", PROFILE],
+          Env: [...baseImageEnv, "HOME=/tmp", commitEnv],
+        },
+        HostConfig: {
+          NetworkMode: "none", ReadonlyRootfs: true, Privileged: false,
+          CapDrop: ["ALL"], SecurityOpt: ["no-new-privileges"],
+          PidsLimit: 64, Memory: 256 * 1024 * 1024, NanoCpus: 1_000_000_000,
+          Tmpfs: { "/tmp": "rw,noexec,nosuid,nodev,size=32m" },
+          PidMode: "", IpcMode: "private", CgroupnsMode: "private", Devices: [], Binds: [],
+        },
+        State: { Status: "created", Running: false },
+        Mounts: [{ Type: "bind", Source: createdCheckout, Destination: "/repo", RW: false }],
+      }];
+      return { status: 0, stdout: JSON.stringify(inspection), stderr: "" };
+    }
+    if (args[0] === "start" && args[1] === "--attach" && args[2] === containerId) return startResult;
+    if (args[0] === "rm" && args[1] === "--force" && args[2] === containerId) {
+      removed = true;
+      return { status: 0, stdout: containerId, stderr: "" };
+    }
+    if (args[0] === "inspect" && args[1] === containerId && removed) {
+      return { status: 1, stdout: "", stderr: "Error: No such object: " + containerId };
+    }
+    throw new Error("unexpected_mocked_docker_command:" + args.join(" "));
+  };
+  try {
+    const report = runIsolatedValidation({
+      enabled: true, repository: REPOSITORY, branch: BRANCH,
+      commitSha: fixture.commitSha, repositoryRoot: root, profile: PROFILE,
+    }, { spawnSyncImpl: spawn });
+    return { report, events, cidFile };
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+for (const [name, startResult] of [
+  ["timeout", { status: null, signal: "SIGTERM", error: { code: "ETIMEDOUT" }, stdout: "", stderr: "" }],
+  ["cancellation", { status: null, signal: "SIGTERM", error: { code: "UNKNOWN" }, stdout: "", stderr: "" }],
+]) {
+  const interrupted = runInterruptedSandboxScenario(startResult);
+  const report = interrupted.report;
+  assert.equal(report.success, false, name + " must never be treated as a successful validation");
+  assert.equal(report.state, "blocked", name + " must fail closed");
+  assert.equal(report.executionAllowed, false);
+  assert.equal(report.sideEffectsPerformed, false);
+  assert.ok(report.errors.includes("sandbox_execution_interrupted"), name + " must be recorded as interrupted");
+  assert.equal(report.cleanupEvidence.containerAbsent, true, name + " must force-remove the container");
+  assert.equal(report.cleanupEvidence.cidFileRemoved, true, name + " must remove the cidfile");
+  assert.equal(report.cleanupEvidence.workspaceRemoved, true, name + " must remove the temporary workspace");
+  assert.equal(report.lifecycleEvidence.lifecycleComplete, false, name + " without post-run inspect must remain incomplete");
+  assert.equal(report.lifecycleEvidence.postRunObserved, false);
+  assert.equal(report.lifecycleEvidence.postRunInspectionSha256, null);
+  const startIndex = interrupted.events.findIndex((event) =>
+    event.command === "docker" && event.args[0] === "start");
+  const removeIndex = interrupted.events.findIndex((event) =>
+    event.command === "docker" && event.args[0] === "rm" && event.args[1] === "--force");
+  const absenceCheckIndex = interrupted.events.findIndex((event, index) =>
+    index > removeIndex && event.command === "docker" && event.args[0] === "inspect");
+  assert.ok(startIndex >= 0 && removeIndex > startIndex && absenceCheckIndex > removeIndex,
+    name + " must force-remove the interrupted container and verify absence in order");
+}
+console.log("Sandbox timeout/cancellation cleanup ordering contract passed");
+
