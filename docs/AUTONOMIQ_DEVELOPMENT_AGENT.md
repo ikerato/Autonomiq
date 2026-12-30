@@ -15925,3 +15925,10 @@ Limitación importante: el artefacto firmado del CI #38 es una fixture JSON, no 
 CI #39 (`52729486563`, commit `4df8dc11f50b7196d07feaa4feecd5948e1037f7`) completó SUCCESS. El coordinador del host creó un contenedor Docker real, inspeccionó su configuración antes de arrancarlo, validó el perfil y produjo el envelope canónico. GitHub firmó ese archivo mediante Artifact Attestations. El segundo job verificó el mismo bundle dentro de Supabase Edge Runtime local: `verified=true`, `sandboxEvidenceSigstoreVerified=true` y nueve negativos rechazados. El contenedor no se arrancó y fue eliminado.
 
 CI #1632 (`52729486529`) pasó también los tres trabajos obligatorios. Esta prueba cierra host Docker → bundle Sigstore → Edge Runtime local, pero no la ingesta OIDC completa: se utilizó el workflow signer de fixture, mientras que la política de ingestión solo acepta `autonomiq-development-agent.yml`. No hubo token OIDC real enviado al handler, llamada a Supabase remoto ni ejecución de tareas. La siguiente etapa es portar el mismo flujo al workflow dedicado y probar OIDC+Sigstore en el mismo run, sin activar la ingesta.
+
+
+## 2026-12-30 — Same-run OIDC + Docker + Sigstore workflow prepared
+
+El workflow dedicado ahora contiene el recorrido completo en una única ejecución `workflow_dispatch`: token OIDC verificado con audiencia y claims fijados → coordinador Docker host pre-start → envelope canónico → GitHub Artifact Attestation → verificación conjunta de token, evidencia Docker y bundle Sigstore dentro de un Supabase Edge Runtime local. El token se conserva solo en un fichero temporal protegido del runner y se elimina al finalizar; no se sube a artifacts.
+
+CI #1644 (`52732534985`, commit `b229242ba68b131d3bab8e7e1e680d128f6bcdb0`) pasó los tres trabajos obligatorios, incluido el nuevo test de contrato y el type-check del coordinador. La ejecución dedicada no se ha lanzado: GitHub exige que el workflow_dispatch exista en la rama por defecto. No se ha modificado `main`; la cola, ingesta, writer y workers siguen apagados. La prueba criptográfica conjunta real queda pendiente de una vía autorizada para despachar el workflow.
