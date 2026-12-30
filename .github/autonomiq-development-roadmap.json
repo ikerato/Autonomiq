@@ -51,25 +51,32 @@
     "oidcEventBinding": "offline handoff now rejects push and requires workflow_dispatch; migration 006 already requires workflow_dispatch; dedicated live workflow proof remains unverified",
     "lastCiVerification": [
       {
-        "run": 1544,
-        "id": 52641384980,
-        "status": "completed",
-        "conclusion": "success",
-        "sha": "a274df0884e915d79aebd248bd2ff65bc1336e57"
+        "run": 1548,
+        "id": 52643327752,
+        "status": "in_progress",
+        "conclusion": null,
+        "sha": "000850399249d2a5489cb9254dff6b5f65fde926"
       },
       {
-        "run": 1543,
-        "id": 52641085515,
-        "status": "completed",
-        "conclusion": "failure",
-        "sha": "81e4cb1b4865e34e153ec12bc2d1b02d291ee741"
+        "run": 1547,
+        "id": 52643229309,
+        "status": "in_progress",
+        "conclusion": null,
+        "sha": "4a67333e1c45644a04cdcd487ded4d3b5469cbc3"
       },
       {
-        "run": 1542,
-        "id": 52640987548,
+        "run": 1546,
+        "id": 52643175672,
         "status": "completed",
         "conclusion": "success",
-        "sha": "2bbb1dd492c7b33bc8bf3fa7d30cded2152f477f"
+        "sha": "4e12f47bca1c597b3214ee9a35bbe97a62e200a6"
+      },
+      {
+        "run": 1545,
+        "id": 52642463695,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "658563f3f8181db05d7496778dafe38e1277a77e"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
@@ -84,9 +91,10 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "d36f6d08cccdab85942d1259afe547bab756f37f",
+    "latestBranchHead": "fa6585f108e997c2cfc581ee91ccb0ea8d44aab9",
     "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim.",
-    "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion"
+    "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion",
+    "sandboxHostCoordinator": "new host-side coordinator primitive create->inspect->fail-closed validate->build v1 envelope; mocked Docker contract test wired into CI; deliberately does not start or submit; live workflow and OIDC identity handoff not integrated"
   },
   "phases": [
     {
