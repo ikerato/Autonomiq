@@ -77,6 +77,8 @@ jobs:
 
       - name: Verify live OIDC workflow and complete development roadmap contract
         run: node tests/development-agent-live-oidc-workflow.spec.cjs
+      - name: Verify same-run live OIDC, Docker evidence and Sigstore Edge proof contract
+        run: node tests/development-agent-live-oidc-sigstore-edge.spec.cjs
 
       - name: Verify dependency-aware autonomous roadmap planner
         run: node tests/development-agent-roadmap-planner.spec.cjs
@@ -231,7 +233,7 @@ jobs:
         run: node tests/development-agent-workers-ai-benchmark-pipeline.spec.cjs
 
       - name: Type-check and test server-side autonomy, OIDC verification and proposal ingestion
-        run: deno check .github/agent-runner/verify-live-oidc.ts .github/agent-runner/verify-live-oidc-push.ts supabase/functions/_shared/autonomy_policy_handler.ts supabase/functions/platform-autonomy-policy/index.ts supabase/functions/_shared/autonomy_policy_handler_test.ts supabase/functions/_shared/github_actions_oidc_verifier.ts supabase/functions/_shared/github_actions_oidc_verifier_test.ts supabase/functions/_shared/autonomy_policy_oidc_attestation_test.ts supabase/functions/_shared/proposal_ingest_handler.ts supabase/functions/platform-proposal-ingest/index.ts supabase/functions/platform-proposal-ingest-oidc/index.ts supabase/functions/_shared/proposal_ingest_handler_test.ts supabase/functions/_shared/proposal_oidc_ingest_handler_test.ts supabase/functions/_shared/sandbox_attestation_verifier.ts tests/sandbox-attestation-verifier.spec.ts && deno test tests/sandbox-attestation-verifier.spec.ts supabase/functions/_shared/autonomy_policy_handler_test.ts supabase/functions/_shared/github_actions_oidc_verifier_test.ts supabase/functions/_shared/autonomy_policy_oidc_attestation_test.ts supabase/functions/_shared/proposal_ingest_handler_test.ts supabase/functions/_shared/proposal_oidc_ingest_handler_test.ts
+        run: deno check .github/agent-runner/verify-live-oidc.ts .github/agent-runner/create-live-oidc-sandbox-evidence.ts .github/agent-runner/verify-live-oidc-push.ts supabase/functions/_shared/autonomy_policy_handler.ts supabase/functions/platform-autonomy-policy/index.ts supabase/functions/_shared/autonomy_policy_handler_test.ts supabase/functions/_shared/github_actions_oidc_verifier.ts supabase/functions/_shared/github_actions_oidc_verifier_test.ts supabase/functions/_shared/autonomy_policy_oidc_attestation_test.ts supabase/functions/_shared/proposal_ingest_handler.ts supabase/functions/platform-proposal-ingest/index.ts supabase/functions/platform-proposal-ingest-oidc/index.ts supabase/functions/_shared/proposal_ingest_handler_test.ts supabase/functions/_shared/proposal_oidc_ingest_handler_test.ts supabase/functions/_shared/sandbox_attestation_verifier.ts tests/sandbox-attestation-verifier.spec.ts && deno test tests/sandbox-attestation-verifier.spec.ts supabase/functions/_shared/autonomy_policy_handler_test.ts supabase/functions/_shared/github_actions_oidc_verifier_test.ts supabase/functions/_shared/autonomy_policy_oidc_attestation_test.ts supabase/functions/_shared/proposal_ingest_handler_test.ts supabase/functions/_shared/proposal_oidc_ingest_handler_test.ts
 
 
       - name: Verify atomic OIDC proposal ingestion migration contract
