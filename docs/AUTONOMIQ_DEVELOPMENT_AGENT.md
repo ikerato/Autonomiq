@@ -16062,3 +16062,13 @@ CI #1694 (`52777052269`, commit `025366aa27e50188145fdfe3570adb6613932e22`) pass
 Eight live mutations were rejected inside Edge Runtime: altered evidence digest, repository claim, commit claim, workflow claim, run identity, subject digest, signature, and Rekor Merkle inclusion path. The artifact subject digest matches the downloaded evidence file SHA-256. Fulcio certificate SAN is the exact reusable workflow identity. The token was removed and local Supabase stopped. No remote Supabase, migration, deployment, repository write permission, queue, writer or worker execution occurred.
 
 Trust-root mode remains `pinned_snapshot_not_live_tuf`; this is not production-ready trust-root refresh. CI #1698 and #1699 passed required jobs after the proof, but skipped the optional integrated proof. Keep autonomous ingestion and all execution gates disabled. Next gate: trust-root lifecycle audit, package provenance/transitive pinning and `validFor` expiry coverage.
+
+## Sandbox lifecycle verification update — 2026-12-30
+
+Revisión de duplicados completada: source snapshot, temporary workspace, allowlisted single-file patch, source immutability, read-only Docker validation, normal pre/post inspect y cleanup ya existían; no se reimplementaron.
+
+Se añadió `sandbox_lifecycle_evidence.cjs` y se integró con `isolated_validation_runner.cjs`. El host ahora verifica Docker absence con inspect independiente tras rm, además de cidfile y temp-root removal; el reporte enlaza hash pre-start, post-run, commit, container ID hash y outcome. Timeout/interrupción sin post-run inspect se registra incompleto y queda bloqueado. Dos pruebas nuevas llevan el perfil de 31 a 33 y se ejecutan dentro del sandbox de validación.
+
+En CI #1710 (`52780302408`, HEAD `992af587...`) el host-inspected runner contract, las 33 pruebas dentro del contenedor read-only y el E2E workspace cycle han pasado. El workflow completo sigue en curso; no declarar el gate global superado hasta ver 3/3 jobs.
+
+Mantener un único agente, sin llamadas de modelo, sin fallback pagado y sin activar writer/queue/workers.
