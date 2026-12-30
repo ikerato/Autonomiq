@@ -35,6 +35,7 @@ assert.match(workflow, /supabase stop --no-backup/);
 assert.match(workflow, /Disposable local Supabase services started successfully; local generated keys were not printed/);
 assert.match(workflow, /REDACTED_LOCAL_KEY/);
 assert.match(fs.readFileSync(".github/agent-runner/create-live-oidc-sandbox-evidence.ts", "utf8"), /url\.port !== "443"/);
+assert.match(fs.readFileSync(".github/agent-runner/create-live-oidc-sandbox-evidence.ts", "utf8"), /run-actions-\[a-z0-9-\]/);
 assert.ok(workflow.indexOf("Serve the local same-run OIDC and Sigstore verifier") < workflow.indexOf("Verify live OIDC identity and create real pre-start Docker evidence"), "warm the local Edge Runtime before requesting the short-lived OIDC token");
 assert.doesNotMatch(workflow, /supabase functions deploy|supabase db push|SUPABASE_SERVICE_ROLE_KEY/);
 
