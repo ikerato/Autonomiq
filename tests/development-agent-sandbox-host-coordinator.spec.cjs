@@ -25,7 +25,7 @@ const inspection = {
   Mounts: [{ Type: "bind", Source: "/tmp/workspace", Destination: "/workspace", RW: true }],
   State: { Status: "created", Running: false },
 };
-const expected = { containerId, imageId, user: "1000:1000", workspacePath: "/tmp/workspace", command: ["node", "-e", "probe"] };
+const expected = { imageId, user: "1000:1000", workspacePath: "/tmp/workspace", command: ["node", "-e", "probe"] };
 const calls = [];
 const spawnSyncImpl = (command, args) => {
   calls.push({ command, args });
@@ -48,6 +48,7 @@ assert.equal(result.submitted, false);
 assert.equal(result.sideEffectsPerformed, false);
 assert.deepEqual(calls.map(x => x.args[0]), ["create", "inspect"]);
 assert.equal(calls.some(x => x.args[0] === "start"), false);
+assert.equal(result.envelope.containerIdHash, crypto.createHash("sha256").update(containerId).digest("hex"), "coordinator must bind the ID returned by docker create");
 assert.equal(result.envelope.inspectionSha256, crypto.createHash("sha256").update(
   require("../scripts/development-agent/sandbox_evidence_envelope.cjs").canonical(inspection), "utf8"
 ).digest("hex"));
