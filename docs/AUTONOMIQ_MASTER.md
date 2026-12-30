@@ -16029,3 +16029,16 @@ Tras el hardening del endpoint OIDC y el redaction de claves locales, el commit 
 La segunda ejecución (CI #1675, `52767021710`, commit `edb6d8db…`) volvió a detenerse antes de pedir el token, pero ahora el diagnóstico sanitizado identificó el host real: `run-actions-1-azure-eastus.actions.githubusercontent.com`. La allowlist anterior solo admitía `pipelines.actions.githubusercontent.com`; no era un fallo de token, firma ni attestation.
 
 Se amplió la allowlist a dos patrones cerrados: `pipelines.actions.githubusercontent.com` y `run-actions-[a-z0-9-]+.actions.githubusercontent.com`, siempre con HTTPS, sin credenciales/fragmentos y con puerto implícito o 443. Se añadió test de contrato para el patrón regional. Los logs de Supabase local siguen redacted. El próximo CI debe verificar el nuevo patrón antes de una nueva activación real.
+
+
+## Primera attestación Sigstore real verificada dentro de Edge — CI #1678 — 2026-12-30
+
+**Hito superado:** CI #1678 (`52767833713`) terminó `success`; 3/3 jobs obligatorios y el job integrado reusable OIDC + Docker + Sigstore + Supabase Edge Runtime local completaron correctamente.
+
+La secuencia real del job fue: emitir y verificar token GitHub OIDC; comprobar caller `autonomiq-checks.yml` y reusable callee `autonomiq-development-agent.yml` más SHA; crear evidencia Docker pre-start con imagen fijada; generar Artifact Attestation real mediante `actions/attest@v4`; copiar el bundle; verificar en Supabase Edge local el mismo token, evidencia y bundle Sigstore; conservar evidencia no secreta; eliminar token temporal; detener Supabase local. Todas las etapas quedaron `success`.
+
+Se descargó e inspeccionó el artefacto `autonomiq-live-oidc-sandbox-proof-52767833713-1` (artifact ID `18248515879`, retención hasta 2027-01-06). Contiene evidencia, predicate y bundle. Se comprobó localmente que SHA-256 de la evidencia canonicalizada es `9be6cef56c4c1ed9ab1f30abe0a39c4aa4e8335852424f09d38defb215bf10c9`, igual al subject digest del statement firmado. La evidencia registra `NetworkMode=none`, `ReadonlyRootfs=true`, `User=1000:1000`, `CapDrop=ALL`, `Privileged=false`, memoria 256 MiB y PIDs 64. Commit probado: `d3087414cb9beb6f4027e8dd9fee1a0e3200d162`.
+
+**Límite:** esto demuestra verificación positiva de una attestación real en el Edge Runtime local, no habilita ejecución de agentes, ingesta remota ni escrituras. La cola, writer y workers siguen desactivados.
+
+Siguiente gate añadido: probar dentro del mismo Edge Runtime que una attestación válida deja de aceptarse cuando se altera evidencia/digest, repositorio, commit, workflow, run identity, subject digest, firma o prueba de transparencia. Se añadieron ocho mutaciones negativas al fixture local y al script de CI; CI #1682/#1683 está validando esos cambios. No considerar este gate superado hasta una ejecución real que muestre las ocho negativas rechazadas.
