@@ -408,7 +408,7 @@
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "Reusable workflow (`workflow_call`) on feature/auth-recovery-test. Caller is gated by explicit commit marker [run-live-oidc-sigstore-edge]. Caller and callee OIDC claims independently pinned; signer SAN pinned to callee reusable workflow. No main-branch change needed.",
     "workflowDispatchBlocker": "RESOLVED WITHOUT MAIN CHANGE: the existing feature-branch autonomiq-checks.yml now invokes autonomiq-development-agent.yml as a local reusable workflow (`workflow_call`) only when a push commit message contains [run-live-oidc-sigstore-edge]. GitHub OIDC policy binds workflow_ref to the exact caller autonomiq-checks.yml and job_workflow_ref/job_workflow_sha to the exact reusable autonomiq-development-agent.yml at the same feature ref/commit. The live reusable job has not yet been triggered.",
-    "safeNextStep": "Design and test the actual execution sandbox lifecycle without enabling the writer: read-only/controlled source snapshot, isolated writable scratch space, start/exit/timeout observation, cleanup proof, and host-generated attestation. Keep OIDC ingestion, queue and workers disabled.",
+    "safeNextStep": "Design and validate a full sandbox execution lifecycle offline: immutable/read-only source checkout, separate minimal writable scratch workspace, host-observed start/exit/timeout, verified cleanup and attested lifecycle. Do not enable writer, queue, workers or remote OIDC ingestion.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -434,7 +434,7 @@
     "lastTrustRootAuditRunId": 52659011412,
     "sandboxSigstoreEvidenceBinding": "PASS: CI #39 (run 52729486563) used actual Docker host coordinator output, signed canonical evidence file with GitHub Artifact Attestation, and verified same bundle in local Supabase Edge Runtime. All nine negative cases rejected. CI #1632 (run 52729486529) passed 3/3 required jobs. No container start, remote Supabase, remote migration, proposal submission or worker execution.",
     "branchHeadTracking": "Read the live feature/auth-recovery-test ref from GitHub when starting a session; do not store the roadmap's own commit SHA here because each roadmap update advances the branch. Last code commit validated: 4df8dc11f50b7196d07feaa4feecd5948e1037f7.",
-    "sameRunOidcSigstoreWorkflow": "LIVE POSITIVE AND NEGATIVE PROOF PASSED in CI #1694. Real GitHub OIDC token + exact caller/callee/workflow SHA + actual Docker pre-start inspection + real Artifact Attestation + local Supabase Edge verification; valid bundle accepted and all 8 independent mutations rejected including inclusionProof.hashes[0]. Artifact 18252960071, subject SHA256 0dd3a073ee99b0e59125ff73508428779b71d227a640c45774b1218954907aca. Container stayed created/not started; /workspace bind RW; executionAllowed=false. Separate workflow_dispatch identity proof still not validated.",
+    "sameRunOidcSigstoreWorkflow": "LIVE POSITIVE AND NEGATIVE PROOF PASSED in CI #1694. Real OIDC, reusable caller/callee binding, Docker pre-start inspection, genuine Artifact Attestation and local Edge verification. Original valid bundle accepted and 8/8 negative mutations rejected including actual Merkle audit-path hashes[0]. Container was not started; /workspace bind is RW; this does not prove execution sandbox.",
     "liveOidcFirstAttempt": {
       "run": 1671,
       "id": 52739850308,
@@ -466,7 +466,12 @@
       "artifactName": "autonomiq-live-oidc-sandbox-proof-52777052269-1",
       "artifactExpiresAt": "2027-01-06T15:08:35Z",
       "canonicalEvidenceSha256": "0dd3a073ee99b0e59125ff73508428779b71d227a640c45774b1218954907aca",
-      "scope": "OIDC + caller/callee binding + Docker pre-start evidence + real Artifact Attestation + local Edge verification. Docker object state created/not running; /workspace bind RW.",
+      "digestMatchesSignedSubject": true,
+      "scope": "Real GitHub OIDC + exact caller/callee + actual Docker pre-start inspection + real Artifact Attestation + local Supabase Edge verification; valid bundle accepted; eight negative mutations including inclusionProof.hashes[0] rejected.",
+      "container": "created_not_started",
+      "workspaceMount": "/workspace_bind_RW",
+      "tokenRemoved": true,
+      "localSupabaseStopped": true,
       "remoteEffects": false,
       "executionAllowed": false,
       "sideEffectsPerformed": false
@@ -478,7 +483,7 @@
       "status": "completed",
       "conclusion": "success",
       "negativeCasesPassed": 8,
-      "note": "All eight independent tampering cases rejected by local Edge Runtime in the same live run."
+      "note": "All eight tampering cases rejected by local Edge Runtime in the same live run."
     },
     "branchHeadAtAudit": "025366aa27e50188145fdfe3570adb6613932e22",
     "branchVsMain": {
@@ -563,7 +568,8 @@
         "workersDisabled": true,
         "noPaidServices": true
       }
-    }
+    },
+    "latestVerifiedCodeHead": "025366aa27e50188145fdfe3570adb6613932e22"
   },
   "phases": [
     {
@@ -583,7 +589,7 @@
         "No repository write permission",
         "No Supabase endpoint call or side effect"
       ],
-      "ownerGate": "GitHub Actions workflow_dispatch is not triggerable through the current connected GitHub action set. CI #1557 passed required jobs but the optional OIDC push proof and dedicated manual workflow were not run. Owner must invoke Actions > AUTONOMIQ Development Agent - OIDC identity check > Run workflow on feature/auth-recovery-test; this proof must remain read-only and no Supabase call is allowed."
+      "ownerGate": "The reusable push-triggered OIDC + Sigstore + local Edge proof passed live in CI #1694, binding exact caller/callee and commit. The separate manual workflow_dispatch identity flow remains unverified. Do not change main just to enable dispatch."
     },
     {
       "id": "AGENT-02",
@@ -625,7 +631,7 @@
         "Cleanup verified",
         "Worker cannot mint or alter trust evidence"
       ],
-      "ownerGate": "Handoff rejects host_observed_unverified evidence. Implement an authenticated host verifier bound to the dedicated workflow OIDC identity and exact sandbox inspection; worker-supplied evidence is never trusted."
+      "ownerGate": "Pre-start Docker host inspection + real GitHub Artifact Attestation + local Edge verification are live-verified in CI #1694 with 8/8 negative mutations rejected. Remaining gap: the container was not started and /workspace bind is RW; implement and validate the full execution lifecycle and host-observed cleanup before any worker run."
     },
     {
       "id": "AGENT-04",
