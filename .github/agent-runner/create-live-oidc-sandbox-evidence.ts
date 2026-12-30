@@ -12,8 +12,9 @@ const EXPECTED = {
   repositoryId: "1503359773",
   repositoryOwnerId: "371124626",
   ref: "refs/heads/feature/auth-recovery-test",
-  workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test",
-  eventName: "workflow_dispatch" as const,
+  workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-checks.yml@refs/heads/feature/auth-recovery-test",
+  jobWorkflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test",
+  eventName: "push" as const,
 } as const;
 
 function required(name: string): string {
@@ -64,7 +65,7 @@ async function main() {
   const runAttempt = required("GITHUB_RUN_ATTEMPT");
   const runnerTemp = required("RUNNER_TEMP");
   const imageRef = required("AUTONOMIQ_SANDBOX_IMAGE");
-  if (repository !== EXPECTED.repository || ref !== EXPECTED.ref || eventName !== "workflow_dispatch" ||
+  if (repository !== EXPECTED.repository || ref !== EXPECTED.ref || eventName !== "push" ||
       !/^[a-f0-9]{40}$/.test(sha) || !/^\d+$/.test(runId) || !/^[1-9]\d{0,3}$/.test(runAttempt)) {
     throw new Error("live_sandbox_workflow_context_not_allowed");
   }
@@ -74,7 +75,7 @@ async function main() {
   if (!oidc.verified || !oidc.identity) throw new Error("live_oidc_identity_rejected:" + String(oidc.reason));
   const identity = oidc.identity;
   if (identity.runId !== runId || identity.runAttempt !== runAttempt ||
-      identity.workflowRef !== EXPECTED.workflowRef || identity.eventName !== "workflow_dispatch") {
+      identity.workflowRef !== EXPECTED.workflowRef || identity.jobWorkflowRef !== EXPECTED.jobWorkflowRef || identity.eventName !== "push") {
     throw new Error("live_oidc_run_context_mismatch");
   }
 
