@@ -18,6 +18,7 @@ export type OwnerApprovalDependencies = {
   createAdmin(url: string, key: string): SupabaseClient;
   now?: () => number;
   crypto?: Crypto;
+  fetchImpl?: typeof fetch;
 };
 const REPOSITORY = "ikerato/Autonomiq";
 const BRANCH = "feature/auth-recovery-test";
@@ -249,8 +250,8 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       return respond({ error: "Authentication required" }, 401);
     }
     const body = await readBody(request);
-    if (!body || !["list", "inspect", "issue", "consume"].includes(String(body.action)) ||
-        (body.action === "list" && (Object.keys(body).length !== 1)) ||
+    if (!body || !["list", "inspect", "issue", "consume", "ci"].includes(String(body.action)) ||
+        (["list", "ci"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
         (body.action !== "list" && (typeof body.reviewId !== "string" ||
           !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId))) ||
         (["inspect", "issue"].includes(String(body.action)) && (Object.keys(body).length !== 2 ||
@@ -280,6 +281,70 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
         .select("user_id").eq("user_id", ownerId).eq("role", "platform_owner")
         .eq("status", "active").maybeSingle();
       if (membershipError || !membership) return respond({ error: "Platform owner access denied" }, 403);
+
+      if (body.action === "ci") {
+        const sourceUrl = "https://api.github.com/repos/" + REPOSITORY +
+          "/actions/runs?branch=" + encodeURIComponent(BRANCH) + "&per_page=5";
+        const fetchImpl = deps.fetchImpl ?? fetch;
+        const upstream = await fetchImpl(sourceUrl, {
+          method: "GET",
+          headers: {
+            Accept: "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "AUTONOMIQ-Owner-Control-Plane",
+          },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!upstream.ok || !upstream.body) {
+          return respond({ error: "GitHub Actions status is temporarily unavailable" }, 503);
+        }
+        const reader = upstream.body.getReader();
+        const chunks: Uint8Array[] = [];
+        let total = 0;
+        try {
+          while (true) {
+            const part = await reader.read();
+            if (part.done) break;
+            total += part.value.byteLength;
+            if (total > 65536) { await reader.cancel(); return respond({ error: "GitHub Actions response exceeded the limit" }, 503); }
+            chunks.push(part.value);
+          }
+        } finally { reader.releaseLock(); }
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        let payload: any;
+        try { payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
+        catch { return respond({ error: "GitHub Actions response was invalid" }, 503); }
+        if (!payload || !Array.isArray(payload.workflow_runs) || payload.workflow_runs.length > 100) {
+          return respond({ error: "GitHub Actions response was invalid" }, 503);
+        }
+        const runs = payload.workflow_runs.slice(0, 5).map((run: any) => {
+          if (!run || !Number.isSafeInteger(run.id) || !Number.isSafeInteger(run.run_number) ||
+              typeof run.status !== "string" || typeof run.head_sha !== "string" ||
+              !/^[a-f0-9]{40}$/i.test(run.head_sha) ||
+              typeof run.html_url !== "string" || !run.html_url.startsWith("https://github.com/") ||
+              typeof run.created_at !== "string" || typeof run.updated_at !== "string") return null;
+          return {
+            id: run.id, runNumber: run.run_number, name: String(run.name ?? "GitHub Actions").slice(0, 120),
+            status: run.status, conclusion: typeof run.conclusion === "string" ? run.conclusion : null,
+            headSha: run.head_sha, event: String(run.event ?? "").slice(0, 40),
+            createdAt: run.created_at, updatedAt: run.updated_at, url: run.html_url,
+          };
+        });
+        if (runs.some((run: any) => run === null)) {
+          return respond({ error: "GitHub Actions response contained an invalid run" }, 503);
+        }
+        const fetchedAt = (deps.now ?? Date.now)();
+        return respond({
+          success: true,
+          ci: {
+            repository: REPOSITORY, branch: BRANCH, runs,
+            source: { type: "github_actions_api", url: sourceUrl, fetchedAt, staleAfterSeconds: 900 },
+          },
+          executionAllowed: false, sideEffectsPerformed: false,
+        });
+      }
 
       if (body.action === "list") {
         const { data: rows, error: listError } = await admin.from("platform_development_proposal_reviews")
