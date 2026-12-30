@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-30.
-> Bloque activo: verificador Sigstore oficial validado dentro de Supabase Edge Runtime local (CI #33, #34 y #35 PASS; nueve negativos rechazados) usando un trust-root snapshot fijado. Siguiente gate: lifecycle/provenance/validez del trust root e integración con evidencia host-side Docker y política OIDC. Ingesta, cola, writer y workers siguen desactivados.
+> Bloque activo: verificador Sigstore oficial validado dentro de Supabase Edge Runtime local (CI #33, #34 y #35 PASS; nueve negativos rechazados) usando un trust-root snapshot fijado. Siguiente gate: aplicar la política documentada de lifecycle/provenance/validez del trust root e integrar evidencia host-side Docker con política OIDC. Ingesta, cola, writer y workers siguen desactivados.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -15904,3 +15904,8 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 
 - Clarification to the previous entry: the trust-root label-only rerun is workflow #34 (run 52657167579, commit e418fe336dd126bd05fb4ed827765ce12a7c7a0b); it is in progress. Workflow #35 (run 52657199108, commit e777015394b81b79c7002f7e59978d8aeb37df3c) adds an explicit CI assertion that the result reports `trustRootUpdateMode=pinned_snapshot_not_live_tuf` and nine rejected cases; it is queued.
 - AUTONOMIQ branch checks #1608 (run 52656811306) completed SUCCESS on commit 923297f297b8291c24fff803cd7ef26bd1a7d94f. Required static, isolated PostgreSQL/integration and deployed TEST smoke jobs passed; optional OIDC identity proof was skipped.
+
+
+## Addendum — trust-root lifecycle — 2026-12-30
+
+La política operativa está en `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md`. CI #1 (run `52659011412`) completó con SUCCESS la auditoría npm de firmas/procedencia y la comprobación de vigencia/estructura del snapshot. La actualización TUF en vivo sigue sin implementarse; el resultado CI no debe interpretarse como provenance individual confirmada para cada dependencia. Ingesta OIDC, cola, writer y workers permanecen apagados.
