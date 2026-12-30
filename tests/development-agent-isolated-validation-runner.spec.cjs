@@ -169,7 +169,7 @@ try {
   });
   assert.equal(result.success, true);
   assert.equal(result.tests.length, 31);
-  assert.equal(invocations, 31);
+  assert.equal(invocations, 33);
   assert.equal(result.checkoutAttestation.commitSha, checkoutFixture.commitSha);
   assert.equal(result.checkoutAttestation.headVerified, true);
   assert.equal(result.taskQueue.state, "paused");
