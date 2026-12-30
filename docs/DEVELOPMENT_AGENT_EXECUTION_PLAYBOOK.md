@@ -789,3 +789,10 @@ Correction to the previous status note: CI #1713 (run ID `52780649480`, HEAD `69
 A follow-up change added `classifySandboxExecution()` to the real runner path. Lifecycle tests now cover successful exit, non-zero exit, ETIMEDOUT + SIGTERM, SIGKILL, and host error without signal. The allowlisted profile remains at 33 tests; no duplicate test or sandbox rebuild was introduced. Test commit: `ff685c8a3c2b45b69731c2c3d12ce4a18695b14b`; its CI result is pending.
 
 There is still no separate explicit stop command: on timeout/interruption cleanup uses `docker rm --force` and independently verifies absence; missing post-run inspection keeps the lifecycle blocked/incomplete. The added test validates classification only, not a real Docker daemon timeout. Model execution remains disabled.
+
+
+## Timeout/cancellation gate — closed (2026-12-30)
+
+The existing lifecycle test now exercises the host runner end-to-end with mocked Git/Docker for timeout and cancellation. Required order is start → `docker rm --force` → independent `docker inspect` confirming absence. Cidfile and workspace removal must be verified. Without post-run inspection, evidence remains incomplete and the runner blocks. The Node slim image has no Git, so the test mocks host Git commands rather than installing Git into the sandbox.
+
+CI #1730 / `52783607214` passed 3/3 required jobs. The bounded 33-test Docker validation and workspace E2E passed. Keep model calls, writer, queue and workers disabled. Next: audit selector/queue consumption of the single-worker policy before any activation.
