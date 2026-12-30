@@ -15704,3 +15704,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - CI #1542 and #1544 passed all three required jobs (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`) on the feature branch. The new host evidence envelope contract test is included in static checks and passed.
 - CI #1543 had a transient 30-second timeout on the unauthenticated AUTONOMIQ-TEST Edge Function smoke request; the same smoke test passed in subsequent run #1544. No application code change was required for that transient failure.
 - The evidence envelope adapter is now statically tested and the local migration chain remains green. It is still not wired to the live development-agent workflow; the real OIDC proof is skipped and no host cryptographic attestation is claimed. Queue remains disabled; no remote migration or production action.
+
+
+## Trusted-host sandbox coordinator primitive — 2026-12-30
+
+- Added `scripts/development-agent/sandbox_host_coordinator.cjs` as a reusable host-side primitive. It accepts a Docker `create` argument vector, invokes `docker create`, inspects the exact returned container ID, passes the actual inspection object through the fail-closed pre-start gate and builds the strict v1 evidence envelope.
+- The coordinator explicitly does not start the container, submit evidence to Supabase, or perform agent task execution. It reports `started=false`, `submitted=false`, and `sideEffectsPerformed=false`. Caller identity must come from a trusted workflow/server-verified context; worker-supplied identity must never be accepted.
+- Added `tests/development-agent-sandbox-host-coordinator.spec.cjs` with mocked Docker create/inspect responses. It verifies call order, exact envelope binding, and that no `start` or submission occurs. Wired this test into static CI.
+- This is a tested orchestration primitive, not yet integrated into the live GitHub workflow. Real OIDC claims-to-host identity handoff and TEST-only RPC submission remain pending. No remote writes, secrets, deployments, production changes, or worker activation.
