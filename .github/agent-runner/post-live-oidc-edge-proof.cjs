@@ -1,0 +1,42 @@
+"use strict";
+
+const fs = require("node:fs");
+
+async function main() {
+  const tokenPath = process.env.OIDC_TOKEN_PATH;
+  const evidencePath = process.env.EVIDENCE_PATH;
+  const bundlePath = process.env.BUNDLE_PATH;
+  const endpoint = process.env.EDGE_FUNCTION_URL;
+  const expectedCommit = process.env.GITHUB_SHA;
+  const expectedRunId = process.env.GITHUB_RUN_ID;
+  const expectedRunAttempt = process.env.GITHUB_RUN_ATTEMPT;
+  for (const [name, value] of Object.entries({ tokenPath, evidencePath, bundlePath, endpoint, expectedCommit, expectedRunId, expectedRunAttempt })) {
+    if (!value) throw new Error("live_edge_proof_input_missing:" + name);
+  }
+  const token = fs.readFileSync(tokenPath, "utf8");
+  const sandboxEvidence = JSON.parse(fs.readFileSync(evidencePath, "utf8"));
+  const sandboxAttestationBundle = JSON.parse(fs.readFileSync(bundlePath, "utf8"));
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token, sandboxEvidence, sandboxAttestationBundle, expectedCommit, expectedRunId, expectedRunAttempt }),
+    signal: AbortSignal.timeout(120000),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.verified !== true || result.oidcVerified !== true ||
+      result.dockerEvidenceVerified !== true || result.sigstoreVerified !== true ||
+      result.executionAllowed !== false || result.sideEffectsPerformed !== false) {
+    throw new Error("live_oidc_sigstore_edge_proof_failed:" + JSON.stringify({ status: response.status, result }));
+  }
+  console.log(JSON.stringify({
+    verified: true, oidcVerified: true, dockerEvidenceVerified: true, sigstoreVerified: true,
+    repository: result.repository, ref: result.ref, commit: result.commit,
+    workflowRef: result.workflowRef, runId: result.runId, runAttempt: result.runAttempt,
+    inspectionSha256: result.inspectionSha256, subjectSha256: result.subjectSha256,
+    signerIdentity: result.signerIdentity, executionAllowed: false, sideEffectsPerformed: false,
+  }));
+}
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : "live_edge_proof_failed");
+  process.exitCode = 1;
+});
