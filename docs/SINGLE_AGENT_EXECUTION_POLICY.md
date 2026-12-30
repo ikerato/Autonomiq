@@ -127,3 +127,10 @@ CI #1755 passed 3/3 required jobs. The actual seeded task DEVAGENT-001 remains b
 The new Edge preflight re-reads owner membership, review record/hash, proposal/diff hashes, task/path scope, consumed approval ledger and current GitHub branch HEAD. It rejects stale or mismatched state. It has no write/commit/push/merge/deploy operation and is disabled by default; no deployment or activation was performed.
 
 CI #1761 passed 3/3 required jobs, including Deno type-check and handler tests. The real DEVAGENT-001 task remains blocked and no owner has been provisioned. Do not change either state without explicit authorization. Model calls remain zero.
+
+
+## Canonical persisted-review hashing — verified (2026-12-30)
+
+All review-record hash producers/verifiers now use recursive canonical JSON serialization to tolerate PostgreSQL JSONB key reordering without weakening integrity. Owner approval and promotion preflight recompute the persisted record hash. Node/Deno regression tests simulate recursive key reordering; CI #1770 passed 3/3 required jobs.
+
+This does not enable execution: DEVAGENT-001 remains blocked, promotion preflight remains disabled, owner identity is not provisioned and model calls remain zero.
