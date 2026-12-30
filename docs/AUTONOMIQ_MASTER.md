@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-30.
-> Bloque activo: verificador Sigstore oficial validado dentro de Supabase Edge Runtime local (CI #33, #34 y #35 PASS; nueve negativos rechazados) usando un trusted-root snapshot fijado. #35 también confirma explícitamente `pinned_snapshot_not_live_tuf`. Siguiente gate: ciclo de vida seguro del trust root y conexión de evidencia del sandbox Docker con la política OIDC. Ingesta, cola, writer y workers siguen desactivados.
+> Bloque activo: verificador Sigstore oficial validado dentro de Supabase Edge Runtime local (CI #33, #34 y #35 PASS; nueve negativos rechazados) usando un trusted-root snapshot fijado. #35 también confirma explícitamente `pinned_snapshot_not_live_tuf`. Siguiente gate: integrar la política de ciclo de vida del trust root (definida y auditada en CI #1) y conectar la evidencia del sandbox Docker con la política OIDC. Ingesta, cola, writer y workers siguen desactivados.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · HEAD exacto y último CI se registran en `.github/autonomiq-development-roadmap.json`.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -15,7 +15,7 @@
 - **Repositorio/rama:** `ikerato/Autonomiq` / `feature/auth-recovery-test`. HEAD exacto: consultar `currentVerifiedState.latestBranchHead` en el roadmap JSON para evitar duplicar un SHA que cambia con cada actualización documental. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no se ha hecho merge.
 - **CI de rama:** #1611 pasó los tres trabajos obligatorios (static checks, PostgreSQL aislado y deployed TEST smoke); la prueba OIDC opcional fue omitida.
 - **Sigstore:** workflows #33, #34 y #35 pasaron en Supabase Edge Runtime 1.82.0 / Deno 2.1.4. La attestación real fue aceptada y los nueve casos negativos fueron rechazados. #35 además exigió en CI que la respuesta declarase `pinned_snapshot_not_live_tuf`.
-- **Modelo de confianza:** se usa el verificador oficial de bajo nivel con un `trusted_root.json` fijado desde `@sigstore/tuf@5.0.2`. No es una actualización TUF en vivo. Antes de producción falta definir y probar pin/provenance del paquete, control de validez/expiración, actualización revisada y rollout seguro.
+- **Modelo de confianza:** se usa el verificador oficial de bajo nivel con un `trusted_root.json` fijado desde `@sigstore/tuf@5.0.2`; no es una actualización TUF en vivo. La política operativa está en `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md`. Auditoría npm/procedencia y vigencia CI #1 (run `52659011412`) terminó SUCCESS; esto valida el workflow, no implica que todos los paquetes tengan provenance publicada ni que exista actualización automática.
 - **Límites:** solo proyecto Supabase local desechable dentro de CI; sin link remoto, token Supabase, migraciones, despliegues ni escrituras en TEST/producción. El pipeline completo de evidencia Docker todavía no está cerrado; el estado host-side sigue `host_observed_unverified`.
 - **Autonomía:** OIDC proposal ingestion, task queue, writer, workers y ejecución autónoma siguen desactivados. No permitir que el agente apruebe sus propios cambios.
 
