@@ -15930,3 +15930,16 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 
 - Clarification to the previous entry: the trust-root label-only rerun is workflow #34 (run 52657167579, commit e418fe336dd126bd05fb4ed827765ce12a7c7a0b); it is in progress. Workflow #35 (run 52657199108, commit e777015394b81b79c7002f7e59978d8aeb37df3c) adds an explicit CI assertion that the result reports `trustRootUpdateMode=pinned_snapshot_not_live_tuf` and nine rejected cases; it is queued.
 - AUTONOMIQ branch checks #1608 (run 52656811306) completed SUCCESS on commit 923297f297b8291c24fff803cd7ef26bd1a7d94f. Required static, isolated PostgreSQL/integration and deployed TEST smoke jobs passed; optional OIDC identity proof was skipped.
+
+
+## Sandbox Sigstore evidence binding — 2026-12-30
+
+- Se ha añadido `supabase/functions/_shared/sandbox_sigstore_attestation_verifier.ts`: usa los paquetes oficiales fijados de Sigstore en Deno/Edge Runtime y exige que el bundle firmado tenga como subject el SHA-256 del JSON canónico exacto de `sandboxEvidence`. El predicate debe coincidir con repo, ref, commit, workflow, run ID y attempt; el certificado debe corresponder al issuer de GitHub y al SAN exacto del workflow derivado de la identidad OIDC ya verificada.
+- `platform-proposal-ingest-oidc` ahora exige cuatro campos: token OIDC, proposal record, sandboxEvidence y sandboxAttestationBundle. Rechaza antes de persistir si falla la validación Docker o Sigstore. La RPC recibe el subject digest y signer identity.
+- Migración local `202612300001_require_sigstore_sandbox_attestation.sql` añade persistencia y constraints para subject digest y signer identity, y revoca la firma RPC anterior que permitía guardar evidencia host sin Sigstore. No se ha aplicado a Supabase remoto.
+- CI #38 (run 52727703458, commit cbfc52d74fedc020acd03ce8153de2e177b31e24) pasó en Supabase Edge Runtime local verificando un bundle real contra el JSON canónico exacto de la fixture y el workflow signer. Esto prueba el módulo criptográfico y el binding de bytes; **la fixture todavía no contiene un docker inspect real**.
+- CI #1626 (run 52727891431, commit 6cbc40d823dc3b682a6e9f32cb2dc3fff13ef7a0) pasó los tres trabajos obligatorios, incluida la migración local y los tests del handler. La prueba OIDC real opcional se omitió. CI #1628 está pendiente tras añadir un test explícito de rechazo de Sigstore inválido.
+- Estado de confianza: avance parcial, no E2E. El workflow de desarrollo real aún no genera el bundle sobre el envelope que sale del coordinator Docker. La identidad OIDC esperada del ingest apunta a `autonomiq-development-agent.yml`; el fixture signer `autonomiq-sigstore-fixture.yml` es solo test y no puede autorizar ingesta real.
+- Ingesta OIDC, queue, writer y workers siguen desactivados. Sin secretos, llamadas a Supabase remoto, despliegues, migraciones remotas, cambios en main ni gasto.
+
+**Siguiente paso:** convertir la salida real del host coordinator (docker create → inspect → validate) en el artefacto canónico firmado por el workflow dedicado de desarrollo, verificar el bundle en Edge local y demostrar que cualquier cambio de un campo del inspect, workflow, run o commit se rechaza. Solo después revisar una prueba TEST aislada, todavía con las flags apagadas.
