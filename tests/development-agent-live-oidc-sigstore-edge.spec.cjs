@@ -2,6 +2,7 @@
 
 // Live negative mutation proof is triggered by [run-live-oidc-sigstore-edge].
 // Re-run live proof after independent Merkle inclusion verification [run-live-oidc-sigstore-edge].
+// Live proof now mutates a Merkle audit-path node [run-live-oidc-sigstore-edge].
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
