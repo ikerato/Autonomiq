@@ -31,7 +31,7 @@ for (const candidate of [
   assert.notDeepEqual(validateRunContext(candidate), [], "invalid runner context must fail closed");
 }
 
-assert.equal(PROFILES[PROFILE].length, 31);
+assert.equal(PROFILES[PROFILE].length, 33);
 assert.ok(PROFILES[PROFILE].every((item) => /^tests\/development-agent-[a-z0-9-]+\.spec\.cjs$/.test(item)));
 for (const testPath of PROFILES[PROFILE]) {
   assert.equal(fs.existsSync(path.join(__dirname, "..", testPath)), true, `profile test must exist: ${testPath}`);
