@@ -234,10 +234,11 @@ function finalizeSandboxLifecycle({
     cleanupResult.workspaceRemoved = false;
   }
   let lifecycleEvidence = null;
-  if (preStartInspectionSha256 && containerIdHash) {
+  const verifiedContainerIdHash = containerIdHash ?? cleanupResult.containerIdHash ?? null;
+  if (preStartInspectionSha256 && verifiedContainerIdHash) {
     try {
       lifecycleEvidence = buildSandboxLifecycleEvidence({
-        commitSha, containerIdHash, preStartInspectionSha256,
+        commitSha, containerIdHash: verifiedContainerIdHash, preStartInspectionSha256,
         postRunInspectionSha256, outcome, cleanup: cleanupResult,
       });
     } catch {
