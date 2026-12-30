@@ -81,3 +81,12 @@ El trabajo existente de snapshot, workspace efímero, diff allowlisted, source i
 El perfil aislado contiene ahora 33 pruebas (31 anteriores + lifecycle evidence + cleanup). CI #1711 ha pasado el runner contract, la validación Docker de las 33 pruebas y el E2E del workspace cycle; jobs globales aún en curso al escribir esta actualización.
 
 Queda pendiente: pruebas explícitas de timeout/cancelación con mocks que acrediten parada/cleanup y evidencia incompleta segura; después decidir si el host debe detener explícitamente antes de inspeccionar. No activar modelo, agente writer, queue, workers ni servicios pagados.
+
+
+## CI and interruption classification correction (2026-12-30)
+
+Correction to the previous status note: CI #1713 (run ID `52780649480`, HEAD `695106b3...`) completed with all three required jobs SUCCESS: `static-checks`, `resend-postgres-isolated`, and `deployed-test-smoke`. The two optional OIDC jobs were skipped by design. That version's required CI gate is green.
+
+A follow-up change added `classifySandboxExecution()` to the real runner path. Lifecycle tests now cover successful exit, non-zero exit, ETIMEDOUT + SIGTERM, SIGKILL, and host error without signal. The allowlisted profile remains at 33 tests; no duplicate test or sandbox rebuild was introduced. Test commit: `ff685c8a3c2b45b69731c2c3d12ce4a18695b14b`; its CI result is pending.
+
+There is still no separate explicit stop command: on timeout/interruption cleanup uses `docker rm --force` and independently verifies absence; missing post-run inspection keeps the lifecycle blocked/incomplete. The added test validates classification only, not a real Docker daemon timeout. Model execution remains disabled.
