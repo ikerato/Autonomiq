@@ -1,8 +1,18 @@
 "use strict";
 
 const MAX_MODEL_CALLS_PER_RUN = 3;
+const DEFAULT_SINGLE_WORKER_POLICY_INPUT = Object.freeze({
+  enabled: false,
+  requestedAgents: 1,
+  maxConcurrentModelCalls: 1,
+  maxModelCallsPerRun: MAX_MODEL_CALLS_PER_RUN,
+  paidFallback: false,
+  retryOnQuotaExhaustion: false,
+  quotaVerified: false,
+  accountPlan: "unverified",
+});
 
-function buildSingleWorkerPolicy(input) {
+function buildSingleWorkerPolicy(input = DEFAULT_SINGLE_WORKER_POLICY_INPUT) {
   const errors = [];
   if (!input || typeof input !== "object" || Array.isArray(input) ||
       Object.keys(input).some((key) => ![
@@ -43,4 +53,4 @@ function buildSingleWorkerPolicy(input) {
   };
 }
 
-module.exports = { buildSingleWorkerPolicy, MAX_MODEL_CALLS_PER_RUN };
+module.exports = { buildSingleWorkerPolicy, DEFAULT_SINGLE_WORKER_POLICY_INPUT, MAX_MODEL_CALLS_PER_RUN };
