@@ -16136,3 +16136,12 @@ Se cerró el hueco concreto de verificación de cleanup y encadenado de evidenci
 - CI #1711 (`52780302408`, HEAD `992af587...`) ya pasó el test del runner host-inspected y el ciclo completo de 33 pruebas en Docker, así como el E2E de propuesta → workspace temporal → validación read-only → cleanup. El resto de los jobs obligatorios sigue en ejecución al registrar esta nota; no declarar CI completo todavía.
 
 No se ha habilitado agente escritor ni llamadas de modelo. Un solo agente secuencial; cuota/plan gratis sin verificar; cero llamadas permitidas. Writer, queue, scheduler, workers e ingesta OIDC remota siguen desactivados. Siguiente paso: esperar resultado final de CI #1711 y revisar su evidencia de cleanup/lifecycle; después probar escenarios host-side de timeout/cancelación con mocks y, solo si pasan, definir la evidencia post-run para ejecución interrumpida. Sin producción ni servicios de pago.
+
+
+## Corrección de estado CI y clasificación de interrupciones (2026-12-30)
+
+Corrección de la nota anterior: CI #1713 (run ID `52780649480`, HEAD `695106b3...`) terminó con los tres jobs obligatorios en SUCCESS: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`. Los dos jobs OIDC opcionales fueron skipped por diseño. Por tanto, el gate global de esa versión quedó verde.
+
+Después se añadió `classifySandboxExecution()` al runner y se integró en el flujo real. La prueba de lifecycle ahora cubre salida correcta, exit code no cero, timeout ETIMEDOUT + SIGTERM, señal SIGKILL y error de host sin señal. El perfil sigue en 33 tests; no se ha añadido una prueba redundante ni se ha alterado el sandbox anterior. El nuevo commit de test es `ff685c8a3c2b45b69731c2c3d12ce4a18695b14b`; CI de este cambio está pendiente de resultado final.
+
+Sigue sin existir un stop explícito separado: en timeout/interrupción el cleanup ejecuta `docker rm --force` y verifica después la ausencia; al faltar inspección post-run, el ciclo queda bloqueado/incompleto. La prueba añadida valida clasificación, no simula un daemon Docker real ni demuestra por sí sola el comportamiento real de timeout. No activar ejecución de modelos.
