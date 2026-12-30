@@ -19,7 +19,8 @@ const statement = JSON.parse(new TextDecoder().decode(statementBytes));
 const expectedPredicateType = "https://autonomiq.dev/attestation/sandbox-evidence/v1";
 
 if (statement.predicateType !== expectedPredicateType) throw new Error("predicate_type_mismatch");
-const artifactDigest = await digest(artifact);\nif (!statement.subject?.some((subject: any) => subject.digest?.sha256 === artifactDigest)) {
+const artifactDigest = await digest(artifact);
+if (!statement.subject?.some((subject: any) => subject.digest?.sha256 === artifactDigest)) {
   throw new Error("subject_digest_mismatch");
 }
 const predicate = statement.predicate ?? {};
