@@ -1,13 +1,29 @@
 "use strict";
 
 const { ALLOWED_BRANCH, validateDevelopmentTaskQueue } = require("./task_queue.cjs");
+const { buildSingleWorkerPolicy, DEFAULT_SINGLE_WORKER_POLICY_INPUT } =
+  require("./single_worker_execution_policy.cjs");
 
-function buildReadOnlyTaskSnapshot(queue, branch = ALLOWED_BRANCH) {
-  const errors = validateDevelopmentTaskQueue(queue, branch);
+function buildReadOnlyTaskSnapshot(
+  queue,
+  branch = ALLOWED_BRANCH,
+  workerPolicyInput = DEFAULT_SINGLE_WORKER_POLICY_INPUT,
+) {
+  const queueErrors = validateDevelopmentTaskQueue(queue, branch);
+  const singleWorkerPolicy = buildSingleWorkerPolicy(workerPolicyInput);
+  const workerPolicyErrors = singleWorkerPolicy.errors;
+  const workerPolicyValid = workerPolicyErrors.length === 0;
+  const errors = [...queueErrors, ...workerPolicyErrors];
+
   if (errors.length > 0) {
     return {
       state: "blocked",
-      queueValid: false,
+      queueValid: queueErrors.length === 0,
+      workerPolicyValid,
+      singleWorkerPolicy,
+      agentCount: singleWorkerPolicy.requestedAgents ?? 0,
+      maxConcurrentModelCalls: singleWorkerPolicy.maxConcurrentModelCalls ?? 0,
+      modelCallsAllowed: singleWorkerPolicy.modelCallsAllowed === true,
       queueEnabled: queue?.enabled === true,
       taskCount: Array.isArray(queue?.tasks) ? queue.tasks.length : 0,
       pendingCount: 0,
@@ -24,6 +40,11 @@ function buildReadOnlyTaskSnapshot(queue, branch = ALLOWED_BRANCH) {
   return {
     state: "paused",
     queueValid: true,
+    workerPolicyValid: true,
+    singleWorkerPolicy,
+    agentCount: singleWorkerPolicy.requestedAgents,
+    maxConcurrentModelCalls: singleWorkerPolicy.maxConcurrentModelCalls,
+    modelCallsAllowed: singleWorkerPolicy.modelCallsAllowed,
     queueEnabled: false,
     taskCount: tasks.length,
     pendingCount: tasks.filter((task) => task.status === "pending").length,
