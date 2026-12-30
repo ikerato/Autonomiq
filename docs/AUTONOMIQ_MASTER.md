@@ -16124,3 +16124,15 @@ El siguiente bloque de ingeniería será integrar la política de agente único 
 - Artefacto conservado: `autonomiq-live-oidc-sandbox-proof-52777052269-1` (retención hasta 2027-01-06). El artefacto fue descargado y revisado. No almacenar tokens ni exportar claves privadas.
 - #1698 y #1699 pasaron 3/3 jobs obligatorios en commits posteriores; en ambos el proof opcional quedó omitido, por lo que la evidencia integrada específica sigue siendo CI #1694.
 - Próximo gate: reforzar trust-root lifecycle: comprobar `validFor` de autoridades/logs, pinning transitivo y provenance de cada paquete, expiración/rotación y negative tests al actualizar snapshot. Mantener el modo snapshot explícito y fail-closed.
+
+## Sandbox lifecycle — evidencia host-side y cleanup verificado (2026-12-30)
+
+Se revisó el código existente antes de actuar. No se repitieron: snapshot inmutable de commit, workspace temporal, diff de un archivo allowlisted, verificación del checkout fuente, validación Docker read-only, inspección pre/post normal y cleanup base. El ciclo existente ya cubría esas funciones.
+
+Se cerró el hueco concreto de verificación de cleanup y encadenado de evidencia:
+- Nuevo `scripts/development-agent/sandbox_lifecycle_evidence.cjs`: envelope host-side v1 enlaza commit SHA, hash del container ID, SHA-256 de inspección pre-start y post-run, estado/exit code/timeout/signal y resultado de cleanup. No es firma criptográfica ni autorización de ejecución; mantiene `executionAllowed=false`.
+- `isolated_validation_runner.cjs` ahora hace `docker rm --force` y luego un `docker inspect` independiente para verificar ausencia; verifica también eliminación del cidfile y del directorio temporal. Añade `cleanupEvidence` y `lifecycleEvidence` al informe. Si no puede verificar cleanup, bloquea. Si la ejecución se interrumpe/timeout y no existe post-run inspection, el ciclo queda incompleto y bloqueado aunque cleanup se confirme.
+- Nuevos tests `development-agent-sandbox-lifecycle-evidence.spec.cjs` y `development-agent-sandbox-cleanup.spec.cjs`, incorporados al perfil read-only, que pasa de 31 a 33 pruebas. Se actualizaron los contratos del runner y del ciclo E2E para 33.
+- CI #1710 (`52780302408`, HEAD `992af587...`) ya pasó el test del runner host-inspected y el ciclo completo de 33 pruebas en Docker, así como el E2E de propuesta → workspace temporal → validación read-only → cleanup. El resto de los jobs obligatorios sigue en ejecución al registrar esta nota; no declarar CI completo todavía.
+
+No se ha habilitado agente escritor ni llamadas de modelo. Un solo agente secuencial; cuota/plan gratis sin verificar; cero llamadas permitidas. Writer, queue, scheduler, workers e ingesta OIDC remota siguen desactivados. Siguiente paso: esperar resultado final de CI #1710 y revisar su evidencia de cleanup/lifecycle; después probar escenarios host-side de timeout/cancelación con mocks y, solo si pasan, definir la evidencia post-run para ejecución interrumpida. Sin producción ni servicios de pago.
