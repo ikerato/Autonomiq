@@ -15,7 +15,7 @@ jobs:
     name: Verify real GitHub Actions OIDC identity (no execution)
     if: github.repository == 'ikerato/Autonomiq' && github.ref == 'refs/heads/feature/auth-recovery-test'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: read
       id-token: write
@@ -32,9 +32,6 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-
-      - name: Type-check live OIDC identity verifier
-        run: deno check .github/agent-runner/verify-live-oidc.ts
 
       - name: Type-check live OIDC and sandbox evidence coordinator
         run: deno check .github/agent-runner/verify-live-oidc.ts .github/agent-runner/create-live-oidc-sandbox-evidence.ts
