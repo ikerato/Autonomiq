@@ -45,3 +45,15 @@ Reject on any missing/extra evidence field, invalid digest, mismatch, expired to
 
 ## Current implementation baseline
 The local Docker lifecycle gate is implemented and CI-validated: docker create → docker inspect → fail-closed validation → docker start → wait/logs. The current local evidence remains host_observed_unverified. The dedicated workflow_dispatch proof remains blocked because the workflow is not registered on the repository default branch; do not modify that branch without owner approval.
+
+## Supabase Edge Runtime verifier compatibility investigation — 2026-12-30
+
+### Findings
+- The full `sigstore@5.0.3` API delegates trust-root retrieval to `@sigstore/tuf@5.0.2`. Its TUF client initializes a filesystem cache using Node `fs` synchronous operations. Supabase Edge Runtime blocks those calls in the user worker, including `Deno.mkdirSync`/`Deno.openSync` reached through Node fs. Attempts to pre-seed the cache with native Deno APIs did start the function but TUF bootstrap then failed with `root was signed by 0/3 keys`; do not treat this as verified.
+- Candidate alternative under test: use the official lower-level packages `@sigstore/verify@4.1.5`, `@sigstore/bundle@5.0.1`, and `@sigstore/protobuf-specs@0.5.2` directly. Load the official `trusted_root.json` target from the pinned `@sigstore/tuf@5.0.2` package's embedded `seeds.json`, construct `TrustedRoot`, call `toTrustMaterial`, and instantiate `Verifier` with `tlogThreshold=1` and `ctlogThreshold=1`. Apply exact certificate issuer and workflow SAN policy, deserialize the bundle, and convert it with `toSignedEntity`.
+- This alternative avoids runtime TUF cache initialization and filesystem calls. It uses a pinned trusted-root snapshot, not live TUF refresh. Any production adoption requires a documented trust-root refresh/version/provenance/validity process, review and rollout; stale or invalid trust material must fail closed.
+
+### Current test status
+- Workflow #31 (run 52654871626): genuine Artifact Attestation and Deno verification PASS; local Supabase function served and POST reached TUF bootstrap, but bootstrap failed (`root was signed by 0/3 keys`). No positive Edge bundle verification or negative suite completion.
+- Workflow #32 (run 52656201625): testing the direct official verifier-core approach in local Supabase Edge Runtime. Not yet complete. Require the real bundle to verify and all nine negative cases to be rejected before declaring compatibility.
+- All testing is on `feature/auth-recovery-test` with a disposable local Supabase project. No remote project link, TEST/production deployment, secret, migration, proposal ingestion, queue or worker activation.
