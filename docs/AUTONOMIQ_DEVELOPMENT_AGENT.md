@@ -16043,3 +16043,12 @@ Riesgos/documentación por corregir en una siguiente pasada:
 - Fallos históricos conservados: #1685 rechazó 7/8 al mutar el campo redundante rootHash; #1689 falló con el ensayo proof-only y se revirtió. La corrección actual muta un nodo real del audit path y quedó validada en #1694.
 
 **Siguiente bloque técnico:** diseñar y validar el ciclo de ejecución real del sandbox sin activar writer/queue/workers: checkout inmutable/read-only para el worker, scratch workspace aislado con permisos mínimos, start/exit/timeout observables desde host, limpieza comprobable y atestación del ciclo completo. Mantener la ingesta OIDC feature-gated y no aplicar migraciones/despliegues remotos.
+
+
+## Política operativa obligatoria — agente único y cero coste (2026-12-30)
+
+No construir un enjambre de agentes. Un único agente/worker ejecuta secuencialmente los roles de planificación, análisis, propuesta, revisión y validación. Mantener una tarea por run, concurrencia de modelo igual a uno y un workspace efímero. `multi_agent_dispatch_plan.cjs` permanece fuera del camino operativo.
+
+La ejecución del modelo sigue hard-locked; cuota gratuita y plan no están verificados. No llamar a Gemini/Workers AI, no hacer fallback de pago y no reintentar ante 429/cuota. Los tech caps (máximo 3 llamadas/run y 3/día) no habilitan consumo; el límite efectivo actual es cero. Cualquier futuro piloto requiere autorización expresa y verificación previa de cuota.
+
+El sandbox de validación actual ejecuta pruebas allowlisted en Docker read-only. El proof OIDC #1694 es pre-start y no inició el contenedor; no equivale a ejecución de un agente escritor. Mantener cola, writer, scheduler, workers e ingesta remota apagados. Contrato completo: `docs/SINGLE_AGENT_EXECUTION_POLICY.md`.
