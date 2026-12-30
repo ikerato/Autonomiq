@@ -9,6 +9,8 @@ const {
   assertNoLinksOrHardlinks,
 } = require("./workspace_patch_runner.cjs");
 const { PROFILE, runIsolatedValidation } = require("./isolated_validation_runner.cjs");
+const { buildSingleWorkerPolicy, DEFAULT_SINGLE_WORKER_POLICY_INPUT } =
+  require("./single_worker_execution_policy.cjs");
 
 function runGit(command, args, cwd) {
   const result = spawnSync(command, args, {
@@ -19,10 +21,25 @@ function runGit(command, args, cwd) {
 }
 
 function runProposalWorkspaceCycle(input, dependencies = {}) {
+  const singleWorkerPolicy = buildSingleWorkerPolicy(
+    dependencies.workerPolicyInput ?? DEFAULT_SINGLE_WORKER_POLICY_INPUT,
+  );
+  if (singleWorkerPolicy.errors.length > 0 ||
+      singleWorkerPolicy.requestedAgents !== 1 ||
+      singleWorkerPolicy.maxConcurrentModelCalls !== 1 ||
+      singleWorkerPolicy.modelCallsAllowed !== false) {
+    return {
+      success: false, state: "blocked", patch: null, validation: null,
+      singleWorkerPolicy,
+      errors: singleWorkerPolicy.errors.length ? singleWorkerPolicy.errors : ["single_worker_policy_invalid"],
+      executionAllowed: false, sideEffectsPerformed: false,
+      repositoryFilesWritten: 0, repositoryCommitsCreated: false, pushPerformed: false,
+    };
+  }
   const patch = createIsolatedPatchWorkspace(input);
   if (!patch.accepted) {
     return {
-      success: false, state: "blocked", patch, validation: null,
+      success: false, state: "blocked", patch, validation: null, singleWorkerPolicy,
       errors: patch.errors, executionAllowed: false, sideEffectsPerformed: false,
       repositoryFilesWritten: 0, repositoryCommitsCreated: false, pushPerformed: false,
     };
@@ -75,6 +92,7 @@ function runProposalWorkspaceCycle(input, dependencies = {}) {
     result = {
       success: validation.success === true,
       state: validation.success === true ? "validated" : "failed",
+      singleWorkerPolicy,
       proposalAccepted: true,
       changedFile: patch.changedFile,
       workspaceIntegrity: patch.workspaceIntegrity,
@@ -105,7 +123,7 @@ function runProposalWorkspaceCycle(input, dependencies = {}) {
     const reason = typeof error?.message === "string" && /^workspace_cycle_[a-z0-9_]+$/.test(error.message)
       ? error.message : "workspace_cycle_" + failureStage + "_" + code;
     result = {
-      success: false, state: "blocked", proposalAccepted: true,
+      success: false, state: "blocked", proposalAccepted: true, singleWorkerPolicy,
       changedFile: patch.changedFile, workspaceIntegrity: patch.workspaceIntegrity,
       validation: validation ? { success: validation.success === true, state: validation.state } : null,
       approvalRequired: true, executionAllowed: false,
