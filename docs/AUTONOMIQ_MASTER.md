@@ -16344,3 +16344,18 @@ El HEAD actual de la rama avanzó después mediante commits documentales; CI #18
 La consola privada de solo lectura y el endpoint autenticado de listado/inspección quedan validados en CI. Límite pendiente detectado al revisar la UI: la vista de detalle muestra el unified diff, pero aún no representa el contenido `preview.content`, el resumen y todos los hashes que ya devuelve el paquete de inspección. El siguiente incremento será mostrar esos campos con `textContent` y añadir una prueba contractual específica. Después se completarán los read models autenticados de CI, estado del agente, auditoría y roadmap, con fuente y fecha de actualización visibles.
 
 No se ha desplegado la Edge Function ni publicado `owner-control.html`; `PLATFORM_OWNER_APPROVAL_ENABLED` permanece desactivado. No se han aplicado migraciones remotas, emitido aprobaciones, habilitado la cola, desbloqueado `DEVAGENT-001` ni realizado llamadas a modelos. No se han activado servicios de pago ni efectuado cambios en producción.
+
+
+## Incremento OCP — paquete de revisión completo (2026-12-31)
+
+Tras la validación del listado/inspección inicial en CI #1805, se amplió `owner-control.html` para representar el paquete completo que devuelve `action=inspect`: resumen y metadatos de alcance, unified diff, `preview.content`, y hashes de propuesta, registro, diff, blob base y blob propuesto. Los campos no confiables se insertan con `textContent`; no se introducen acciones `issue` ni `consume`. El test `tests/owner-control-ui-contract.spec.cjs` comprueba la presencia/renderizado de preview y hashes.
+
+Commits:
+- UI: `073ed23b210eaf690f8a7627a4b50e52cf873be5`
+- Test contractual: `15f6163dc1022791d75bef7853e2f7f940e04163`
+- Diseño OCP reconciliado: `5a70003db79971320a23f84a6e29d8e2b54512bf`
+- Roadmap actualizado: `713e1ed8df429a01acdc84eeb1a086484e5a3f64`
+
+CI #1808 (run `52865794969`) está en ejecución; el smoke de AUTONOMIQ-TEST ya terminó success, mientras static-checks y PostgreSQL aislado siguen ejecutándose. No declarar este incremento validado hasta que CI finalice con éxito. OCP-01 sigue en progreso: faltan read models autenticados de CI/agente/tareas/auditoría/roadmap, fuente y frescura de datos y navegación autenticada.
+
+No se ha desplegado ni activado el endpoint; el feature flag sigue desactivado. No se han ejecutado migraciones remotas, no se ha habilitado cola/IA/writer, y `DEVAGENT-001` permanece bloqueada. Producción y rama `main` no se han tocado.
