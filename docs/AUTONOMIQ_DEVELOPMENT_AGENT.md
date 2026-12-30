@@ -16123,3 +16123,16 @@ Deno/SQL tests cover owner membership, blocked task, tampered proposal, tampered
 CI #1743 (`52785633524`, code HEAD `ca1d5396e4f33ec69ef8d8df0ed942c4a1362447`) passed all three required jobs. Later docs-only commits brought branch HEAD to `c75ba006eb5ac062e165bde4df2a057d88fa04d5`; their workflows were skipped because only docs changed. Main remains unchanged at `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
 
 Next gate: design a separate, disabled promotion operation. It must bind consumed approval to exact proposal hash/base SHA/diff hash, recheck current HEAD and task eligibility, and write only to a temporary branch. Push, merge, remote migrations and deployment remain separately owner-authorized.
+
+
+## Disabled exact-approval promotion preflight — CI verified (2026-12-30)
+
+The Edge approval endpoint now returns a structured consumption receipt only after the atomic nonce-consumption RPC succeeds. The receipt binds review ID, approval ID, canonical proposal SHA-256, independent unified-diff SHA-256, repository, branch, base SHA, path, authenticated owner subject and consumed timestamp. The Node approval contract lifetime is aligned to the Edge issuer's five-minute lifetime (previously it incorrectly accepted fifteen minutes).
+
+New `promotion_preflight_contract.cjs` validates the persisted review record, exact proposal and diff hashes, receipt scope, current HEAD == approved base SHA, pending task/path allowlist and single-worker policy. It fails closed for stale HEAD, changed diff/review, blocked task, malformed receipt and multi-worker configuration. A successful result is explicitly `preflight_passed_disabled`: promotionAllowed=false, executionAllowed=false, no files/commits/push. It is only a local structural preflight, not a security boundary; any future server promotion endpoint must independently re-read owner membership, task, persisted review and atomically consumed nonce ledger.
+
+CI #1755 (`52788002244`, HEAD `89997b840643da2f2fc2cf5466eb1d0fc1845ca9`) passed all 3 required jobs. New Node preflight test and updated Edge handler Deno tests passed.
+
+Important live-state limitation: migration `202612290001_platform_owner_identity_and_approval_nonces.sql` seeds `DEVAGENT-001` as `blocked`; the Edge handler requires `pending`. Therefore the real task is not eligible for approval. Existing tests use synthetic pending fixtures. Do not enable the endpoint or change task state without explicit authorization.
+
+Main remains unchanged. No model calls, remote database changes, production actions or repository promotion. Next: design a disabled server-side promotion endpoint that re-reads all ledger/scope/HEAD/task facts atomically, and separately define owner provisioning and explicit task-unblock authorization.
