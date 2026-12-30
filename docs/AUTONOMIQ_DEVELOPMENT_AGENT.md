@@ -15846,3 +15846,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Workflow #29 (run 52654214491) confirmed that calling the official `initTUF()` at module evaluation is still insufficient: the TUF package seeds its embedded root through Node `fs.writeFileSync`, which reaches `Deno.openSync`; Supabase blocks that API in the Edge worker. The function therefore failed before becoming ready, and no verification request was processed.
 - Revised the test-only strategy: import the embedded `seeds.json` from the exact pinned official package `npm:@sigstore/tuf@5.0.2/seeds.json`, then create the cache directory and write its root/targets using Supabase-supported native `Deno.mkdirSync` and `Deno.writeFileSync` during module evaluation. This avoids Node `fs` sync calls. When `sigstore@5.0.3` constructs its TUF client inside the request, the cache and root already exist, so `initTufCache`/`seedCache` should skip blocked mkdir/write operations; TUF metadata refresh and target reads remain asynchronous.
 - This approach is still experimental until workflow #31 passes. It uses the official package's embedded root, not a user-provided or downloaded trust root. Do not patch around or disable Edge Runtime filesystem restrictions.
+
+
+### Branch CI and TUF cache seeding validation — 2026-12-30
+
+- AUTONOMIQ branch checks #1601 (run 52654871728) completed SUCCESS on commit 206f228d4dcf54dd194f4d1121b85570fc7897fb: static checks, isolated PostgreSQL/integration tests and deployed TEST smoke passed; optional live OIDC proof was skipped.
+- Sigstore workflow #30 (run 52654616630) passed genuine attestation generation/Deno verification, but its local Edge job remains in the function-serving readiness step; this run uses the intermediate Node-based initTUF seeding attempt and is not the final native-Deno test.
+- Workflow #31 (run 52654871626) is queued for the new native-Deno cache seeding approach. No Edge Runtime compatibility claim until #31 completes the real POST and nine negative cases.
