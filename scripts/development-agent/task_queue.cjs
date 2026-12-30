@@ -2,6 +2,8 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { buildSingleWorkerPolicy, DEFAULT_SINGLE_WORKER_POLICY_INPUT } =
+  require("./single_worker_execution_policy.cjs");
 
 const ALLOWED_BRANCH = "feature/auth-recovery-test";
 const MAX_TASKS_PER_RUN = 1;
@@ -157,15 +159,23 @@ function validateDevelopmentTaskQueue(queue, branch = ALLOWED_BRANCH) {
   return errors;
 }
 
-function selectNextDevelopmentTask(queue, branch = ALLOWED_BRANCH) {
-  const errors = validateDevelopmentTaskQueue(queue, branch);
-  if (errors.length > 0 || queue.enabled !== true) return { task: null, errors };
+function selectNextDevelopmentTask(
+  queue,
+  branch = ALLOWED_BRANCH,
+  workerPolicyInput = DEFAULT_SINGLE_WORKER_POLICY_INPUT,
+) {
+  const queueErrors = validateDevelopmentTaskQueue(queue, branch);
+  const workerPolicy = buildSingleWorkerPolicy(workerPolicyInput);
+  const errors = [...queueErrors, ...workerPolicy.errors];
+  if (errors.length > 0 || queue.enabled !== true || workerPolicy.executionAllowed !== true) {
+    return { task: null, workerPolicy, errors };
+  }
   const completed = new Set(queue.tasks.filter((task) => task.status === "done").map((task) => task.id));
   const task = queue.tasks.find((candidate) =>
     candidate.status === "pending" &&
     (candidate.dependencies ?? []).every((dependency) => completed.has(dependency))
   );
-  return { task: task ?? null, errors: [] };
+  return { task: task ?? null, workerPolicy, errors: [] };
 }
 
 module.exports = {
