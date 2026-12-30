@@ -111,3 +111,12 @@ CI #1740 (`52784892399`, HEAD `65692382754d6c2f2241ca14567498c931ccc4f3`) passed
 The owner approval endpoint verifies a persisted review, active platform-owner identity, pending task, allowed path and canonical proposal hash (including unified diff and base SHA). It signs the scope to the authenticated owner and uses a hashed, atomically consumed nonce with replay protection. Issuance lifetime is five minutes. Tests cover tampering, expiry, owner substitution and replay.
 
 Both issue and consume keep `executionAllowed=false` and `sideEffectsPerformed=false`. No source mutation, commit, push, merge or deployment occurs. Any future promotion must be a separate disabled operation with exact proposal/diff hash binding and current HEAD/task revalidation. External actions remain separately authorized.
+
+
+## Promotion preflight remains disabled (2026-12-30)
+
+Approval expiry is five minutes in both Edge issuer and Node verifier. A successful atomic nonce consumption returns an exact-scope receipt containing review/approval IDs, proposal hash, diff hash, repo/branch/base SHA/path, owner subject and consumed timestamp.
+
+The local preflight checks receipt, review, proposal/diff hashes, current HEAD, pending task/path and one-worker policy. Passing preflight does not authorize promotion: `promotionAllowed=false`, `executionAllowed=false`, zero writes/commits/push. A future server endpoint must independently re-query the consumed nonce ledger and current authorization facts. Client receipts are not trusted as authorization.
+
+CI #1755 passed 3/3 required jobs. The actual seeded task DEVAGENT-001 remains blocked; synthetic pending fixtures do not establish live eligibility. Keep approval endpoint and promotion disabled pending explicit owner provisioning/task-unblock authorization.
