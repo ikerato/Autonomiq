@@ -38,7 +38,7 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Create a disposable fixture and signed predicate
+      - name: Create real Docker pre-start evidence and signed predicate
         env:
           FIXTURE_REPOSITORY: ${{ github.repository }}
           FIXTURE_REF: ${{ github.ref }}
@@ -46,19 +46,69 @@ jobs:
           FIXTURE_WORKFLOW: .github/workflows/autonomiq-sigstore-fixture.yml
           FIXTURE_RUN_ID: ${{ github.run_id }}
           FIXTURE_RUN_ATTEMPT: ${{ github.run_attempt }}
+          RUNNER_TEMP: ${{ runner.temp }}
         run: |
+          set -euo pipefail
+          IMAGE_REF="node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e"
+          docker pull "$IMAGE_REF"
           mkdir -p dist
-          node -e "require('node:fs').writeFileSync('dist/autonomiq-sigstore-fixture.json', JSON.stringify({purpose:'AUTONOMIQ sandbox evidence signature-binding fixture',schemaVersion:1}))"
-          jq -n \
-            --arg repository "$FIXTURE_REPOSITORY" \
-            --arg ref "$FIXTURE_REF" \
-            --arg commit "$FIXTURE_SHA" \
-            --arg workflow "$FIXTURE_WORKFLOW" \
-            --arg runId "$FIXTURE_RUN_ID" \
-            --arg runAttempt "$FIXTURE_RUN_ATTEMPT" \
-            '{repository:$repository,ref:$ref,commit:$commit,workflow:$workflow,runId:$runId,runAttempt:$runAttempt}' \
-            > dist/autonomiq-sigstore-predicate.json
-
+          export IMAGE_REF
+          node <<'NODE'
+          const fs = require('node:fs');
+          const os = require('node:os');
+          const path = require('node:path');
+          const { spawnSync } = require('node:child_process');
+          const { createSandboxPreStartEvidence } = require('./scripts/development-agent/sandbox_host_coordinator.cjs');
+          const { canonical } = require('./scripts/development-agent/sandbox_evidence_envelope.cjs');
+          const workspace = path.join(process.env.RUNNER_TEMP, 'autonomiq-host-attestation-workspace');
+          fs.mkdirSync(workspace, { recursive: true });
+          const label = 'autonomiq-attestation-' + process.env.FIXTURE_RUN_ID + '-' + process.env.FIXTURE_RUN_ATTEMPT;
+          const imageResult = spawnSync('docker', ['image','inspect','--format','{{.Id}}',process.env.IMAGE_REF], {encoding:'utf8'});
+          if (imageResult.status !== 0) throw new Error('pinned_sandbox_image_inspect_failed');
+          const imageId = imageResult.stdout.trim();
+          const command = ['node','-e',"console.log('AUTONOMIQ pre-start attestation probe')"];
+          const dockerArgs = [
+            'create','--label',label,'--network','none','--read-only','--user','1000:1000',
+            '--cap-drop','ALL','--security-opt','no-new-privileges','--pids-limit','64',
+            '--memory','256m','--cpus','1','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=16m',
+            '--mount',`type=bind,src=${workspace},dst=/workspace`,'--env','HOME=/tmp',
+            imageId,...command,
+          ];
+          let createdId = null;
+          try {
+            const result = createSandboxPreStartEvidence({
+              dockerArgs,
+              expected:{imageId,user:'1000:1000',workspacePath:workspace,command},
+              identity:{
+                repository:process.env.FIXTURE_REPOSITORY,
+                ref:process.env.FIXTURE_REF,
+                sha:process.env.FIXTURE_SHA,
+                workflowRef:process.env.GITHUB_WORKFLOW_REF || (process.env.FIXTURE_REPOSITORY+'/'+process.env.FIXTURE_WORKFLOW+'@'+process.env.FIXTURE_REF),
+                runId:process.env.FIXTURE_RUN_ID,
+                runAttempt:process.env.FIXTURE_RUN_ATTEMPT,
+              },
+              attestationId:'SBOX-'+process.env.FIXTURE_RUN_ID+'-'+process.env.FIXTURE_RUN_ATTEMPT,
+              inspectedAt:Date.now(),
+            });
+            createdId = result.containerId;
+            fs.writeFileSync('dist/autonomiq-sigstore-fixture.json',canonical(result.envelope));
+            const predicate = {
+              repository:process.env.FIXTURE_REPOSITORY,
+              ref:process.env.FIXTURE_REF,
+              commit:process.env.FIXTURE_SHA,
+              workflow:process.env.FIXTURE_WORKFLOW,
+              runId:process.env.FIXTURE_RUN_ID,
+              runAttempt:process.env.FIXTURE_RUN_ATTEMPT,
+            };
+            fs.writeFileSync('dist/autonomiq-sigstore-predicate.json',JSON.stringify(predicate));
+            console.log(JSON.stringify({preStartEvidenceCreated:true,started:result.started,submitted:result.submitted,containerIdHash:result.envelope.containerIdHash,inspectionSha256:result.envelope.inspectionSha256,workspaceMount:result.envelope.inspection.Mounts[0].Destination,networkMode:result.envelope.inspection.HostConfig.NetworkMode}));
+          } finally {
+            const idsResult = spawnSync('docker',['ps','-aq','--filter','label='+label],{encoding:'utf8'});
+            const ids = String(idsResult.stdout||'').trim().split(/\\s+/).filter(Boolean);
+            for (const id of new Set([...ids,...(createdId?[createdId]:[])])) spawnSync('docker',['rm','--force',id],{encoding:'utf8'});
+            fs.rmSync(workspace,{recursive:true,force:true});
+          }
+          NODE
       - name: Generate a real GitHub Artifact Attestation for the disposable fixture
         id: attest
         uses: actions/attest@v4
