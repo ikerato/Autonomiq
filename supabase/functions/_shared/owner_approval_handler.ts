@@ -312,6 +312,8 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
           success: true, approvalVerified: true, approvalConsumed: true,
           consumptionReceipt: {
             version: 1,
+            approvalVerified: true,
+            approvalConsumed: true,
             reviewId: body.reviewId,
             approvalId: candidate.approvalId,
             proposalSha256,
