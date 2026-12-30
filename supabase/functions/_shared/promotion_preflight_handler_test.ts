@@ -34,6 +34,24 @@ const proposalPayload = {
   taskId: proposal.taskId, summary: proposal.summary, path: proposal.path,
   baseBlobSha: proposal.baseBlobSha, unifiedDiff: proposal.unifiedDiff,
 };
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return "{" + Object.keys(object).sort().map((key) =>
+      JSON.stringify(key) + ":" + stableJson(object[key])
+    ).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+function reorderObjectKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(reorderObjectKeys);
+  if (value && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(object).sort().reverse().map((key) => [key, reorderObjectKeys(object[key])]));
+  }
+  return value;
+}
 async function hash(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -57,11 +75,11 @@ async function makeReviewRow() {
     preview: record.preview, approvalRequired: record.approvalRequired,
     executionAllowed: record.executionAllowed, sideEffectsPerformed: record.sideEffectsPerformed,
   };
-  record.recordSha256 = await hash(JSON.stringify(payload));
+  record.recordSha256 = await hash(stableJson(payload));
   return {
     review_id: reviewId, task_id: proposal.taskId, repository: proposal.repository,
     branch: proposal.branch, base_sha: baseSha, path, proposal_sha256: proposalSha256,
-    record_sha256: record.recordSha256, status: "awaiting_owner_review", record_payload: record,
+    record_sha256: record.recordSha256, status: "awaiting_owner_review", record_payload: reorderObjectKeys(record),
   };
 }
 function request(body: unknown = { reviewId: "REV-PREFLIGHT-001", approvalId: "APR-PREFLIGHT-001" }) {
