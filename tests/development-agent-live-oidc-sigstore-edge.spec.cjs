@@ -22,6 +22,8 @@ assert.match(workflow, /live-oidc-runtime-test/);
 assert.match(workflow, /post-live-oidc-edge-proof\.cjs/);
 assert.match(workflow, /if: always\(\)/);
 assert.match(workflow, /Remove short-lived OIDC token from runner temp/);
+assert.match(workflow, /Stop the disposable local Supabase stack/);
+assert.match(workflow, /supabase stop --no-backup/);
 assert.ok(workflow.indexOf("Serve the local same-run OIDC and Sigstore verifier") < workflow.indexOf("Verify live OIDC identity and create real pre-start Docker evidence"), "warm the local Edge Runtime before requesting the short-lived OIDC token");
 assert.doesNotMatch(workflow, /supabase functions deploy|supabase db push|SUPABASE_SERVICE_ROLE_KEY/);
 
