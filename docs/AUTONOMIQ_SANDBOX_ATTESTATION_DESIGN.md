@@ -79,3 +79,12 @@ The local Docker lifecycle gate is implemented and CI-validated: docker create â
 
 - Clarification to the previous entry: the trust-root label-only rerun is workflow #34 (run 52657167579, commit e418fe336dd126bd05fb4ed827765ce12a7c7a0b); it is in progress. Workflow #35 (run 52657199108, commit e777015394b81b79c7002f7e59978d8aeb37df3c) adds an explicit CI assertion that the result reports `trustRootUpdateMode=pinned_snapshot_not_live_tuf` and nine rejected cases; it is queued.
 - AUTONOMIQ branch checks #1608 (run 52656811306) completed SUCCESS on commit 923297f297b8291c24fff803cd7ef26bd1a7d94f. Required static, isolated PostgreSQL/integration and deployed TEST smoke jobs passed; optional OIDC identity proof was skipped.
+
+
+## Sigstore binding implementation checkpoint â€” 2026-12-30
+
+- Added `sandbox_sigstore_attestation_verifier.ts`, using exact official package pins and a pinned official trust-root snapshot. It validates the bundle's DSSE signature/transparency proof and exact signer issuer/SAN, then binds the subject digest to canonical JSON bytes of the submitted sandbox evidence and checks signed predicate repo/ref/commit/workflow/run ID/attempt against the independently verified OIDC identity.
+- OIDC proposal ingestion now requires `sandboxAttestationBundle`; it rejects invalid/missing proof before the atomic RPC. The RPC now receives/persists subject SHA-256 and exact signer identity. Migration `202612300001_require_sigstore_sandbox_attestation.sql` is local/CI only and has not been applied remotely.
+- CI #38 (run 52727703458) PASS verified a genuine GitHub bundle inside local Supabase Edge Runtime and bound it to the exact canonical fixture evidence. CI #1626 (run 52727891431) PASS validated handler and local migration tests. CI #1628 is pending with an added negative handler test.
+- This is not yet a full host-to-ingestion E2E: CI #38 signs a synthetic fixture JSON, not the actual Docker host coordinator output. The live development-agent workflow must generate and attest that exact evidence using its own workflow identity. The fixture workflow signer is explicitly not authorized by the ingest policy.
+- Keep all ingestion flags, queue, writer and workers disabled. No remote project link, token, deployment, migration or production write.
