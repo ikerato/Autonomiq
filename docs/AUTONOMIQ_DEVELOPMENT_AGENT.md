@@ -15939,3 +15939,12 @@ CI #1644 (`52732534985`, commit `b229242ba68b131d3bab8e7e1e680d128f6bcdb0`) pas�
 Se eliminó la solicitud OIDC duplicada: el único token se pide tras arrancar el Edge Runtime local y justo antes de crear/firmar la evidencia, para reducir expiración. El job tiene 25 minutos para el arranque local; el token permanece en `RUNNER_TEMP` con modo 0600 y se borra con `if: always()`. No se guarda en el artifact.
 
 CI #1649 (`52733844667`, commit `2c45396ba41b1ec5615bc040a0e3186abbf105f0`) pasó 3/3 trabajos obligatorios; el contrato nuevo y el type-check del coordinador pasaron. El workflow dedicado sigue sin ejecutarse porque GitHub requiere que `workflow_dispatch` exista en la rama por defecto. No se modificó `main`; la integración no se considera validada en vivo.
+
+
+## 2026-12-30 — Continuity audit and verified cryptographic state (CI #1650)
+
+Live refs: `feature/auth-recovery-test` = `3c32729d61ceb65ccf8989b01468ca92fe012727`; `main` = `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. CI #1650 (`52734464228`) passed all 3 required jobs; optional OIDC identity job skipped.
+
+Correction to older roadmap wording: Supabase Edge Runtime compatibility for real Sigstore Artifact Attestations is already proven by CI #33–#35 and CI #39. The local fixture verified a real Docker host evidence artifact and real GitHub bundle, and rejected nine independent negative cases. Trust material is the official pinned `@sigstore/tuf@5.0.2` snapshot; live TUF refresh is not implemented.
+
+OIDC replay controls exist in the migration/handler path: unique `jti`, unique `(run_id, run_attempt)`, service-role-only atomic RPC and active owner-policy binding. They remain feature-gated; do not infer remote activation. The same-run workflow that combines live OIDC + Docker evidence + Sigstore + Edge remains prepared/contract-tested but not dispatched. GitHub's default-branch requirement remains; do not modify `main` without explicit owner approval. Queue/writer/execution remain disabled.
