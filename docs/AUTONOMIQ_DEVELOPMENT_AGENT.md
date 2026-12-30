@@ -16092,3 +16092,12 @@ The allowlisted profile remains at 33 tests. Safe diagnostics preserve partial t
 CI #1730 (run ID `52783607214`, HEAD `4381348677a48629c7c7a472833bf1561878243d`) completed SUCCESS with all three required jobs: static-checks, resend-postgres-isolated, deployed-test-smoke. Runner contract, 33-test bounded Docker validation and workspace E2E passed. Optional OIDC jobs skipped by design.
 
 No model calls, no writer/queue/workers activation, no production changes. Next gate: audit single-worker policy consumption by selector/queue and ensure proposal workspace remains the only write target; model execution remains hard-locked.
+
+
+## Single-worker enforcement in snapshot, selector and sandbox — verified (2026-12-30)
+
+Audit found that bootstrap validated the single-worker policy but the task snapshot consumed by the sandbox did not carry it. A shared `DEFAULT_SINGLE_WORKER_POLICY_INPUT` is now used by bootstrap, snapshot and selector. The snapshot reports policy validity, one agent, one concurrent call and `modelCallsAllowed=false`; invalid multi-worker input blocks. The selector validates the same policy and cannot select while execution is unauthorized. The sandbox entrypoint and host runner both verify the policy fields in the snapshot/report.
+
+Task queue and snapshot tests reject a two-agent/two-concurrent-call configuration. CI #1740 (`52784892399`, HEAD `65692382754d6c2f2241ca14567498c931ccc4f3`) passed all 3 required jobs. The 33-test bounded Docker profile and workspace E2E also passed.
+
+Queue remains disabled; model calls, writer and workers remain disabled. Main is unchanged; no merge/rebase. Next audit: proposal workspace write boundary and ensure proposal pipeline cannot bypass selector or write to source/outside allowlisted file.
