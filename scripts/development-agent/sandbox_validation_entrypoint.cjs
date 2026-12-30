@@ -40,6 +40,7 @@ const PROFILES = Object.freeze({
     "tests/development-agent-workers-ai-benchmark-pipeline.spec.cjs",
     "tests/development-agent-isolated-validation-runner.spec.cjs",
     "tests/development-agent-sandbox-lifecycle-evidence.spec.cjs",
+    "tests/development-agent-sandbox-cleanup.spec.cjs",
   ]),
 });
 
