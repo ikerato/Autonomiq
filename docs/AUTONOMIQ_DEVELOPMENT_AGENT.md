@@ -15932,3 +15932,10 @@ CI #1632 (`52729486529`) pasó también los tres trabajos obligatorios. Esta pru
 El workflow dedicado ahora contiene el recorrido completo en una única ejecución `workflow_dispatch`: token OIDC verificado con audiencia y claims fijados → coordinador Docker host pre-start → envelope canónico → GitHub Artifact Attestation → verificación conjunta de token, evidencia Docker y bundle Sigstore dentro de un Supabase Edge Runtime local. El token se conserva solo en un fichero temporal protegido del runner y se elimina al finalizar; no se sube a artifacts.
 
 CI #1644 (`52732534985`, commit `b229242ba68b131d3bab8e7e1e680d128f6bcdb0`) pasó los tres trabajos obligatorios, incluido el nuevo test de contrato y el type-check del coordinador. La ejecución dedicada no se ha lanzado: GitHub exige que el workflow_dispatch exista en la rama por defecto. No se ha modificado `main`; la cola, ingesta, writer y workers siguen apagados. La prueba criptográfica conjunta real queda pendiente de una vía autorizada para despachar el workflow.
+
+
+## 2026-12-30 — Live OIDC workflow hardening and CI #1649
+
+Se eliminó la solicitud OIDC duplicada: el único token se pide tras arrancar el Edge Runtime local y justo antes de crear/firmar la evidencia, para reducir expiración. El job tiene 25 minutos para el arranque local; el token permanece en `RUNNER_TEMP` con modo 0600 y se borra con `if: always()`. No se guarda en el artifact.
+
+CI #1649 (`52733844667`, commit `2c45396ba41b1ec5615bc040a0e3186abbf105f0`) pasó 3/3 trabajos obligatorios; el contrato nuevo y el type-check del coordinador pasaron. El workflow dedicado sigue sin ejecutarse porque GitHub requiere que `workflow_dispatch` exista en la rama por defecto. No se modificó `main`; la integración no se considera validada en vivo.
