@@ -264,8 +264,8 @@ jobs:
         run: |
           set -euo pipefail
           FIXTURE_DIR="$RUNNER_TEMP/autonomiq-sigstore-fixture"
-          BUNDLE_PATH="$FIXTURE_DIR/dist/autonomiq-sigstore-attestation.json"
-          ARTIFACT_PATH="$FIXTURE_DIR/dist/autonomiq-sigstore-fixture.json"
+          BUNDLE_PATH="$FIXTURE_DIR/autonomiq-sigstore-attestation.json"
+          ARTIFACT_PATH="$FIXTURE_DIR/autonomiq-sigstore-fixture.json"
           REQUEST_PATH="$RUNNER_TEMP/autonomiq-sigstore-edge-request.json"
           test -s "$BUNDLE_PATH"
           test -s "$ARTIFACT_PATH"
