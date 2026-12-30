@@ -16273,3 +16273,14 @@ Se ha añadido `tests/platform-owner-approval-migration-contract.spec.cjs` y se 
 CI #1777 (`52816935670`, HEAD `833b21c3c692122b1ebd87774e99139a8a56f0f8`) SUCCESS: 3/3 jobs obligatorios. El nuevo migration contract pasó dentro de static-checks, junto con los tests Deno y demás validaciones; resend-postgres-isolated y deployed-test-smoke también correctos. OIDC opcional skipped por diseño.
 
 Esto verifica el contrato SQL estático y la suite de migraciones local/CI; no implica aplicar migraciones a Supabase remoto ni habilitar el agente. DEVAGENT-001 sigue blocked, owner no provisionado, preflight/approval endpoints desactivados y llamadas de IA en cero.
+
+
+## OIDC proposal ingestion hardening — CI #1781 green (2026-12-30)
+
+Se ha ampliado la cobertura del endpoint OIDC de entrada de propuestas y del contrato SQL final. Nuevas pruebas Deno verifican que el endpoint rechaza antes de persistir: (1) una inspección Docker cuyo perfil de aislamiento se modifica (network bridge), (2) evidencia de sandbox vinculada a otro run, y (3) un envelope transmitido por streaming que supera el límite de tamaño. Se mantiene la comprobación de que el SHA base de la propuesta coincide con el SHA firmado por GitHub OIDC y que la prueba de Sigstore debe verificarse antes de llamar a la base de datos.
+
+El contrato de migración se ha ampliado para cubrir el estado final tras las migraciones 006, 011 y 202612300001: unicidad de JTI y (run_id, run_attempt), persistencia de evidencia sandbox, digest del subject Sigstore, identidad firmante exacta y revocación de la firma RPC anterior. Esto evita que una prueba estática valide únicamente la firma intermedia de la migración 007.
+
+CI #1781 (`52820246221`, HEAD `f7a49e25aed66ba1175c906d7500c92542c8c9ca`) SUCCESS: 3/3 jobs obligatorios (static-checks, resend-postgres-isolated, deployed-test-smoke). Las pruebas OIDC nuevas pasaron y el contrato SQL final pasó. Los jobs OIDC live opcionales se omitieron por diseño.
+
+Alcance: pruebas Deno con identidad, política y Sigstore simulados; contrato de migraciones estático y suite CI local. No es una ingestión real contra Supabase ni una prueba live de GitHub OIDC/Sigstore. No se aplicaron migraciones remotas, no se desplegó endpoint, no se configuraron secretos, no se provisionó owner ni se desbloqueó DEVAGENT-001. Cero llamadas de IA y cero efectos externos.
