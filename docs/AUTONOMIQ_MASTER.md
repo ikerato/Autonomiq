@@ -1,12 +1,23 @@
 # AUTONOMIQ — Documento maestro de continuidad
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
-> Última actualización: 2026-12-29.
-> Bloque activo: contrato runner→sandbox validado por CI #1430; siguiente gate: alinear el contrato offline con la identidad OIDC/política server-side y diseñar evidencia de sandbox verificable. Ejecución, writer y autonomía continua siguen desactivados.
+> Última actualización: 2026-12-30.
+> Bloque activo: verificador Sigstore oficial validado dentro de Supabase Edge Runtime local (CI #33 PASS; nueve negativos rechazados) usando un trusted-root snapshot fijado. #34 PASS; #35 verifica la etiqueta de procedencia/modo del snapshot. Siguiente gate: ciclo de vida seguro del trust root y conexión de evidencia del sandbox Docker con la política OIDC. Ingesta, cola, writer y workers siguen desactivados.
+> HEAD de trabajo: `f580d2584820863c83b788a495b2ba9ff93ae091` · main: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · último CI de código completo: #1608 (commit `923297f297b8291c24fff803cd7ef26bd1a7d94f`).
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
 > Entorno de pruebas: `AUTONOMIQ-TEST` (separado de producción).
+
+
+## 0. Estado ejecutivo vigente — 2026-12-30
+
+- **Repositorio/rama:** `ikerato/Autonomiq` / `feature/auth-recovery-test`. HEAD documental actual: `f580d2584820863c83b788a495b2ba9ff93ae091`. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no se ha hecho merge.
+- **CI de rama:** #1608 pasó los tres trabajos obligatorios (static checks, PostgreSQL aislado y deployed TEST smoke); la prueba OIDC opcional fue omitida.
+- **Sigstore:** workflow #33 pasó en Supabase Edge Runtime 1.82.0 / Deno 2.1.4. La attestación real fue aceptada y los nueve casos negativos fueron rechazados. #34 también pasó. #35 está ejecutando la misma prueba con una aserción explícita del modo trust-root.
+- **Modelo de confianza:** se usa el verificador oficial de bajo nivel con un `trusted_root.json` fijado desde `@sigstore/tuf@5.0.2`. No es una actualización TUF en vivo. Antes de producción falta definir y probar pin/provenance del paquete, control de validez/expiración, actualización revisada y rollout seguro.
+- **Límites:** solo proyecto Supabase local desechable dentro de CI; sin link remoto, token Supabase, migraciones, despliegues ni escrituras en TEST/producción. El pipeline completo de evidencia Docker todavía no está cerrado; el estado host-side sigue `host_observed_unverified`.
+- **Autonomía:** OIDC proposal ingestion, task queue, writer, workers y ejecución autónoma siguen desactivados. No permitir que el agente apruebe sus propios cambios.
 
 ## 1. Misión y objetivo de producto
 
@@ -184,9 +195,14 @@ No repetir las correcciones anteriores salvo que una nueva evidencia demuestre u
 5. Tras cerrar el bloque 1 y verificar el estado de la rama, iniciar Resend en TEST con claves de prueba/entorno seguro y sin contratar planes de pago.
 6. Recalcular el ahead/behind antes de cualquier PR/merge. No fusionar ni desplegar sin autorización.
 
-## 9. Siguiente paso exacto
+## 9. Siguiente paso exacto — estado vigente 2026-12-30
 
-**Cerrar robustez de Gemini y auditoría final de feature/complete-interface-i18n.** Run #121 confirma que la Edge Function autonom-a-ai, persistencia de idioma e integración Gemini funcionan en AUTONOMIQ-TEST. La llamada Gemini se realizó en Free Tier, sin billing. Antes de Resend, ampliar pruebas de entradas/salidas inválidas y errores del proveedor, revisar CORS y ejecutar la suite completa de UI/i18n en los cinco idiomas. No desplegar ni tocar producción.
+1. Terminar CI #35 y confirmar la etiqueta explícita `pinned_snapshot_not_live_tuf` en la respuesta del verificador.
+2. Diseñar el ciclo de vida del trust root: dependencias exactas, verificación de procedencia del paquete, monitorización de vigencia/expiración, actualización controlada, revisión y rollout. No aceptar roots enviados por clientes ni desactivar validaciones.
+3. Integrar el verificador en la validación de evidencia host-side del sandbox Docker y en el gate de propuestas OIDC. Añadir pruebas de replay/JTI, run attempt, expiración, repo/workflow/ref/commit, digest, predicate, firma, transparencia, permisos y fail-closed.
+4. Mantener la ingesta, cola y workers apagados hasta que la cadena completa de evidencia y autorización esté probada. No hacer despliegues remotos ni tocar producción sin autorización.
+
+El PASS actual demuestra el núcleo criptográfico del verificador dentro del Edge Runtime local; no demuestra todavía la cadena completa Docker-host → attestación → política server-side → propuesta → aprobación humana.
 
 ## 10. Plantilla obligatoria para futuras actualizaciones
 
