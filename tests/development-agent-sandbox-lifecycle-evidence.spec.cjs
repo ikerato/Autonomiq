@@ -167,6 +167,7 @@ for (const [name, startResult] of [
   assert.equal(report.cleanupEvidence.containerAbsent, true, name + " must force-remove the container");
   assert.equal(report.cleanupEvidence.cidFileRemoved, true, name + " must remove the cidfile");
   assert.equal(report.cleanupEvidence.workspaceRemoved, true, name + " must remove the temporary workspace");
+  assert.ok(report.lifecycleEvidence, name + " lifecycle evidence failed: " + report.lifecycleEvidenceError);
   assert.equal(report.lifecycleEvidence.lifecycleComplete, false, name + " without post-run inspect must remain incomplete");
   assert.equal(report.lifecycleEvidence.postRunObserved, false);
   assert.equal(report.lifecycleEvidence.postRunInspectionSha256, null);
