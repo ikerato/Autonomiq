@@ -388,7 +388,13 @@ function runIsolatedValidation(context, dependencies = {}) {
         report.checkoutAttestation.headVerified !== true || report.checkoutAttestation.commitObjectVerified !== true ||
         report.checkoutAttestation.treeObjectVerified !== true ||
         !report.taskQueue || report.taskQueue.state !== "paused" ||
-        report.taskQueue.queueValid !== true || report.taskQueue.queueEnabled !== false ||
+        report.taskQueue.queueValid !== true || report.taskQueue.workerPolicyValid !== true ||
+        report.taskQueue.singleWorkerPolicy?.state !== "preview_only" ||
+        report.taskQueue.singleWorkerPolicy?.requestedAgents !== 1 ||
+        report.taskQueue.singleWorkerPolicy?.maxConcurrentModelCalls !== 1 ||
+        report.taskQueue.singleWorkerPolicy?.modelCallsAllowed !== false ||
+        report.taskQueue.agentCount !== 1 || report.taskQueue.maxConcurrentModelCalls !== 1 ||
+        report.taskQueue.modelCallsAllowed !== false || report.taskQueue.queueEnabled !== false ||
         report.taskQueue.selectedTask !== null || report.taskQueue.executionAllowed !== false ||
         report.taskQueue.sideEffectsPerformed !== false ||
         !Array.isArray(report.taskQueue.taskStatuses) || report.taskQueue.taskStatuses.length > 50) {
