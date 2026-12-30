@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const { buildSandboxLifecycleEvidence, canonical } = require("../scripts/development-agent/sandbox_lifecycle_evidence.cjs");
+const { classifySandboxExecution } = require("../scripts/development-agent/isolated_validation_runner.cjs");
 
 const hash = (value) => crypto.createHash("sha256").update(value, "utf8").digest("hex");
 const base = {
@@ -14,6 +15,21 @@ const base = {
   cleanup: { containerAbsent: true, cidFileRemoved: true, workspaceRemoved: true },
 };
 const evidence = buildSandboxLifecycleEvidence(base);
+assert.deepEqual(classifySandboxExecution({ status: 0, signal: null, error: null }), {
+  state: "completed", exitCode: 0, timedOut: false, signal: null,
+});
+assert.deepEqual(classifySandboxExecution({ status: 7, signal: null, error: null }), {
+  state: "failed", exitCode: 7, timedOut: false, signal: null,
+});
+assert.deepEqual(classifySandboxExecution({ status: null, signal: "SIGTERM", error: { code: "ETIMEDOUT" } }), {
+  state: "interrupted", exitCode: null, timedOut: true, signal: "SIGTERM",
+});
+assert.deepEqual(classifySandboxExecution({ status: null, signal: "SIGKILL", error: { code: "UNKNOWN" } }), {
+  state: "interrupted", exitCode: null, timedOut: false, signal: "SIGKILL",
+});
+assert.deepEqual(classifySandboxExecution({ status: null, signal: null, error: { code: "EIO" } }), {
+  state: "interrupted", exitCode: null, timedOut: false, signal: null,
+});
 assert.equal(evidence.lifecycleComplete, true);
 assert.equal(evidence.cleanup.verified, true);
 assert.equal(evidence.executionAllowed, false);
