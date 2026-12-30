@@ -90,6 +90,13 @@ function runProfile(profile, options = {}) {
     return { success: false, profile, error: "task_queue_snapshot_unavailable", tests: [] };
   }
   if (taskQueue.state !== "paused" || taskQueue.queueValid !== true ||
+      taskQueue.workerPolicyValid !== true ||
+      taskQueue.singleWorkerPolicy?.state !== "preview_only" ||
+      taskQueue.singleWorkerPolicy?.requestedAgents !== 1 ||
+      taskQueue.singleWorkerPolicy?.maxConcurrentModelCalls !== 1 ||
+      taskQueue.singleWorkerPolicy?.modelCallsAllowed !== false ||
+      taskQueue.agentCount !== 1 || taskQueue.maxConcurrentModelCalls !== 1 ||
+      taskQueue.modelCallsAllowed !== false ||
       taskQueue.queueEnabled !== false || taskQueue.selectedTask !== null ||
       taskQueue.executionAllowed !== false || taskQueue.sideEffectsPerformed !== false) {
     return { success: false, profile, error: "task_queue_not_safely_paused", tests: [], taskQueue };
