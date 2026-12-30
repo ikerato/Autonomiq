@@ -16176,3 +16176,12 @@ CI #1774 (`52816048363`, HEAD `43115f308d32dfff8912bbfc260d568a0858932f`) passed
 Added `tests/platform-owner-approval-migration-contract.spec.cjs` to required CI. It checks RLS and revokes on private owner/task/nonce/review tables, minimum service_role grants, SECURITY DEFINER functions with pinned search_path, no public/anon/authenticated function execution, service_role-only issue/consume RPCs, active-owner checks, atomic unused/unexpired nonce consumption and proposal task/path trigger scope.
 
 CI #1777 (`52816935670`, HEAD `833b21c3c692122b1ebd87774e99139a8a56f0f8`) passed all 3 required jobs. This is a static migration contract plus local/CI migration validation, not a remote Supabase migration or runtime activation. DEVAGENT-001 remains blocked; owner not provisioned; endpoints disabled; model calls zero.
+
+
+## OIDC proposal-ingestion rejection coverage — CI verified (2026-12-30)
+
+Expanded `proposal_oidc_ingest_handler_test.ts` with rejection tests for modified Docker isolation evidence, sandbox evidence replayed across workflow runs, and oversized streamed envelopes. Existing checks still require exact OIDC commit binding, verified Sigstore proof before DB access, no raw token persistence, and approvalRequired=true / executionAllowed=false.
+
+Expanded `platform-oidc-proposal-ingest-migration-contract.spec.cjs` to cover the final migration state (runner replay uniqueness, sandbox evidence persistence, Sigstore subject digest and exact signer identity, service_role-only final RPC, and retirement of the earlier RPC signature).
+
+CI #1781 (`52820246221`, HEAD `f7a49e25aed66ba1175c906d7500c92542c8c9ca`) passed all 3 required jobs. New OIDC tests and final migration contract passed. Optional live OIDC/Sigstore jobs were skipped by design. Tests use synthetic token/policy/Sigstore fixtures; no real Supabase ingestion was performed. No remote migrations, deployment, secrets, owner provisioning, task unblocking or model calls.
