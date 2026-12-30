@@ -62,7 +62,11 @@ await mustReject("wrong_issuer", bundle, statementBytes, {
 });
 await mustReject("wrong_workflow_identity", bundle, statementBytes, {
   certificateIssuer: "https://token.actions.githubusercontent.com",
-  certificateIdentityURI: "^https://github\\.com/attacker/repo/.*$",
+  certificateIdentityURI: "^https://github\\.com/ikerato/Autonomiq/\\.github/workflows/not-the-signer\\.yml@refs/heads/feature/auth-recovery-test$",
+});
+await mustReject("wrong_repository_identity", bundle, statementBytes, {
+  certificateIssuer: "https://token.actions.githubusercontent.com",
+  certificateIdentityURI: "^https://github\\.com/attacker/repo/\\.github/workflows/autonomiq-sigstore-fixture\\.yml@refs/heads/feature/auth-recovery-test$",
 });
 
 // Mutate the signed in-toto declaration without re-signing it.
