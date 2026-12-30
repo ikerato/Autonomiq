@@ -53,6 +53,16 @@ jobs:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: deno run --allow-env=ACTIONS_ID_TOKEN_REQUEST_URL,ACTIONS_ID_TOKEN_REQUEST_TOKEN,GITHUB_REPOSITORY,GITHUB_REF,GITHUB_SHA,GITHUB_EVENT_NAME --allow-net=*.actions.githubusercontent.com,pipelines.actions.githubusercontent.com,token.actions.githubusercontent.com .github/agent-runner/verify-live-oidc-push.ts
 
+  live-oidc-sigstore-edge:
+    name: Optional same-run OIDC + Docker + Sigstore + Edge proof
+    if: github.repository == 'ikerato/Autonomiq' && github.ref == 'refs/heads/feature/auth-recovery-test' && github.event_name == 'push' && contains(github.event.head_commit.message, '[run-live-oidc-sigstore-edge]')
+    uses: ./.github/workflows/autonomiq-development-agent.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+
   static-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
