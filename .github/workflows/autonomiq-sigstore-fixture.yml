@@ -1,0 +1,141 @@
+name: AUTONOMIQ Sigstore real artifact attestation test
+
+on:
+  push:
+    branches:
+      - feature/auth-recovery-test
+    paths:
+      - ".github/workflows/autonomiq-sigstore-fixture.yml"
+      - "scripts/sigstore/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autonomiq-sigstore-fixture-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  real-artifact-attestation:
+    if: github.repository == 'ikerato/Autonomiq' && github.ref == 'refs/heads/feature/auth-recovery-test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Check out the isolated feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/auth-recovery-test
+          persist-credentials: false
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Create a disposable fixture and signed predicate
+        env:
+          FIXTURE_REPOSITORY: ${{ github.repository }}
+          FIXTURE_REF: ${{ github.ref }}
+          FIXTURE_SHA: ${{ github.sha }}
+          FIXTURE_WORKFLOW: .github/workflows/autonomiq-sigstore-fixture.yml
+          FIXTURE_RUN_ID: ${{ github.run_id }}
+          FIXTURE_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          mkdir -p dist
+          printf '{"purpose":"AUTONOMIQ disposable Sigstore verification fixture","schemaVersion":1}\n' > dist/autonomiq-sigstore-fixture.json
+          jq -n \
+            --arg repository "$FIXTURE_REPOSITORY" \
+            --arg ref "$FIXTURE_REF" \
+            --arg commit "$FIXTURE_SHA" \
+            --arg workflow "$FIXTURE_WORKFLOW" \
+            --arg runId "$FIXTURE_RUN_ID" \
+            --arg runAttempt "$FIXTURE_RUN_ATTEMPT" \
+            '{repository:$repository,ref:$ref,commit:$commit,workflow:$workflow,runId:$runId,runAttempt:$runAttempt}' \
+            > dist/autonomiq-sigstore-predicate.json
+
+      - name: Generate a real GitHub Artifact Attestation for the disposable fixture
+        id: attest
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/autonomiq-sigstore-fixture.json
+          predicate-type: https://autonomiq.dev/attestation/sandbox-evidence/v1
+          predicate-path: dist/autonomiq-sigstore-predicate.json
+          show-summary: false
+          github-token: ${{ github.token }}
+
+      - name: Verify the real bundle with pinned official Sigstore JavaScript in Deno
+        run: |
+          deno run --allow-read --allow-net scripts/sigstore/verify-attestation.ts \
+            "${{ steps.attest.outputs.bundle-path }}" \
+            dist/autonomiq-sigstore-fixture.json \
+            "${{ github.sha }}" \
+            "${{ github.ref }}" \
+            .github/workflows/autonomiq-sigstore-fixture.yml
+
+      - name: Confirm a different commit claim is rejected by policy
+        run: |
+          if deno run --allow-read --allow-net scripts/sigstore/verify-attestation.ts \
+            "${{ steps.attest.outputs.bundle-path }}" \
+            dist/autonomiq-sigstore-fixture.json \
+            0000000000000000000000000000000000000000 \
+            "${{ github.ref }}" \
+            .github/workflows/autonomiq-sigstore-fixture.yml; then
+            echo "A mismatched commit was accepted."
+            exit 1
+          fi
+          echo "Mismatched commit rejected."
+
+      - name: Verify repository, exact signer workflow, issuer and predicate with GitHub CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh attestation verify dist/autonomiq-sigstore-fixture.json \
+            --repo ikerato/Autonomiq \
+            --signer-workflow ikerato/Autonomiq/.github/workflows/autonomiq-sigstore-fixture.yml \
+            --predicate-type https://autonomiq.dev/attestation/sandbox-evidence/v1 \
+            --cert-oidc-issuer https://token.actions.githubusercontent.com \
+            --deny-self-hosted-runners
+
+      - name: Confirm wrong signer workflow is rejected
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh attestation verify dist/autonomiq-sigstore-fixture.json \
+            --repo ikerato/Autonomiq \
+            --signer-workflow ikerato/Autonomiq/.github/workflows/not-the-signer.yml \
+            --predicate-type https://autonomiq.dev/attestation/sandbox-evidence/v1; then
+            echo "A different signer workflow was accepted."
+            exit 1
+          fi
+          echo "Wrong signer workflow rejected."
+
+      - name: Confirm a modified artifact digest is rejected
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist/autonomiq-sigstore-fixture.json /tmp/altered-fixture.json
+          printf 'tampered\n' >> /tmp/altered-fixture.json
+          if gh attestation verify /tmp/altered-fixture.json \
+            --repo ikerato/Autonomiq \
+            --signer-workflow ikerato/Autonomiq/.github/workflows/autonomiq-sigstore-fixture.yml \
+            --predicate-type https://autonomiq.dev/attestation/sandbox-evidence/v1; then
+            echo "A modified subject digest was accepted."
+            exit 1
+          fi
+          echo "Modified subject digest rejected."
+
+      - name: Preserve the disposable fixture and bundle for audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: autonomiq-sigstore-real-attestation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/autonomiq-sigstore-fixture.json
+            dist/autonomiq-sigstore-predicate.json
+            ${{ steps.attest.outputs.bundle-path }}
+          if-no-files-found: error
+          retention-days: 7
