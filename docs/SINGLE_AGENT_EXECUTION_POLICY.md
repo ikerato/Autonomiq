@@ -97,3 +97,10 @@ There is still no separate explicit stop command: on timeout/interruption cleanu
 The actual host runner path is now covered for timeout and cancellation using mocked Git/Docker. Tests verify forced container removal, independent absence inspection, cidfile and workspace cleanup, fail-closed state, and incomplete evidence without post-run inspection. The allowlisted validation profile remains 33 tests. Git is mocked in this integration test because the pinned Node slim image does not ship Git.
 
 CI #1730 (`52783607214`, HEAD `4381348677a48629c7c7a472833bf1561878243d`) passed all 3 required jobs. No model call or external provider was invoked; execution hard lock remains in force. Next: verify single-worker policy is consumed by selector and queue; do not activate writer or workers.
+
+
+## Single-worker policy consumption verified (2026-12-30)
+
+The canonical single-worker policy is now consumed by bootstrap, task snapshot and task selector. Invalid multi-agent/concurrent-call values block; sandbox entrypoint and host runner independently verify one agent, one concurrent call and zero model calls. The queue stays disabled and selection remains paused.
+
+CI #1740 (`52784892399`, HEAD `65692382754d6c2f2241ca14567498c931ccc4f3`) passed all required jobs 3/3. No model calls, writer activation, worker activation or production changes. Next gate: inspect proposal workspace write boundaries and selector bypass paths.
