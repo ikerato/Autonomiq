@@ -717,3 +717,8 @@ Al retomar trabajo, consultar refs actuales en GitHub; no confiar en SHA guardad
 No repetir como pendiente la compatibilidad Sigstore-Edge: ya pasó con bundle real en CI #33–#35 y #39, incluyendo nueve negativos. Lo pendiente es únicamente el workflow integrado OIDC + Docker host evidence + Sigstore + Edge en un mismo run. No se ha despachado por el requisito de GitHub de registrar `workflow_dispatch` en la rama por defecto. No publicar/cambiar `main` para desbloquearlo sin aprobación.
 
 El ledger de replay (JTI y run ID/attempt únicos) existe en migración y RPC con pruebas, pero la ingesta está feature-gated y no debe activarse. Mantener queue, writer y workers apagados.
+
+
+## Limpieza del Edge Runtime local — 2026-12-30
+
+El workflow integrado debe detener el Supabase local mediante `supabase stop --no-backup` en un paso `if: always()`. El test de contrato exige este teardown. CI #1653 está en curso; no dar por validado el cambio hasta que todos los jobs obligatorios terminen correctamente.
