@@ -36,15 +36,15 @@
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
-    "lastCodeCommitValidated": "b8304f12e59c62f2601cd1f0cd3c0ee0c804c957",
-    "lastSuccessfulCiRun": 1579,
+    "lastCodeCommitValidated": "944a5cb991a6bdd7e6bbe19a7ed63e0129700b8f",
+    "lastSuccessfulCiRun": 1588,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": "6802f6076fe204614e1fe2f8c97879951f989ff2",
-    "lastCiRunInProgress": 1580,
+    "lastCodeCommitUnderValidation": "2c3284141c3d18ffb6e94b3167aee09461909e5e",
+    "lastCiRunInProgress": 23,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
     "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
@@ -84,13 +84,27 @@
         "status": "in_progress",
         "conclusion": null,
         "sha": "2fdce036655a747889564a79d39b70ac131fe7e7"
+      },
+      {
+        "run": 1588,
+        "id": 52652441443,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "944a5cb991a6bdd7e6bbe19a7ed63e0129700b8f"
+      },
+      {
+        "run": 23,
+        "id": 52652441341,
+        "status": "in_progress",
+        "conclusion": null,
+        "sha": "944a5cb991a6bdd7e6bbe19a7ed63e0129700b8f"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run",
     "workflowDispatchBlocker": "verified: .github/workflows/autonomiq-development-agent.yml exists on feature/auth-recovery-test but is absent from repository default branch; GitHub requires workflow file on default branch for manual workflow_dispatch; do not copy to main without owner approval",
-    "safeNextStep": "The GitHub Artifact Attestation real-bundle gate is now green in Deno 2 (workflow #18). Next, first re-verify the exact Supabase project ref and isolation boundary; do not deploy if it resolves to production or if AUTONOMIQ-TEST is not demonstrably separate. Then test the pinned verifier and same positive/negative fixture suite in the actual Supabase Edge Runtime without enabling OIDC ingestion, proposal submission, queue or workers.",
+    "safeNextStep": "Inspect and complete diagnostic Sigstore workflow #23. If it fails during local Supabase startup, capture CLI/Docker service logs and fix the local runner harness; if it reaches POST, use response headers/body and Edge worker logs to isolate the actual verifier failure. Rerun the same real-bundle positive/negative policy suite. Then update docs and only after a green local Edge Runtime gate consider a separate AUTONOMIQ-TEST hosted check, after verifying the exact project ref and isolation. Keep OIDC ingestion, proposal submission, queue and workers disabled.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -98,7 +112,7 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "6802f6076fe204614e1fe2f8c97879951f989ff2",
+    "latestBranchHead": "2c3284141c3d18ffb6e94b3167aee09461909e5e",
     "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim.",
     "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion",
     "sandboxHostCoordinator": "implemented and CI-verified in #1547/#1548; mocked Docker create->inspect->fail-closed validate->v1 envelope; no start/submission; live workflow/OIDC handoff/TEST RPC not integrated",
@@ -110,7 +124,7 @@
     "sigstoreBundleVerification": "PASS in GitHub Actions Deno 2 with pinned sigstore@5.0.3: verified DSSE bundle, trusted root/TUF, Fulcio certificate, exact issuer and exact workflow SAN. Negative tests passed for wrong issuer/workflow/repository, mismatched commit, modified predicate, signature, transparency proof and subject digest. GitHub CLI positive policy verified repository, signer workflow, predicate type, issuer, source ref and source digest.",
     "lastSuccessfulSigstoreRun": 18,
     "lastSuccessfulSigstoreRunId": 52650890793,
-    "sigstoreSupabaseEdgeRuntime": "NOT TESTED: before any remote operation, verify the Supabase project ref and confirm AUTONOMIQ-TEST is isolated from production. If not demonstrably isolated, do not deploy. Prefer local Edge Runtime smoke first, then TEST-only hosted verification only with confirmed project identity and no production writes."
+    "sigstoreSupabaseEdgeRuntime": "LOCAL-ONLY GATE IN PROGRESS: workflow #21 (run 52652071246) generated and verified the real attestation successfully in Deno, started local Supabase and served the local function, but the POST verification step failed without exposing a response body or useful worker error in the captured logs; root cause unknown. Diagnostic rerun #23 (run 52652441341) regenerated and verified the real bundle successfully; local Supabase stack startup is currently in progress and Edge verification has not yet run. No remote project link/ref/token/deployment. Do not claim compatibility until positive and negative checks pass in actual Supabase Edge Runtime."
   },
   "phases": [
     {
