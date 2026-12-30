@@ -856,3 +856,8 @@ A required CI test now asserts RLS, least-privilege service_role grants, SECURIT
 ## OIDC ingestion: sandbox tampering, run replay and request-size tests (2026-12-30)
 
 Added Deno rejection coverage for changed Docker network isolation, evidence bound to a different workflow run and oversized streamed envelopes. Added migration contract checks for JTI/run-attempt uniqueness and final Sigstore-bound RPC arguments, signer identity and old-signature retirement. CI #1781 passed 3/3 required jobs. The tests are synthetic/offline and do not prove live Supabase ingestion. Keep endpoints disabled and DEVAGENT-001 blocked.
+
+
+## Bind preview provenance to the exact source snapshot (2026-12-30)
+
+Review-record creation now requires `baseFile`, reruns the preview engine against the exact base blob and unified diff, and rejects a supplied preview that differs—even if its proposed Git blob SHA is internally valid. The dry-run pipeline passes the base snapshot. CI #1787 passed 3/3 required jobs, including the regression for forged preview content. Edge ingestion still does not independently fetch/reconstruct the base blob; owner review must show both diff and preview.
