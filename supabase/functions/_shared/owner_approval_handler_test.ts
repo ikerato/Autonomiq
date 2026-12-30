@@ -191,6 +191,19 @@ Deno.test("platform owner approval consumes a valid signed approval exactly once
     consumed.approvalConsumed === true, "valid signed approval should be consumed");
   assert(consumed.executionAllowed === false && consumed.sideEffectsPerformed === false,
     "consuming an approval must not execute a change");
+  assert(consumed.consumptionReceipt?.approvalVerified === true &&
+    consumed.consumptionReceipt?.approvalConsumed === true &&
+    consumed.consumptionReceipt?.reviewId === "REV-AGENT-001" &&
+    consumed.consumptionReceipt?.approvalId === issued.approval.approvalId &&
+    consumed.consumptionReceipt?.proposalSha256 === issued.approval.proposalSha256 &&
+    consumed.consumptionReceipt?.repository === proposal.repository &&
+    consumed.consumptionReceipt?.branch === proposal.branch &&
+    consumed.consumptionReceipt?.baseSha === proposal.baseSha &&
+    consumed.consumptionReceipt?.path === proposal.path &&
+    consumed.consumptionReceipt?.ownerSubject === ownerId &&
+    /^[a-f0-9]{64}$/.test(consumed.consumptionReceipt?.diffSha256 ?? "") &&
+    Number.isSafeInteger(consumed.consumptionReceipt?.consumedAt),
+    "consumption receipt must bind the consumed approval to the exact persisted proposal scope");
   const replayResponse = await handler(request(consumeBody));
   assert(replayResponse.status === 409, "a consumed approval must be rejected on replay");
 });
