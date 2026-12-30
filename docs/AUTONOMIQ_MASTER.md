@@ -16306,3 +16306,14 @@ La validación de registros persistidos ahora verifica que el SHA-1 Git blob del
 CI #1795 (`52863622936`, HEAD `0a1346a22cc8533c0d928ce4d8a8a741d0bf0aeb`) SUCCESS: 3/3 jobs obligatorios (static-checks, resend-postgres-isolated, deployed-test-smoke). Type-check y Edge Function security unit tests pasaron. Jobs OIDC live opcionales skipped por diseño.
 
 Alcance: pruebas Deno/CI con fixtures sintéticos y verificación del código. No existe aún UI de revisión conectada a esta acción, no se ha hecho aprobación real, no se ha emitido nonce real, no se ha desplegado Edge Function ni aplicado migración remota. DEVAGENT-001 sigue bloqueada, el hardlock de modelos sigue activo y las llamadas de IA son cero. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+
+## Owner Control Plane — índice privado de propuestas (2026-12-31)
+
+Se añadió la acción `list` a `supabase/functions/_shared/owner_approval_handler.ts`. Reutiliza la comprobación server-side de sesión Supabase y membresía activa `platform_owner`; no confía en un rol enviado por el navegador. Consulta únicamente propuestas `awaiting_owner_review` del repositorio y rama allowlisted, ordenadas por fecha y limitadas a 50. Devuelve metadata mínima (review/task IDs, repo, rama, SHA base, ruta, estado y fecha); no devuelve `record_payload`, diff, preview ni credenciales. Errores de consulta fallan cerrados.
+
+La petición `{ action: "list" }` no admite campos adicionales. La respuesta declara explícitamente `approvalIssued: false`, `executionAllowed: false` y `sideEffectsPerformed: false`. Se añadió el contrato estático `tests/development-agent-owner-review-list.spec.cjs` y se incorporó al workflow de static checks.
+
+CI #1796 (run `52864165791`, intento 2, HEAD `71c11a567d6e6163dfb872ee55cda93f9eea7b9c`) terminó SUCCESS: static-checks, resend-postgres-isolated y deployed-test-smoke correctos. Este resultado es anterior al nuevo cambio de índice; la validación del cambio nuevo queda pendiente del CI que se dispara con los commits de código.
+
+Límites: se ha implementado solo el endpoint de listado, no la UI OCP. No se ha desplegado la Edge Function ni aplicado migración remota. El endpoint permanece detrás de `PLATFORM_OWNER_APPROVAL_ENABLED`; la cola, IA y escrituras automáticas continúan desactivadas. No se han emitido aprobaciones ni ejecutado propuestas.
