@@ -63,6 +63,7 @@ function prepareProposalDryRun(input) {
     branch: input.branch,
     baseSha: input.baseSha,
     task: input.task,
+    baseFile: input.baseFile,
     createdAt: input.createdAt,
   });
   if (!created.accepted) return reject(created.errors);
