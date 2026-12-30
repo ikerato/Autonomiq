@@ -235,6 +235,7 @@ function finalizeSandboxLifecycle({
   }
   let lifecycleEvidence = null;
   let lifecycleEvidenceError = null;
+  let lifecycleEvidenceSkippedReason = null;
   const verifiedContainerIdHash = containerIdHash ?? cleanupResult.containerIdHash ?? null;
   if (preStartInspectionSha256 && verifiedContainerIdHash) {
     try {
@@ -247,8 +248,10 @@ function finalizeSandboxLifecycle({
       lifecycleEvidenceError = typeof error?.message === "string" && /^sandbox_lifecycle_[a-z0-9_]+$/.test(error.message)
         ? error.message : "sandbox_lifecycle_evidence_build_failed";
     }
+  } else {
+    lifecycleEvidenceSkippedReason = !preStartInspectionSha256 ? "prestart_hash_missing" : "container_hash_missing";
   }
-  return { cleanupResult, lifecycleEvidence, lifecycleEvidenceError };
+  return { cleanupResult, lifecycleEvidence, lifecycleEvidenceError, lifecycleEvidenceSkippedReason };
 }
 
 function runIsolatedValidation(context, dependencies = {}) {
@@ -425,6 +428,7 @@ function runIsolatedValidation(context, dependencies = {}) {
     cleanupResult = finalized.cleanupResult;
     const lifecycleEvidence = finalized.lifecycleEvidence;
     const lifecycleEvidenceError = finalized.lifecycleEvidenceError;
+    const lifecycleEvidenceSkippedReason = finalized.lifecycleEvidenceSkippedReason;
     if (!cleanupResult.containerAbsent || !cleanupResult.cidFileRemoved || !cleanupResult.workspaceRemoved) {
       report = {
         ...(report ?? {}),
@@ -438,6 +442,7 @@ function runIsolatedValidation(context, dependencies = {}) {
       report.cleanupEvidence = cleanupResult;
       report.lifecycleEvidence = lifecycleEvidence;
       if (lifecycleEvidenceError) report.lifecycleEvidenceError = lifecycleEvidenceError;
+      if (lifecycleEvidenceSkippedReason) report.lifecycleEvidenceSkippedReason = lifecycleEvidenceSkippedReason;
       if (executionOutcome.state === "interrupted") {
         report.success = false;
         report.state = "blocked";
