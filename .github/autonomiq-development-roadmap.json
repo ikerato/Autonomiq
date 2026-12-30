@@ -408,7 +408,7 @@
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "Reusable workflow (`workflow_call`) on feature/auth-recovery-test. Caller is gated by explicit commit marker [run-live-oidc-sigstore-edge]. Caller and callee OIDC claims independently pinned; signer SAN pinned to callee reusable workflow. No main-branch change needed.",
     "workflowDispatchBlocker": "RESOLVED WITHOUT MAIN CHANGE: the existing feature-branch autonomiq-checks.yml now invokes autonomiq-development-agent.yml as a local reusable workflow (`workflow_call`) only when a push commit message contains [run-live-oidc-sigstore-edge]. GitHub OIDC policy binds workflow_ref to the exact caller autonomiq-checks.yml and job_workflow_ref/job_workflow_sha to the exact reusable autonomiq-development-agent.yml at the same feature ref/commit. The live reusable job has not yet been triggered.",
-    "safeNextStep": "Design a disabled server-side promotion endpoint that independently re-reads the atomically consumed nonce ledger, owner membership, persisted review, exact proposal/diff hashes, current HEAD and task eligibility. Do not unblock DEVAGENT-001 or enable endpoint without explicit authorization; keep writes, push, merge and deploy disabled.",
+    "safeNextStep": "Pause before owner provisioning/task unblocking: these are authorization-sensitive. Keep platform-promotion-preflight disabled, DEVAGENT-001 blocked, model calls at zero. Continue only with offline/read-only tests and design until explicit owner authorization.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -494,11 +494,11 @@
     },
     "latestBranchCheck": {
       "branch": "feature/auth-recovery-test",
-      "codeHead": "89997b840643da2f2fc2cf5466eb1d0fc1845ca9",
+      "codeHead": "4178eab75c0bfd07b451dbd43aecf1771562d513",
       "main": "2cdcaa15d6a18c5ba29013d7f9d86d929895aea0",
       "mainChanged": false,
-      "latestCodeCiRun": 1755,
-      "latestCodeCiRunId": 52788002244,
+      "latestCodeCiRun": 1761,
+      "latestCodeCiRunId": 52788990033,
       "latestCodeCiConclusion": "success",
       "requiredJobsPassed": 3,
       "optionalOidcJobs": "skipped_by_design"
@@ -765,6 +765,44 @@
       "trustBoundary": "Local receipt shape validation is not authorization. Future server endpoint must independently re-read active owner, persisted review, task, current HEAD and atomically consumed nonce ledger.",
       "actualTaskEligibility": "DEVAGENT-001 seeded as blocked by 202612290001_platform_owner_identity_and_approval_nonces.sql; no real approval eligible. Tests use synthetic pending tasks.",
       "nextGate": "Design disabled server-side promotion endpoint that re-reads consumed nonce ledger and all exact scope/hash/HEAD/task facts; define owner provisioning and explicit authorization to unblock DEVAGENT-001. Keep no writes/push/merge/deploy."
+    },
+    "serverPromotionPreflight": {
+      "status": "verified_disabled",
+      "ciRun": 1761,
+      "ciRunId": 52788990033,
+      "ciConclusion": "success",
+      "requiredJobsPassed": 3,
+      "codeHead": "4178eab75c0bfd07b451dbd43aecf1771562d513",
+      "edgeFunction": "platform-promotion-preflight",
+      "enabledByDefault": false,
+      "deploymentPerformed": false,
+      "checks": [
+        "authenticated active platform owner",
+        "persisted review and record hash",
+        "canonical proposal SHA-256",
+        "unified diff SHA-256",
+        "pending task and allowed path",
+        "matching consumed and unexpired approval nonce ledger row",
+        "nonce owner and approval/proposal identity",
+        "current GitHub branch HEAD equals approved base SHA"
+      ],
+      "tests": [
+        "disabled by default",
+        "valid read-only preflight",
+        "blocked task rejected",
+        "unconsumed nonce rejected",
+        "owner substitution rejected",
+        "stale branch HEAD rejected",
+        "extra request fields rejected"
+      ],
+      "result": "preflight_passed_disabled",
+      "writes": false,
+      "commits": false,
+      "push": false,
+      "merge": false,
+      "deploy": false,
+      "actualTask": "DEVAGENT-001 remains blocked; valid test uses synthetic pending fixture",
+      "authorizationGate": "Owner identity provisioning and explicit task-unblock procedure require user authorization. Keep endpoint disabled and task blocked until then."
     }
   },
   "phases": [
