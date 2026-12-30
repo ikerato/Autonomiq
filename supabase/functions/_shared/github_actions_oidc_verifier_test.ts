@@ -284,3 +284,62 @@ Deno.test("GitHub Actions OIDC verifier rejects malformed and oversized declared
   }
 });
 
+
+
+Deno.test("GitHub Actions OIDC verifier binds reusable caller and called workflow identities independently", async () => {
+  const callerWorkflowRef = "ikerato/Autonomiq/.github/workflows/autonomiq-checks.yml@refs/heads/feature/auth-recovery-test";
+  const calledWorkflowRef = expected.workflowRef;
+  const reusableExpected = {
+    ...expected,
+    workflowRef: callerWorkflowRef,
+    jobWorkflowRef: calledWorkflowRef,
+    eventName: "push" as const,
+  };
+  const valid = await fixture({
+    event_name: "push",
+    workflow_ref: callerWorkflowRef,
+    job_workflow_ref: calledWorkflowRef,
+    job_workflow_sha: expected.sha,
+  });
+  const result = await verifyGitHubActionsOidcToken(valid.token, reusableExpected, {
+    fetchImpl: valid.fetchImpl,
+    now: () => now,
+  });
+  if (!result.verified || result.identity?.workflowRef !== callerWorkflowRef ||
+      result.identity?.jobWorkflowRef !== calledWorkflowRef) {
+    throw new Error("reusable workflow must preserve and verify caller and called workflow identities");
+  }
+
+  const invalidCases: Array<[string, Record<string, unknown>]> = [
+    ["wrong caller workflow", { workflow_ref: calledWorkflowRef }],
+    ["wrong called workflow", { job_workflow_ref: "attacker/repo/.github/workflows/agent.yml@refs/heads/main" }],
+    ["wrong called workflow SHA", { job_workflow_sha: "b".repeat(40) }],
+    ["missing called workflow", { job_workflow_ref: undefined, job_workflow_sha: undefined }],
+  ];
+  for (const [name, overrides] of invalidCases) {
+    const candidate = await fixture({
+      event_name: "push",
+      workflow_ref: callerWorkflowRef,
+      job_workflow_ref: calledWorkflowRef,
+      job_workflow_sha: expected.sha,
+      ...overrides,
+    });
+    const rejected = await verifyGitHubActionsOidcToken(candidate.token, reusableExpected, {
+      fetchImpl: candidate.fetchImpl,
+      now: () => now,
+    });
+    if (rejected.verified) throw new Error(name + " must be rejected");
+  }
+
+  const unexpectedReusable = await fixture({
+    job_workflow_ref: calledWorkflowRef,
+    job_workflow_sha: expected.sha,
+  });
+  const rejected = await verifyGitHubActionsOidcToken(unexpectedReusable.token, expected, {
+    fetchImpl: unexpectedReusable.fetchImpl,
+    now: () => now,
+  });
+  if (rejected.verified || rejected.reason !== "oidc_unexpected_reusable_workflow") {
+    throw new Error("standalone identity policy must reject an unbound reusable workflow");
+  }
+});
