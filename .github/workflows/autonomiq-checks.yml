@@ -146,6 +146,9 @@ jobs:
       - name: Verify scoped owner approval contract without execution
         run: node tests/development-agent-owner-approval-contract.spec.cjs
 
+      - name: Verify disabled exact-approval promotion preflight contract
+        run: node tests/development-agent-promotion-preflight-contract.spec.cjs
+
       - name: Verify development agent CI isolation and checkout credentials
         run: node tests/development-agent-sandbox-policy.spec.cjs
 
