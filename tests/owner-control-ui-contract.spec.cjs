@@ -25,6 +25,20 @@ assert.match(html, /p\.baseBlobSha/);
 assert.match(html, /p\.proposedBlobSha/);
 assert.match(html, /line\.textContent=label\+': '\+String\(value\?\?'unavailable'\)/);
 assert.doesNotMatch(html, /action:'issue'|action:'consume'|SUPABASE_SERVICE_ROLE_KEY|PLATFORM_APPROVAL_SIGNING_KEY/);
+
+assert.match(html, /id="ciTitle"/);
+assert.match(html, /id="refreshCi"/);
+assert.match(html, /functions\\.invoke\\('platform-owner-approval'/);
+assert.match(html, /invoke\\(\\{action:'ci'\\}\\)/);
+assert.match(html, /data\\.executionAllowed!==false/);
+assert.match(html, /data\\.sideEffectsPerformed!==false/);
+assert.match(html, /line\\.append\\(link\\)/);
+assert.match(html, /link\\.textContent=/);
+assert.match(html, /meta\\.textContent=String\\(run\\.headSha\\)/);
+assert.match(html, /data\\.ci\\.source\\.fetchedAt/);
+assert.match(html, /data\\.ci\\.source\\.staleAfterSeconds/);
+assert.doesNotMatch(html, /action:'issue'|action:'consume'|SUPABASE_SERVICE_ROLE_KEY|PLATFORM_APPROVAL_SIGNING_KEY/);
+
 for (const language of ["es", "en", "fr", "it", "de"]) {
   assert.match(html, new RegExp(language + ":\\{"));
 }
