@@ -206,13 +206,15 @@ Deno.serve(async (request) => {
     return Response.json({
       verified: true,
       runtime: "supabase-edge-runtime",
+      trustRootSource: "@sigstore/tuf@5.0.2/seeds.json:trusted_root.json",
+      trustRootUpdateMode: "pinned_snapshot_not_live_tuf",
       issuer: signer.identity.extensions.issuer,
       signerIdentity: signer.identity.subjectAlternativeName,
       subjectSha256: artifactDigest,
       rejected,
       checks: [
         "valid_bundle",
-        "trusted_root_and_tuf",
+        "pinned_official_trusted_root_snapshot",
         "fulcio_certificate",
         "rekor_inclusion_proof",
         "exact_issuer",
