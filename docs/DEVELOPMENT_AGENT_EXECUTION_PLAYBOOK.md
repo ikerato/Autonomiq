@@ -612,3 +612,9 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Supabase documentation: https://supabase.com/docs/guides/functions/ephemeral-storage (sync filesystem APIs only during initial script evaluation). Sigstore source: https://github.com/sigstore/sigstore-js/blob/main/packages/tuf/src/client.ts (`TUFClient` initializes cache synchronously; it skips mkdir/copy when cache structure and root already exist).
 - Fix committed in `tests/fixtures/sigstore-edge-runtime/index.ts`: import the exact transitive `npm:@sigstore/tuf@5.0.2` package and call `await initTUF({ cachePath: TUF_CACHE })` at module top-level, so cache directory/root are initialized during worker startup. The request handler then reuses that preinitialized cache; no filesystem sync setup should be needed inside the request. This is test-only and does not change deployed functions.
 - Workflow #29 (run 52654214491, commit 393d87fbdff8009f4b846de0d2a2dea0f19f1983) is now running to validate this approach. Edge Runtime compatibility remains NOT PROVEN until the real bundle verifies and all nine negative outcomes pass inside the runtime.
+
+
+### TUF warm-up lifecycle refinement — 2026-12-30
+
+- Follow-up to the module-startup cache fix: the initial implementation awaited `initTUF()` at module top-level, which also waits for remote TUF metadata refresh before the function begins serving requests. To avoid delaying worker readiness on network I/O, the fixture now calls `initTUF({ cachePath: TUF_CACHE })` during module evaluation without awaiting it, then awaits the returned promise asynchronously at the start of the request handler.
+- This preserves the critical boundary: the TUF client constructor synchronously creates/seeds the cache during module evaluation (the phase where Supabase permits sync filesystem APIs); network refresh remains asynchronous and is awaited before `verify()`. The change is test-only. New workflow run will validate this lifecycle.
