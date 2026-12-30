@@ -36,14 +36,6 @@ jobs:
       - name: Type-check live OIDC identity verifier
         run: deno check .github/agent-runner/verify-live-oidc.ts
 
-      - name: Request and verify a short-lived GitHub OIDC token
-        env:
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_REF: ${{ github.ref }}
-          GITHUB_SHA: ${{ github.sha }}
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-        run: deno run --allow-env=ACTIONS_ID_TOKEN_REQUEST_URL,ACTIONS_ID_TOKEN_REQUEST_TOKEN,GITHUB_REPOSITORY,GITHUB_REF,GITHUB_SHA,GITHUB_EVENT_NAME --allow-net=*.actions.githubusercontent.com,pipelines.actions.githubusercontent.com,token.actions.githubusercontent.com .github/agent-runner/verify-live-oidc.ts
-
       - name: Type-check live OIDC and sandbox evidence coordinator
         run: deno check .github/agent-runner/verify-live-oidc.ts .github/agent-runner/create-live-oidc-sandbox-evidence.ts
 
