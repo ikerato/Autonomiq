@@ -1,7 +1,7 @@
-name: AUTONOMIQ Development Agent - OIDC identity check
+name: AUTONOMIQ Development Agent - reusable OIDC + Sigstore proof
 
 on:
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -12,8 +12,8 @@ concurrency:
 
 jobs:
   verify-runner-identity:
-    name: Verify real GitHub Actions OIDC identity (no execution)
-    if: github.repository == 'ikerato/Autonomiq' && github.ref == 'refs/heads/feature/auth-recovery-test'
+    name: Verify caller and reusable workflow identity with Docker and Sigstore
+    if: github.repository == 'ikerato/Autonomiq' && github.ref == 'refs/heads/feature/auth-recovery-test' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
