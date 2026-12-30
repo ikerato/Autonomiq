@@ -16,16 +16,44 @@ async function main() {
   const token = fs.readFileSync(tokenPath, "utf8");
   const sandboxEvidence = JSON.parse(fs.readFileSync(evidencePath, "utf8"));
   const sandboxAttestationBundle = JSON.parse(fs.readFileSync(bundlePath, "utf8"));
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+  const rewriteStatement = (bundle, mutate) => {
+    const changed = clone(bundle);
+    const statement = JSON.parse(Buffer.from(changed.dsseEnvelope.payload, "base64").toString("utf8"));
+    mutate(statement);
+    changed.dsseEnvelope.payload = Buffer.from(JSON.stringify(statement)).toString("base64");
+    return changed;
+  };
+  const alteredSignature = clone(sandboxAttestationBundle);
+  const originalSignature = alteredSignature.dsseEnvelope.signatures[0].sig;
+  alteredSignature.dsseEnvelope.signatures[0].sig =
+    Buffer.from(originalSignature, "base64").map((byte, index) => index === 0 ? byte ^ 1 : byte).toString("base64");
+  const alteredTransparency = clone(sandboxAttestationBundle);
+  const proof = alteredTransparency.verificationMaterial?.tlogEntries?.[0]?.inclusionProof;
+  if (!proof) throw new Error("live_attestation_transparency_proof_missing");
+  proof.rootHash = Buffer.alloc(32).toString("base64");
+  const negativeCases = [
+    { name: "evidence_digest_tampered", evidence: { ...sandboxEvidence, attestationId: sandboxEvidence.attestationId + "-tampered" }, bundle: sandboxAttestationBundle },
+    { name: "repository_claim_tampered", evidence: sandboxEvidence, bundle: rewriteStatement(sandboxAttestationBundle, (s) => { s.predicate.repository = "attacker/Other"; }) },
+    { name: "commit_claim_tampered", evidence: sandboxEvidence, bundle: rewriteStatement(sandboxAttestationBundle, (s) => { s.predicate.commit = "0".repeat(40); }) },
+    { name: "workflow_claim_tampered", evidence: sandboxEvidence, bundle: rewriteStatement(sandboxAttestationBundle, (s) => { s.predicate.workflow = ".github/workflows/attacker.yml"; }) },
+    { name: "run_identity_tampered", evidence: sandboxEvidence, bundle: rewriteStatement(sandboxAttestationBundle, (s) => { s.predicate.runId = "1"; }) },
+    { name: "subject_digest_tampered", evidence: sandboxEvidence, bundle: rewriteStatement(sandboxAttestationBundle, (s) => { s.subject[0].digest.sha256 = "0".repeat(64); }) },
+    { name: "signature_tampered", evidence: sandboxEvidence, bundle: alteredSignature },
+    { name: "transparency_proof_tampered", evidence: sandboxEvidence, bundle: alteredTransparency },
+  ];
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ token, sandboxEvidence, sandboxAttestationBundle, expectedCommit, expectedRunId, expectedRunAttempt }),
+    body: JSON.stringify({ token, sandboxEvidence, sandboxAttestationBundle, expectedCommit, expectedRunId, expectedRunAttempt, negativeCases }),
     signal: AbortSignal.timeout(120000),
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.verified !== true || result.oidcVerified !== true ||
       result.dockerEvidenceVerified !== true || result.sigstoreVerified !== true ||
-      result.executionAllowed !== false || result.sideEffectsPerformed !== false) {
+      result.executionAllowed !== false || result.sideEffectsPerformed !== false ||
+      !Array.isArray(result.negativeResults) || result.negativeResults.length !== 8 ||
+      result.negativeResults.some((test) => test.rejected !== true)) {
     throw new Error("live_oidc_sigstore_edge_proof_failed:" + JSON.stringify({ status: response.status, result }));
   }
   console.log(JSON.stringify({
@@ -33,7 +61,8 @@ async function main() {
     repository: result.repository, ref: result.ref, commit: result.commit,
     workflowRef: result.workflowRef, runId: result.runId, runAttempt: result.runAttempt,
     inspectionSha256: result.inspectionSha256, subjectSha256: result.subjectSha256,
-    signerIdentity: result.signerIdentity, executionAllowed: false, sideEffectsPerformed: false,
+    signerIdentity: result.signerIdentity, negativeResults: result.negativeResults,
+    negativeCasesPassed: result.negativeResults.length, executionAllowed: false, sideEffectsPerformed: false,
   }));
 }
 main().catch((error) => {
