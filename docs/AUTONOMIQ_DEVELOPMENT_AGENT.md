@@ -15859,3 +15859,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 
 - Workflow #30 (run 52654616630) has completed FAIL before serving the function. Its diagnostic log confirms the same restriction: `@sigstore/tuf@5.0.2` `seedCache()` calls Node `fs.writeFileSync`, which reaches blocked `Deno.openSync`. This rules out the `initTUF()` approach, whether awaited at module load or deferred as a promise.
 - The current candidate is workflow #31: seed the pinned package's official embedded root and target files with native Deno filesystem APIs during module evaluation, avoiding the Node `fs` compatibility layer entirely. #31 remains pending at this update.
+
+
+### Edge Runtime verifier architecture pivot — 2026-12-30
+
+- Workflow #31 (run 52654871626) passed local Supabase stack startup and served the test function. The POST reached TUF initialization, but the manually seeded `root.json` failed TUF bootstrap with `root was signed by 0/3 keys`. This is not a successful Sigstore verification; the nine bundle-negative cases were not reached.
+- To avoid relying on the blocked Node `fs` cache path or weakening Supabase restrictions, workflow #32 now tests the lower-level official Sigstore verifier packages directly: `@sigstore/verify@4.1.5`, `@sigstore/bundle@5.0.1`, and `@sigstore/protobuf-specs@0.5.2`. It loads the official `trusted_root.json` target from the pinned `@sigstore/tuf@5.0.2` package seed and constructs `TrustedRoot` → `toTrustMaterial` → `Verifier`, with exact issuer/SAN policy. This removes the runtime TUF cache/filesystem requirement while retaining official certificate, DSSE signature, Rekor inclusion and identity verification.
+- Security qualification: this is a pinned trust-root snapshot, not live TUF refresh. Before production use, AUTONOMIQ must define a controlled trust-root update process (pin/version/provenance, validity monitoring, review and rollout) and fail closed on stale or invalid trust material. Do not silently accept user-supplied roots.
+- Workflow #32 (run 52656201625, commit 2bd7ed791505e968baed5c43f167d411d91aeeb6) is in progress. Its Deno/GitHub Artifact Attestation stage has generated and verified the real bundle; the Edge Runtime stage is pending/running. No compatibility claim until the real bundle and all nine negative outcomes pass inside Supabase Edge Runtime.
