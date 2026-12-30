@@ -144,3 +144,8 @@ Promotion preflight enforces a streaming 4,000-byte body cap and cancels oversiz
 ## Owner approval database boundary verified (2026-12-30)
 
 Required CI now checks private-table RLS, minimal service_role grants, protected SECURITY DEFINER RPCs, active owner checks, one-use/unexpired nonce consumption and task/path scope enforcement. CI #1777 passed 3/3 required jobs. No remote migration; agent remains paused and model calls zero.
+
+
+## OIDC ingestion evidence and replay checks (2026-12-30)
+
+CI now tests rejection of tampered Docker isolation evidence, sandbox evidence from another run and oversized streamed envelopes. Migration contract covers JTI/run-attempt uniqueness and final Sigstore-bound RPC scope. CI #1781 passed 3/3 required jobs. Synthetic tests only; no live ingestion. Model hardlock and task block remain unchanged.
