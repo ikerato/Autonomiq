@@ -3,7 +3,7 @@
 const crypto = require("node:crypto");
 const { validateDevelopmentChangeProposal } = require("./proposal_contract.cjs");
 const { hashDevelopmentProposal } = require("./owner_approval_contract.cjs");
-const { gitBlobSha1 } = require("./proposal_preview.cjs");
+const { gitBlobSha1, applySingleFileProposalPreview } = require("./proposal_preview.cjs");
 
 const RECORD_KEYS = [
   "version", "reviewId", "status", "createdAt", "proposal",
@@ -42,7 +42,7 @@ function reject(errors) {
   };
 }
 
-function createProposalReviewRecord({ proposal, previewResult, repository, branch, baseSha, task, createdAt } = {}) {
+function createProposalReviewRecord({ proposal, previewResult, repository, branch, baseSha, task, baseFile, createdAt } = {}) {
   const errors = [];
   const validated = validateDevelopmentChangeProposal(proposal, { repository, branch, baseSha, task });
   if (!validated.accepted) errors.push(...validated.errors);
@@ -68,6 +68,17 @@ function createProposalReviewRecord({ proposal, previewResult, repository, branc
         !Number.isSafeInteger(preview.diffHunks) || preview.diffHunks < 1 ||
         preview.diffHunks !== validated.proposal?.diffHunks) {
       errors.push("review_preview_mismatch");
+    }
+  }
+  if (!baseFile || typeof baseFile !== "object" || Array.isArray(baseFile)) {
+    errors.push("review_base_file_required");
+  } else {
+    const recomputed = applySingleFileProposalPreview({
+      proposal, repository, branch, baseSha, task, baseFile,
+    });
+    if (!recomputed.accepted || !previewResult?.preview ||
+        stableJson(recomputed.preview) !== stableJson(previewResult.preview)) {
+      errors.push("review_preview_not_derived_from_exact_base_and_diff");
     }
   }
   if (errors.length) return reject(errors);
