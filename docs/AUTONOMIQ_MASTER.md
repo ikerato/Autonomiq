@@ -16264,3 +16264,12 @@ También se ha corregido un límite de entrada: el parser anterior usaba `reques
 CI #1774 (`52816048363`, HEAD `43115f308d32dfff8912bbfc260d568a0858932f`) SUCCESS: 3/3 jobs obligatorios; static-checks, resend-postgres-isolated y deployed-test-smoke. OIDC opcional skipped por diseño.
 
 No se habilitó ni desplegó ninguna Edge Function, no se tocó Supabase remoto, no se provisionó owner ni se desbloqueó DEVAGENT-001. Sin llamadas de IA, commits/promociones desde el agente ni efectos externos.
+
+
+## Owner approval SQL/RLS migration contract added — CI #1777 green (2026-12-30)
+
+Se ha añadido `tests/platform-owner-approval-migration-contract.spec.cjs` y se ha integrado en el workflow obligatorio. Comprueba RLS y revocación de privilegios en las tablas privadas de owner, tareas y nonces; grants mínimos a service_role; funciones SECURITY DEFINER con search_path fijado; revocación de EXECUTE a public/anon/authenticated; emisión/consumo solo desde service_role; owner activo; consumo atómico de nonce no usado y no caducado; y trigger de alcance de las propuestas.
+
+CI #1777 (`52816935670`, HEAD `833b21c3c692122b1ebd87774e99139a8a56f0f8`) SUCCESS: 3/3 jobs obligatorios. El nuevo migration contract pasó dentro de static-checks, junto con los tests Deno y demás validaciones; resend-postgres-isolated y deployed-test-smoke también correctos. OIDC opcional skipped por diseño.
+
+Esto verifica el contrato SQL estático y la suite de migraciones local/CI; no implica aplicar migraciones a Supabase remoto ni habilitar el agente. DEVAGENT-001 sigue blocked, owner no provisionado, preflight/approval endpoints desactivados y llamadas de IA en cero.
