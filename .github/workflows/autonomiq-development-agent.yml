@@ -68,7 +68,12 @@ jobs:
         run: |
           set -euo pipefail
           cd "${RUNNER_TEMP}/autonomiq-live-oidc-local"
-          supabase start -x studio,imgproxy,logflare,vector,mailpit,storage-api,realtime,postgres-meta,supavisor
+          if ! supabase start -x studio,imgproxy,logflare,vector,mailpit,storage-api,realtime,postgres-meta,supavisor > "${RUNNER_TEMP}/autonomiq-supabase-start.log" 2>&1; then
+            echo "Disposable local Supabase failed to start; diagnostic output is redacted from Actions logs."
+            tail -n 40 "${RUNNER_TEMP}/autonomiq-supabase-start.log" | sed -E 's/(sb_(publishable|secret)_[A-Za-z0-9_-]+)/[REDACTED_LOCAL_KEY]/g'
+            exit 1
+          fi
+          echo "Disposable local Supabase services started successfully; local generated keys were not printed."
 
       - name: Serve the local same-run OIDC and Sigstore verifier
         env:
