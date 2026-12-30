@@ -36,10 +36,19 @@ function request(body: unknown = { action: "issue", reviewId: "REV-AGENT-001" },
     body: JSON.stringify(body),
   });
 }
-function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2de9877acad275e1c265032497b08b34b47168ca0260cc3ef6") {
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return "{" + Object.keys(object).sort().map((key) =>
+      JSON.stringify(key) + ":" + stableJson(object[key])
+    ).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+async function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2de9877acad275e1c265032497b08b34b47168ca0260cc3ef6") {
   const reviewId = "REV-" + value.proposalId.slice(5);
-  const recordSha256 = "c".repeat(64);
-  const recordPayload = {
+  const recordPayload: Record<string, unknown> = {
     version: 1, reviewId, status: "awaiting_owner_review", createdAt: 1800000000000,
     proposal: value, proposalSha256,
     preview: {
@@ -47,22 +56,24 @@ function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2de9877
       content: "safe preview content", changedLines: 2, diffHunks: 1,
     },
     approvalRequired: true, executionAllowed: false, sideEffectsPerformed: false,
-    recordSha256,
   };
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(stableJson(recordPayload)));
+  const recordSha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const record = { ...recordPayload, recordSha256 };
   return {
     review_id: reviewId, task_id: value.taskId, repository: value.repository,
     branch: value.branch, base_sha: value.baseSha, path: value.path,
     proposal_sha256: proposalSha256, record_sha256: recordSha256,
-    status: "awaiting_owner_review", record_payload: recordPayload,
+    status: "awaiting_owner_review", record_payload: record,
   };
 }
-function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
+async function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
   const values = { ...baseEnv, ...(options.env ?? {}) };
   if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
   const calls: string[] = [];
   let issuedArgs: Record<string, unknown> | null = null;
   let consumed = false;
-  let reviewData = makeReviewRow(options.invalidReview ? { ...proposal, branch: "main" } : proposal);
+  let reviewData = await makeReviewRow(options.invalidReview ? { ...proposal, branch: "main" } : proposal);
   const deps = {
     env: (name: string) => values[name],
     now: () => 1800000000000,
@@ -97,10 +108,10 @@ function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean;
       },
     }) as any,
   };
-  return { deps, calls, getIssuedArgs: () => issuedArgs, setReview: (value: any, hash?: string) => { reviewData = makeReviewRow(value, hash); } };
+  return { deps, calls, getIssuedArgs: () => issuedArgs, setReview: async (value: any, hash?: string) => { reviewData = await makeReviewRow(value, hash); } };
 }
 Deno.test("platform owner approval is disabled unless explicitly enabled", async () => {
-  const f = fixture({ enabled: false });
+  const f = await fixture({ enabled: false });
   const response = await createOwnerApprovalHandler(f.deps as any)(request());
   assert(response.status === 503 && f.calls.length === 0, "disabled endpoint must fail before authentication or storage");
 });
@@ -116,7 +127,7 @@ Deno.test("platform owner approval rejects a non-member before signing or issuan
 });
 Deno.test("platform owner approval rejects invalid proposal scope and malformed diffs", async () => {
   const f = fixture();
-  const invalid = fixture({ invalidReview: true });
+  const invalid = await fixture({ invalidReview: true });
   const response = await createOwnerApprovalHandler(invalid.deps as any)(request());
   assert(response.status === 409 && !invalid.calls.some((x) => x.startsWith("rpc:")),
     "a persisted proposal for another branch must be rejected");
@@ -221,7 +232,7 @@ Deno.test("platform owner approval rejects a proposal changed after issuance", a
   const handler = createOwnerApprovalHandler(f.deps as any);
   const issued = await (await handler(request())).json();
   const changedProposal = { ...proposal, summary: "A different but valid proposal summary." };
-  f.setReview(changedProposal, "f".repeat(64));
+  await f.setReview(changedProposal, "f".repeat(64));
   const response = await handler(request({ action: "consume", reviewId: "REV-AGENT-001", approval: issued.approval }));
   assert(response.status === 409 && !f.calls.includes("rpc:consume_platform_approval_nonce"),
     "approval cannot be transferred to a changed persisted proposal");
