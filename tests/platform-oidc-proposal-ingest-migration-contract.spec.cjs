@@ -7,7 +7,8 @@ const path = require("node:path");
 const migrationPath = path.join("supabase", "migrations", "202612290007_platform_oidc_proposal_ingest.sql");
 const migration = fs.readFileSync(migrationPath, "utf8").toLowerCase();
 const handler = fs.readFileSync(path.join("supabase", "functions", "_shared", "proposal_ingest_handler.ts"), "utf8");
-const endpoint = fs.readFileSync(path.join("supabase", "functions", "platform-proposal-ingest-oidc", "index.ts"), "utf8");\nconst replayLedger = fs.readFileSync(path.join("supabase", "migrations", "202612290006_platform_autonomy_runner_attestations.sql"), "utf8").toLowerCase();
+const endpoint = fs.readFileSync(path.join("supabase", "functions", "platform-proposal-ingest-oidc", "index.ts"), "utf8");
+const replayLedger = fs.readFileSync(path.join("supabase", "migrations", "202612290006_platform_autonomy_runner_attestations.sql"), "utf8").toLowerCase();
 const sandboxBinding = fs.readFileSync(path.join("supabase", "migrations", "202612290011_platform_sandbox_attestation_ingest.sql"), "utf8").toLowerCase();
 const sigstoreBinding = fs.readFileSync(path.join("supabase", "migrations", "202612300001_require_sigstore_sandbox_attestation.sql"), "utf8").toLowerCase();
 
