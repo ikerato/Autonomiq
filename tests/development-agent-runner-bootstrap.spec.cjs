@@ -20,6 +20,12 @@ assert.equal(paused.agentEnabled, false);
 assert.equal(paused.executionAllowed, false);
 assert.equal(paused.selectedTask, null);
 assert.equal(paused.sideEffectsPerformed, false);
+assert.equal(paused.workerPolicyValid, true);
+assert.equal(paused.agentCount, 1);
+assert.equal(paused.maxConcurrentModelCalls, 1);
+assert.equal(paused.modelCallsAllowed, false);
+assert.equal(paused.singleWorkerPolicy.paidFallback, false);
+assert.equal(paused.singleWorkerPolicy.retryOnQuotaExhaustion, false);
 assert.equal(paused.blockedCount, 1);
 
 const killSwitchOn = buildReadOnlyRunnerReport({
@@ -32,6 +38,8 @@ assert.equal(killSwitchOn.state, "paused");
 assert.equal(killSwitchOn.reason, "queue_disabled");
 assert.equal(killSwitchOn.agentEnabled, true);
 assert.equal(killSwitchOn.executionAllowed, false);
+assert.equal(killSwitchOn.agentCount, 1);
+assert.equal(killSwitchOn.modelCallsAllowed, false);
 
 const wrongRepository = buildReadOnlyRunnerReport({
   repository: "someone-else/repository",
