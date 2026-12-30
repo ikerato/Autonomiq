@@ -16145,3 +16145,16 @@ Corrección de la nota anterior: CI #1713 (run ID `52780649480`, HEAD `695106b3.
 Después se añadió `classifySandboxExecution()` al runner y se integró en el flujo real. La prueba de lifecycle ahora cubre salida correcta, exit code no cero, timeout ETIMEDOUT + SIGTERM, señal SIGKILL y error de host sin señal. El perfil sigue en 33 tests; no se ha añadido una prueba redundante ni se ha alterado el sandbox anterior. El nuevo commit de test es `ff685c8a3c2b45b69731c2c3d12ce4a18695b14b`; CI de este cambio está pendiente de resultado final.
 
 Sigue sin existir un stop explícito separado: en timeout/interrupción el cleanup ejecuta `docker rm --force` y verifica después la ausencia; al faltar inspección post-run, el ciclo queda bloqueado/incompleto. La prueba añadida valida clasificación, no simula un daemon Docker real ni demuestra por sí sola el comportamiento real de timeout. No activar ejecución de modelos.
+
+
+## Timeout/cancellation integration gate closed (2026-12-30)
+
+La revisión detectó que el test unitario de clasificación no bastaba para probar el flujo real del runner. Se amplió la prueba existente `development-agent-sandbox-lifecycle-evidence.spec.cjs` (sin crear un segundo perfil) para invocar `runIsolatedValidation()` con Git/Docker simulados y recorrer los dos casos: timeout ETIMEDOUT/SIGTERM y cancelación SIGTERM.
+
+La prueba integrada comprueba el orden `docker start → docker rm --force → docker inspect` (ausencia), eliminación del cidfile y workspace, `executionAllowed=false`, y evidencia incompleta cuando no existe inspección post-run. La imagen de validación no contiene Git; por eso el test simula los comandos Git del host, no instala dependencias ni modifica el contenedor de producción.
+
+Se corrigieron fallos del propio fixture (imports/metadata Git/newline del cidfile) y se mejoró el reporte host-side para conservar fallos parciales y una razón segura cuando no puede construirse evidencia. Perfil allowlisted: 33 tests, sin aumentar su tamaño.
+
+**CI #1730**, run ID `52783607214`, HEAD `4381348677a48629c7c7a472833bf1561878243d`: SUCCESS, 3/3 jobs obligatorios (`static-checks`, `resend-postgres-isolated`, `deployed-test-smoke`). En `static-checks`, contrato del runner, 33 pruebas en Docker y E2E de workspace pasaron. Los dos jobs OIDC opcionales se omitieron por diseño. Sin cambios en producción, sin llamadas a modelos y sin activación del agente.
+
+Estado siguiente: cerrar la revisión documental y pasar al siguiente gate técnico: integración del selector/cola con el contrato single-worker y el workspace de propuesta, manteniendo ejecución de modelos bloqueada. Antes de avanzar, auditar que el selector realmente consume la política de un único worker y que la cola permanece pausada.
