@@ -688,3 +688,11 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 ## Trust-root lifecycle policy
 
 Use `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md` as the operational policy for exact dependency pins, npm registry signature/provenance audit, TUF metadata expiry checks, controlled update/review, rollback and fail-closed behavior. CI #1 (run `52659011412`) completed successfully. A green audit is not permission to deploy or activate OIDC ingestion, queue, writer or workers.
+
+
+
+## CI #39 — host Docker evidence signed by GitHub and verified in Edge — 2026-12-30
+
+The host coordinator now produces a canonical envelope from a real Docker create/inspect pre-start check. GitHub Artifact Attestations signs that exact file, and the same bundle is verified inside a disposable local Supabase Edge Runtime. CI #39 (`52729486563`) passed; all nine negative cases were rejected. The container was not started and was removed. CI #1632 (`52729486529`) passed the three required branch checks.
+
+This test uses the isolated Sigstore fixture workflow identity. It is not accepted by the OIDC proposal-ingest policy, which remains pinned to `autonomiq-development-agent.yml`. Next gate: move the real host-attestation path into that dedicated workflow and verify OIDC token plus Sigstore bundle in the same local-only run. Do not copy the workflow to `main`, dispatch it, call remote Supabase, or enable ingestion without the required owner authorization.
