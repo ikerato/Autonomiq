@@ -543,3 +543,10 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - Added `tests/sigstore-deno-compat.spec.ts`, importing the pinned official `npm:sigstore@5.0.3` package directly in Deno 2 and checking that the public `verify` export loads and rejects a malformed bundle. Wired the isolated test into the existing static-checks job immediately after Deno setup.
 - This is deliberately a narrow runtime compatibility smoke test. It does NOT prove that a valid GitHub Artifact Attestation bundle verifies, that Supabase's hosted Edge Runtime matches GitHub Actions' Deno runtime, or that custom in-toto predicate claims are enforced. No production Edge Function imports or dependency manifests were changed.
 - CI must pass before treating even this limited Deno npm compatibility check as validated. Next gates remain: real positive/negative bundle fixtures, exact certificate issuer/identity and subject digest policy, TUF/Rekor/CT proof verification, and a deployment-equivalent Supabase Edge Runtime test. Do not deploy, add permissions/secrets, enable OIDC ingestion flags, or activate workers.
+
+
+## Sigstore Deno compatibility spike CI result — 2026-12-30
+
+- CI #1554 (`52647688404`) and #1555 (`52647833233`) both completed with all three required jobs successful: `static-checks`, `deployed-test-smoke`, and `resend-postgres-isolated`. The new `deno test tests/sigstore-deno-compat.spec.ts` step therefore passed in the GitHub Actions Deno 2 runtime for both commits.
+- The optional live GitHub OIDC identity proof was skipped in both runs. The result establishes only that `npm:sigstore@5.0.3` imports in this CI Deno runtime and rejects a malformed bundle. It does not establish valid-bundle verification, hosted Supabase Edge Runtime compatibility, or an end-to-end attestation chain.
+- No production function imports, dependency manifests, permissions, secrets, feature flags, remote migrations, deployments or worker activation. Development task queue remains disabled.
