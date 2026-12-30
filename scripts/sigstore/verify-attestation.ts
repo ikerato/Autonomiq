@@ -1,4 +1,4 @@
-// Isolated real-bundle verifier; no production imports.\nimport { verify } from "npm:sigstore@5.0.3";
+import { verify } from "npm:sigstore@5.0.3";
 
 const [bundlePath, artifactPath, expectedCommit, expectedRef, expectedWorkflow] = Deno.args;
 if (!bundlePath || !artifactPath || !expectedCommit || !expectedRef || !expectedWorkflow) {
