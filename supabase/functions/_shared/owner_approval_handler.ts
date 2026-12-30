@@ -3,6 +3,8 @@ import { buildCorsHeaders, parseRequiredAllowedOrigins } from "./security.ts";
 type Query = PromiseLike<{ data: any; error: any }> & {
   select(columns: string): Query;
   eq(column: string, value: unknown): Query;
+  order(column: string, options: { ascending: boolean }): Query;
+  limit(count: number): Query;
   maybeSingle(): PromiseLike<{ data: any; error: any }>;
 };
 type SupabaseClient = {
@@ -247,8 +249,10 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       return respond({ error: "Authentication required" }, 401);
     }
     const body = await readBody(request);
-    if (!body || !["inspect", "issue", "consume"].includes(String(body.action)) ||
-        typeof body.reviewId !== "string" || !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId) ||
+    if (!body || !["list", "inspect", "issue", "consume"].includes(String(body.action)) ||
+        (body.action === "list" && (Object.keys(body).length !== 1)) ||
+        (body.action !== "list" && (typeof body.reviewId !== "string" ||
+          !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId))) ||
         (["inspect", "issue"].includes(String(body.action)) && (Object.keys(body).length !== 2 ||
           Object.keys(body).some((key) => !["action", "reviewId"].includes(key)))) ||
         (body.action === "consume" && (Object.keys(body).length !== 3 ||
@@ -276,6 +280,30 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
         .select("user_id").eq("user_id", ownerId).eq("role", "platform_owner")
         .eq("status", "active").maybeSingle();
       if (membershipError || !membership) return respond({ error: "Platform owner access denied" }, 403);
+
+      if (body.action === "list") {
+        const { data: rows, error: listError } = await admin.from("platform_development_proposal_reviews")
+          .select("review_id, task_id, repository, branch, base_sha, path, status, created_at")
+          .eq("repository", REPOSITORY).eq("branch", BRANCH)
+          .eq("status", "awaiting_owner_review").order("created_at", { ascending: false }).limit(50);
+        if (listError || !Array.isArray(rows)) {
+          return respond({ error: "Proposal review list is temporarily unavailable" }, 503);
+        }
+        const reviews = rows.filter((row) =>
+          row && typeof row.review_id === "string" && /^REV-[A-Z0-9-]{3,48}$/.test(row.review_id) &&
+          typeof row.task_id === "string" && /^DEVAGENT-[A-Z0-9-]{3,48}$/.test(row.task_id) &&
+          row.repository === REPOSITORY && row.branch === BRANCH &&
+          typeof row.base_sha === "string" && SHA40.test(row.base_sha) &&
+          safePath(row.path) && row.status === "awaiting_owner_review" &&
+          typeof row.created_at === "string"
+        ).map((row) => ({
+          reviewId: row.review_id, taskId: row.task_id, repository: row.repository,
+          branch: row.branch, baseSha: row.base_sha, path: row.path,
+          status: row.status, createdAt: row.created_at,
+        }));
+        return respond({ success: true, reviews, limit: 50, executionAllowed: false,
+          approvalIssued: false, sideEffectsPerformed: false });
+      }
 
       const { data: review, error: reviewError } = await admin.from("platform_development_proposal_reviews")
         .select("review_id, task_id, repository, branch, base_sha, path, proposal_sha256, record_sha256, status, record_payload")
