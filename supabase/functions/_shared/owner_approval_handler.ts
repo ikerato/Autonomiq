@@ -305,8 +305,24 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
           p_proposal_sha256: proposalSha256,
         });
         if (consumeError || consumed !== true) return respond({ error: "Approval is expired, unavailable or already consumed" }, 409);
+        const diffDigest = await cryptoImpl.subtle.digest(
+          "SHA-256", new TextEncoder().encode(String(proposal.unifiedDiff)),
+        );
         return respond({
           success: true, approvalVerified: true, approvalConsumed: true,
+          consumptionReceipt: {
+            version: 1,
+            reviewId: body.reviewId,
+            approvalId: candidate.approvalId,
+            proposalSha256,
+            diffSha256: hex(new Uint8Array(diffDigest)),
+            repository: REPOSITORY,
+            branch: BRANCH,
+            baseSha: proposal.baseSha,
+            path: proposal.path,
+            ownerSubject: ownerId,
+            consumedAt: now,
+          },
           executionAllowed: false, sideEffectsPerformed: false,
         });
       }
