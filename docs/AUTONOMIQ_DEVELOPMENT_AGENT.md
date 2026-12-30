@@ -16149,3 +16149,14 @@ CI #1761 (`52788990033`, HEAD `4178eab75c0bfd07b451dbd43aecf1771562d513`) passed
 The actual seeded task DEVAGENT-001 remains blocked; positive-path tests use synthetic pending fixtures. No owner identity provisioned, task unblocked, endpoint enabled or Supabase deployment made. Main unchanged; model calls remain zero.
 
 Next step requires explicit owner authorization: define owner identity provisioning and task-unblock procedure. Keep endpoint disabled and task blocked until then.
+
+
+## Canonical JSONB review integrity — fixed and CI verified (2026-12-30)
+
+A real persistence compatibility issue was found: review-record SHA-256 used insertion-order-sensitive JSON.stringify, while PostgreSQL JSONB may reorder object keys. A valid persisted review could therefore fail integrity verification after a database round-trip.
+
+Node review-record hashing and both Edge handlers now use the same recursive canonical JSON serialization (sorted object keys, preserved array order). Owner approval now recomputes and verifies the persisted review-record hash before issue/consume. Node and Deno tests recursively reorder object keys to simulate JSONB and verify valid records remain accepted while tampering remains rejected.
+
+CI #1770 (`52814073029`, HEAD `2afae46caa7a83c9bb38625acec982977febd595`) passed all 3 required jobs. Node review-record/preflight tests, Deno owner approval/preflight tests and Edge type-check passed. Optional OIDC jobs skipped by design.
+
+Main remains unchanged. No remote Supabase changes, deployment, endpoint activation, owner provisioning, task unblocking or model calls. DEVAGENT-001 remains blocked; execution remains disabled.
