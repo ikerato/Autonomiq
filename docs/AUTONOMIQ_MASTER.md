@@ -16055,3 +16055,10 @@ La ejecución integrada CI #1685 (`52774161343`) creó correctamente una nueva a
 Corrección aplicada: `sandbox_sigstore_attestation_verifier.ts` exige ahora ambos materiales. Primero verifica el bundle original; después crea una copia de verificación que elimina `inclusionPromise` y vuelve a verificar el mismo statement/identidad, forzando que Sigstore valide la inclusión Merkle. Rechaza bundle sin `inclusionProof`/`canonicalizedBody` y cualquier proof-only verification fallida. Se añadió contrato estático para esta segunda verificación.
 
 CI #1685 no supera el gate negativo completo; no ocultar ni reinterpretar el fallo. El siguiente CI debe probar que el bundle real válido pasa ambas verificaciones y que las ocho mutaciones se rechazan. Sin ejecución autónoma ni efectos remotos.
+
+
+## Corrección del ensayo Merkle — 2026-12-30
+
+La segunda revisión del ensayo #1685 aclaró que `inclusionProof.rootHash` es un campo redundante no confiable: Sigstore valida el root hash del checkpoint firmado y no debe confiar en el duplicado dentro de la prueba. Por tanto, alterar solo ese campo no constituye una prueba válida de manipulación del audit path. La tentativa de forzar una verificación proof-only eliminando SET se revirtió porque el bundle real no pasó esa modalidad; no se mantiene esa modificación.
+
+La prueba negativa se corrigió para alterar un nodo real de `inclusionProof.hashes[0]`, manteniendo el checkpoint firmado intacto. Así el cálculo Merkle debe dejar de coincidir con el root del checkpoint firmado y el verificador debe rechazarlo. El verificador vuelve a usar la verificación oficial Sigstore, que comprueba SET y la inclusión proof cuando ambos están presentes. CI debe demostrar que el bundle real pasa y que el nodo del audit path manipulado falla.
