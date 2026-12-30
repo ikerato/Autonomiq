@@ -1,4 +1,5 @@
 // This script runs with a sanitized environment to keep CI credentials out of the verifier.
+// Test-only verifier: every runtime permission is scoped to the disposable runner.
 import { verify } from "npm:sigstore@5.0.3";
 
 const [bundlePath, artifactPath, expectedCommit, expectedRef, expectedWorkflow] = Deno.args;
