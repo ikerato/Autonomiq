@@ -1,5 +1,7 @@
 "use strict";
 
+// Live negative mutation proof is triggered by [run-live-oidc-sigstore-edge].
+
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
