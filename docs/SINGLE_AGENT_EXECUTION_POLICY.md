@@ -120,3 +120,10 @@ Approval expiry is five minutes in both Edge issuer and Node verifier. A success
 The local preflight checks receipt, review, proposal/diff hashes, current HEAD, pending task/path and one-worker policy. Passing preflight does not authorize promotion: `promotionAllowed=false`, `executionAllowed=false`, zero writes/commits/push. A future server endpoint must independently re-query the consumed nonce ledger and current authorization facts. Client receipts are not trusted as authorization.
 
 CI #1755 passed 3/3 required jobs. The actual seeded task DEVAGENT-001 remains blocked; synthetic pending fixtures do not establish live eligibility. Keep approval endpoint and promotion disabled pending explicit owner provisioning/task-unblock authorization.
+
+
+## Server-side promotion preflight stays read-only and disabled (2026-12-30)
+
+The new Edge preflight re-reads owner membership, review record/hash, proposal/diff hashes, task/path scope, consumed approval ledger and current GitHub branch HEAD. It rejects stale or mismatched state. It has no write/commit/push/merge/deploy operation and is disabled by default; no deployment or activation was performed.
+
+CI #1761 passed 3/3 required jobs, including Deno type-check and handler tests. The real DEVAGENT-001 task remains blocked and no owner has been provisioned. Do not change either state without explicit authorization. Model calls remain zero.
