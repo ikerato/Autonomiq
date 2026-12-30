@@ -2,7 +2,7 @@
 
 const crypto = require("node:crypto");
 
-const APPROVAL_LIFETIME_MS = 15 * 60 * 1000;
+const APPROVAL_LIFETIME_MS = 5 * 60 * 1000;
 const APPROVAL_FIELDS = [
   "version", "approvalId", "proposalSha256", "repository", "branch",
   "baseSha", "path", "ownerSubject", "issuedAt", "expiresAt", "nonce",
