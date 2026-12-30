@@ -105,6 +105,8 @@ jobs:
             --signer-workflow ikerato/Autonomiq/.github/workflows/autonomiq-sigstore-fixture.yml \
             --predicate-type https://autonomiq.dev/attestation/sandbox-evidence/v1 \
             --cert-oidc-issuer https://token.actions.githubusercontent.com \
+            --source-ref "${{ github.ref }}" \
+            --source-digest "${{ github.sha }}" \
             --deny-self-hosted-runners
 
       - name: Confirm wrong signer workflow is rejected
@@ -119,6 +121,34 @@ jobs:
             exit 1
           fi
           echo "Wrong signer workflow rejected."
+
+      - name: Confirm a different repository is rejected
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh attestation verify dist/autonomiq-sigstore-fixture.json \
+            --repo attacker/other-repository \
+            --signer-workflow ikerato/Autonomiq/.github/workflows/autonomiq-sigstore-fixture.yml \
+            --predicate-type https://autonomiq.dev/attestation/sandbox-evidence/v1; then
+            echo "A different repository was accepted."
+            exit 1
+          fi
+          echo "Wrong repository rejected."
+
+      - name: Confirm a different source commit is rejected
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh attestation verify dist/autonomiq-sigstore-fixture.json \
+            --repo ikerato/Autonomiq \
+            --signer-workflow ikerato/Autonomiq/.github/workflows/autonomiq-sigstore-fixture.yml \
+            --source-digest 0000000000000000000000000000000000000000 \
+            --source-ref "${{ github.ref }}" \
+            --predicate-type https://autonomiq.dev/attestation/sandbox-evidence/v1; then
+            echo "A different source commit was accepted."
+            exit 1
+          fi
+          echo "Wrong source commit rejected."
 
       - name: Confirm a modified artifact digest is rejected
         env:
