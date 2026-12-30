@@ -16069,6 +16069,6 @@ Revisión de duplicados completada: source snapshot, temporary workspace, allowl
 
 Se añadió `sandbox_lifecycle_evidence.cjs` y se integró con `isolated_validation_runner.cjs`. El host ahora verifica Docker absence con inspect independiente tras rm, además de cidfile y temp-root removal; el reporte enlaza hash pre-start, post-run, commit, container ID hash y outcome. Timeout/interrupción sin post-run inspect se registra incompleto y queda bloqueado. Dos pruebas nuevas llevan el perfil de 31 a 33 y se ejecutan dentro del sandbox de validación.
 
-En CI #1710 (`52780302408`, HEAD `992af587...`) el host-inspected runner contract, las 33 pruebas dentro del contenedor read-only y el E2E workspace cycle han pasado. El workflow completo sigue en curso; no declarar el gate global superado hasta ver 3/3 jobs.
+En CI #1711 (`52780302408`, HEAD `992af587...`) el host-inspected runner contract, las 33 pruebas dentro del contenedor read-only y el E2E workspace cycle han pasado. El workflow completo sigue en curso; no declarar el gate global superado hasta ver 3/3 jobs.
 
 Mantener un único agente, sin llamadas de modelo, sin fallback pagado y sin activar writer/queue/workers.
