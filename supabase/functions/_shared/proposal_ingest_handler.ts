@@ -2,6 +2,7 @@ import { buildCorsHeaders, parseRequiredAllowedOrigins } from "./security.ts";
 import { verifyGitHubActionsOidcToken } from "./github_actions_oidc_verifier.ts";
 import { verifyStoredPolicy } from "./autonomy_policy_handler.ts";
 import { verifySandboxInspectionEvidence } from "./sandbox_attestation_verifier.ts";
+import { verifySandboxSigstoreAttestation } from "./sandbox_sigstore_attestation_verifier.ts";
 
 type AdminClient = {
   rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: any }>;
@@ -198,6 +199,7 @@ export type OidcProposalIngestDependencies = {
   now?: () => number;
   crypto?: Crypto;
   fetchImpl?: typeof fetch;
+  verifySandboxAttestation?: typeof verifySandboxSigstoreAttestation;
 };
 const OIDC_EXPECTATION = {
   audience: "autonomiq-development-agent",
@@ -252,8 +254,9 @@ export function createOidcProposalIngestHandler(deps: OidcProposalIngestDependen
     }
     const body = await readBoundedBody(request);
     if (!body || typeof body !== "object" || Array.isArray(body) ||
-        Object.keys(body).length !== 3 || !Object.hasOwn(body, "token") ||
+        Object.keys(body).length !== 4 || !Object.hasOwn(body, "token") ||
         !Object.hasOwn(body, "record") || !Object.hasOwn(body, "sandboxEvidence") ||
+        !Object.hasOwn(body, "sandboxAttestationBundle") ||
         typeof (body as any).token !== "string" ||
         (body as any).token.length < 1 || (body as any).token.length > 16 * 1024) {
       return respond({ error: "Invalid OIDC proposal envelope" }, 400);
@@ -293,6 +296,10 @@ export function createOidcProposalIngestHandler(deps: OidcProposalIngestDependen
         runAttempt: identity.runAttempt, eventName: identity.eventName,
       }, cryptoImpl);
       if (!sandboxCheck.verified) return respond({ error: "Sandbox inspection evidence rejected", reason: sandboxCheck.reason }, 401);
+      const sigstoreCheck = await (deps.verifySandboxAttestation ?? verifySandboxSigstoreAttestation)(
+        (body as any).sandboxAttestationBundle, (body as any).sandboxEvidence, identity, cryptoImpl,
+      );
+      if (!sigstoreCheck.verified) return respond({ error: "Cryptographic sandbox attestation rejected", reason: sigstoreCheck.reason }, 401);
       if (identity.sha !== (body as any).record.proposal.baseSha) {
         return respond({ error: "Proposal base commit does not match the attested runner commit" }, 409);
       }
@@ -318,6 +325,8 @@ export function createOidcProposalIngestHandler(deps: OidcProposalIngestDependen
         p_token_expires_at: new Date(identity.expiresAt * 1000).toISOString(),
         p_sandbox_attestation: (body as any).sandboxEvidence,
         p_sandbox_inspection_sha256: sandboxCheck.inspectionSha256,
+        p_sandbox_subject_sha256: sigstoreCheck.subjectSha256,
+        p_sandbox_signer_identity: sigstoreCheck.signerIdentity,
         p_record: (body as any).record,
       });
       if (error || data !== true) return respond({ error: "OIDC proposal replay, policy or review rejected" }, 409);
