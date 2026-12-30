@@ -44,7 +44,7 @@
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
     "lastCodeCommitUnderValidation": "206f228d4dcf54dd194f4d1121b85570fc7897fb",
-    "lastCiRunInProgress": 30,
+    "lastCiRunInProgress": 31,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
     "sandboxAttestation": "not integrated: host observation only validates docker inspect fixture and remains host_observed_unverified; harness currently docker run --rm with differing tmpfs/mount config; implement host create-inspect-validate-start before trusted attestation",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
@@ -175,13 +175,20 @@
         "status": "pending",
         "conclusion": null,
         "sha": "206f228d4dcf54dd194f4d1121b85570fc7897fb"
+      },
+      {
+        "run": 31,
+        "id": 52654871626,
+        "status": "in_progress",
+        "conclusion": null,
+        "sha": "206f228d4dcf54dd194f4d1121b85570fc7897fb"
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
     "ownerPolicyCommitBinding": "validated in CI #1487: migration 202612290009 applies in isolated PostgreSQL; commit-bound policy/attestation SQL tests and static checks passed; deployed TEST smoke passed; optional real workflow_dispatch OIDC proof skipped",
     "dedicatedOidcWorkflow": "workflow expressions fixed; CI #1490 passed; real workflow_dispatch OIDC proof not yet run",
     "workflowDispatchBlocker": "verified: .github/workflows/autonomiq-development-agent.yml exists on feature/auth-recovery-test but is absent from repository default branch; GitHub requires workflow file on default branch for manual workflow_dispatch; do not copy to main without owner approval",
-    "safeNextStep": "Allow #30 to finish, then inspect #31. Confirm native Deno module-evaluation seeding works, then confirm the real attestation is verified in Edge Runtime and all nine negative outcomes are rejected. If TUF's request-time updater still needs blocked synchronous I/O, stop and evaluate an alternate verifier/runtime rather than bypassing Supabase security. Keep OIDC ingestion, proposal submission, queue and workers disabled.",
+    "safeNextStep": "Complete workflow #31. Verify that native Deno module-evaluation seeding works, function serves, and the real attestation passes inside Edge Runtime with all nine negative outcomes. If any Node fs sync calls still occur, do not bypass restrictions; evaluate a different verification implementation or host-side verifier architecture. Keep OIDC ingestion, proposal submission, queue and workers disabled.",
     "sandboxPreStartGate": "validated in CI #1497: Docker create -> inspect actual container -> fail-closed validation -> start -> wait/logs; pre-start contract and disposable Docker sandbox steps passed",
     "sandboxAttestationDesign": "design recorded in docs/AUTONOMIQ_SANDBOX_ATTESTATION_DESIGN.md; bind server-verified GitHub OIDC identity and host-generated Docker inspection evidence in one request; worker never receives OIDC token; request-body trust flags ignored; implementation not enabled",
     "serverSandboxEvidenceVerifier": "standalone verifier and tests passed in CI #1504; strict OIDC identity binding, canonical inspection digest and Docker policy checks; not yet integrated into OIDC proposal ingestion or persisted; no host_authenticated claim",
@@ -189,7 +196,7 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "863b7058483786b248c9900ccad4db1e04113187",
+    "latestBranchHead": "8f02e627af7cc050527658bff75d076b3dc770fa",
     "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim.",
     "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion",
     "sandboxHostCoordinator": "implemented and CI-verified in #1547/#1548; mocked Docker create->inspect->fail-closed validate->v1 envelope; no start/submission; live workflow/OIDC handoff/TEST RPC not integrated",
@@ -201,7 +208,7 @@
     "sigstoreBundleVerification": "PASS in GitHub Actions Deno 2 with pinned sigstore@5.0.3: verified DSSE bundle, trusted root/TUF, Fulcio certificate, exact issuer and exact workflow SAN. Negative tests passed for wrong issuer/workflow/repository, mismatched commit, modified predicate, signature, transparency proof and subject digest. GitHub CLI positive policy verified repository, signer workflow, predicate type, issuer, source ref and source digest.",
     "lastSuccessfulSigstoreRun": 18,
     "lastSuccessfulSigstoreRunId": 52650890793,
-    "sigstoreSupabaseEdgeRuntime": "NOT YET PROVEN. #28 showed Deno.mkdirSync blocked inside request. #29 attempted official initTUF() at module eval but its Node fs.writeFileSync uses blocked Deno.openSync, so the worker failed before serving. #30 uses a deferred initTUF promise and is still in function-serving readiness; its module seed path still uses Node fs and is not the final approach. #31 (run 52654871626) is queued with a native Deno seeding approach: import embedded seeds.json from pinned official @sigstore/tuf@5.0.2 and use Deno.mkdirSync/writeFileSync during module evaluation to create exact cache directories/root/targets, so Sigstore's request-time TUF client should skip Node fs mkdir/write. No remote project link/ref/token/deployment."
+    "sigstoreSupabaseEdgeRuntime": "NOT YET PROVEN. #28 reached POST but failed Deno.mkdirSync blocklist. #29 and #30 confirmed @sigstore/tuf@5.0.2 Node fs seedCache uses writeFileSync -> blocked Deno.openSync, including module init; no verification request ran. #31 (run 52654871626, commit 206f228d4dcf54dd194f4d1121b85570fc7897fb) now uses native Deno.mkdirSync/writeFileSync during module evaluation to seed the exact embedded root and target files from pinned official @sigstore/tuf@5.0.2/seeds.json. It passed genuine Artifact Attestation/Deno/GitHub CLI checks and is running the local Supabase Edge Runtime job; currently at local stack startup. No remote project link/ref/token/deployment."
   },
   "phases": [
     {
