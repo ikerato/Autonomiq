@@ -30,21 +30,21 @@
     "liveGitHubOidc": "same_run_push_reusable_workflow_oidc_verified_live_in_CI_1694; separate_manual_workflow_dispatch_not_verified",
     "developmentAgentWorkflow": "same_run_live_push_proof_success_CI_1694_with_caller_callee_identity_binding; manual_dispatch_separate",
     "taskQueueEnabled": false,
-    "ownerControlPlane": "initial proposal console passed CI 1805; full review packet rendering added in commits 073ed23 and 15f6163; CI 1808 pending",
+    "ownerControlPlane": "private read-only proposal list and full review packet UI (scope, diff, preview, integrity hashes) passed CI 1808; authenticated CI/agent/task/audit/roadmap read models remain pending",
     "proposalGeneration": "offline_contract_only_no_model_calls",
     "proposalWorkspace": "temporary_workspace_and_readonly_docker_validation",
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
-    "lastCodeCommitValidated": "46e9ba6bd0fc6e8c536e6ec3a8d025eaa1eb9c81",
-    "lastSuccessfulCiRun": 1805,
+    "lastCodeCommitValidated": "073ed23b210eaf690f8a7627a4b50e52cf873be5",
+    "lastSuccessfulCiRun": 1808,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
     "oidcMetadataFetchHardening": "redirects_rejected_and_streamed_body_size_bounded; CI_1398_green",
     "pushTriggeredOidcIdentityProof": "real_GitHub_hosted_push_token_verified_for_exact_repository_branch_SHA_workflow_and_event; token_not_logged_or_persisted; executionAllowed_false; CI_1422_green",
-    "lastCodeCommitUnderValidation": "15f6163dc1022791d75bef7853e2f7f940e04163",
-    "lastCiRunInProgress": 1808,
+    "lastCodeCommitUnderValidation": null,
+    "lastCiRunInProgress": null,
     "runnerSandboxHandoffContract": "fail-closed contract hardened; CI #1448 success",
     "sandboxAttestation": "REAL HOST→SIGSTORE→EDGE LOCAL proof passed in CI #39. The separate same-run OIDC+Docker+Sigstore+Edge workflow is implemented and contract-checked on feature/auth-recovery-test, but has not been dispatched. CI #1650 passed 3/3 required jobs; optional OIDC identity proof skipped. The integrated workflow remains PREPARED, not live-verified.",
     "handoffIntegrationDrift": "offline contract hardened; host evidence still unauthenticated; dedicated workflow_dispatch real OIDC proof remains unverified",
@@ -411,6 +411,15 @@
         "sha": "46e9ba6bd0fc6e8c536e6ec3a8d025eaa1eb9c81",
         "requiredJobs": "3/3 success",
         "notes": "Owner review list contract, private owner-control UI contract, browser validation, isolated PostgreSQL integration and deployed TEST smoke passed; optional OIDC/Sigstore jobs skipped."
+      },
+      {
+        "run": 1808,
+        "id": 52865794969,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "073ed23b210eaf690f8a7627a4b50e52cf873be5",
+        "requiredJobs": "3/3 success",
+        "notes": "Owner-only proposal list and complete review packet UI contract, Playwright/browser validation, isolated PostgreSQL concurrency/migration checks and AUTONOMIQ-TEST smoke passed. Authenticated Resend/Gemini/preferences smoke checks and optional OIDC/Sigstore jobs skipped."
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
@@ -965,7 +974,8 @@
       "remoteMigrationPerformed": false,
       "task": "DEVAGENT-001 remains blocked",
       "modelCalls": 0
-    }
+    },
+    "latestBranchHead": "52e825ddf559b17b4069f369aa9f18882a7c0dfd"
   },
   "phases": [
     {
@@ -1119,7 +1129,7 @@
         "No fake statuses or inert buttons"
       ],
       "ownerGate": "Requires platform_owner identity and server-side read-only endpoints; no browser privilege.",
-      "progressNote": "Initial private proposal list/inspect console passed CI #1805 (3/3 required jobs). Full review packet UI now renders summary, diff, preview.content and all integrity hashes using textContent; contract test expanded. CI #1808 is pending. CI/agent/task/audit/roadmap read models, source/freshness metadata and authenticated navigation remain outstanding."
+      "progressNote": "Private proposal list and full review packet UI (scope, unified diff, preview.content and integrity hashes rendered with textContent) passed CI #1808 (run 52865794969; 3/3 required jobs). Browser validation, isolated PostgreSQL concurrency/migration tests and AUTONOMIQ-TEST smoke passed. Authenticated CI/agent/task/audit/roadmap read models with source/freshness metadata and authenticated navigation remain outstanding. UI not deployed; all execution gates remain off."
     },
     {
       "id": "OCP-02",
@@ -1350,5 +1360,6 @@
     "onExternalSideEffectGate": "stop_that_task_and_request_owner_approval",
     "onCIOrSecurityFailure": "inspect_logs_fix_in_branch_and_rerun",
     "onAmbiguousState": "fail_closed_and_report"
-  }
+  },
+  "safeNextStep": "Implement authenticated read-only CI/agent/task/audit/roadmap read models with explicit source and freshness metadata, reusing verified sources and fail-closed authorization. Keep all feature flags off, DEVAGENT-001 blocked, model calls zero, and no remote deployment/migration."
 }
