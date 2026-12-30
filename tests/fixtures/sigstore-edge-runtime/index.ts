@@ -2,13 +2,18 @@
 // Debug runs persist worker logs in the disposable GitHub runner temp directory.
 import { Buffer } from "node:buffer";
 import { verify } from "npm:sigstore@5.0.3";
+import { initTUF } from "npm:@sigstore/tuf@5.0.2";
 
 const EXPECTED_PREDICATE_TYPE = "https://autonomiq.dev/attestation/sandbox-evidence/v1";
 const EXPECTED_ISSUER = "https://token.actions.githubusercontent.com";
 const EXPECTED_IDENTITY =
   "^https://github\\.com/ikerato/Autonomiq/\\.github/workflows/autonomiq-sigstore-fixture\\.yml@refs/heads/feature/auth-recovery-test$";
 const TUF_CACHE = "/tmp/autonomiq-sigstore-edge-runtime/tuf-cache";
-const TUF_ROOT = "/tmp/autonomiq-sigstore-edge-runtime/root.json";
+
+
+// Supabase permits sync filesystem APIs during module evaluation only.
+// Pre-initialize the Sigstore TUF cache here so verify() does not need mkdirSync in a request.
+await initTUF({ cachePath: TUF_CACHE });
 
 function assert(condition: unknown, reason: string): asserts condition {
   if (!condition) throw new Error(reason);
@@ -32,7 +37,6 @@ function policyOptions(overrides: Record<string, unknown> = {}) {
     certificateIssuer: EXPECTED_ISSUER,
     certificateIdentityURI: EXPECTED_IDENTITY,
     tufCachePath: TUF_CACHE,
-    tufRootPath: TUF_ROOT,
     ...overrides,
   };
 }
