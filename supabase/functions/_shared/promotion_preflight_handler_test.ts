@@ -4,6 +4,10 @@ const ownerId = "11111111-1111-4111-8111-111111111111";
 const baseSha = "a".repeat(40);
 const now = 1800000000000;
 const path = "scripts/development-agent/example.cjs";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
 const proposal = {
   version: 1,
   proposalId: "PROP-PREFLIGHT-001",
