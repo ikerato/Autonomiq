@@ -7,6 +7,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { runProposalWorkspaceCycle } = require("../scripts/development-agent/workspace_patch_cycle.cjs");
 const { gitBlobSha1 } = require("../scripts/development-agent/proposal_preview.cjs");
+const { DEFAULT_SINGLE_WORKER_POLICY_INPUT } = require("../scripts/development-agent/single_worker_execution_policy.cjs");
 
 function git(root, args) {
   const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
@@ -45,6 +46,24 @@ const task = { id: "DEVAGENT-CYCLE-001", status: "pending", allowedPaths: ["docs
 const fixture = makeRepo();
 try {
   const sourceBefore = fs.readFileSync(path.join(fixture.root, "docs", "README.md"), "utf8");
+  const multiWorkerBlocked = runProposalWorkspaceCycle({
+    repository: "ikerato/Autonomiq", branch: "feature/auth-recovery-test",
+    baseSha: fixture.sha, repositoryRoot: fixture.root, task, proposal: proposalFor(fixture.sha),
+  }, {
+    workerPolicyInput: {
+      ...DEFAULT_SINGLE_WORKER_POLICY_INPUT,
+      requestedAgents: 2,
+      maxConcurrentModelCalls: 2,
+    },
+  });
+  assert.equal(multiWorkerBlocked.success, false);
+  assert.equal(multiWorkerBlocked.state, "blocked");
+  assert.equal(multiWorkerBlocked.patch, null, "invalid worker policy must block before creating a workspace");
+  assert.ok(multiWorkerBlocked.errors.includes("single_agent_required"));
+  assert.ok(multiWorkerBlocked.errors.includes("single_concurrent_model_call_required"));
+  assert.equal(multiWorkerBlocked.executionAllowed, false);
+  assert.equal(fs.readFileSync(path.join(fixture.root, "docs", "README.md"), "utf8"), sourceBefore);
+
   let validationInput;
   let validationRoot;
   const result = runProposalWorkspaceCycle({
@@ -71,6 +90,10 @@ try {
   });
   assert.equal(result.success, true, JSON.stringify(result));
   assert.equal(result.state, "validated");
+  assert.equal(result.singleWorkerPolicy.state, "preview_only");
+  assert.equal(result.singleWorkerPolicy.requestedAgents, 1);
+  assert.equal(result.singleWorkerPolicy.maxConcurrentModelCalls, 1);
+  assert.equal(result.singleWorkerPolicy.modelCallsAllowed, false);
   assert.equal(result.proposalAccepted, true);
   assert.equal(result.validation.success, true);
   assert.equal(result.validation.testCount, 33);
