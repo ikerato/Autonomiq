@@ -211,8 +211,6 @@ Deno.test("platform owner inspection rejects a preview whose Git blob hash does 
   bad.record_payload.recordSha256 = recordSha256;
   bad.record_sha256 = recordSha256;
   // Replace the fixture's persisted review with a correctly re-hashed but content/hash-inconsistent record.
-  const invalid = await fixture();
-  (invalid as any).setReview;
   const response = await createOwnerApprovalHandler({
     ...f.deps,
     createAdmin: () => ({
