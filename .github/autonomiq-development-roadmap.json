@@ -70,11 +70,12 @@
     "oidcSandboxPersistence": "validated in CI #1537: full disposable local Supabase db reset succeeded; static migration contract and Edge Function RPC argument alignment passed; evidence is persisted on one-use runner attestation; live OIDC workflow_dispatch end-to-end remains unproven",
     "executionAllowed": false,
     "queueEnabled": false,
-    "latestBranchHead": "bc043c05cc8c1c512323a0a1a3a2a4f2966606fa",
+    "latestBranchHead": "ae2879ef4c170172756c92095bec4750841b8574",
     "oidcSandboxE2E": "NOT END-TO-END: OIDC workflow only verifies token locally; sandbox_prestart_gate result not converted into version-1 evidence envelope; legacy sandbox_host_observation has incompatible /repo read-only + 32m assumptions vs active /workspace writable + 16m harness. Next: single host coordinator + mocked host-to-server integration contract, then real workflow_dispatch and TEST-only ingestion proof. No host_authenticated claim.",
     "sandboxEvidenceEnvelope": "host adapter + exact v1 server verifier envelope contract test passed in CI #1542 and #1544; transient deployed TEST smoke timeout in #1543 passed on retry #1544; not wired into live development-agent workflow; live OIDC proof skipped; no cryptographic host trust assertion",
     "sandboxHostCoordinator": "implemented and CI-verified in #1547/#1548; mocked Docker create->inspect->fail-closed validate->v1 envelope; no start/submission; live workflow/OIDC handoff/TEST RPC not integrated",
-    "oidcHostTrustBoundary": "OPEN BLOCKER: GitHub OIDC identity is independently verified server-side and binds claims to envelope, but raw Docker inspection JSON is submitted by workflow and has no cryptographic host provenance. Do not enable OIDC ingestion flags, add signing/service-role secrets to GitHub, submit proposals, or activate workers. Need signed host attestation verifiable server-side; evaluate free-tier support before design."
+    "oidcHostTrustBoundary": "OPEN BLOCKER: GitHub OIDC identity is independently verified server-side and binds claims to envelope, but raw Docker inspection JSON is submitted by workflow and has no cryptographic host provenance. Do not enable OIDC ingestion flags, add signing/service-role secrets to GitHub, submit proposals, or activate workers. Need signed host attestation verifiable server-side; evaluate free-tier support before design.",
+    "hostAttestationOption": "GitHub Artifact Attestations/Sigstore is available for public repos on GitHub Free and avoids long-lived signing keys; proposed signed in-toto custom predicate binds sandbox evidence digest + workflow identity. Not implemented yet: official JS verifier requires Node >=18.17; Supabase Edge Deno compatibility/TUF/Rekor/CT validation unproven. Next gate: pinned official verifier compatibility spike against real fixture. Do not hand-roll crypto or enable ingestion."
   },
   "phases": [
     {
