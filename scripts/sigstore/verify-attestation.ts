@@ -2,6 +2,7 @@
 // Test-only verifier: every runtime permission is scoped to the disposable runner.
 // TUF trust metadata is cached only under the isolated runner temporary directory.
 // Temporary download files are confined to the ephemeral GitHub-hosted runner.
+// Independent policy cases cover wrong repository and wrong workflow separately.
 import { Buffer } from "node:buffer";
 import { verify } from "npm:sigstore@5.0.3";
 
