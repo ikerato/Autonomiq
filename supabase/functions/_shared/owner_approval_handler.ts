@@ -141,7 +141,27 @@ function proposalHashPayload(proposal: Record<string, unknown>) {
     baseBlobSha: proposal.baseBlobSha, unifiedDiff: proposal.unifiedDiff,
   };
 }
-function validateStoredReview(row: any, reviewId: string): Record<string, unknown> | null {
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return "{" + Object.keys(object).sort().map((key) =>
+      JSON.stringify(key) + ":" + stableJson(object[key])
+    ).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+async function sha256Hex(value: string, cryptoImpl: Crypto): Promise<string> {
+  const digest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return hex(new Uint8Array(digest));
+}
+function reviewRecordPayload(record: Record<string, unknown>) {
+  return Object.fromEntries(REVIEW_RECORD_KEYS.filter((key) => key !== "recordSha256")
+    .map((key) => [key, record[key]]));
+}
+async function validateStoredReview(
+  row: any, reviewId: string, cryptoImpl: Crypto,
+): Promise<Record<string, unknown> | null> {
   if (!row || row.review_id !== reviewId || row.status !== "awaiting_owner_review" ||
       row.repository !== REPOSITORY || row.branch !== BRANCH ||
       typeof row.base_sha !== "string" || !SHA40.test(row.base_sha) ||
@@ -156,7 +176,8 @@ function validateStoredReview(row: any, reviewId: string): Record<string, unknow
       record.status !== row.status || !Number.isSafeInteger(record.createdAt) ||
       record.approvalRequired !== true || record.executionAllowed !== false ||
       record.sideEffectsPerformed !== false || record.proposalSha256 !== row.proposal_sha256 ||
-      record.recordSha256 !== row.record_sha256) return null;
+      record.recordSha256 !== row.record_sha256 ||
+      await sha256Hex(stableJson(reviewRecordPayload(record)), cryptoImpl) !== row.record_sha256) return null;
   const proposal = record.proposal;
   if (!validateProposal(proposal) ||
       reviewId !== "REV-" + String(proposal.proposalId).slice(5) ||
@@ -249,7 +270,7 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       const { data: review, error: reviewError } = await admin.from("platform_development_proposal_reviews")
         .select("review_id, task_id, repository, branch, base_sha, path, proposal_sha256, record_sha256, status, record_payload")
         .eq("review_id", body.reviewId).maybeSingle();
-      const proposal = reviewError ? null : validateStoredReview(review, body.reviewId);
+      const proposal = reviewError ? null : await validateStoredReview(review, body.reviewId, cryptoImpl);
       if (!proposal) return respond({ error: "Proposal review not found or is no longer eligible" }, 409);
       const { data: task, error: taskError } = await admin.from("platform_development_tasks")
         .select("task_id, repository, branch, status, allowed_paths")
