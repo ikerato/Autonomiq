@@ -1,3 +1,4 @@
+// This script runs with a sanitized environment to keep CI credentials out of the verifier.
 import { verify } from "npm:sigstore@5.0.3";
 
 const [bundlePath, artifactPath, expectedCommit, expectedRef, expectedWorkflow] = Deno.args;
