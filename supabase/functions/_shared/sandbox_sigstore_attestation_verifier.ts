@@ -88,33 +88,15 @@ export async function verifySandboxSigstoreAttestation(
       return { verified: false, reason: "sandbox_sigstore_subject_digest_mismatch" };
     }
     const expectedSigner = "https://github.com/" + (identity.jobWorkflowRef ?? identity.workflowRef);
-    const verificationOptions = {
-      extensions: { issuer: EXPECTED_ISSUER },
-      subjectAlternativeName: "^" + expectedSigner.replaceAll(".", "\\.") + "$",
-    } as never;
     const parsed = bundleFromJSON(bundle as never);
     const signedEntity = toSignedEntity(parsed, Buffer.from(statementBytes));
-    const signer = verifier.verify(signedEntity, verificationOptions);
+    const signer = verifier.verify(signedEntity, {
+      extensions: { issuer: EXPECTED_ISSUER },
+      subjectAlternativeName: "^" + expectedSigner.replaceAll(".", "\\.") + "$",
+    } as never);
     if (signer?.identity?.extensions?.issuer !== EXPECTED_ISSUER ||
         signer?.identity?.subjectAlternativeName !== expectedSigner) {
       return { verified: false, reason: "sandbox_sigstore_signer_identity_mismatch" };
-    }
-
-    // Require an independently valid Merkle inclusion proof, even when the bundle
-    // also contains a valid signed entry timestamp (SET).
-    const proofOnlyBundle = JSON.parse(JSON.stringify(bundle)) as Record<string, any>;
-    const tlogEntries = proofOnlyBundle.verificationMaterial?.tlogEntries;
-    if (!Array.isArray(tlogEntries) || tlogEntries.length === 0 ||
-        tlogEntries.some((entry: any) => !entry?.inclusionProof || !entry?.canonicalizedBody)) {
-      return { verified: false, reason: "sandbox_sigstore_transparency_proof_missing" };
-    }
-    for (const entry of tlogEntries) delete entry.inclusionPromise;
-    const proofOnlyParsed = bundleFromJSON(proofOnlyBundle as never);
-    const proofOnlyEntity = toSignedEntity(proofOnlyParsed, Buffer.from(statementBytes));
-    const proofOnlySigner = verifier.verify(proofOnlyEntity, verificationOptions);
-    if (proofOnlySigner?.identity?.extensions?.issuer !== EXPECTED_ISSUER ||
-        proofOnlySigner?.identity?.subjectAlternativeName !== expectedSigner) {
-      return { verified: false, reason: "sandbox_sigstore_transparency_proof_invalid" };
     }
     return { verified: true, subjectSha256, signerIdentity: expectedSigner };
   } catch {
