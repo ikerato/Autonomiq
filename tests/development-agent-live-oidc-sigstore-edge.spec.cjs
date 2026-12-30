@@ -34,6 +34,14 @@ assert.match(workflow, /Stop the disposable local Supabase stack/);
 assert.match(workflow, /supabase stop --no-backup/);
 assert.match(workflow, /Disposable local Supabase services started successfully; local generated keys were not printed/);
 assert.match(workflow, /REDACTED_LOCAL_KEY/);
+const liveProofScript = fs.readFileSync(".github/agent-runner/post-live-oidc-edge-proof.cjs", "utf8");
+for (const mutation of ["evidence_digest_tampered", "repository_claim_tampered", "commit_claim_tampered",
+  "workflow_claim_tampered", "run_identity_tampered", "subject_digest_tampered",
+  "signature_tampered", "transparency_proof_tampered"]) {
+  assert.ok(liveProofScript.includes(mutation), "live Edge proof must reject " + mutation);
+}
+assert.match(liveProofScript, /negativeResults\.length !== 8/);
+assert.match(liveProofScript, /negativeResults\.some\(\(test\) => test\.rejected !== true\)/);
 assert.match(fs.readFileSync(".github/agent-runner/create-live-oidc-sandbox-evidence.ts", "utf8"), /url\.port !== "443"/);
 assert.match(fs.readFileSync(".github/agent-runner/create-live-oidc-sandbox-evidence.ts", "utf8"), /run-actions-\[a-z0-9-\]/);
 assert.ok(workflow.indexOf("Serve the local same-run OIDC and Sigstore verifier") < workflow.indexOf("Verify live OIDC identity and create real pre-start Docker evidence"), "warm the local Edge Runtime before requesting the short-lived OIDC token");
