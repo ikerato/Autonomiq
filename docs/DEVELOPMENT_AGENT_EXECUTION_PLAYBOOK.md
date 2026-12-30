@@ -683,3 +683,8 @@ Run #1459 (`52601044264`), commit `0a344b446bea056a8f6304e2ced4bb9a3b50a63c`, co
 - CI #35 asserted the result metadata: `trustRootSource=@sigstore/tuf@5.0.2/seeds.json:trusted_root.json` and `trustRootUpdateMode=pinned_snapshot_not_live_tuf`. This is a pinned official trust-root snapshot, not live TUF refresh.
 - Branch checks #1611 (run 52657199112) completed SUCCESS; optional OIDC proof was skipped. No remote Supabase project link, token, deployment, migration, production write or paid service was used.
 - Next safe work: design controlled trust-root package provenance, expiry/validity monitoring, isolated refresh, review and rollout; then integrate the verifier with host-side Docker evidence and OIDC proposal policy. Keep ingestion, queue and workers disabled until end-to-end gates pass.
+
+
+## Trust-root lifecycle policy
+
+Use `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md` as the operational policy for exact dependency pins, npm registry signature/provenance audit, TUF metadata expiry checks, controlled update/review, rollback and fail-closed behavior. CI #1 (run `52659011412`) completed successfully. A green audit is not permission to deploy or activate OIDC ingestion, queue, writer or workers.
