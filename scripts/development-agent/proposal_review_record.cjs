@@ -17,8 +17,18 @@ function recordPayload(record) {
   return Object.fromEntries(RECORD_KEYS.filter((key) => key !== "recordSha256").map((key) => [key, record[key]]));
 }
 
+function stableJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map((key) =>
+      JSON.stringify(key) + ":" + stableJson(value[key])
+    ).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
 function hashReviewRecord(record) {
-  return crypto.createHash("sha256").update(JSON.stringify(recordPayload(record)), "utf8").digest("hex");
+  return crypto.createHash("sha256").update(stableJson(recordPayload(record)), "utf8").digest("hex");
 }
 
 function reject(errors) {
