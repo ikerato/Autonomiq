@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const {
   hashDevelopmentProposal,
   signOwnerApprovalForTrustedServer,
-  verifyOwnerApproval,
+  verifyOwnerApproval,\n  APPROVAL_LIFETIME_MS,
 } = require("../scripts/development-agent/owner_approval_contract.cjs");
 
 const nowMs = 1800000000000;
@@ -40,6 +40,7 @@ const valid = verifyOwnerApproval({
   proposal, approval, signingKey, nowMs, nonceState: "unused",
 });
 assert.equal(valid.verified, true);
+assert.equal(APPROVAL_LIFETIME_MS, 5 * 60 * 1000);
 assert.equal(valid.executionAllowed, false);
 assert.equal(valid.sideEffectsPerformed, false);
 
