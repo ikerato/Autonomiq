@@ -42,7 +42,8 @@ const preview = applySingleFileProposalPreview({
 });
 assert.equal(preview.accepted, true);
 
-const input = { proposal, previewResult: preview, repository, branch, baseSha, task, createdAt: 1800000000000 };
+const input = { proposal, previewResult: preview, repository, branch, baseSha, task,
+  baseFile: { path, content: baseContent }, createdAt: 1800000000000 };
 const result = createProposalReviewRecord(input);
 assert.equal(result.accepted, true);
 assert.equal(result.record.status, "awaiting_owner_review");
@@ -88,6 +89,14 @@ assert.equal(verifyProposalReviewRecord({ record: tamperedStatus, repository, br
 
 const staleBase = { ...result.record, proposal: { ...result.record.proposal, baseSha: "b".repeat(40) } };
 assert.equal(verifyProposalReviewRecord({ record: staleBase, repository, branch, baseSha, task }).accepted, false);
+
+const forgedPreview = {
+  ...preview,
+  preview: { ...preview.preview, content: "module.exports = 999;\\n",
+    proposedBlobSha: gitBlobSha1("module.exports = 999;\\n") },
+};
+assert.equal(createProposalReviewRecord({ ...input, previewResult: forgedPreview }).accepted, false,
+  "review record must recompute preview from the exact base blob and unified diff");
 
 const badPreview = { ...preview, filesWritten: 1 };
 assert.equal(createProposalReviewRecord({ ...input, previewResult: badPreview }).accepted, false);
