@@ -823,3 +823,12 @@ The approval issuer and Node contract now agree on a five-minute lifetime. Succe
 CI #1755 / `52788002244` passed 3/3 required jobs. The real seeded task `DEVAGENT-001` is currently blocked by migration, so no real approval is eligible; synthetic tests use pending tasks. Do not unblock or enable endpoint without explicit authorization.
 
 Next: server-side disabled promotion revalidation and explicit owner provisioning/task-unblock design. No writes or external actions.
+
+
+## Server-side promotion preflight — read-only and disabled (2026-12-30)
+
+The new `platform-promotion-preflight` Edge handler independently checks authenticated active owner, stored review integrity, proposal/diff hashes, pending task and allowed path, atomically consumed/unexpired approval ledger entry bound to owner and proposal, and current GitHub branch HEAD == approved base SHA. It returns only `preflight_passed_disabled`; it cannot write files, create commits, push, merge or deploy. It is disabled by default and was not deployed.
+
+Deno tests cover disabled-by-default, valid read-only preflight, blocked task, unconsumed nonce, owner substitution, stale HEAD and extra input. CI #1761 passed 3/3 required jobs.
+
+The real DEVAGENT-001 row is still blocked; the valid case uses a synthetic pending fixture. Do not provision owner, unblock task or enable endpoint without explicit authorization. Main unchanged; no model calls or external side effects.
