@@ -378,3 +378,6 @@ Se detectó y corrigió un mismatch: el verifier/RPC OIDC esperan `workflow_disp
 Commits: workflow `5ec1f23176cceb7db6b1f1feb2140d31228d8783`; tests `530f2e390d9e2b87536b342640b84f6b5d56e205`, `bc1e6b01063ad7ed3f24e22c065310f20c9202fe`, `f67c3bb12868c3bae97e35007f6798889332da80`, `c046cad12a269898cf47905485239de632ae16bb`; roadmap `7449a5a8474a22e818ed494c6fbd827c8e603f7b`.
 
 No se ejecutó workflow_dispatch. OIDC live manual sigue sin verificar. No Supabase call, deploy, remote migration, model call ni worker. CI de los cambios pendiente; revisar #1942–#1944. main sin cambios.
+
+
+Seguimiento CI: #1946 (run `52944619247`, commit `f67c3bb12868c3bae97e35007f6798889332da80`) SUCCESS en los tres jobs obligatorios. Contratos de manual workflow_dispatch, reusable push, Edge/type-check/browser y PostgreSQL/concurrency PASS; OIDC live opcional SKIPPED. #1947 (run `52944639619`, commit `c046cad12a269898cf47905485239de632ae16bb`) seguía en curso: smoke y PostgreSQL SUCCESS, static-checks en Chromium. No marcar el último SHA validado hasta completar.
