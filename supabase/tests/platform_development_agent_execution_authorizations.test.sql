@@ -1,0 +1,13 @@
+begin;
+create extension if not exists pgtap;
+select plan(8);
+select has_table('public','platform_development_agent_execution_authorizations','positive execution authorization ledger exists');
+select ok((select relrowsecurity from pg_class where oid='public.platform_development_agent_execution_authorizations'::regclass),'authorization ledger has RLS');
+select ok(not has_table_privilege('service_role','public.platform_development_agent_execution_authorizations','select'),'service role has no direct select');
+select ok(not has_table_privilege('service_role','public.platform_development_agent_execution_authorizations','insert'),'service role cannot directly insert authorizations');
+select ok(not has_table_privilege('authenticated','public.platform_development_agent_execution_authorizations','select'),'authenticated cannot inspect authorizations');
+select has_function('public','issue_platform_development_agent_execution_authorization',ARRAY['uuid','text','text','text','uuid','text','text','text','text','text','jsonb','timestamp with time zone','text','text'],'scoped issue RPC exists');
+select has_function('public','revoke_platform_development_agent_execution_authorization',ARRAY['uuid','uuid','text'],'owner-bound revoke RPC exists');
+select ok(not has_function_privilege('anon','public.issue_platform_development_agent_execution_authorization(uuid,text,text,text,uuid,text,text,text,text,text,jsonb,timestamptz,text,text)','execute'),'anon cannot issue execution authorization');
+select * from finish();
+rollback;
