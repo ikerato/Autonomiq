@@ -50,15 +50,15 @@ assert.ok(issueStart >= 0 && consumeStart > issueStart && consumeEnd > consumeSt
   "both nonce RPC definitions must be present and independently inspectable");
 const issueBody = identity.slice(issueStart, consumeStart);
 const consumeBody = identity.slice(consumeStart, consumeEnd);
-assert.match(issueBody, /where user_id = p_owner_user_id[\s\\S]*?role = 'platform_owner'[\s\\S]*?status = 'active'[\s\\S]*?revoked_at is null/,
+assert.match(issueBody, /where user_id = p_owner_user_id[\s\S]*?role = 'platform_owner'[\s\S]*?status = 'active'[\s\S]*?revoked_at is null/,
   "issuance must require the exact active platform owner");
-assert.match(issueBody, /on conflict do nothing[\s\\S]*?get diagnostics v_inserted = row_count[\s\\S]*?return v_inserted = 1/,
+assert.match(issueBody, /on conflict do nothing[\s\S]*?get diagnostics v_inserted = row_count[\s\S]*?return v_inserted = 1/,
   "duplicate nonce or approval IDs must fail issuance atomically");
-assert.match(consumeBody, /where nonce_sha256 = p_nonce_sha256[\s\\S]*?approval_id = p_approval_id[\s\\S]*?proposal_sha256 = p_proposal_sha256[\s\S]*?owner_user_id = p_owner_user_id/,
+assert.match(consumeBody, /where nonce_sha256 = p_nonce_sha256[\s\S]*?approval_id = p_approval_id[\s\S]*?proposal_sha256 = p_proposal_sha256[\s\S]*?owner_user_id = p_owner_user_id/,
   "consumption must bind every ledger identity field to the authenticated owner");
-assert.match(consumeBody, /consumed_at is null[\s\\S]*?expires_at > v_now[\s\\S]*?where user_id = p_owner_user_id[\s\\S]*?role = 'platform_owner'[\s\\S]*?status = 'active'[\s\\S]*?revoked_at is null/,
+assert.match(consumeBody, /consumed_at is null[\s\S]*?expires_at > v_now[\s\S]*?where user_id = p_owner_user_id[\s\S]*?role = 'platform_owner'[\s\S]*?status = 'active'[\s\S]*?revoked_at is null/,
   "consumption must reject replay, expiry and revoked/inactive owners in the atomic update");
-assert.match(consumeBody, /get diagnostics v_consumed = row_count[\s\\S]*?return v_consumed = 1/,
+assert.match(consumeBody, /get diagnostics v_consumed = row_count[\s\S]*?return v_consumed = 1/,
   "exactly one successful row update is required for nonce consumption");
 
 console.log("Platform owner approval, nonce ledger and proposal review migration contract passed");
