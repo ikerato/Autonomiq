@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "owner-control.html"), "utf8");
+const appHtml = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 assert.match(html, /createClient\('https:\/\/agizfwkfguahrkjxedrc\.supabase\.co','sb_publishable_/);
 assert.match(html, /functions\.invoke\('platform-owner-approval'/);
 assert.match(html, /invoke\(\{action:'list'\}\)/);
@@ -32,6 +33,7 @@ assert.ok(html.includes('id="auditTitle"'));
 assert.ok(html.includes('id="agentTitle"'));
 assert.ok(html.includes('id="roadmapTitle"'));
 assert.ok(html.includes('name="robots" content="noindex,nofollow"'));
+assert.doesNotMatch(appHtml, /owner-control\\.html/i);
 assert.ok(html.includes("let lang='es',session=null,ownerVerified=false"));
 assert.ok(html.includes("setPrivilegedControls(false)"));
 assert.ok(html.includes("await refresh();return ownerVerified"));
