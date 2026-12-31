@@ -30,14 +30,14 @@
     "liveGitHubOidc": "same_run_push_reusable_workflow_oidc_verified_live_in_CI_1694; separate_manual_workflow_dispatch_not_verified",
     "developmentAgentWorkflow": "same_run_live_push_proof_success_CI_1694_with_caller_callee_identity_binding; manual_dispatch_separate",
     "taskQueueEnabled": false,
-    "ownerControlPlane": "private read-only proposal review packet, GitHub Actions, repository task-plan, proposal/approval audit, agent control-state and roadmap read models passed CI 1858; authentication/navigation review remains before deployment",
+    "ownerControlPlane": "all read-only OCP models plus server-verified owner UI gate and no public navigation passed CI 1863; console remains undeployed and owner provisioning/deployment require explicit authorization",
     "proposalGeneration": "offline_contract_only_no_model_calls",
     "proposalWorkspace": "temporary_workspace_and_readonly_docker_validation",
     "automaticRepositoryWrites": false,
     "productionDeployments": false,
     "roadmapPlanner": "resume_in_progress_logic_added; dedicated_contract_passed_CI_1422",
-    "lastCodeCommitValidated": "5160293f9633523a9a8779bfc2284ee4dab059a8",
-    "lastSuccessfulCiRun": 1858,
+    "lastCodeCommitValidated": "90cafbe4428691d8e691665e9ab7305092da9da4",
+    "lastSuccessfulCiRun": 1863,
     "i18nStatus": "five_locale_static_and_browser_checks_passed; real_AUTONOMIQ_TEST_preference_persistence_not_revalidated",
     "sandboxHostObservation": "prestart_docker_create_inspect_start_flow_and_postrun_inspection_passed_ci_1391",
     "oidcAttestationBoundaryTests": "attest_disabled_by_default_and_client_sandbox_claims_rejected; CI_1395_green",
@@ -465,6 +465,15 @@
         "sha": "5160293f9633523a9a8779bfc2284ee4dab059a8",
         "requiredJobs": "3/3 success",
         "notes": "Owner-only roadmap read model and UI, prior CI/task/audit/agent read models, Edge security tests, browser validation, isolated PostgreSQL concurrency/migration checks and AUTONOMIQ-TEST smoke passed. Optional OIDC/Sigstore jobs skipped."
+      },
+      {
+        "run": 1863,
+        "id": 52870681981,
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "90cafbe4428691d8e691665e9ab7305092da9da4",
+        "requiredJobs": "3/3 success",
+        "notes": "Owner console noindex and no-customer-navigation contract, initial server-side platform_owner verification before enabling controls, UI/browser validation, Edge security tests, isolated PostgreSQL and AUTONOMIQ-TEST smoke passed. Optional OIDC/Sigstore jobs skipped."
       }
     ],
     "oidcRequestEndpointHardening": "both workflow_dispatch and push verifiers: exact HTTPS token host, redirect rejection, 32 KiB streaming response cap, strict JSON token value check; CI #1459 success",
@@ -496,7 +505,7 @@
     "lastSuccessfulTrustRootAuditRun": 1,
     "lastTrustRootAuditRunId": 52659011412,
     "sandboxSigstoreEvidenceBinding": "PASS: CI #39 (run 52729486563) used actual Docker host coordinator output, signed canonical evidence file with GitHub Artifact Attestation, and verified same bundle in local Supabase Edge Runtime. All nine negative cases rejected. CI #1632 (run 52729486529) passed 3/3 required jobs. No container start, remote Supabase, remote migration, proposal submission or worker execution.",
-    "branchHeadTracking": "Read the live feature/auth-recovery-test ref from GitHub when starting a session; do not persist a branch-head SHA here because each documentation update advances the branch. Last code commit validated: 5160293f9633523a9a8779bfc2284ee4dab059a8.",
+    "branchHeadTracking": "Read the live feature/auth-recovery-test ref from GitHub when starting a session; do not persist a branch-head SHA here because each documentation update advances the branch. Last code commit validated: 90cafbe4428691d8e691665e9ab7305092da9da4.",
     "sameRunOidcSigstoreWorkflow": "LIVE POSITIVE AND NEGATIVE PROOF PASSED in CI #1694. Real OIDC, reusable caller/callee binding, Docker pre-start inspection, genuine Artifact Attestation and local Edge verification. Original valid bundle accepted and 8/8 negative mutations rejected including actual Merkle audit-path hashes[0]. Container was not started; /workspace bind is RW; this does not prove execution sandbox.",
     "liveOidcFirstAttempt": {
       "run": 1671,
@@ -1173,7 +1182,7 @@
         "No fake statuses or inert buttons"
       ],
       "ownerGate": "Requires platform_owner identity and server-side read-only endpoints; no browser privilege.",
-      "progressNote": "All read-only models are implemented and CI-verified: proposal list/inspect, CI (#1820), repository task-plan (#1834), proposal/approval audit (#1842), agent control-state cross-check (#1850) and roadmap (#1858). Each uses source/freshness metadata and fails closed. Remaining: private navigation/session lifecycle review and explicit owner authorization before remote migration/deployment. No execution enablement."
+      "progressNote": "All read-only models (proposal list/inspect, CI, task plan, audit, agent controls, roadmap) and initial server-side owner verification gate passed CI #1863 (3/3 required jobs). Console has noindex and no customer-facing link. It remains undeployed; owner provisioning, remote migrations and TEST deployment require explicit authorization."
     },
     {
       "id": "OCP-02",
@@ -1405,5 +1414,5 @@
     "onCIOrSecurityFailure": "inspect_logs_fix_in_branch_and_rerun",
     "onAmbiguousState": "fail_closed_and_report"
   },
-  "safeNextStep": "Audit Owner Control Plane private navigation/session lifecycle, non-owner 403 behavior and browser exposure; prepare a deployment/migration checklist but do not execute remote migrations, deploy or provision owner without explicit authorization."
+  "safeNextStep": "Prepare a TEST-only owner provisioning and deployment checklist. Do not provision platform_owner, run remote migrations, deploy the Edge Function/page, link the console or change production without explicit owner authorization."
 }
