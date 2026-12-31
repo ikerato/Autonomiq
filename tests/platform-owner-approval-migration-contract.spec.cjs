@@ -24,9 +24,9 @@ assert.match(identity, /'devagent-001'[\s\S]*?'blocked'/);
 
 for (const fn of ["issue_platform_approval", "consume_platform_approval_nonce"]) {
   assert.match(identity, new RegExp("create or replace function public\\." + fn + "\\("));
-  assert.match(identity, new RegExp("security definer[\s\S]*?set search_path = public, pg_temp"));
-  assert.match(identity, new RegExp("revoke all on function public\\." + fn + "[\s\S]*?from public, anon, authenticated"));
-  assert.match(identity, new RegExp("grant execute on function public\\." + fn + "[\s\S]*?to service_role"));
+  assert.match(identity, new RegExp("security definer[\\s\\S]*?set search_path = public, pg_temp"));
+  assert.match(identity, new RegExp("revoke all on function public\\." + fn + "[\\s\\S]*?from public, anon, authenticated"));
+  assert.match(identity, new RegExp("grant execute on function public\\." + fn + "[\\s\\S]*?to service_role"));
   assert.match(identity, /coalesce\(auth\.role\(\), ''\) <> 'service_role'/);
   assert.match(identity, /status = 'active'[\s\S]*?revoked_at is null/);
 }
