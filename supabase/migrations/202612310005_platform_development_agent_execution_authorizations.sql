@@ -127,14 +127,6 @@ begin
      and commit_sha=p_base_sha and token_expires_at>v_now;
   if not found then return null; end if;
 
-  if not exists(select 1 from public.platform_development_agent_control
-    where control_key='global' and queue_enabled=false and emergency_paused=true)
-  then
-    -- Authorizations may be issued while the execution queue is safely disabled;
-    -- the global emergency pause remains asserted and this record cannot start work.
-    null;
-  end if;
-
   insert into public.platform_development_agent_execution_authorizations(
     task_id,review_id,owner_user_id,policy_id,attestation_id,repository,branch,
     base_sha,proposal_sha256,review_record_sha256,path,authorization_sha256,
