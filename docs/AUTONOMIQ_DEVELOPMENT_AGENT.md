@@ -675,3 +675,8 @@ The variable fix resolved the first failure: CI shows the persisted policy activ
 ### Preconditions diagnostic: JSON query correction (31-Dec-2026)
 
 CI `53006689306` restarted local Supabase and passed rollback; the test failed before calling the positive RPC because the diagnostic query compared JSONB against an incorrectly escaped literal (`invalid input syntax for type json`). This is not an authorization failure. Replaced the comparison with `->>0/1/2` JSONB array-element checks in commit `931485482f3461ef1f886b6df2446d9e184f2801`. Next CI can reach the precondition checks and actual RPC. Keep status pending until results.
+
+
+### Positive authorization diagnostic: allowed_paths precision (31-Dec-2026)
+
+CI `53007293250` passed static checks, smoke and rollback, and recorded valid policy/attestation. Diagnostic showed `task_ok=false`, but review found the diagnostic compared the full path to `tests/` by equality rather than prefix; therefore that indicator was incorrect and does NOT prove a task failure. Fixed it to use the same prefix semantics as the RPC in commit `7a0d9030134288e31b4ffc2464fcc9ee086dbd4e`. Positive RPC still returned NULL; next run with corrected diagnostics is required to isolate the actual condition. Do not change SQL yet.
