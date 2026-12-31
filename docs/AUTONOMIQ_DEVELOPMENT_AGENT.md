@@ -56,20 +56,26 @@ El endpoint `platform-owner-approval` ofrece actualmente:
 
 La consola `owner-control.html` es privada y de solo lectura. La vista de propuestas y paquete de revisión fue validada en CI #1808. La página no está desplegada ni enlazada en producción. La UI ahora mantiene controles deshabilitados hasta que `action=list` confirme en servidor la membresía `platform_owner`; incluye noindex y no aparece en la navegación cliente. CI #1863 validó el gate y el contrato.
 
-### Read model de CI en desarrollo
+### Read models de Owner Control Plane (solo lectura)
 
 Se ha añadido la acción `ci` al endpoint de propietario. Consulta la API pública de GitHub Actions para el repositorio y la rama de trabajo, limita el resultado a cinco ejecuciones, aplica timeout y límite de respuesta, normaliza los campos y devuelve fuente y frescura. No necesita token GitHub y no expone secretos. La UI representa los datos con `textContent` y enlaces HTTPS de GitHub.
 
-Este incremento pasó CI #1820 (run `52866527237`, código HEAD `d22022a20759cb326472cad25ef4f9bec95d2793`): 3/3 jobs obligatorios SUCCESS, incluidos Edge security unit tests, contrato de UI, validación de navegador, PostgreSQL aislado y smoke AUTONOMIQ-TEST. Los jobs opcionales OIDC/Sigstore se omitieron.
+Este incremento pasó CI #1820 (run `52866527237`, código `d22022a20759cb326472cad25ef4f9bec95d2793`): 3/3 jobs obligatorios SUCCESS, incluidos Edge security unit tests, contrato de UI, validación de navegador, PostgreSQL aislado y smoke AUTONOMIQ-TEST. Los jobs opcionales OIDC/Sigstore se omitieron.
 
-El read model de tareas ya está implementado y validado en CI #1834, pero refleja solo la configuración del repositorio; no sustituye la elegibilidad runtime de Supabase. El read model de auditoría de propuestas/aprobaciones ya está implementado y validado en CI #1842. Expone metadatos mínimos de dos tablas privadas y omite nonces y payloads. El snapshot de controles del agente está implementado y validado en CI #1850: cruza task config, roadmap, tabla de tareas y ledger de políticas; falla cerrado ante drift y no afirma que un worker esté ejecutándose. La vista read-only del roadmap también está implementada y validada en CI #1858. Los read models OCP de CI, task plan, auditoría, controles del agente y roadmap están cubiertos; todos siguen siendo read-only y no se han desplegado. No deben añadirse datos simulados ni estados derivados de suposiciones.
+El read model de tareas pasó CI #1834 y refleja solo configuración de repositorio, no elegibilidad runtime de Supabase. El read model de auditoría pasó CI #1842 y expone metadatos mínimos, sin nonces ni payloads. El snapshot de controles del agente pasó CI #1850: cruza task config, roadmap, tabla de tareas y ledger de políticas; falla cerrado ante drift y no afirma que un worker esté ejecutándose. La vista read-only del roadmap pasó CI #1858. La UI de propietario, con noindex y gate server-side previo a habilitar botones, pasó CI #1863. Finalmente, CI #1867 verificó que las consultas de `platform_approval_nonces` y `platform_autonomy_policies` se filtran por `owner_user_id` del propietario autenticado. Todos los read models OCP son read-only y siguen sin desplegarse.
 
 ## 6. Evidencia CI relevante
 
 - CI #1694: proof integrado real OIDC + caller/callee + evidencia Docker pre-start + GitHub Artifact Attestation + verificación Edge local. Ocho mutaciones negativas rechazadas. El contenedor no se inició.
 - CI #1805: consola inicial de propuestas y controles de revisión owner-only, 3/3 jobs obligatorios.
 - CI #1808: paquete completo de revisión en UI (scope, diff, preview y hashes), pruebas de navegador y contratos, 3/3 jobs obligatorios.
-- CI #1820: read model de CI y su interfaz; pendiente al actualizar este documento.
+- CI #1820: read model de CI y su interfaz, 3/3 jobs obligatorios.
+- CI #1834: read model de configuración del plan de tareas, 3/3 jobs obligatorios.
+- CI #1842: auditoría de propuestas/aprobaciones, 3/3 jobs obligatorios.
+- CI #1850: snapshot de controles del agente con cruce de fuentes, 3/3 jobs obligatorios.
+- CI #1858: read model y UI del roadmap, 3/3 jobs obligatorios.
+- CI #1863: gate de propietario en la UI y noindex, 3/3 jobs obligatorios.
+- CI #1867: aislamiento por `owner_user_id` en ledgers de aprobación/políticas, 3/3 jobs obligatorios.
 
 Los jobs opcionales OIDC/Sigstore que aparezcan como `skipped` no cuentan como ejecutados. Los tests autenticados de Resend, Gemini o preferencias omitidos en un smoke tampoco se consideran revalidados.
 
