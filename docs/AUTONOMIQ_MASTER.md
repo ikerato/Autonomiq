@@ -16903,3 +16903,18 @@ La activación segura mediante push con etiqueta `[run-live-oidc-sigstore-edge]`
 Se inspeccionaron los pasos del job integrado: token OIDC real obtenido y verificado, evidencia Docker pre-start creada, GitHub Artifact Attestation real generada, bundle y mismo token verificados dentro de Supabase Edge Runtime local, artefactos no secretos preservados, token temporal eliminado y Supabase local detenido. Todos los pasos SUCCESS. El sandbox no ejecutó la tarea del agente; fue prueba de identidad y evidencia prearranque. No equivale a habilitar writer/worker ni autonomía operativa.
 
 Runs de despliegue Resend/email para los commits de este bloque: SKIPPED. `main` sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; HEAD feature de código verificado en `36851185e8632ffd0e84967df5c4623c0ea92dd0` antes de los commits documentales. No hubo deploy, migración remota, secretos, Gemini ni gasto.
+
+
+### Auditoría del ciclo de propuesta y aprobación — 31-12-2026
+
+Revisión estática de `proposal_ingest_handler.ts`, `owner_approval_handler.ts`, migraciones `202612290003/004/007`, `202612310001/002`, suites SQL y adaptadores de propuesta:
+- Ingesta clásica: HMAC sobre key-id/timestamp/nonce/hash del body, ventana ±60 s, rotación de clave anterior con expiración, límites de body, validación de esquema/hash/blob y RPC atómica de nonce + review. Replay y duplicados rechazados.
+- Ingesta OIDC: exige flags cerrados, identidad GitHub con repo/ref/workflow/event, política firmada activa y owner membership, evidencia sandbox y attestation Sigstore; vincula baseSha al commit atestado; RPC guarda review pendiente, no aprobación.
+- Scope de review: FK a task, repo/branch fijos, path allowlist verificado por trigger contra task `pending|blocked`; la revisión no cambia estado de task.
+- Owner control: sesión y membership activas antes de vistas privadas; `inspect` valida el registro; `issue` sólo emite aprobación HMAC + nonce; `consume` vuelve a comprobar task pending/review pending/owner/path/hash y consume nonce una vez; no ejecuta diff, no escribe Git ni crea commit.
+- Rechazo/withdraw: RPC service-role-only, bloquea owner/task/review en orden task→review, una decisión terminal append-only; consume consulta ledger de decisiones y rechaza review terminal. El test PostgreSQL cubre decisión duplicada, no-owner y rechazo de consumo.
+- Gemini adapter construye petición pero declara `modelCallsAllowed=false`, `modelCallPerformed=false`; sólo parsea respuesta si se le entrega. No hay llamada real ni credencial leída. Worker y queue disabled.
+
+Estado real: `DEVAGENT-001` sigue `blocked`, queue `enabled=false`, maxTasksPerRun=1. Por tanto no existe una tarea elegible para ejecutar y no se debe arrancar worker/modelo. No se ha habilitado ni probado una propuesta real de Gemini, ni ejecución de cambios, ni integración de escritura GitHub. CI #1956 valida OIDC/Docker/Sigstore/Edge plumbing y suites aisladas, no autonomía de punta a punta. Próximo bloque seguro: definir y verificar una tarea sintética aislada de lectura/propuesta sin alterar la cola real; después, preparar la política de aprobación de una primera tarea docs-only sin habilitar worker.
+
+Sin cambios de código en este bloque; sólo auditoría estática. `main` intacta en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no deploy, migración remota, Gemini, worker ni coste.
