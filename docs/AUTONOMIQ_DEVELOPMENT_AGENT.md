@@ -369,3 +369,12 @@ La credencial HMAC anterior ya no se acepta indefinidamente: requiere ID/clave c
 Tests proposal ingest: 9 casos; incluye rotación vigente/vencida, incomplete config, unknown ID, timestamp +60s válido/+61s rechazado. CI #1941 (run `52942897891`, commit `414e366307a8c2f9b8bafe8fb8a5f80508b7627a`) SUCCESS en static, smoke y PostgreSQL aislado; Edge tests/type-check, browser, migration contracts y todas las suites DB PASS. Suite Edge: 349 passed, 0 failed. OIDC/Sigstore opcionales y deploy workflows SKIPPED.
 
 El cliente HMAC genera nonce aleatorio de 256 bits, limita endpoint y firma ID/timestamp/nonce/body hash; solo crea un request, sin red ni reintentos. Tombstones sin purga automática.
+
+
+## Continuidad 2026-12-31 — manual OIDC workflow_dispatch preparado
+
+Se detectó y corrigió un mismatch: el verifier/RPC OIDC esperan `workflow_dispatch`, mientras el workflow solo tenía `workflow_call` y el job aceptaba `push`. Se añadió el trigger manual directo, conservando el reusable call, y el job admite push o workflow_dispatch sólo en feature branch/repo exactos. Los contratos estáticos comprueban triggers y condición.
+
+Commits: workflow `5ec1f23176cceb7db6b1f1feb2140d31228d8783`; tests `530f2e390d9e2b87536b342640b84f6b5d56e205`, `bc1e6b01063ad7ed3f24e22c065310f20c9202fe`, `f67c3bb12868c3bae97e35007f6798889332da80`, `c046cad12a269898cf47905485239de632ae16bb`; roadmap `7449a5a8474a22e818ed494c6fbd827c8e603f7b`.
+
+No se ejecutó workflow_dispatch. OIDC live manual sigue sin verificar. No Supabase call, deploy, remote migration, model call ni worker. CI de los cambios pendiente; revisar #1942–#1944. main sin cambios.
