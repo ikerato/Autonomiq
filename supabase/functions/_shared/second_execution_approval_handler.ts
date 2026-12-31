@@ -152,6 +152,16 @@ export function createSecondExecutionApprovalHandler(deps: SecondExecutionApprov
         scopeSnapshot:policy.policy_payload,issuedAt:now,expiresAt,
       };
       const authorizationSha256=await digest(JSON.stringify(authorizationPayload),cryptoImpl);
+      // Consume the signed review receipt atomically before issuing any execution authorization.
+      // If the later authorization insert fails, this remains fail-closed and requires a fresh approval.
+      const {data:receiptConsumptionId,error:receiptConsumptionError}=await admin.rpc(
+        "consume_platform_development_review_receipt",{
+          p_owner_user_id:ownerId,p_approval_id:receipt.approvalId,
+          p_receipt_sha256:receiptSha256,p_review_id:review.review_id,
+          p_proposal_sha256:review.proposal_sha256,
+        });
+      if(receiptConsumptionError||typeof receiptConsumptionId!=="string"||!UUID.test(receiptConsumptionId))
+        return respond({error:"Approval receipt is expired, unavailable or already consumed"},409);
       const {data:authorizationId,error:issueError}=await admin.rpc(
         "issue_platform_development_agent_execution_authorization",{
           p_owner_user_id:ownerId,p_task_id:review.task_id,p_review_id:review.review_id,
