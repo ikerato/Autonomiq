@@ -137,3 +137,6 @@ Mantener la cola/worker apagados, sin llamadas de modelo, sin deploy/migraciones
 
 Se incorporó en `supabase/functions/_shared/owner_approval_handler_test.ts` una prueba Deno parametrizada para `list`, `inspect`, `ci`, `tasks`, `audit`, `agent` y `roadmap`. Con usuario sin membresía activa `platform_owner`, cada acción debe devolver 403 y no puede consultar ninguna tabla/fuente privada antes de la comprobación de membresía. Commit `ef4842c3a23a908f1f32aaca656eb47a8bf89b51`. CI asociada todavía no visible; pendiente validar antes de cerrar.
 
+
+
+**Actualización CI:** run `52872657802` ya visible para el test de siete read models, pero sigue en progreso y aún no ha ejecutado `Run Edge Function security unit tests`. Los workflows de despliegue Resend a AUTONOMIQ-TEST están `skipped`. Esperar resultado del test antes de marcarlo como validado.
