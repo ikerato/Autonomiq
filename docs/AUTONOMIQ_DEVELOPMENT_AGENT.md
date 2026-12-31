@@ -645,3 +645,8 @@ Run `52997135031` completed `static-checks`, `resend-postgres-isolated` and `dep
 ### Positive PostgreSQL execution authorization path test (31-Dec-2026)
 
 Expanded `scripts/test-platform-owner-approval-nonce-concurrency.sh` with a positive integration test (commit `1b9d22fff37a90295747e8f3a3e2c6a70dac305e`, generated attestation ID resolution fix `474825b234fbdecf509692fd62e3962701b96b19`). In disposable local Supabase it creates a bounded policy for the synthetic owner and exact commit, records a synthetic OIDC attestation satisfying ledger constraints, resolves its generated UUID, then calls the combined RPC with valid receipt/review/task/policy/attestation fixtures. It requires an authorization UUID and exactly one receipt-consumption row plus one active authorization. Cleanup removes authorization, policy/attestation, receipt, review/task and synthetic users. This covers the positive SQL/RPC path, NOT the full HTTP endpoint or real OIDC/HMAC cryptographic verification; keep these layers distinct. CI pending; do not claim PASS until explicit log. Local/CI only, worker off and endpoint disabled-by-default.
+
+
+### CI diagnosis for positive path: synthetic OIDC identifiers (31-Dec-2026)
+
+First run `53003537531` passed static checks and rollback test, but the new positive test failed while recording the attestation (`record_platform_autonomy_runner_attestation` returned false). This is not a production bug and the positive test is not PASS. To rule out collision with fixed `jti`/`run_id`, changed them to per-run synthetic identifiers (`date +%s`) in commit `73bcc8be046938465e1a4b2cd9bb80acdd52fc92`. New CI pending; if it fails again, add explicit diagnostics for policy/attestation preconditions and fix only the demonstrated cause.
