@@ -384,3 +384,12 @@ Esta actualización sustituye las afirmaciones históricas de la sección 2 que 
 CI #1808 (`52865794969`, código `073ed23b210eaf690f8a7627a4b50e52cf873be5`) terminó SUCCESS con los tres jobs obligatorios: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`. El job estático validó contratos de lista, UI y navegador; PostgreSQL aislado y smoke TEST también pasaron. Las pruebas autenticadas de Resend, Gemini y preferencias fueron omitidas en el smoke, y los jobs opcionales OIDC/Sigstore fueron omitidos; no deben interpretarse como revalidaciones.
 
 Límites actuales: la página permanece sin despliegue/enlace de producción; read models de CI/agente/tareas/auditoría/roadmap aún pendientes. Esos modelos deben ser autenticados server-side, de solo lectura, con fuente y frescura explícitas y sin secretos ni payloads sensibles. `DEVAGENT-001` sigue bloqueada; flags, ingesta, cola, writer, workers y llamadas de modelo siguen desactivados. No hubo cambios en `main` (`2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`), despliegue ni migración remota.
+
+
+## Read model de CI — implementación validada (CI #1820, 2026-12-31)
+
+La acción `ci` del endpoint owner-only consulta la API pública de GitHub Actions, fijada a `ikerato/Autonomiq` y `feature/auth-recovery-test`. La consulta se hace después de autenticar la sesión y comprobar membresía activa `platform_owner`. No acepta repositorio ni rama desde el cliente, no requiere token GitHub, limita la respuesta a cinco ejecuciones y 64 KiB, aplica timeout de ocho segundos y valida los campos antes de devolverlos. El modelo incluye fuente, URL de origen, instante de consulta y umbral de frescura.
+
+La UI muestra las ejecuciones y el commit SHA, usando `textContent` y enlaces HTTPS de GitHub. No hay acciones de ejecución. Tests Deno y contrato UI pasaron en CI #1820 (`52866527237`, código `d22022a20759cb326472cad25ef4f9bec95d2793`); los tres jobs obligatorios terminaron SUCCESS. Los jobs opcionales OIDC/Sigstore fueron omitidos.
+
+Read models pendientes: estado del agente, tareas, auditoría y roadmap. Deben derivarse de fuentes existentes y autorizadas, con fuente/frescura y límites explícitos. La UI/Edge Function no se han desplegado; `DEVAGENT-001` continúa bloqueada y no se ha habilitado ejecución, llamadas de modelo ni efectos externos.
