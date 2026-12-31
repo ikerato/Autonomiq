@@ -39,10 +39,10 @@ create table if not exists public.platform_development_agent_handoff_sessions (
   check (expires_at > created_at and expires_at <= created_at + interval '30 minutes'),
   check ((status in ('claimed','running') and finished_at is null and terminal_reason is null)
       or (status in ('completed','failed','expired','revoked') and finished_at is not null and length(coalesce(terminal_reason,'')) between 1 and 200)),
-  check ((status = 'claimed' and started_at is null) or status <> 'claimed')
+  check ((status = 'claimed' and started_at is null) or (status = 'running' and started_at is not null) or status in ('completed','failed','expired','revoked'))
 );
 create unique index if not exists platform_development_agent_one_active_session_idx
-  on public.platform_development_agent_handoff_sessions((status))
+  on public.platform_development_agent_handoff_sessions((true))
   where status in ('claimed','running');
 create unique index if not exists platform_development_agent_one_session_per_task_idx
   on public.platform_development_agent_handoff_sessions(task_id)
