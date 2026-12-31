@@ -17184,3 +17184,8 @@ CI `53007293250` superó static checks, smoke y rollback, y registró policy/att
 ### Diagnóstico persistente task_ok=false — ampliación de datos (31-12-2026)
 
 La CI `53007795506` repite `task_ok=false` incluso con comparación por prefijo; review/policy/attestation salen true. La autorización positiva sigue devolviendo NULL. Se añadió salida de los valores reales de la task (`task_id`, status, repo, branch, allowed_paths y evaluación de prefijo) en commit `aa94612de852383e9ef2d931dc1e15bc10f40a3a`. Esta evidencia permitirá distinguir datos fixture mal persistidos de un fallo en la función de autorización. No cambiar el SQL hasta ver esos valores. Static checks y smoke PASS; job PostgreSQL falla sólo en esta prueba positiva.
+
+
+### Causa raíz final de autorización positiva: fixture task bloqueada (31-12-2026)
+
+CI `53008345039` aportó la causa exacta: el task sintético seguía en `blocked` tras la prueba previa de rechazo de consumo para tareas bloqueadas. El test no lo restauraba a `pending` antes de la ruta positiva; el diagnóstico mostró `DEVAGENT-NONCE-RACE-001|blocked|...|{tests/}|t`. Policy, review y attestation eran válidas; el rechazo SQL era correcto y fail-closed. Se añadió restauración explícita de task a `pending` inmediatamente antes de la ruta positiva, commit `b80b737557984a3cb663c1ea41673b203b04f51f`. Próxima CI debe confirmar que la ruta positiva crea exactamente una autorización. No se modificó SQL de producción. Static checks/smoke PASS; PostgreSQL script aún FAIL hasta nueva ejecución.
