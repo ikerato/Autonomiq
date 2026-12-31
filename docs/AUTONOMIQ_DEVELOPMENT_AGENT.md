@@ -398,3 +398,10 @@ Commits: `fa573ace8741c238039e89c150eedc69a66ca23d`, `9f3df4cd832caacd5fa6f79559
 ### CI follow-up — OIDC context split type-check fix
 
 CI #1948 falló por TS2304: el token requester seguía referenciando `EXPECTED.audience` después del split a `EXPECTED_BASE`. Corregido en `fa76cda826cacb4c2a486924f150979bb8ad52ae` a `EXPECTED_BASE.audience`. #1949 ejecutaba el SHA anterior y no valida la corrección. CI #1950 run `52946320514` queued para el SHA corregido. Esperar PASS antes de validar.
+
+
+### OIDC final Edge fixture: direct dispatch support
+
+Se encontró el último punto fijo push-only en el fixture Edge. Ahora el script pasa `GITHUB_EVENT_NAME`; el fixture Edge selecciona claims esperados de forma estricta según push reusable o workflow_dispatch directo. Workflow y contrato estático actualizados.
+
+Commits: `03740fb44c42ab6128804e80ddafcbd29c89f11c`, `46d5a6ae2d03acb88cdade6ecc6e6e49a42454e2`, `c530cb3c1260fa5821a3ca9207b0b011b06046fc`, `12d439225cf77debebf54ceaef3a71caf49db5e2`. CI de esta capa pendiente. #1950 (SHA anterior) Deno y PostgreSQL SUCCESS, Chromium aún en curso; no equivale a validar estos commits ni prueba OIDC live.
