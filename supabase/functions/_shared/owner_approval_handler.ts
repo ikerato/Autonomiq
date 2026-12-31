@@ -426,6 +426,7 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
             .order("created_at", { ascending: false }).limit(25),
           admin.from("platform_approval_nonces")
             .select("approval_id, proposal_sha256, issued_at, expires_at, consumed_at")
+            .eq("owner_user_id", ownerId)
             .order("issued_at", { ascending: false }).limit(25),
         ]);
         if (reviewResult.error || approvalResult.error ||
@@ -532,7 +533,8 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
             .order("updated_at", { ascending: false }).limit(50),
           admin.from("platform_autonomy_policies")
             .select("policy_id, status, issued_at, expires_at, revoked_at")
-            .eq("status", "active").order("issued_at", { ascending: false }).limit(10),
+            .eq("status", "active").eq("owner_user_id", ownerId)
+            .order("issued_at", { ascending: false }).limit(10),
         ]);
         if (!taskSource || !roadmapSource || taskResult.error || policyResult.error ||
             !Array.isArray(taskResult.data) || !Array.isArray(policyResult.data)) {
