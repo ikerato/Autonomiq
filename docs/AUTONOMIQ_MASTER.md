@@ -16462,3 +16462,6 @@ Continuando la auditoría de autenticación iniciada en `d8f88beaa4ce8bb0e2a6012
 **Integridad:** `main` conserva `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. La comparación de ramas sigue divergente (3151 commits ahead / 5 behind); no hacer merge/rebase automático. Sin cambios en Supabase, producción, secretos, migraciones remotas, flags, workers ni llamadas a modelos.
 
 **Siguiente paso:** obtener el resultado de CI #1868 y confirmar que el workflow del último commit de test se ha disparado. Si no se dispara, inspeccionar filtros/trigger del workflow antes de decidir una ejecución manual; después añadir pruebas browser con sesión expirada y respuestas 401/403/503, sin tocar producción.
+
+
+**Actualización de verificación:** el workflow disparado por el commit final de test `507fb72b702e6257e72393b2c69889d99fed11ab` ya está visible en GitHub (run `52872526058`). En `static-checks`, los tres pasos de owner control —aprobación sin ejecución, índice de revisiones solo para owner y contrato UI privado— terminaron SUCCESS, incluyendo el nuevo contrato ampliado. `deployed-test-smoke` también SUCCESS. El workflow global y `resend-postgres-isolated` siguen en progreso; no declarar CI completa todavía.
