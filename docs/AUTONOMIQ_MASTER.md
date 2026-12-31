@@ -16606,3 +16606,27 @@ Tras revisar el esquema real, queda fijado el diseño para cerrar propuestas sin
 Retención: no implementar borrado de nonce todavía. Ingest nonce ledger requiere conservar la unicidad/replay protection a largo plazo; approval nonce ledger puede archivarse solo tras una política explícita y con una tombstone/clave de deduplicación que sobreviva al borrado. No se fija aún plazo de borrado. Se conservará audit trail separado.
 
 Secuencia de implementación: (1) migración y tests SQL/Deno de decision ledger/RPC; (2) bloquear consume tras decision; (3) handler reject/withdraw y test auth/validation/replay; (4) UI Owner Control Plane; (5) retención/cleanup solo después de probar deduplicación. Todo en feature branch y Supabase local/CI, sin deploy remoto ni habilitar agente.
+
+
+## 2026-12-31 — implementación inicial del ledger de decisiones de propuestas
+
+Se implementó en feature branch:
+- Migración `202612310002_platform_development_proposal_decisions.sql`: ledger separado append-only, unique(review_id), decisiones solo rejected/withdrawn, owner UUID, motivo 8–500 caracteres y timestamp. RLS; service_role solo SELECT directo. Las escrituras pasan por RPC SECURITY DEFINER restringido a service_role.
+- RPC `decide_platform_development_proposal_review`: valida owner activo y lo bloquea FOR SHARE; bloquea task y review en el mismo orden que consume; exige repo/branch, task pending o blocked, review awaiting; inserta decisión una sola vez. No modifica review firmado, task ni GitHub.
+- Migración de consumo actualizada: nonce consume comprueba ausencia de decisión terminal tras bloquear review; una aprobación emitida previamente no se consume después de rechazo/retirada.
+- Handler: añade acciones reject/withdraw con validación estricta del motivo y autenticación platform_owner; list muestra estado efectivo y audit registra decisiones; inspect devuelve decisión; issue bloquea review ya decidido. Consume conserva el gate atómico SQL.
+- Tests: pgTAP nuevo `platform_development_proposal_decisions.test.sql` (13 assertions) para permisos, decisión, duplicado, non-owner, motivo inválido, inmutabilidad de review y rechazo de consumo tras decisión. Deno añade pruebas reject/withdraw, decisión duplicada, validación de motivo y bloqueo de issue posterior.
+- Contrato estático de migración ampliado para append-only, grants y bloqueo atómico.
+
+Commits:
+`6fb716fdaab36e981b2c88b6a7006fedeeaad0de`,
+`c8eab9a7afc0c152e7ce589d6a9db3e88a2cf48b`,
+`31f5ffd815588fd5473001f838ddeca4f56a50b7`,
+`cf41d3052e7f0d3150991d3d7179ee587de30997`,
+`6fdaa97cdab702c5d33f0b43a35f26de4bd3f5de`,
+`ca7497da02e7d8862b5ace64f6b0f4811be24a0a`,
+`f2a39aee8e1a8a46887ebf0e984363e075e463ba`,
+`a3fe05f538cda29f5958f1ffd09c6f89c0b269ae`,
+`e4b3c6d78d0bfc8528c02ef71333dcd0725e5a62`.
+
+Estado: código y tests añadidos, aún no verificados por CI. No declarar PASS hasta ejecución completa de static checks, Deno y Supabase PostgreSQL local. No deploy ni migración remota. Worker/queue/model calls permanecen apagados.
