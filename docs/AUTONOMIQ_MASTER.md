@@ -16728,3 +16728,13 @@ pgTAP ampliado a 30 assertions para comprobar SELECT permitido y INSERT/UPDATE/D
 La primera ejecución completa tras la migración `202612310003` fue run `52938997535` (commit `a478cfb9345d1f644053cf8e99c43819afd4aa7f`): static-checks, browser, Edge tests, smoke AUTONOMIQ-TEST y PostgreSQL aislado terminaron SUCCESS. El pgTAP de nonce (30 assertions) terminó ok y el job DB informó `All tests successful`.
 
 La ampliación del contrato estático tuvo dos fallos por regex sobre-escapadas (runs `52939027377` y `52939257563`); se corrigieron en commits `ebd9646b4a1c8f27aefe9ba08a103650bab95cc5` y `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`. Run `52939443355` ya pasó el contrato de owner approval/nonce, el resto de contratos estáticos, Edge Function security tests, type-check y smoke; Chromium/browser y PostgreSQL local seguían en curso al registrar. Esperar cierre de ambos jobs antes de cerrar.
+
+
+## 2026-12-31 — CI #1924: permisos RPC-only verificados
+
+Run `52939443355` sobre el commit `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`:
+- `static-checks`: SUCCESS; contratos de migración (incluido nonce RPC-only), Edge Function tests, type-check y browser/AI Manager SUCCESS.
+- `deployed-test-smoke`: SUCCESS (smoke AUTONOMIQ-TEST; no deployment).
+- PostgreSQL local: migraciones aplicadas SUCCESS; harness de concurrencia/isolation de nonce SUCCESS con nuevos grants.
+- Al registrar, `resend-postgres-isolated` seguía ejecutando suites adicionales (Stripe webhook recovery y Resend/Auth/RLS); esperar job final antes de marcar run completo.
+- OIDC/Sigstore opcionales SKIPPED. Workflows de deploy email/Resend SKIPPED.
