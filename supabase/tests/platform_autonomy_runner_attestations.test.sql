@@ -187,10 +187,15 @@ select is(public.ingest_platform_development_proposal_review_oidc(
   )
 ),false,'duplicate OIDC proposal is rejected but its JTI is consumed');
  
+reset role;
+
 select is((select count(*)::integer from public.platform_autonomy_runner_attestations),3,
   'both valid OIDC JTIs remain consumed even though only one duplicate proposal review is stored');
 select is((select count(*)::integer from public.platform_development_proposal_reviews where review_id='REV-OIDC-DUP-001'),1,
   'OIDC duplicate ingestion does not create a second proposal review');
+
+set local role service_role;
+select set_config('request.jwt.claim.role','service_role',true);
 
 select is(public.revoke_platform_autonomy_policy('95000000-0000-4000-8000-000000000001'),true,'owner policy can be revoked');
 
