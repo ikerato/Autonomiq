@@ -16798,3 +16798,16 @@ Commits: resolver `40557f1e48e20fea76c1f4ca2135d3567ea727a3`, regex fix `1f4ae70
 CI #1941, run `52942897891`, commit `414e366307a8c2f9b8bafe8fb8a5f80508b7627a`: SUCCESS. static-checks, deployed-test-smoke y resend-postgres-isolated SUCCESS. PostgreSQL local, nonce concurrency/isolation, Stripe/WhatsApp/automation/AI usage/Resend Auth/RLS PASS; Edge tests/type-check y browser/AI Manager PASS. OIDC/Sigstore opcionales SKIPPED; deploy workflows SKIPPED.
 
 El HMAC client genera nonces de 256 bits con `crypto.randomBytes(32)`, limita endpoint a Supabase HTTPS o localhost HTTP, firma keyId/timestamp/nonce/body hash y solo construye el request: no realiza network calls ni retries. No se halló un sender/retry automático en ese módulo. El ledger no tiene purga automática; conservar tombstones hasta una política de retención probada.
+
+
+## 2026-12-31 — entrypoint manual workflow_dispatch para identidad OIDC
+
+Auditoría detectó una diferencia entre el contrato de identidad y el workflow:
+- OIDC verifier y RPC de attestation exigen evento `workflow_dispatch`, `workflow_ref` exacto y no reusable-workflow claims.
+- El workflow de agente sólo declaraba `workflow_call` y limitaba el job a `push`; el workflow reutilizable de prueba push no servía como entrypoint directo de la ruta OIDC de ingesta.
+- Se añadió `workflow_dispatch` al mismo workflow, manteniendo `workflow_call` para el proof reutilizable de push, y se permite el job únicamente en `push` o `workflow_dispatch` sobre el repositorio/rama fijados.
+- Los contratos estáticos exigen ambos triggers y la condición exacta de eventos.
+
+Commits: workflow `5ec1f23176cceb7db6b1f1feb2140d31228d8783`; contracts `530f2e390d9e2b87536b342640b84f6b5d56e205`, `bc1e6b01063ad7ed3f24e22c065310f20c9202fe`, `f67c3bb12868c3bae97e35007f6798889332da80`, `c046cad12a269898cf47905485239de632ae16bb`; roadmap `7449a5a8474a22e818ed494c6fbd827c8e603f7b`.
+
+Estado: entrypoint añadido en feature branch, no se ha despachado. No se ha obtenido token OIDC live de workflow_dispatch, no se ha llamado a Supabase, no se ha desplegado ni aplicado migración remota. El worker sigue disabled, task DEVAGENT-001 blocked, model calls 0. La ejecución push reusable sigue siendo una prueba distinta y no demuestra el flujo manual. CI de los commits de workflow/contracts pendiente en el momento de documentar; revisar runs #1942–#1944 antes de marcar PASS. main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
