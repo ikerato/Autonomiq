@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(23);
+select plan(26);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at)
 values ('95000000-0000-4000-8000-000000000001','authenticated','authenticated','runner-attestation-owner@test.invalid','',now(),now(),now());
@@ -130,6 +130,67 @@ select is(public.record_platform_autonomy_runner_attestation(
   repeat('a',40),'workflow_dispatch','github-hosted','52550000006',1,
   clock_timestamp()-interval '20 minutes',clock_timestamp()-interval '10 minutes'
 ),false,'expired OIDC tokens are rejected');
+
+select is(public.ingest_platform_development_proposal_review_oidc(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-oidc-duplicate-1','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'workflow_dispatch','github-hosted','52550000008',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds',
+  jsonb_build_object(
+    'version',1,'reviewId','REV-OIDC-DUP-001','status','awaiting_owner_review',
+    'createdAt',1800000000000,
+    'proposal',jsonb_build_object(
+      'version',1,'proposalId','PROP-OIDC-DUP-001','repository','ikerato/Autonomiq',
+      'branch','feature/auth-recovery-test','baseSha',repeat('a',40),
+      'taskId','DEVAGENT-001','summary','Store one attested proposal for duplicate testing.',
+      'path','docs/AUTONOMIQ_DEVELOPMENT_AGENT.md','baseBlobSha',repeat('b',40),
+      'unifiedDiff','diff --git a/docs/AUTONOMIQ_DEVELOPMENT_AGENT.md b/docs/AUTONOMIQ_DEVELOPMENT_AGENT.md'
+    ),
+    'proposalSha256',repeat('f',64),
+    'preview',jsonb_build_object(
+      'path','docs/AUTONOMIQ_DEVELOPMENT_AGENT.md','baseBlobSha',repeat('b',40),
+      'proposedBlobSha',repeat('c',40),'content','OIDC proposal preview',
+      'changedLines',2,'diffHunks',1
+    ),
+    'approvalRequired',true,'executionAllowed',false,
+    'sideEffectsPerformed',false,'recordSha256',repeat('e',64)
+  )
+),true,'first OIDC proposal stores one review');
+
+select is(public.ingest_platform_development_proposal_review_oidc(
+  'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
+  'synthetic-runner-jti-oidc-duplicate-2','autonomiq-development-agent','ikerato/Autonomiq','1503359773',
+  'ikerato','371124626','public','refs/heads/feature/auth-recovery-test',repeat('a',40),
+  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+  repeat('a',40),'workflow_dispatch','github-hosted','52550000009',1,
+  clock_timestamp()-interval '10 seconds',clock_timestamp()+interval '240 seconds',
+  jsonb_build_object(
+    'version',1,'reviewId','REV-OIDC-DUP-001','status','awaiting_owner_review',
+    'createdAt',1800000000000,
+    'proposal',jsonb_build_object(
+      'version',1,'proposalId','PROP-OIDC-DUP-001','repository','ikerato/Autonomiq',
+      'branch','feature/auth-recovery-test','baseSha',repeat('a',40),
+      'taskId','DEVAGENT-001','summary','Store one attested proposal for duplicate testing.',
+      'path','docs/AUTONOMIQ_DEVELOPMENT_AGENT.md','baseBlobSha',repeat('b',40),
+      'unifiedDiff','diff --git a/docs/AUTONOMIQ_DEVELOPMENT_AGENT.md b/docs/AUTONOMIQ_DEVELOPMENT_AGENT.md'
+    ),
+    'proposalSha256',repeat('f',64),
+    'preview',jsonb_build_object(
+      'path','docs/AUTONOMIQ_DEVELOPMENT_AGENT.md','baseBlobSha',repeat('b',40),
+      'proposedBlobSha',repeat('c',40),'content','OIDC proposal preview',
+      'changedLines',2,'diffHunks',1
+    ),
+    'approvalRequired',true,'executionAllowed',false,
+    'sideEffectsPerformed',false,'recordSha256',repeat('e',64)
+  )
+),false,'duplicate OIDC proposal is rejected but its JTI is consumed');
+ 
+select is((select count(*)::integer from public.platform_autonomy_runner_attestations),3,
+  'both valid OIDC JTIs remain consumed even though only one duplicate proposal review is stored');
+select is((select count(*)::integer from public.platform_development_proposal_reviews where review_id='REV-OIDC-DUP-001'),1,
+  'OIDC duplicate ingestion does not create a second proposal review');
 
 select is(public.revoke_platform_autonomy_policy('95000000-0000-4000-8000-000000000001'),true,'owner policy can be revoked');
 
