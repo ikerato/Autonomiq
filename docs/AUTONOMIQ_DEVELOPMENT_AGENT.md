@@ -342,3 +342,14 @@ Run `52939443355` (commit `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`): static-ch
 Run `52939443355`, commit `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`: static-checks, deployed-test-smoke y resend-postgres-isolated SUCCESS. Incluye contratos de nonce RPC-only, Edge tests, type-check, browser/AI Manager, migraciones locales, nonce concurrency/isolation, Stripe webhook concurrency/recovery y Resend PostgreSQL/Auth/RLS. OIDC/Sigstore opcionales SKIPPED; deploy workflows SKIPPED.
 
 Cierre: `platform_approval_nonces` permite SELECT directo a service_role, sin INSERT/UPDATE/DELETE. Emisión/consumo por RPCs SECURITY DEFINER comprobados en DB local. No purge automático.
+
+
+## Continuidad 2026-12-31 — replay protection de ingesta HMAC/OIDC verificada
+
+Se corrigió un caso de duplicado autenticado: antes, `unique_violation` podía revertir el nonce/JTI insertado junto con la review. Ahora ambas funciones insertan review con `ON CONFLICT DO NOTHING RETURNING review_id`: la review duplicada devuelve false, pero el nonce HMAC/JTI OIDC queda consumido. Los errores de constraints de payload/path siguen haciendo rollback.
+
+Pruebas: pgTAP HMAC 14 assertions (nonce replay, duplicate proposal consumes fresh nonce, invalid path rollback, one review); pgTAP OIDC 27 assertions (JTI/run replay, identity/policy, first review, duplicate review consumes second JTI). Static contract cubre ambos RPC.
+
+CI #1935 (run `52941435879`, commit `9329b48a6292ee57d437e8a89b1ccf89524bbc89`) SUCCESS en static-checks, deployed-test-smoke y resend-postgres-isolated. PostgreSQL: 24 archivos / 507 assertions PASS; migraciones locales, nonce concurrency/isolation, Stripe recovery/concurrency, WhatsApp, automation, AI usage, Resend/Auth/RLS PASS. Edge tests/type-check, browser/AI Manager y contratos PASS. OIDC/Sigstore opcionales SKIPPED; deploy workflows SKIPPED.
+
+No purge automático de nonce/JTI tombstones; retención indefinida por ahora. No aplicar migraciones remotas, deploy, worker o IA. main HEAD continúa `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
