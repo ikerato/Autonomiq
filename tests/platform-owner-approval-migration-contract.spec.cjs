@@ -9,6 +9,7 @@ const identity = read("202612290001_platform_owner_identity_and_approval_nonces.
 const reviews = read("202612290003_platform_development_proposal_reviews.sql");
 const ingest = read("202612290004_platform_agent_proposal_ingest.sql");
 const atomicConsume = read("202612310001_atomic_owner_approval_eligibility.sql");
+const decisions = read("202612310002_platform_development_proposal_decisions.sql");
 
 for (const table of ["platform_memberships", "platform_development_tasks", "platform_approval_nonces"]) {
   assert.match(identity, new RegExp("alter table public\\." + table + " enable row level security"));
@@ -85,5 +86,20 @@ assert.match(atomicBody, /unnest\(v_task\.allowed_paths\)/,
   "the exact path must still be allowed by the locked task");
 assert.match(atomicBody, /update public\.platform_approval_nonces[\s\S]*?get diagnostics v_consumed = row_count[\s\S]*?return v_consumed = 1/,
   "nonce consumption must remain one-time and atomic after eligibility checks");
+
+assert.match(atomicBody, /from public\\.platform_development_proposal_review_decisions[\\s\\S]*?where review_id = p_review_id/,
+  "a terminal decision must block approval consumption atomically");
+
+assert.match(decisions, /create table if not exists public\\.platform_development_proposal_review_decisions/);
+assert.match(decisions, /review_id text not null unique/);
+assert.match(decisions, /decision text not null check \\(decision in \\('rejected','withdrawn'\\)\\)/);
+assert.match(decisions, /reason text not null check \\(length\\(btrim\\(reason\\)\\) between 8 and 500\\)/);
+assert.match(decisions, /revoke all on table public\\.platform_development_proposal_review_decisions[\\s\\S]*?grant select on table public\\.platform_development_proposal_review_decisions to service_role/);
+assert.doesNotMatch(decisions, /grant select, insert|grant insert on table public\\.platform_development_proposal_review_decisions/,
+  "decision ledger writes must go through the security-definer RPC");
+assert.match(decisions, /for share[\\s\\S]*?from public\\.platform_development_tasks[\\s\\S]*?for update[\\s\\S]*?from public\\.platform_development_proposal_reviews[\\s\\S]*?for update/);
+assert.match(decisions, /on conflict \\(review_id\\) do nothing[\\s\\S]*?get diagnostics v_inserted = row_count[\\s\\S]*?return v_inserted = 1/);
+assert.match(decisions, /revoke all on function public\\.decide_platform_development_proposal_review\\(uuid,text,text,text,text\\)[\\s\\S]*?from public, anon, authenticated/);
+assert.match(decisions, /grant execute on function public\\.decide_platform_development_proposal_review\\(uuid,text,text,text,text\\)[\\s\\S]*?to service_role/);
 
 console.log("Platform owner approval, nonce ledger and proposal review migration contract passed");
