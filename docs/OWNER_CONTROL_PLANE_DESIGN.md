@@ -443,3 +443,10 @@ Pendiente: autorización para provisionar identidad `platform_owner`, aplicar mi
 ## Habilitación en AUTONOMIQ-TEST — checklist preparado
 
 La guía `docs/OWNER_CONTROL_PLANE_TEST_DEPLOYMENT_CHECKLIST.md` documenta los prerequisitos y pruebas para una futura habilitación TEST. No se ha ejecutado ninguna acción remota. Pendiente autorización: verificar estado remoto de migraciones, provisionar membresía `platform_owner`, configurar secretos server-side, habilitar flag y desplegar Edge Function/página en AUTONOMIQ-TEST. Producción y `main` quedan fuera de alcance.
+
+
+## Aislamiento multi-owner de ledgers — validado en CI #1867
+
+Las consultas de `platform_approval_nonces` y `platform_autonomy_policies` se filtran por `owner_user_id` igual al usuario autenticado, además de los filtros de estado y límites existentes. El endpoint no devuelve el UUID de propietario ni IDs de política. Los tests Deno verifican que ambos filtros se aplican. Las revisiones de propuestas y la cola son recursos de plataforma, no ledgers privados por usuario.
+
+CI #1867 (`52871328858`, código `094eb2e26032832e0dd9013627c6c3f8d360cd61`) pasó 3/3 jobs obligatorios. No hubo operaciones remotas.
