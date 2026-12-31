@@ -660,3 +660,8 @@ Second run (`53004055254`) reproduced attestation rejection despite unique ident
 ### CI #53004594947 — infrastructure blocked before positive test
 
 Correction to the previous record: run `53004594947` did NOT execute the nonce/receipt script. `resend-postgres-isolated` failed while starting local Supabase because Docker could not bind `0.0.0.0:54322` (`address already in use`). Therefore this run produced no policy/attestation diagnostics; positive path remains unvalidated. Static checks and smoke did pass. Do not change the test based on this infrastructure failure; first obtain a clean local Supabase startup. No deploys; endpoint disabled and worker off.
+
+
+### Positive attestation root cause identified and fixed (31-Dec-2026)
+
+The positive test failed because of a test-script bug, not the attestation RPC: the boolean result of `issue_platform_autonomy_policy` was assigned to `POSITIVE_POLICY`, overwriting the `AUP-...` policy ID with `t`; the next call therefore sent `t` as policy_id and the ledger correctly rejected it. Split the variables into `POSITIVE_POLICY_ID` and `POSITIVE_POLICY_RESULT`, and fixed the diagnostic message. Commits `ff06c33b020c9612de2924280868614c084e1ec1` and `a5f4b074fb0550b79184115dca1d74d77fe82480`. This is a statically identified correction, NOT yet CI-validated. Positive test remains pending until it runs against local Supabase. Its attestation is a synthetic SQL claims fixture, not a substitute for cryptographic OIDC/HMAC validation of the HTTP endpoint.
