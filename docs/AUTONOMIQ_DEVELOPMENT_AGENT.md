@@ -685,3 +685,8 @@ CI `53007293250` passed static checks, smoke and rollback, and recorded valid po
 ### Persistent task_ok=false — expanded fixture diagnostics (31-Dec-2026)
 
 CI `53007795506` still reports `task_ok=false` with prefix matching; review/policy/attestation are true. Positive authorization still returns NULL. Added output of actual task values (`task_id`, status, repo, branch, allowed_paths and prefix evaluation) in commit `aa94612de852383e9ef2d931dc1e15bc10f40a3a`. This evidence will distinguish bad fixture persistence from an authorization-function failure. Do not change SQL until those values are observed. Static checks and smoke PASS; PostgreSQL job fails only at this positive test.
+
+
+### Positive authorization root cause: task fixture remained blocked (31-Dec-2026)
+
+CI `53008345039` identified the exact cause: the synthetic task remained `blocked` after the earlier test that rejects consumption for blocked tasks. The test did not restore it to `pending` before the positive path; diagnostics showed `DEVAGENT-NONCE-RACE-001|blocked|...|{tests/}|t`. Policy, review and attestation were valid; SQL rejection was correct and fail-closed. Added an explicit task reset to `pending` immediately before the positive path in commit `b80b737557984a3cb663c1ea41673b203b04f51f`. Next CI must confirm the positive path creates exactly one authorization. No production SQL changed. Static checks/smoke PASS; PostgreSQL script remains FAIL until rerun.
