@@ -441,3 +441,10 @@ Run `52949681962`, triggered by feature push commit `36851185e8632ffd0e84967df5c
 - optional standalone OIDC proof skipped (redundant; integrated proof succeeded)
 
 All 21 steps in the integrated proof job succeeded. The real short-lived OIDC token was verified with Docker pre-start evidence and real GitHub attestation inside local Edge Runtime; evidence artifacts were preserved, token deleted, disposable Supabase stopped. This validates identity/evidence plumbing only; the agent did not execute a task and writer/worker remain disabled. No remote deployment, remote migration, Gemini call or spend. Main unchanged at `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+
+### 31-12-2026 — proposal/approval lifecycle audit
+
+Audited classic HMAC ingestion, OIDC ingestion, review scope trigger, owner issue/consume/reject/withdraw handlers, SQL migrations and SQL tests, plus Gemini adapter and single-worker policy. Replay protection, exact repo/branch/task/path/hash binding, OIDC + sandbox + Sigstore evidence, active-owner checks, append-only terminal decisions, and one-use approval nonce are present. Rejection ledger is checked by atomic nonce consumption; SQL test covers rejection blocking consumption. Approval consumption only verifies/consumes a nonce; it does not apply diffs, write GitHub, create commits, or execute tasks. Gemini adapter only builds/parses requests; model calls remain explicitly disabled.
+
+Operational gates remain closed: queue disabled, `DEVAGENT-001` blocked, one task/run, one concurrent model call, no paid fallback, no quota retry. No eligible real task, no real Gemini proposal, no writer/commit path, and no end-to-end autonomous execution have been validated. CI #1956 proves OIDC/Docker/Sigstore/local Edge evidence plumbing and isolated test suites only. Next safe block: validate a synthetic read-only proposal cycle isolated from the real queue, then prepare a docs-only first task policy without enabling worker/model calls. No code change, remote migration, deployment or cost in this audit.
