@@ -403,7 +403,7 @@ echo "PASS: authorization issuance failure rolls back the preceding receipt cons
 
 # Positive path: issue a bounded policy, record a matching runner attestation,
 # then atomically consume a valid receipt and create one execution authorization.
-POSITIVE_POLICY="AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+POSITIVE_POLICY_ID="AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 POSITIVE_RUN_ID="$(date +%s)"
 POSITIVE_JTI="jti-atomic-positive-$POSITIVE_RUN_ID"
 POSITIVE_POLICY_HASH="$(printf '4%.0s' {1..64})"
@@ -412,14 +412,14 @@ POSITIVE_AUTH_HASH="$(printf '6%.0s' {1..64})"
 POSITIVE_APPROVAL="APR-ATOMIC-POSITIVE-001"
 POSITIVE_CORRELATION="CORR-ATOMIC-POSITIVE-001"
 POSITIVE_EXPIRES_MS="$(( $(date +%s) * 1000 + 600000 ))"
-POSITIVE_POLICY="$(psql_local <<SQL
+POSITIVE_POLICY_RESULT="$(psql_local <<SQL
 begin;
 set local role service_role;
 set local request.jwt.claim.role = 'service_role';
 select public.issue_platform_autonomy_policy(
- '$OWNER_A','$POSITIVE_POLICY','$POSITIVE_POLICY_HASH',
+ '$OWNER_A','$POSITIVE_POLICY_ID','$POSITIVE_POLICY_HASH',
  jsonb_build_object(
-  'version',1,'policyId','$POSITIVE_POLICY','repository','ikerato/Autonomiq',
+  'version',1,'policyId','$POSITIVE_POLICY_ID','repository','ikerato/Autonomiq',
   'branch','feature/auth-recovery-test','sourceCommitSha','$BASE_SHA',
   'ownerSubject','$OWNER_A','issuedAt', (extract(epoch from clock_timestamp())*1000)::bigint,
   'expiresAt',$POSITIVE_EXPIRES_MS,'maxTasksPerRun',1,'maxFilesPerTask',1,
@@ -432,9 +432,9 @@ select public.issue_platform_autonomy_policy(
 commit;
 SQL
 )"
-if [[ "$POSITIVE_POLICY" != "t" ]]; then echo "Could not issue positive-path policy: $POSITIVE_POLICY" >&2; exit 1; fi
+if [[ "$POSITIVE_POLICY_RESULT" != "t" ]]; then echo "Could not issue positive-path policy: $POSITIVE_POLICY" >&2; exit 1; fi
 
-POSITIVE_POLICY_DIAGNOSTICS="$(psql_local -c "select policy_id,owner_user_id::text,status,(expires_at>clock_timestamp()),policy_payload->>'ownerSubject',policy_payload->>'sourceCommitSha',policy_payload->>'maxTasksPerRun',policy_payload->>'maxFilesPerTask',policy_payload->>'maxChangedLines',policy_payload->>'maxRetries',policy_payload->'allowedPathPrefixes',policy_payload->'allowedOperations' from public.platform_autonomy_policies where policy_id='$POSITIVE_POLICY';")"
+POSITIVE_POLICY_DIAGNOSTICS="$(psql_local -c "select policy_id,owner_user_id::text,status,(expires_at>clock_timestamp()),policy_payload->>'ownerSubject',policy_payload->>'sourceCommitSha',policy_payload->>'maxTasksPerRun',policy_payload->>'maxFilesPerTask',policy_payload->>'maxChangedLines',policy_payload->>'maxRetries',policy_payload->'allowedPathPrefixes',policy_payload->'allowedOperations' from public.platform_autonomy_policies where policy_id='$POSITIVE_POLICY_ID';")"
 echo "Positive policy fixture: $POSITIVE_POLICY_DIAGNOSTICS"
 
 POSITIVE_ATTEST="$(psql_local <<SQL
@@ -442,7 +442,7 @@ begin;
 set local role service_role;
 set local request.jwt.claim.role = 'service_role';
 select public.record_platform_autonomy_runner_attestation(
- '$POSITIVE_POLICY','$OWNER_A','$POSITIVE_JTI','autonomiq-development-agent',
+ '$POSITIVE_POLICY_ID','$OWNER_A','$POSITIVE_JTI','autonomiq-development-agent',
  'ikerato/Autonomiq','1503359773','ikerato','371124626','public',
  'refs/heads/feature/auth-recovery-test','$BASE_SHA',
  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
@@ -453,7 +453,7 @@ commit;
 SQL
 )"
 if [[ "$POSITIVE_ATTEST" != "t" ]]; then echo "Could not record positive-path runner attestation: $POSITIVE_ATTEST" >&2; exit 1; fi
-POSITIVE_ATTESTATION="$(psql_local -c "select attestation_id from public.platform_autonomy_runner_attestations where policy_id='$POSITIVE_POLICY' and owner_user_id='$OWNER_A' and run_id='$POSITIVE_RUN_ID';")"
+POSITIVE_ATTESTATION="$(psql_local -c "select attestation_id from public.platform_autonomy_runner_attestations where policy_id='$POSITIVE_POLICY_ID' and owner_user_id='$OWNER_A' and run_id='$POSITIVE_RUN_ID';")"
 if [[ ! "$POSITIVE_ATTESTATION" =~ ^[0-9a-fA-F-]{36}$ ]]; then echo "Could not resolve positive-path attestation id: $POSITIVE_ATTESTATION" >&2; exit 1; fi
 
 POSITIVE_AUTH="$(psql_local <<SQL
@@ -462,9 +462,9 @@ set local role service_role;
 set local request.jwt.claim.role = 'service_role';
 select public.consume_receipt_and_issue_execution_authorization(
  '$OWNER_A','$POSITIVE_APPROVAL','$POSITIVE_RECEIPT_HASH','$TASK','$REVIEW',
- '$POSITIVE_POLICY','$POSITIVE_ATTESTATION','$BASE_SHA','$PROPOSAL_HASH','$RECORD_HASH',
+ '$POSITIVE_POLICY_ID','$POSITIVE_ATTESTATION','$BASE_SHA','$PROPOSAL_HASH','$RECORD_HASH',
  '$PATH_VALUE','$POSITIVE_AUTH_HASH',
- (select policy_payload from public.platform_autonomy_policies where policy_id='$POSITIVE_POLICY'),
+ (select policy_payload from public.platform_autonomy_policies where policy_id='$POSITIVE_POLICY_ID'),
  to_timestamp(($POSITIVE_EXPIRES_MS-300000)/1000.0),
  'positive end-to-end authorization integration test','$POSITIVE_CORRELATION'
 );
