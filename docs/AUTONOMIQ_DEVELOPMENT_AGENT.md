@@ -410,3 +410,8 @@ Commits: `03740fb44c42ab6128804e80ddafcbd29c89f11c`, `46d5a6ae2d03acb88cdade6ecc
 ### CI #1954 — direct-dispatch OIDC contract PASS
 
 Run `52946965551`, SHA `12d439225cf77debebf54ceaef3a71caf49db5e2`: SUCCESS. Static checks (Deno, OIDC, proposal ingest, browser/AI Manager), isolated PostgreSQL migrations/suites y deployed smoke SUCCESS. OIDC live/Sigstore opcionales SKIPPED; la prueba de identidad real por workflow_dispatch aún no está ejecutada.
+
+
+### 31-12-2026 — strict direct-dispatch OIDC unit test
+
+Added explicit verifier unit coverage for manual `workflow_dispatch`: exact direct workflow accepted, reusable-workflow claims rejected, and push event rejected under manual expectation. Commit `3080ea1fc058cd0ef36e5c4119dc96c80a64c36c`. CI pending. No live dispatch/token, remote Supabase, deploy or worker.
