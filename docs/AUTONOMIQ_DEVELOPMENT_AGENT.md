@@ -221,3 +221,19 @@ CI #1894 (run `52875770176`) confirmó:
 - El job PostgreSQL terminó FAILURE únicamente porque el pgTAP anterior `platform_owner_approval_nonces.test.sql` seguía buscando/llamando a la antigua función de cuatro parámetros que la migración elimina.
 
 Corregido pgTAP para la firma nueva de siete parámetros, con fixture de task/review válida y comprobaciones de privilegios, consumo y replay. Commit `3db46504d168323cbfaab5deb9c0207c2a1eda83`. CI #1895 run `52876070339` se disparó automáticamente y está pendiente. No tocar producción ni aplicar migraciones remotas.
+
+
+## Continuidad 2026-12-31 — CI #1895 y revisión integral de aprobación/ingesta
+
+CI #1895 (run `52876070339`) completó los tres jobs obligatorios en SUCCESS: static-checks, deployed-test-smoke y resend-postgres-isolated. La prueba PostgreSQL de owner approval nonce concurrency/isolation y Stripe webhook recovery database tests pasaron. Contratos de migración y `bash -n` pasaron. OIDC/Sigstore opcionales y deploy workflows quedaron SKIPPED.
+
+Auditoría del flujo:
+1. HMAC ingestion valida ventana temporal ±60 s, key ID activo/anterior, HMAC ligado al hash del body y nonce; el RPC consume nonce e inserta review atómicamente.
+2. OIDC ingestion valida identidad GitHub Actions fijada a repo/IDs/ref/workflow/audience, policy firmada y evidencia de sandbox antes del RPC atómico.
+3. Review registry aplica constraints de shape, hashes, task/repo/branch/path/status y unique(task_id, proposal_sha256); el trigger de scope solo permite task pending/blocked y path autorizado al insertar.
+4. Owner handler verifica sesión/membership, registro íntegro, proposal hash, preview Git blob SHA, task pending y allowed_paths. Emite aprobación HMAC ligada a owner y propuesta; consume mediante RPC de siete argumentos con locks de membership/task/review y nonce.
+5. Consume produce receipt, no cambia repositorio ni ejecuta código; respuesta fija executionAllowed=false y sideEffectsPerformed=false. Pruebas Deno verifican emisión, firma, consumo, replay, propuesta cambiada y owner-substitution.
+
+No se encontró bypass de ejecución. Si task/review cambia entre la validación previa a la emisión y la emisión del nonce, el nonce podría quedar huérfano, pero el RPC de consumo revalida atómicamente y lo rechaza. Esto afecta limpieza/UX, no autorización final.
+
+Siguiente bloque seguro: auditar transiciones review rejected/withdrawn/stale, retención y limpieza de nonces, y quién puede cambiar estados/tareas. Mantener DEVAGENT-001 blocked, un solo agente, worker/queue/model calls apagados. Sin secretos, migraciones remotas, deploy, producción ni gasto.
