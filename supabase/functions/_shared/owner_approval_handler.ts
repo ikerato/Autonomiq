@@ -250,9 +250,9 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       return respond({ error: "Authentication required" }, 401);
     }
     const body = await readBody(request);
-    if (!body || !["list", "inspect", "issue", "consume", "ci", "tasks", "audit", "agent"].includes(String(body.action)) ||
-        (["list", "ci", "tasks", "audit", "agent"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
-        (!["list", "ci", "tasks", "audit", "agent"].includes(String(body.action)) && (typeof body.reviewId !== "string" ||
+    if (!body || !["list", "inspect", "issue", "consume", "ci", "tasks", "audit", "agent", "roadmap"].includes(String(body.action)) ||
+        (["list", "ci", "tasks", "audit", "agent", "roadmap"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
+        (!["list", "ci", "tasks", "audit", "agent", "roadmap"].includes(String(body.action)) && (typeof body.reviewId !== "string" ||
           !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId))) ||
         (["inspect", "issue"].includes(String(body.action)) && (Object.keys(body).length !== 2 ||
           Object.keys(body).some((key) => !["action", "reviewId"].includes(key)))) ||
@@ -619,6 +619,96 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
               { type: "supabase_table", table: "platform_autonomy_policies",
                 fetchedAt: now, staleAfterSeconds: 300, limit: 10 },
             ],
+          },
+          executionAllowed: false, sideEffectsPerformed: false,
+        });
+      }
+
+      if (body.action === "roadmap") {
+        const sourceUrl = "https://raw.githubusercontent.com/" + REPOSITORY + "/" +
+          BRANCH + "/.github/autonomiq-development-roadmap.json";
+        const fetchImpl = deps.fetchImpl ?? fetch;
+        const upstream = await fetchImpl(sourceUrl, {
+          method: "GET",
+          headers: { Accept: "application/json", "User-Agent": "AUTONOMIQ-Owner-Control-Plane" },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!upstream.ok || !upstream.body) {
+          return respond({ error: "Development roadmap is temporarily unavailable" }, 503);
+        }
+        const reader = upstream.body.getReader();
+        const chunks: Uint8Array[] = [];
+        let total = 0;
+        try {
+          while (true) {
+            const part = await reader.read();
+            if (part.done) break;
+            total += part.value.byteLength;
+            if (total > 131072) { await reader.cancel(); return respond({ error: "Development roadmap exceeded the limit" }, 503); }
+            chunks.push(part.value);
+          }
+        } finally { reader.releaseLock(); }
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        let payload: any;
+        try { payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
+        catch { return respond({ error: "Development roadmap was invalid" }, 503); }
+        const state = payload?.currentVerifiedState;
+        const phases = payload?.phases;
+        if (!payload || payload.schemaVersion !== 1 || payload.repository !== REPOSITORY ||
+            payload.workingBranch !== BRANCH || payload.environment !== "AUTONOMIQ-TEST" ||
+            typeof payload.updatedAt !== "string" || !Array.isArray(phases) || phases.length > 100 ||
+            !state || typeof state.ownerControlPlane !== "string" ||
+            !Number.isSafeInteger(state.lastSuccessfulCiRun) ||
+            typeof state.lastCodeCommitValidated !== "string" || !SHA40.test(state.lastCodeCommitValidated) ||
+            typeof state.taskQueueEnabled !== "boolean" || typeof state.queueEnabled !== "boolean" ||
+            typeof state.executionAllowed !== "boolean" || typeof state.automaticRepositoryWrites !== "boolean" ||
+            typeof state.productionDeployments !== "boolean" || typeof state.proposalGeneration !== "string" ||
+            typeof payload.safeNextStep !== "string") {
+          return respond({ error: "Development roadmap failed validation" }, 503);
+        }
+        const safePhases = phases.map((phase: any) => {
+          if (!phase || typeof phase.id !== "string" || !/^[A-Z0-9-]{2,48}$/.test(phase.id) ||
+              typeof phase.name !== "string" || phase.name.length < 1 || phase.name.length > 160 ||
+              typeof phase.domain !== "string" || phase.domain.length > 80 ||
+              !["pending", "in_progress", "blocked"].includes(phase.status) ||
+              !Array.isArray(phase.dependsOn) || phase.dependsOn.length > 20 ||
+              phase.dependsOn.some((id: unknown) => typeof id !== "string" || !/^[A-Z0-9-]{2,48}$/.test(id)) ||
+              (phase.ownerGate !== undefined && (typeof phase.ownerGate !== "string" || phase.ownerGate.length > 1200)) ||
+              (phase.progressNote !== undefined && (typeof phase.progressNote !== "string" || phase.progressNote.length > 1500))) {
+            return null;
+          }
+          return {
+            id: phase.id, name: phase.name, domain: phase.domain, status: phase.status,
+            dependsOn: phase.dependsOn,
+            ownerGate: typeof phase.ownerGate === "string" ? phase.ownerGate : "",
+            progressNote: typeof phase.progressNote === "string" ? phase.progressNote : "",
+          };
+        });
+        if (safePhases.some((phase: any) => phase === null)) {
+          return respond({ error: "Development roadmap contained an invalid phase" }, 503);
+        }
+        const fetchedAt = (deps.now ?? Date.now)();
+        const digest = hex(new Uint8Array(await cryptoImpl.subtle.digest("SHA-256", bytes)));
+        return respond({
+          success: true,
+          roadmap: {
+            updatedAt: payload.updatedAt, repository: REPOSITORY, branch: BRANCH,
+            environment: payload.environment, phases: safePhases,
+            safeNextStep: payload.safeNextStep.slice(0, 1500),
+            currentVerifiedState: {
+              ownerControlPlane: state.ownerControlPlane.slice(0, 1200),
+              lastSuccessfulCiRun: state.lastSuccessfulCiRun,
+              lastCodeCommitValidated: state.lastCodeCommitValidated,
+              taskQueueEnabled: state.taskQueueEnabled, queueEnabled: state.queueEnabled,
+              executionAllowed: state.executionAllowed,
+              automaticRepositoryWrites: state.automaticRepositoryWrites,
+              productionDeployments: state.productionDeployments,
+              proposalGeneration: state.proposalGeneration.slice(0, 120),
+            },
+            source: { type: "github_raw_content", url: sourceUrl, sha256: digest,
+              fetchedAt, staleAfterSeconds: 900 },
           },
           executionAllowed: false, sideEffectsPerformed: false,
         });
