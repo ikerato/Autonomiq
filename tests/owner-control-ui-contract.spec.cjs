@@ -41,7 +41,7 @@ assert.ok(html.includes("ownerVerified=true;setStatus('ownerVerified');setPrivil
 assert.ok(html.includes("function handleOwnerAccessError(error)"), "secondary owner-console requests must share an authorization-failure handler");
 assert.match(html, /status!==401&&status!==403&&status!==503/);
 assert.match(html, /ownerVerified=false;setPrivilegedControls\(false\)/);
-assert.match(html, /status===401\\?'signedOut':status===403\\?'denied':'unavailable'/);
+assert.match(html, /status===401\?'signedOut':status===403\?'denied':'unavailable'/);
 for (const statusBlock of ["ciStatus", "tasksStatus", "auditStatus", "agentStatus", "roadmapStatus", "detailMeta"]) {
   const marker = statusBlock === "detailMeta" ? "}catch(error){handleOwnerAccessError(error);" : "catch(error){handleOwnerAccessError(error);el(\'" + statusBlock + "\').textContent";
   assert.ok(html.includes(marker), "authorization failures must revoke privileged UI state in " + statusBlock);
