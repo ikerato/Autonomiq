@@ -170,7 +170,7 @@ function reviewRecordPayload(record: Record<string, unknown>) {
   return Object.fromEntries(REVIEW_RECORD_KEYS.filter((key) => key !== "recordSha256")
     .map((key) => [key, record[key]]));
 }
-async function validateStoredReview(
+export async function validateStoredReview(
   row: any, reviewId: string, cryptoImpl: Crypto,
 ): Promise<Record<string, unknown> | null> {
   if (!row || row.review_id !== reviewId || row.status !== "awaiting_owner_review" ||
