@@ -410,6 +410,7 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
           taskPlan: {
             enabled: payload.enabled, branch: payload.branch,
             maxTasksPerRun: payload.maxTasksPerRun, tasks,
+            scope: "repository_task_plan_configuration_only",
             source: { type: "github_raw_content", url: sourceUrl, fetchedAt,
               staleAfterSeconds: 900, sha256: sourceDigest },
           },
