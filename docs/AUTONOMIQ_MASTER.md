@@ -17179,3 +17179,8 @@ La CI `53006689306` volvió a ejecutar Supabase local y superó rollback; la pru
 ### Diagnóstico de autorización positiva: precisión de allowed_paths (31-12-2026)
 
 CI `53007293250` superó static checks, smoke y rollback, y registró policy/attestation válidas. La consulta diagnóstica mostró `task_ok=false`, pero se comprobó que la propia consulta comparaba el path completo con el prefijo `tests/` por igualdad, no por prefijo; por tanto ese indicador era incorrecto y NO demuestra un fallo de la task. Se corrigió para aplicar la misma semántica de prefijo que la RPC en commit `7a0d9030134288e31b4ffc2464fcc9ee086dbd4e`. La RPC positiva seguía devolviendo NULL; queda pendiente la próxima ejecución con diagnóstico corregido para aislar la condición real. No modificar SQL aún.
+
+
+### Diagnóstico persistente task_ok=false — ampliación de datos (31-12-2026)
+
+La CI `53007795506` repite `task_ok=false` incluso con comparación por prefijo; review/policy/attestation salen true. La autorización positiva sigue devolviendo NULL. Se añadió salida de los valores reales de la task (`task_id`, status, repo, branch, allowed_paths y evaluación de prefijo) en commit `aa94612de852383e9ef2d931dc1e15bc10f40a3a`. Esta evidencia permitirá distinguir datos fixture mal persistidos de un fallo en la función de autorización. No cambiar el SQL hasta ver esos valores. Static checks y smoke PASS; job PostgreSQL falla sólo en esta prueba positiva.
