@@ -281,3 +281,12 @@ CI run `52936827589` sobre el commit `d32066c961857da4e28ca61cb586caa7321dc36e` 
 - `02f5faf614b551ccfb073a52301757e8dd8f256f`: corrección adicional de assertions de grants.
 
 CI run `52937015255` en curso; no se ha confirmado aún el resultado final. Verificar el último push en una ejecución completa antes de considerar terminado. No deploy/remote migration/worker/IA.
+
+
+## Continuidad 2026-12-31 — UI de decisiones y cierre del grant directo
+
+La consola Owner Control Plane ahora presenta estado efectivo de review, motivo de decisión y controles reject/withdraw para reviews pendientes. Motivo obligatorio 8–500 caracteres, botones deshabilitados hasta owner verificado + motivo válido, confirmación nativa, refresco tras éxito. Traducciones es/en/fr/it/de. No se añadieron acciones de ejecución, emisión o consumo de approvals.
+
+Commits UI: `322a30b2a9ff569f69742542786fc6ee69fbb6aa`, `5d33fb855ad2d525a82c23dcfca02b1248f436c6`, `6b1c41c241bfa707b9c60c1d828bc0bbdacd2d00`.
+
+CI run `52937039941` reveló que la migración aún conservaba grant INSERT directo al ledger; se corrigió en `b408c16ce4a3a198b23c3036292cf0a6ccbbff9d`. El ledger solo permite SELECT directo a service_role y la escritura queda detrás del RPC. El siguiente CI debe validar migración, pgTAP, Deno y UI antes de cerrar.
