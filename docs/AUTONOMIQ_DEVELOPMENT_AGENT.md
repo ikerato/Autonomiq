@@ -422,3 +422,10 @@ Added explicit verifier unit coverage for manual `workflow_dispatch`: exact dire
 Run `52948030444`, SHA `3080ea1fc058cd0ef36e5c4119dc96c80a64c36c`: all required jobs SUCCESS (static-checks, isolated PostgreSQL, deployed smoke). OIDC live and same-run Sigstore optional jobs SKIPPED. Manual live identity proof remains outstanding.
 
 Audited manual workflow permissions: contents read, id-token write, attestations/artifact-metadata write; no repository write, deployment, Supabase secrets or worker. Local disposable Supabase only; OIDC token removed in always cleanup; Docker probe is network-none/read-only and does not execute agent tasks. No production changes.
+
+
+### GitHub UI dispatch limitation and safe trigger
+
+The agent reusable workflow exists only on `feature/auth-recovery-test`; repository default branch is `main`, whose tree currently has no `.github/workflows/` files. GitHub therefore returns Not Found for the workflow URL and does not expose its manual Run workflow action. Previous instruction to use that URL was incorrect. No workflow was copied to main.
+
+Used the existing feature-branch push trigger instead. Added a negative OIDC unit case rejecting a direct-dispatch token whose `workflow_ref` points to a different workflow file. Commit `36851185e8632ffd0e84967df5c4623c0ea92dd0` includes `[run-live-oidc-sigstore-edge]` in its message, intended to invoke the reusable local OIDC/Docker/Sigstore/Edge proof from `autonomiq-checks.yml`. CI run for this SHA not yet visible at documentation time; verify before claiming pass. No production changes, remote Supabase, Gemini, agent writer or worker activation.
