@@ -150,7 +150,8 @@ Deno.test("task read model returns the disabled queue and blocked task from the 
   assert(requestedUrl.includes("raw.githubusercontent.com/ikerato/Autonomiq/feature/auth-recovery-test/") &&
     requestedUrl.endsWith(".github/autonomiq-development-tasks.json"),
     "task source must be pinned to the AUTONOMIQ feature branch");
-  assert(body.taskPlan.enabled === false && body.taskPlan.maxTasksPerRun === 1 &&\n    body.taskPlan.scope === "repository_task_plan_configuration_only",
+  assert(body.taskPlan.enabled === false && body.taskPlan.maxTasksPerRun === 1 &&
+    body.taskPlan.scope === "repository_task_plan_configuration_only",
     "queue state and single-task limit must be source-backed");
   assert(body.taskPlan.tasks.length === 1 && body.taskPlan.tasks[0].id === "DEVAGENT-001" &&
     body.taskPlan.tasks[0].status === "blocked", "blocked task must remain visibly blocked");
