@@ -17154,3 +17154,8 @@ La primera ejecución `53003537531` pasó static checks y la prueba de rollback,
 ### Diagnóstico adicional de attestation positiva (31-12-2026)
 
 La segunda ejecución (`53004055254`) reprodujo el rechazo de la attestation aunque los identificadores se hicieron únicos; queda descartada la hipótesis de colisión simple. Se añadió salida diagnóstica de los campos persistidos de policy (owner, estado, expiración, commit y límites) antes de invocar el RPC, commit `ce38e676fa8c1127af2b5becbd554683b8b2c1c9`. La prueba de rollback sigue pasando; static checks también. La ruta positiva permanece FAIL/pending hasta identificar la precondición exacta y pasar CI.
+
+
+### CI #53004594947 — bloqueo de infraestructura antes del test positivo (31-12-2026)
+
+Corrección del registro anterior: el run `53004594947` NO llegó a ejecutar el script de nonce/recibo. El job `resend-postgres-isolated` falló al iniciar Supabase local porque Docker no pudo enlazar `0.0.0.0:54322` (`address already in use`). Por tanto no hay resultado de diagnóstico de policy ni attestation en esa ejecución; la ruta positiva sigue sin validar. Static checks y smoke sí terminaron SUCCESS. No tocar el test por este fallo; primero conseguir una ejecución limpia de Supabase local. No deploys; endpoint sigue disabled y worker apagado.
