@@ -28,6 +28,12 @@ assert.doesNotMatch(html, /action:'issue'|action:'consume'|SUPABASE_SERVICE_ROLE
 
 assert.ok(html.includes('id="ciTitle"'));
 assert.ok(html.includes('id="tasksTitle"'));
+assert.ok(html.includes('id="auditTitle"'));
+assert.ok(html.includes('id="refreshAudit"'));
+assert.ok(html.includes("invoke({action:'audit'})"));
+assert.ok(html.includes("title.textContent=String(event.type)"));
+assert.ok(html.includes("data.audit.sources[0]?.fetchedAt"));
+
 assert.ok(html.includes('id="tasksScope"'));
 assert.ok(html.includes("repository_task_plan_configuration_only"));
 assert.ok(html.includes('id="refreshTasks"'));
