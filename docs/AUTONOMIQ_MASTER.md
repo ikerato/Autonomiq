@@ -16471,3 +16471,6 @@ Continuando la auditoría de autenticación iniciada en `d8f88beaa4ce8bb0e2a6012
 
 Se añadió una prueba Deno a `supabase/functions/_shared/owner_approval_handler_test.ts` que recorre los siete read models privados (`list`, `inspect`, `ci`, `tasks`, `audit`, `agent`, `roadmap`) con un usuario autenticado sin membresía `platform_owner` activa. Cada acción debe devolver 403 y la única consulta permitida debe ser la comprobación de `platform_memberships`; se prohíbe acceder antes a propuestas, auditoría, políticas, tareas o fuentes externas. Commit: `ef4842c3a23a908f1f32aaca656eb47a8bf89b51`. El test está guardado en la rama, pero todavía no hay una ejecución de CI asociada visible; no marcarlo PASS.
 
+
+
+**Actualización CI del test de autorización:** GitHub ya ha creado el run `52872657802` para el commit `ef4842c3a23a908f1f32aaca656eb47a8bf89b51`. Está en progreso. `static-checks` todavía no ha llegado a `Run Edge Function security unit tests`, por lo que la nueva prueba de siete read models aún no tiene resultado. Los workflows de despliegue Resend a AUTONOMIQ-TEST aparecen `skipped`; no se ha desplegado nada.
