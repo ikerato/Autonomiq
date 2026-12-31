@@ -11,6 +11,7 @@ const roadmap = JSON.parse(fs.readFileSync(".github/autonomiq-development-roadma
 const playbook = fs.readFileSync("docs/DEVELOPMENT_AGENT_EXECUTION_PLAYBOOK.md", "utf8");
 
 assert.match(workflow, /workflow_call:/);
+assert.match(workflow, /workflow_dispatch:/);
 assert.match(workflow, /contents:\s*read/);
 assert.match(workflow, /id-token:\s*write/);
 assert.doesNotMatch(workflow, /contents:\s*write|pull-requests:\s*write|deployments:\s*write|secrets:/);
