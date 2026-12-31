@@ -28,6 +28,8 @@ assert.doesNotMatch(html, /action:'issue'|action:'consume'|SUPABASE_SERVICE_ROLE
 
 assert.ok(html.includes('id="ciTitle"'));
 assert.ok(html.includes('id="tasksTitle"'));
+assert.ok(html.includes('id="tasksScope"'));
+assert.ok(html.includes("repository_task_plan_configuration_only"));
 assert.ok(html.includes('id="refreshTasks"'));
 assert.ok(html.includes("invoke({action:'tasks'})"));
 assert.ok(html.includes("title.textContent=String(task.id)"));
