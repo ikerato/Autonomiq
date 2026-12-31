@@ -85,13 +85,15 @@ async function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2
     status: "awaiting_owner_review", record_payload: reorderObjectKeys(record),
   };
 }
-async function fixture(options: { enabled?: boolean; user?: boolean; authError?: boolean; memberError?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
+async function fixture(options: { enabled?: boolean; user?: boolean; authError?: boolean; memberError?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; decision?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
   const values = { ...baseEnv, ...(options.env ?? {}) };
   if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
   const calls: string[] = [];
   let issuedArgs: Record<string, unknown> | null = null;
   let consumedArgs: Record<string, unknown> | null = null;
   let consumed = false;
+  let decisionData: Record<string, unknown> | null = null;
+  let decisionArgs: Record<string, unknown> | null = null;
   let reviewData = await makeReviewRow(options.invalidReview ? { ...proposal, branch: "main" } : proposal);
   const deps = {
     env: (name: string) => values[name],
@@ -108,7 +110,9 @@ async function fixture(options: { enabled?: boolean; user?: boolean; authError?:
           ? { data: options.member === false ? null : { user_id: ownerId }, error: options.memberError ? new Error("membership lookup unavailable") : null }
           : table === "platform_development_proposal_reviews"
             ? { data: options.review === false ? null : reviewData, error: null }
-            : { data: options.task === false ? { task_id: proposal.taskId, status: "blocked",
+            : table === "platform_development_proposal_review_decisions"
+              ? { data: decisionData, error: null }
+              : { data: options.task === false ? { task_id: proposal.taskId, status: "blocked",
                 repository: proposal.repository, branch: proposal.branch,
                 allowed_paths: ["scripts/development-agent/"] } : {
                 task_id: proposal.taskId, status: "pending", repository: proposal.repository,
@@ -120,15 +124,24 @@ async function fixture(options: { enabled?: boolean; user?: boolean; authError?:
         issuedArgs = args;
         if (name === "consume_platform_approval_nonce") {
           consumedArgs = args;
-          if (options.consume === false || consumed) return { data: false, error: null };
+          if (options.consume === false || consumed || decisionData) return { data: false, error: null };
           consumed = true;
+          return { data: true, error: null };
+        }
+        if (name === "decide_platform_development_proposal_review") {
+          decisionArgs = args;
+          if (options.decision === false || decisionData) return { data: false, error: null };
+          decisionData = {
+            decision_id: "synthetic-decision", review_id: args.p_review_id,
+            decision: args.p_decision, reason: args.p_reason, decided_at: new Date(1800000000000).toISOString(),
+          };
           return { data: true, error: null };
         }
         return { data: options.issue === false ? false : true, error: null };
       },
     }) as any,
   };
-  return { deps, calls, getIssuedArgs: () => issuedArgs, getConsumedArgs: () => consumedArgs, setReview: async (value: any, hash?: string) => { reviewData = await makeReviewRow(value, hash); } };
+  return { deps, calls, getIssuedArgs: () => issuedArgs, getConsumedArgs: () => consumedArgs, getDecisionArgs: () => decisionArgs, setReview: async (value: any, hash?: string) => { reviewData = await makeReviewRow(value, hash); } };
 }
 Deno.test("platform owner approval is disabled unless explicitly enabled", async () => {
   const f = await fixture({ enabled: false });
@@ -379,4 +392,56 @@ Deno.test("platform owner approval reports ledger issuance conflicts without ret
   const f = await fixture({ issue: false });
   const response = await createOwnerApprovalHandler(f.deps as any)(request());
   assert(response.status === 409, "duplicate or failed issuance must be rejected");
+});
+
+
+Deno.test("platform owner can reject an awaiting proposal without mutating its signed review", async () => {
+  const f = await fixture();
+  const handler = createOwnerApprovalHandler(f.deps as any);
+  const response = await handler(request({
+    action: "reject", reviewId: "REV-AGENT-001", reason: "The proposed change is outside the approved scope.",
+  }));
+  const body = await response.json();
+  const args = f.getDecisionArgs();
+  assert(response.status === 200 && body.status === "rejected" && body.decisionRecorded === true,
+    "owner rejection should be recorded");
+  assert(args?.p_owner_user_id === ownerId && args?.p_review_id === "REV-AGENT-001" &&
+    args?.p_task_id === proposal.taskId && args?.p_decision === "rejected" &&
+    args?.p_reason === "The proposed change is outside the approved scope.",
+    "decision RPC must bind authenticated owner, exact review/task and bounded reason");
+  assert(body.executionAllowed === false && body.sideEffectsPerformed === false,
+    "rejection must not execute code or create side effects");
+});
+
+Deno.test("platform owner can withdraw an awaiting proposal and cannot decide it twice", async () => {
+  const f = await fixture();
+  const handler = createOwnerApprovalHandler(f.deps as any);
+  const first = await handler(request({
+    action: "withdraw", reviewId: "REV-AGENT-001", reason: "Owner withdrew this proposal from review.",
+  }));
+  assert(first.status === 200, "owner withdrawal should be recorded");
+  const second = await handler(request({
+    action: "reject", reviewId: "REV-AGENT-001", reason: "Attempt a second terminal decision.",
+  }));
+  assert(second.status === 409, "a review with a terminal decision cannot be decided again");
+});
+
+Deno.test("platform owner rejects malformed terminal decision requests before private data access", async () => {
+  const f = await fixture();
+  const response = await createOwnerApprovalHandler(f.deps as any)(request({
+    action: "reject", reviewId: "REV-AGENT-001", reason: "short",
+  }));
+  assert(response.status === 400 && f.calls.length === 0,
+    "short decision reasons must be rejected before membership or proposal reads");
+});
+
+Deno.test("platform owner cannot issue or consume an approval after a terminal decision", async () => {
+  const f = await fixture();
+  const handler = createOwnerApprovalHandler(f.deps as any);
+  const reject = await handler(request({
+    action: "reject", reviewId: "REV-AGENT-001", reason: "Reject this proposal before approval.",
+  }));
+  assert(reject.status === 200, "fixture rejection should be recorded");
+  const issue = await handler(request({ action: "issue", reviewId: "REV-AGENT-001" }));
+  assert(issue.status === 409, "terminally rejected review cannot receive a new approval");
 });
