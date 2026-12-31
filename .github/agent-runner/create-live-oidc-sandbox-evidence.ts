@@ -36,7 +36,7 @@ async function requestOidcToken(): Promise<string> {
       pathShapeAllowed: url.pathname.startsWith("/") && !url.pathname.startsWith("//"),
     }));
   }
-  url.searchParams.set("audience", EXPECTED.audience);
+  url.searchParams.set("audience", EXPECTED_BASE.audience);
   const response = await fetch(url, {
     method: "GET",
     redirect: "error",
