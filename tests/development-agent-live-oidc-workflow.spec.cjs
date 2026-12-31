@@ -12,6 +12,7 @@ const playbook = fs.readFileSync("docs/DEVELOPMENT_AGENT_EXECUTION_PLAYBOOK.md",
 
 assert.match(workflow, /workflow_call:/);
 assert.match(workflow, /workflow_dispatch:/);
+assert.ok(workflow.includes("github.event_name == 'push' || github.event_name == 'workflow_dispatch'"), "workflow must support both reusable push proof and direct manual dispatch");
 assert.match(workflow, /contents:\s*read/);
 assert.match(workflow, /id-token:\s*write/);
 assert.doesNotMatch(workflow, /contents:\s*write|pull-requests:\s*write|deployments:\s*write|secrets:/);
