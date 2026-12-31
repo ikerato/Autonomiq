@@ -33,7 +33,7 @@ assert.ok(html.includes('id="auditTitle"'));
 assert.ok(html.includes('id="agentTitle"'));
 assert.ok(html.includes('id="roadmapTitle"'));
 assert.ok(html.includes('name="robots" content="noindex,nofollow"'));
-assert.doesNotMatch(appHtml, /owner-control\\.html/i);
+assert.doesNotMatch(appHtml, /owner-control\.html/i);
 assert.ok(html.includes("let lang='es',session=null,ownerVerified=false"));
 assert.ok(html.includes("setPrivilegedControls(false)"));
 assert.ok(html.includes("await refresh();return ownerVerified"));
