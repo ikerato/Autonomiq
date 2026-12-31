@@ -16550,3 +16550,14 @@ El harness ahora comprueba además: rechazo de path fuera de allowlist, transici
 Commits de harness/CI: `74d195054281548fb46e7028f43635ac766e7aa7`, `c55ec1f2bafecc45d200c791ad42b060e2a537df`, `3f32dc9372e5ba7a7df5caac68a5cc2f7ea8e0d1`, `42195e7fabe03c41cc22a159bc8ad98de1dce55a`, `fa5c9d5884b718e9f22398a5d9778e33d18c16f1`, `f8ada7f79591e497dd32fd4212edebb9d3aaee40`.
 
 CI #1894, run `52875770176`, se ha iniciado automáticamente al hacer push en la rama; no hace falta que el propietario pulse Run workflow. El smoke de AUTONOMIQ-TEST terminó SUCCESS; los tests autenticados opcionales de Resend, preferencias y Gemini fueron SKIPPED, sin llamadas a esos servicios. Los jobs estáticos y PostgreSQL local seguían en curso al registrar esta nota. No declarar aún la nueva migración ni las carreras como verificadas. Deploy workflows relacionados aparecen SKIPPED; sin cambios en TEST ni producción. 
+
+
+## 2026-12-31 — resultado CI #1894 y actualización de pgTAP
+
+CI #1894, run `52875770176`, terminó: `static-checks` SUCCESS, `deployed-test-smoke` SUCCESS y `resend-postgres-isolated` FAILURE. Dentro de PostgreSQL local:
+- `supabase db reset` aplicó correctamente todas las migraciones, incluida `202612310001_atomic_owner_approval_eligibility.sql`.
+- Stripe webhook concurrency, WhatsApp inbound concurrency, automation worker concurrency y AI usage ledger concurrency: SUCCESS.
+- **Owner approval nonce concurrency/isolation: SUCCESS**, incluyendo replay, cross-owner, tarea bloqueada, review stale, path no permitido y carrera concurrente de cambio de tarea.
+- Después falló el conjunto pgTAP `platform_owner_approval_nonces.test.sql` porque todavía comprobaba y llamaba a la firma antigua de cuatro argumentos. La migración nueva elimina intencionadamente esa firma. No es un fallo del nuevo RPC: es un test de regresión desactualizado.
+
+Se actualizó `supabase/tests/platform_owner_approval_nonces.test.sql` para comprobar la firma nueva de siete argumentos, privilegios y un fixture sintético válido de tarea/review; los casos de consumo y replay pasan ahora review_id/task_id/path. Commit: `3db46504d168323cbfaab5deb9c0207c2a1eda83`. Se ha disparado CI #1895, run `52876070339`; aún pendiente de resultado. Deploy workflows relacionados quedaron SKIPPED. Sin migraciones remotas, deployments, llamadas Gemini ni cambios de producción.
