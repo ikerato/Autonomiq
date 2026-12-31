@@ -418,7 +418,7 @@ Deno.test("roadmap read model returns bounded phase summaries with source digest
     body.roadmap.phases[0].status === "in_progress", "roadmap phases are summarized");
   assert(body.roadmap.currentVerifiedState.executionAllowed === false &&
     body.roadmap.currentVerifiedState.taskQueueEnabled === false &&
-    body.roadmap.lastSuccessfulCiRun === undefined, "safety controls remain explicit and no extra fields leak");
+    body.roadmap.currentVerifiedState.lastSuccessfulCiRun === 1850, "safety controls remain explicit and no extra fields leak");
   assert(body.roadmap.source.type === "github_raw_content" &&
     /^[a-f0-9]{64}$/.test(body.roadmap.source.sha256) &&
     body.roadmap.source.fetchedAt === 1800000000000 &&
