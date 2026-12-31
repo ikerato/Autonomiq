@@ -250,12 +250,15 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       return respond({ error: "Authentication required" }, 401);
     }
     const body = await readBody(request);
-    if (!body || !["list", "inspect", "issue", "consume", "ci", "tasks", "audit", "agent", "roadmap"].includes(String(body.action)) ||
+    if (!body || !["list", "inspect", "issue", "consume", "reject", "withdraw", "ci", "tasks", "audit", "agent", "roadmap"].includes(String(body.action)) ||
         (["list", "ci", "tasks", "audit", "agent", "roadmap"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
         (!["list", "ci", "tasks", "audit", "agent", "roadmap"].includes(String(body.action)) && (typeof body.reviewId !== "string" ||
           !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId))) ||
         (["inspect", "issue"].includes(String(body.action)) && (Object.keys(body).length !== 2 ||
           Object.keys(body).some((key) => !["action", "reviewId"].includes(key)))) ||
+        (["reject", "withdraw"].includes(String(body.action)) && (Object.keys(body).length !== 3 ||
+          Object.keys(body).some((key) => !["action", "reviewId", "reason"].includes(key)) ||
+          typeof body.reason !== "string" || body.reason.trim().length < 8 || body.reason.length > 500)) ||
         (body.action === "consume" && (Object.keys(body).length !== 3 ||
           Object.keys(body).some((key) => !["action", "reviewId", "approval"].includes(key)) ||
           !Object.prototype.hasOwnProperty.call(body, "approval")))) {
@@ -717,25 +720,46 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       }
 
       if (body.action === "list") {
-        const { data: rows, error: listError } = await admin.from("platform_development_proposal_reviews")
-          .select("review_id, task_id, repository, branch, base_sha, path, status, created_at")
-          .eq("repository", REPOSITORY).eq("branch", BRANCH)
-          .eq("status", "awaiting_owner_review").order("created_at", { ascending: false }).limit(50);
-        if (listError || !Array.isArray(rows)) {
+        const [reviewResult, decisionResult] = await Promise.all([
+          admin.from("platform_development_proposal_reviews")
+            .select("review_id, task_id, repository, branch, base_sha, path, status, created_at")
+            .eq("repository", REPOSITORY).eq("branch", BRANCH)
+            .order("created_at", { ascending: false }).limit(50),
+          admin.from("platform_development_proposal_review_decisions")
+            .select("review_id, decision, reason, decided_at")
+            .order("decided_at", { ascending: false }).limit(100),
+        ]);
+        if (reviewResult.error || decisionResult.error ||
+            !Array.isArray(reviewResult.data) || !Array.isArray(decisionResult.data)) {
           return respond({ error: "Proposal review list is temporarily unavailable" }, 503);
         }
-        const reviews = rows.filter((row) =>
+        const decisions = new Map<string, any>();
+        for (const decision of decisionResult.data) {
+          if (!decision || typeof decision.review_id !== "string" ||
+              !["rejected", "withdrawn"].includes(decision.decision) ||
+              typeof decision.reason !== "string" || typeof decision.decided_at !== "string") {
+            return respond({ error: "Proposal decision data failed validation" }, 503);
+          }
+          decisions.set(decision.review_id, decision);
+        }
+        const reviews = reviewResult.data.filter((row) =>
           row && typeof row.review_id === "string" && /^REV-[A-Z0-9-]{3,48}$/.test(row.review_id) &&
-          typeof row.task_id === "string" && /^DEVAGENT-[A-Z0-9-]{3,48}$/.test(row.task_id) &&
+          typeof row.task_id === "string" && /^DEVAGENT-[A-Z0-9-]{1,48}$/.test(row.task_id) &&
           row.repository === REPOSITORY && row.branch === BRANCH &&
           typeof row.base_sha === "string" && SHA40.test(row.base_sha) &&
           safePath(row.path) && row.status === "awaiting_owner_review" &&
           typeof row.created_at === "string"
-        ).map((row) => ({
-          reviewId: row.review_id, taskId: row.task_id, repository: row.repository,
-          branch: row.branch, baseSha: row.base_sha, path: row.path,
-          status: row.status, createdAt: row.created_at,
-        }));
+        ).map((row) => {
+          const decision = decisions.get(row.review_id);
+          return {
+            reviewId: row.review_id, taskId: row.task_id, repository: row.repository,
+            branch: row.branch, baseSha: row.base_sha, path: row.path,
+            status: decision ? decision.decision : row.status,
+            decisionReason: decision?.reason ?? null,
+            decidedAt: decision?.decided_at ?? null,
+            createdAt: row.created_at,
+          };
+        });
         return respond({ success: true, reviews, limit: 50, executionAllowed: false,
           approvalIssued: false, sideEffectsPerformed: false });
       }
