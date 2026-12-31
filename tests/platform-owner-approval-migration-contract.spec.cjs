@@ -94,8 +94,8 @@ assert.ok(decisions.includes("on conflict (review_id) do nothing") &&
   decisions.includes("return v_inserted = 1"),
   "one terminal decision per review must be enforced atomically");
 assert.match(noncePrivileges, /revoke all on table public\.platform_approval_nonces[\s\S]*?from public, anon, authenticated, service_role/);
-assert.match(noncePrivileges, /grant select on table public\\.platform_approval_nonces to service_role/);
-assert.doesNotMatch(noncePrivileges, /grant (?:insert|update|delete)|grant select,\\s*insert|grant select,\\s*update/,
+assert.match(noncePrivileges, /grant select on table public\.platform_approval_nonces to service_role/);
+assert.doesNotMatch(noncePrivileges, /grant (?:insert|update|delete)|grant select,\s*insert|grant select,\s*update/,
   "nonce ledger must not expose direct DML grants, even to service_role");
 assert.match(noncePrivileges, /do not purge automatically/);
 
