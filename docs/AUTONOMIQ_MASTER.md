@@ -16465,3 +16465,9 @@ Continuando la auditoría de autenticación iniciada en `d8f88beaa4ce8bb0e2a6012
 
 
 **Actualización de verificación:** el workflow disparado por el commit final de test `507fb72b702e6257e72393b2c69889d99fed11ab` ya está visible en GitHub (run `52872526058`). En `static-checks`, los tres pasos de owner control —aprobación sin ejecución, índice de revisiones solo para owner y contrato UI privado— terminaron SUCCESS, incluyendo el nuevo contrato ampliado. `deployed-test-smoke` también SUCCESS. El workflow global y `resend-postgres-isolated` siguen en progreso; no declarar CI completa todavía.
+
+
+## 2026-12-31 — Owner Control Plane: autorización antes de todos los read models
+
+Se añadió una prueba Deno a `supabase/functions/_shared/owner_approval_handler_test.ts` que recorre los siete read models privados (`list`, `inspect`, `ci`, `tasks`, `audit`, `agent`, `roadmap`) con un usuario autenticado sin membresía `platform_owner` activa. Cada acción debe devolver 403 y la única consulta permitida debe ser la comprobación de `platform_memberships`; se prohíbe acceder antes a propuestas, auditoría, políticas, tareas o fuentes externas. Commit: `ef4842c3a23a908f1f32aaca656eb47a8bf89b51`. El test está guardado en la rama, pero todavía no hay una ejecución de CI asociada visible; no marcarlo PASS.
+
