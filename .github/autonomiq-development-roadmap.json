@@ -30,7 +30,7 @@
     "liveGitHubOidc": "same_run_push_reusable_workflow_oidc_verified_live_in_CI_1694; separate_manual_workflow_dispatch_not_verified",
     "developmentAgentWorkflow": "same_run_live_push_proof_success_CI_1694_with_caller_callee_identity_binding; manual_dispatch_separate",
     "taskQueueEnabled": false,
-    "ownerControlPlane": "all read-only OCP models plus server-verified owner UI gate and no public navigation passed CI 1863; console remains undeployed and owner provisioning/deployment require explicit authorization",
+    "ownerControlPlane": "all read-only OCP models and server-verified owner UI gate passed CI 1863; TEST deployment checklist prepared; remote migrations, owner provisioning, secrets and deployment remain unauthorized",
     "proposalGeneration": "offline_contract_only_no_model_calls",
     "proposalWorkspace": "temporary_workspace_and_readonly_docker_validation",
     "automaticRepositoryWrites": false,
@@ -1182,7 +1182,7 @@
         "No fake statuses or inert buttons"
       ],
       "ownerGate": "Requires platform_owner identity and server-side read-only endpoints; no browser privilege.",
-      "progressNote": "All read-only models (proposal list/inspect, CI, task plan, audit, agent controls, roadmap) and initial server-side owner verification gate passed CI #1863 (3/3 required jobs). Console has noindex and no customer-facing link. It remains undeployed; owner provisioning, remote migrations and TEST deployment require explicit authorization."
+      "progressNote": "All read-only models and server-verified owner UI gate passed CI #1863 (3/3 required jobs). TEST deployment checklist is prepared. No owner identity, secrets, feature flag, remote migration or deployment has been changed; explicit authorization is required."
     },
     {
       "id": "OCP-02",
@@ -1414,5 +1414,5 @@
     "onCIOrSecurityFailure": "inspect_logs_fix_in_branch_and_rerun",
     "onAmbiguousState": "fail_closed_and_report"
   },
-  "safeNextStep": "Prepare a TEST-only owner provisioning and deployment checklist. Do not provision platform_owner, run remote migrations, deploy the Edge Function/page, link the console or change production without explicit owner authorization."
+  "safeNextStep": "Review docs/OWNER_CONTROL_PLANE_TEST_DEPLOYMENT_CHECKLIST.md. Wait for explicit owner authorization before remote migration inspection/application, platform_owner provisioning, secret configuration, flag activation or AUTONOMIQ-TEST deployment."
 }
