@@ -429,3 +429,12 @@ La acción `roadmap` lee el JSON del roadmap desde la rama fijada, con timeout y
 La UI muestra la vista con `textContent`; no existen acciones de edición ni ejecución. Tests Deno, contrato UI, validación de navegador, PostgreSQL aislado y smoke TEST pasaron en CI #1858 (`52869476365`, código `5160293f9633523a9a8779bfc2284ee4dab059a8`), 3/3 jobs obligatorios SUCCESS. Todos los read models previstos (CI, task plan, audit, agent controls y roadmap) están implementados en la rama y cubiertos por CI.
 
 Pendiente antes de uso real: revisar autenticación/navegación privada y decidir owner provisioning, migraciones remotas y despliegue. La consola no está desplegada; no hay ejecución habilitada.
+
+
+## Gate de propietario en la UI — validado en CI #1863 (2026-12-31)
+
+La página incluye `noindex,nofollow` y no se enlaza desde `index.html`. Al cargar, obtiene la sesión local únicamente como requisito preliminar; mantiene todos los controles deshabilitados y consulta `action=list` en servidor. Solo después de que el endpoint confirme una membresía activa `platform_owner` habilita los botones. El servidor vuelve a validar sesión/membresía en cada acción; el booleano de UI no es una frontera de seguridad. Ante 401/403/503, los controles se deshabilitan. No hay claves service-role ni signing key en el navegador.
+
+Contrato de UI y navegador pasaron en CI #1863 (`52870681981`, código `90cafbe4428691d8e691665e9ab7305092da9da4`), 3/3 jobs obligatorios SUCCESS. La página no está desplegada ni enlazada; el test de navegación asegura que no aparece en la interfaz cliente.
+
+Pendiente: autorización para provisionar identidad `platform_owner`, aplicar migraciones remotas y desplegar en AUTONOMIQ-TEST. No se debe realizar ninguno de esos pasos automáticamente.
