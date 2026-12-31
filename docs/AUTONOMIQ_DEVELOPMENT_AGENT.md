@@ -60,7 +60,7 @@ La consola `owner-control.html` es privada y de solo lectura. La vista de propue
 
 Se ha añadido la acción `ci` al endpoint de propietario. Consulta la API pública de GitHub Actions para el repositorio y la rama de trabajo, limita el resultado a cinco ejecuciones, aplica timeout y límite de respuesta, normaliza los campos y devuelve fuente y frescura. No necesita token GitHub y no expone secretos. La UI representa los datos con `textContent` y enlaces HTTPS de GitHub.
 
-Este incremento está pendiente de validación en CI #1820 (run `52866527237`, código HEAD `d22022a20759cb326472cad25ef4f9bec95d2793`). No declararlo validado hasta que terminen los tres jobs obligatorios.
+Este incremento pasó CI #1820 (run `52866527237`, código HEAD `d22022a20759cb326472cad25ef4f9bec95d2793`): 3/3 jobs obligatorios SUCCESS, incluidos Edge security unit tests, contrato de UI, validación de navegador, PostgreSQL aislado y smoke AUTONOMIQ-TEST. Los jobs opcionales OIDC/Sigstore se omitieron.
 
 Read models de estado del agente, tareas, auditoría y roadmap aún no están implementados. No deben añadirse datos simulados ni estados derivados de suposiciones.
 
