@@ -28,15 +28,19 @@ NONCE_REVIEW="$(printf 'f%.0s' {1..64})"
 APPROVAL_REVIEW="APR-NONCE-STATE-002"
 NONCE_RACE="$(printf '9%.0s' {1..64})"
 APPROVAL_RACE="APR-NONCE-STATE-003"
+NONCE_REVIEW_RACE="$(printf '8%.0s' {1..64})"
+APPROVAL_REVIEW_RACE="APR-NONCE-STATE-004"
 WORK="$(mktemp -d)"
 cleanup() {
   psql_local -c "drop trigger if exists test_pause_platform_approval_nonce_consume on public.platform_approval_nonces;" >/dev/null 2>&1 || true
   psql_local -c "drop function if exists public.test_pause_platform_approval_nonce_consume();" >/dev/null 2>&1 || true
-  psql_local -c "drop trigger if exists test_pause_platform_task_state_change on public.platform_development_tasks;" >/dev/null 2>&1 || true
+  psql_local -c "drop trigger if exists test_pause_platform_review_state_change on public.platform_development_proposal_reviews;
+  psql_local -c "drop function if exists public.test_pause_platform_review_state_change();" >/dev/null 2>&1 || true
+  psql_local -c "drop trigger if exists test_pause_platform_task_state_change on public.platform_development_tasks;"" >/dev/null 2>&1 || true
   psql_local -c "drop function if exists public.test_pause_platform_task_state_change();" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_proposal_reviews where review_id = 'REV-NONCE-RACE-001';" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_tasks where task_id = 'DEVAGENT-NONCE-RACE-001';" >/dev/null 2>&1 || true
-  psql_local -c "delete from public.platform_approval_nonces where approval_id in ('$APPROVAL','APR-NONCE-STATE-001','APR-NONCE-STATE-002','APR-NONCE-STATE-003');" >/dev/null 2>&1 || true
+  psql_local -c "delete from public.platform_approval_nonces where approval_id in ('$APPROVAL','APR-NONCE-STATE-001','APR-NONCE-STATE-002','APR-NONCE-STATE-003','APR-NONCE-STATE-004');" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_memberships where user_id in ('$OWNER_A','$OWNER_B');" >/dev/null 2>&1 || true
   psql_local -c "delete from auth.users where id in ('$OWNER_A','$OWNER_B');" >/dev/null 2>&1 || true
   rm -rf "$WORK"
@@ -200,6 +204,68 @@ psql_local -c "update public.platform_development_proposal_reviews set status='s
 STALE_REVIEW="$(consume_nonce "$NONCE_REVIEW" "$APPROVAL_REVIEW")"
 if [[ "$STALE_REVIEW" != "f" ]]; then echo "Stale review was allowed to consume approval: $STALE_REVIEW" >&2; exit 1; fi
 psql_local -c "update public.platform_development_proposal_reviews set status='awaiting_owner_review', record_payload=jsonb_set(record_payload,'{status}','\"awaiting_owner_review\"'::jsonb) where review_id='$REVIEW';" >/dev/null
+
+# A path outside the locked task's allowlist must not consume a valid nonce.
+issue_nonce "$NONCE_REVIEW_RACE" "$APPROVAL_REVIEW_RACE"
+WRONG_PATH="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.consume_platform_approval_nonce(
+ '$OWNER_A',decode('$NONCE_REVIEW_RACE','hex'),'$APPROVAL_REVIEW_RACE',
+ '$PROPOSAL_HASH','$REVIEW','$TASK','docs/not-allowed.md'
+);
+commit;
+SQL
+)"
+if [[ "$WRONG_PATH" != "f" ]]; then echo "Unapproved path was allowed to consume approval: $WRONG_PATH" >&2; exit 1; fi
+
+# Race: a review transition obtains the row lock first. Consumption must wait,
+# observe the committed stale state, and leave the nonce unconsumed.
+psql_local <<SQL
+create or replace function public.test_pause_platform_review_state_change()
+returns trigger language plpgsql as \$\$
+begin
+  if old.review_id = '$REVIEW' and old.status = 'awaiting_owner_review' and new.status = 'stale' then
+    perform pg_sleep(2);
+  end if;
+  return new;
+end;
+\$\$;
+create trigger test_pause_platform_review_state_change
+before update on public.platform_development_proposal_reviews
+for each row execute function public.test_pause_platform_review_state_change();
+SQL
+psql_named autonomiq-review-state-change >"$WORK/review.out" 2>"$WORK/review.err" <<SQL &
+begin;
+update public.platform_development_proposal_reviews
+set status='stale', record_payload=jsonb_set(record_payload,'{status}','\\"stale\\"'::jsonb)
+where review_id='$REVIEW';
+commit;
+SQL
+REVIEW_PID=$!
+REVIEW_READY=0
+for _ in $(seq 1 100); do
+  ACTIVE="$(psql_local -c "select count(*) from pg_stat_activity where application_name='autonomiq-review-state-change' and wait_event='PgSleep';")"
+  if [[ "$ACTIVE" == "1" ]]; then REVIEW_READY=1; break; fi
+  sleep 0.05
+done
+if [[ "$REVIEW_READY" != "1" ]]; then
+  cat "$WORK/review.err" >&2
+  echo "Concurrent review state transition did not reach its deliberate lock pause." >&2
+  kill "$REVIEW_PID" >/dev/null 2>&1 || true
+  wait "$REVIEW_PID" >/dev/null 2>&1 || true
+  exit 1
+fi
+REVIEW_RACE_RESULT="$(consume_nonce "$NONCE_REVIEW_RACE" "$APPROVAL_REVIEW_RACE")"
+wait "$REVIEW_PID" || { cat "$WORK/review.err" >&2; exit 1; }
+REVIEW_RACE_CONSUMED="$(psql_local -c "select count(*) from public.platform_approval_nonces where approval_id='$APPROVAL_REVIEW_RACE' and consumed_at is not null;")"
+if [[ "$REVIEW_RACE_RESULT" != "f" || "$REVIEW_RACE_CONSUMED" != "0" ]]; then
+  echo "Review-state race failed: consume='$REVIEW_RACE_RESULT', consumed='$REVIEW_RACE_CONSUMED'." >&2
+  exit 1
+fi
+psql_local -c "drop trigger if exists test_pause_platform_review_state_change on public.platform_development_proposal_reviews;" >/dev/null
+psql_local -c "drop function if exists public.test_pause_platform_review_state_change();" >/dev/null
 
 # Race: a task transition obtains the row lock first. Consumption must wait,
 # observe the committed blocked state, and leave the nonce unconsumed.
