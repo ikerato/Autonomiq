@@ -27,6 +27,13 @@ assert.match(html, /line\.textContent=label\+': '\+String\(value\?\?'unavailable
 assert.doesNotMatch(html, /action:'issue'|action:'consume'|SUPABASE_SERVICE_ROLE_KEY|PLATFORM_APPROVAL_SIGNING_KEY/);
 
 assert.ok(html.includes('id="ciTitle"'));
+assert.ok(html.includes('id="tasksTitle"'));
+assert.ok(html.includes('id="refreshTasks"'));
+assert.ok(html.includes("invoke({action:'tasks'})"));
+assert.ok(html.includes("title.textContent=String(task.id)"));
+assert.ok(html.includes("data.taskPlan.source.fetchedAt"));
+assert.ok(html.includes("data.taskPlan.source.staleAfterSeconds"));
+
 assert.ok(html.includes('id="refreshCi"'));
 assert.ok(html.includes("invoke({action:'ci'})"));
 assert.ok(html.includes("data.executionAllowed!==false"));
