@@ -95,6 +95,14 @@ begin
     return false;
   end if;
 
+  if exists (
+    select 1
+    from public.platform_development_proposal_review_decisions
+    where review_id = p_review_id
+  ) then
+    return false;
+  end if;
+
   update public.platform_approval_nonces
   set consumed_at = v_now
   where nonce_sha256 = p_nonce_sha256
