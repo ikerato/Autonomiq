@@ -38,7 +38,7 @@ begin
      or p_owner_user_id is null
      or p_review_id is null or p_review_id !~ '^REV-[A-Z0-9-]{3,48}$'
      or p_task_id is null or p_task_id !~ '^DEVAGENT-[A-Z0-9-]{1,48}$'
-     or p_decision not in ('rejected','withdrawn')
+     or p_decision is null or p_decision not in ('rejected','withdrawn')
      or p_reason is null or length(btrim(p_reason)) not between 8 and 500
   then
     return false;
