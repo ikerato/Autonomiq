@@ -250,9 +250,9 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       return respond({ error: "Authentication required" }, 401);
     }
     const body = await readBody(request);
-    if (!body || !["list", "inspect", "issue", "consume", "ci", "tasks", "audit"].includes(String(body.action)) ||
-        (["list", "ci", "tasks", "audit"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
-        (!["list", "ci", "tasks", "audit"].includes(String(body.action)) && (typeof body.reviewId !== "string" ||
+    if (!body || !["list", "inspect", "issue", "consume", "ci", "tasks", "audit", "agent"].includes(String(body.action)) ||
+        (["list", "ci", "tasks", "audit", "agent"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
+        (!["list", "ci", "tasks", "audit", "agent"].includes(String(body.action)) && (typeof body.reviewId !== "string" ||
           !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId))) ||
         (["inspect", "issue"].includes(String(body.action)) && (Object.keys(body).length !== 2 ||
           Object.keys(body).some((key) => !["action", "reviewId"].includes(key)))) ||
@@ -482,6 +482,138 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
                 fetchedAt, staleAfterSeconds: 300, limit: 25 },
               { type: "supabase_table", table: "platform_approval_nonces",
                 fetchedAt, staleAfterSeconds: 300, limit: 25 },
+            ],
+          },
+          executionAllowed: false, sideEffectsPerformed: false,
+        });
+      }
+
+      if (body.action === "agent") {
+        const fetchImpl = deps.fetchImpl ?? fetch;
+        const readRawJson = async (sourceUrl: string, maxBytes: number) => {
+          const upstream = await fetchImpl(sourceUrl, {
+            method: "GET",
+            headers: { Accept: "application/json", "User-Agent": "AUTONOMIQ-Owner-Control-Plane" },
+            signal: AbortSignal.timeout(8000),
+          });
+          if (!upstream.ok || !upstream.body) return null;
+          const reader = upstream.body.getReader();
+          const chunks: Uint8Array[] = [];
+          let total = 0;
+          try {
+            while (true) {
+              const part = await reader.read();
+              if (part.done) break;
+              total += part.value.byteLength;
+              if (total > maxBytes) { await reader.cancel(); return null; }
+              chunks.push(part.value);
+            }
+          } finally { reader.releaseLock(); }
+          const bytes = new Uint8Array(total);
+          let offset = 0;
+          for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+          try {
+            return {
+              payload: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
+              sha256: hex(new Uint8Array(await cryptoImpl.subtle.digest("SHA-256", bytes))),
+            };
+          } catch { return null; }
+        };
+        const taskUrl = "https://raw.githubusercontent.com/" + REPOSITORY + "/" +
+          BRANCH + "/.github/autonomiq-development-tasks.json";
+        const roadmapUrl = "https://raw.githubusercontent.com/" + REPOSITORY + "/" +
+          BRANCH + "/.github/autonomiq-development-roadmap.json";
+        const [taskSource, roadmapSource, taskResult, policyResult] = await Promise.all([
+          readRawJson(taskUrl, 16384),
+          readRawJson(roadmapUrl, 131072),
+          admin.from("platform_development_tasks")
+            .select("task_id, repository, branch, status, updated_at")
+            .eq("repository", REPOSITORY).eq("branch", BRANCH)
+            .order("updated_at", { ascending: false }).limit(50),
+          admin.from("platform_autonomy_policies")
+            .select("policy_id, status, issued_at, expires_at, revoked_at")
+            .eq("status", "active").order("issued_at", { ascending: false }).limit(10),
+        ]);
+        if (!taskSource || !roadmapSource || taskResult.error || policyResult.error ||
+            !Array.isArray(taskResult.data) || !Array.isArray(policyResult.data)) {
+          return respond({ error: "Agent control sources are temporarily unavailable" }, 503);
+        }
+        const taskPlan = taskSource.payload;
+        const roadmap = roadmapSource.payload;
+        const state = roadmap?.currentVerifiedState;
+        const invariants = state?.singleWorkerEnforcement?.invariants;
+        if (!taskPlan || taskPlan.version !== 1 || taskPlan.branch !== BRANCH ||
+            taskPlan.enabled !== false || taskPlan.maxTasksPerRun !== 1 ||
+            !Array.isArray(taskPlan.tasks) || !roadmap || roadmap.schemaVersion !== 1 ||
+            roadmap.workingBranch !== BRANCH || roadmap.repository !== REPOSITORY ||
+            !state || typeof state.taskQueueEnabled !== "boolean" ||
+            typeof state.queueEnabled !== "boolean" || typeof state.executionAllowed !== "boolean" ||
+            typeof state.automaticRepositoryWrites !== "boolean" ||
+            typeof state.productionDeployments !== "boolean" ||
+            typeof state.proposalGeneration !== "string" ||
+            !invariants || invariants.agentCount !== 1 || invariants.maxConcurrentModelCalls !== 1 ||
+            typeof invariants.modelCallsAllowed !== "boolean" ||
+            typeof invariants.queueEnabled !== "boolean" || typeof invariants.executionAllowed !== "boolean") {
+          return respond({ error: "Agent control configuration failed validation" }, 503);
+        }
+        const tasks = taskResult.data.map((row: any) => {
+          if (!row || typeof row.task_id !== "string" || !/^DEVAGENT-[A-Z0-9-]{1,48}$/.test(row.task_id) ||
+              row.repository !== REPOSITORY || row.branch !== BRANCH ||
+              !["pending", "blocked", "completed", "cancelled"].includes(row.status) ||
+              typeof row.updated_at !== "string" || !Number.isFinite(Date.parse(row.updated_at))) return null;
+          return { id: row.task_id, status: row.status, updatedAt: row.updated_at };
+        });
+        if (tasks.some((task: any) => task === null)) {
+          return respond({ error: "Agent task database state failed validation" }, 503);
+        }
+        const policies = policyResult.data.map((row: any) => {
+          if (!row || typeof row.policy_id !== "string" || !/^AUP-[A-F0-9]{32}$/.test(row.policy_id) ||
+              row.status !== "active" || typeof row.issued_at !== "string" ||
+              !Number.isFinite(Date.parse(row.issued_at)) || typeof row.expires_at !== "string" ||
+              !Number.isFinite(Date.parse(row.expires_at)) ||
+              (row.revoked_at !== null && (typeof row.revoked_at !== "string" ||
+                !Number.isFinite(Date.parse(row.revoked_at))))) return null;
+          return { expiresAt: row.expires_at, revokedAt: row.revoked_at };
+        });
+        if (policies.some((policy: any) => policy === null)) {
+          return respond({ error: "Agent policy database state failed validation" }, 503);
+        }
+        const taskPlanStatuses = new Map(taskPlan.tasks.map((task: any) => [task.id, task.status]));
+        const taskStatusDrift = tasks.some((task: any) => taskPlanStatuses.get(task.id) !== task.status) ||
+          taskPlan.tasks.some((task: any) => !tasks.some((dbTask: any) => dbTask.id === task.id));
+        const declaredControlsSafe = state.taskQueueEnabled === false && state.queueEnabled === false &&
+          state.executionAllowed === false && state.automaticRepositoryWrites === false &&
+          state.productionDeployments === false && state.proposalGeneration === "offline_contract_only_no_model_calls" &&
+          invariants.modelCallsAllowed === false && invariants.queueEnabled === false &&
+          invariants.executionAllowed === false && taskPlan.enabled === false;
+        const configurationDrift = !declaredControlsSafe || taskStatusDrift;
+        const now = (deps.now ?? Date.now)();
+        const activePolicies = policies.filter((policy: any) =>
+          policy.revokedAt === null && Date.parse(policy.expiresAt) > now).length;
+        return respond({
+          success: true,
+          agent: {
+            status: configurationDrift ? "configuration_drift_fail_closed" : "disabled_by_policy",
+            controls: {
+              taskQueueEnabled: state.taskQueueEnabled, taskPlanEnabled: taskPlan.enabled,
+              queueEnabled: state.queueEnabled, executionAllowed: false, modelCallsAllowed: false,
+              automaticRepositoryWrites: state.automaticRepositoryWrites,
+              productionDeployments: state.productionDeployments,
+              configuredAgentCount: invariants.agentCount,
+              maxConcurrentModelCalls: invariants.maxConcurrentModelCalls,
+              maxTasksPerRun: taskPlan.maxTasksPerRun,
+              proposalGeneration: state.proposalGeneration,
+            },
+            tasks, activePolicyCount: activePolicies, taskStatusDrift, configurationDrift,
+            sources: [
+              { type: "github_raw_content", name: "development_task_plan", url: taskUrl,
+                sha256: taskSource.sha256, fetchedAt: now, staleAfterSeconds: 900 },
+              { type: "github_raw_content", name: "development_roadmap", url: roadmapUrl,
+                sha256: roadmapSource.sha256, fetchedAt: now, staleAfterSeconds: 900 },
+              { type: "supabase_table", table: "platform_development_tasks",
+                fetchedAt: now, staleAfterSeconds: 300, limit: 50 },
+              { type: "supabase_table", table: "platform_autonomy_policies",
+                fetchedAt: now, staleAfterSeconds: 300, limit: 10 },
             ],
           },
           executionAllowed: false, sideEffectsPerformed: false,
