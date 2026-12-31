@@ -70,6 +70,13 @@ assert.match(coordinator, /started:\s*result\.started/);
 assert.match(coordinator, /canonical\(result\.envelope\)/);
 
 assert.match(edge, /verifyGitHubActionsOidcToken/);
+assert.match(edge, /expectedEventName/);
+assert.match(edge, /eventName: "workflow_dispatch"/);
+assert.match(edge, /CHECKS_WORKFLOW_REF/);
+assert.match(edge, /AGENT_WORKFLOW_REF/);
+assert.match(post, /GITHUB_EVENT_NAME/);
+assert.match(workflow, /GITHUB_EVENT_NAME: \$\{\{ github\.event_name \}\}/);
+
 assert.match(edge, /verifySandboxInspectionEvidence/);
 assert.match(edge, /verifySandboxSigstoreAttestation/);
 assert.match(edge, /negativeCases\.length > 12/);
