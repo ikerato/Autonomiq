@@ -16667,3 +16667,17 @@ CI run `52937403418` sobre el commit `6b1c41c241bfa707b9c60c1d828bc0bbdacd2d00`:
 - PostgreSQL local seguía ejecutándose; no marcar aún.
 
 Se actualizó `owner_ci_read_model_test.ts` con un evento de decisión sintético y se ajustó el orden temporal y la fuente adicional esperada (3 streams: reviews, approvals, decisions). Commit `903fb9a56759d3e42f8ecab591c0cd0a66e018bf`. CI nuevo run `52937628617` queued.
+
+
+## 2026-12-31 — nueva evidencia de CI del ledger de decisiones
+
+CI run `52937628617` (commit `903fb9a56759d3e42f8ecab591c0cd0a66e018bf`) ha confirmado:
+- AUTONOMIQ-TEST deployed smoke: SUCCESS.
+- Contrato estático de migración de nonce/decision ledger: SUCCESS.
+- Shell syntax del harness: SUCCESS.
+- Edge Function security unit tests: SUCCESS tras adaptar el fixture de auditoría.
+- Type-check de Edge Function source: SUCCESS.
+- Supabase local: migraciones aplicadas SUCCESS, incluyendo el nuevo ledger.
+- En el momento de registrar, los tests PostgreSQL reales de Stripe/WhatsApp/automation/AI y nonce aún estaban en ejecución; no se declara aún CI completo.
+
+La corrección del grant directo (commit `b408c16ce4a3a198b23c3036292cf0a6ccbbff9d`) está incluida en la base de CI y la migración ya aplicó localmente. Los tests pgTAP del nuevo ledger todavía deben pasar para cerrar.
