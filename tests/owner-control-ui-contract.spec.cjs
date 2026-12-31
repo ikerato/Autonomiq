@@ -30,6 +30,13 @@ assert.ok(html.includes('id="ciTitle"'));
 assert.ok(html.includes('id="tasksTitle"'));
 assert.ok(html.includes('id="auditTitle"'));
 assert.ok(html.includes('id="agentTitle"'));
+assert.ok(html.includes('id="roadmapTitle"'));
+assert.ok(html.includes('id="refreshRoadmap"'));
+assert.ok(html.includes("invoke({action:'roadmap'})"));
+assert.ok(html.includes("data.roadmap.currentVerifiedState"));
+assert.ok(html.includes("phase.progressNote"));
+assert.ok(html.includes("data.roadmap.source.fetchedAt"));
+
 assert.ok(html.includes('id="refreshAgent"'));
 assert.ok(html.includes("invoke({action:'agent'})"));
 assert.ok(html.includes("data.agent.configurationDrift"));
