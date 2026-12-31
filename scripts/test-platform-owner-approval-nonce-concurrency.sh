@@ -38,6 +38,10 @@ cleanup() {
   psql_local -c "drop function if exists public.test_pause_platform_review_state_change();" >/dev/null 2>&1 || true
   psql_local -c "drop trigger if exists test_pause_platform_task_state_change on public.platform_development_tasks;" >/dev/null 2>&1 || true
   psql_local -c "drop function if exists public.test_pause_platform_task_state_change();" >/dev/null 2>&1 || true
+  psql_local -c "drop trigger if exists test_pause_review_receipt_insert on public.platform_development_review_receipt_consumptions;" >/dev/null 2>&1 || true
+  psql_local -c "drop function if exists public.test_pause_review_receipt_insert();" >/dev/null 2>&1 || true
+  psql_local -c "delete from public.platform_development_proposal_review_decisions where review_id = 'REV-NONCE-RACE-001';" >/dev/null 2>&1 || true
+  psql_local -c "delete from public.platform_development_review_receipt_consumptions where review_id = 'REV-NONCE-RACE-001';" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_proposal_reviews where review_id = 'REV-NONCE-RACE-001';" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_tasks where task_id = 'DEVAGENT-NONCE-RACE-001';" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_approval_nonces where approval_id in ('$APPROVAL','APR-NONCE-STATE-001','APR-NONCE-STATE-002','APR-NONCE-STATE-003','APR-NONCE-STATE-004');" >/dev/null 2>&1 || true
