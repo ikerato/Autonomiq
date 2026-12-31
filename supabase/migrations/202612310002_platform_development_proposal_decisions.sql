@@ -16,7 +16,7 @@ create index if not exists platform_development_proposal_review_decisions_owner_
 
 alter table public.platform_development_proposal_review_decisions enable row level security;
 revoke all on table public.platform_development_proposal_review_decisions from public, anon, authenticated, service_role;
-grant select, insert on table public.platform_development_proposal_review_decisions to service_role;
+grant select on table public.platform_development_proposal_review_decisions to service_role;
 
 create or replace function public.decide_platform_development_proposal_review(
   p_owner_user_id uuid,
