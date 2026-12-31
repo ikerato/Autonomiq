@@ -17,6 +17,7 @@ set search_path = public, pg_temp
 as $function$
 declare
   inserted_nonce text;
+  inserted_review_id text;
 begin
   if p_nonce is null or p_nonce !~ '^[a-f0-9]{64}$'
      or p_record is null or jsonb_typeof(p_record) <> 'object' then
@@ -46,9 +47,13 @@ begin
     p_record->>'recordSha256',
     p_record->>'status',
     p_record
-  );
+  )
+  on conflict do nothing
+  returning review_id into inserted_review_id;
 
-  return true;
+  -- A valid, authenticated duplicate proposal still burns this request nonce.
+  -- Invalid records that violate constraints continue to roll back the subtransaction.
+  return inserted_review_id is not null;
 exception
   when unique_violation then
     return false;
