@@ -287,6 +287,55 @@ Deno.test("GitHub Actions OIDC verifier rejects malformed and oversized declared
 
 
 
+Deno.test("GitHub Actions OIDC verifier accepts only a direct workflow_dispatch identity without reusable-workflow claims", async () => {
+  const directExpected = {
+    ...expected,
+    eventName: "workflow_dispatch" as const,
+  };
+  const direct = await fixture({
+    event_name: "workflow_dispatch",
+    workflow_ref: expected.workflowRef,
+    workflow_sha: expected.sha,
+  });
+  const accepted = await verifyGitHubActionsOidcToken(direct.token, directExpected, {
+    fetchImpl: direct.fetchImpl,
+    now: () => now,
+  });
+  if (!accepted.verified || accepted.identity?.eventName !== "workflow_dispatch" ||
+      accepted.identity?.workflowRef !== expected.workflowRef ||
+      accepted.identity?.jobWorkflowRef !== undefined) {
+    throw new Error("direct manual dispatch must bind the agent workflow and omit reusable-workflow claims");
+  }
+
+  const unexpectedReusable = await fixture({
+    event_name: "workflow_dispatch",
+    workflow_ref: expected.workflowRef,
+    workflow_sha: expected.sha,
+    job_workflow_ref: "ikerato/Autonomiq/.github/workflows/other.yml@refs/heads/feature/auth-recovery-test",
+    job_workflow_sha: expected.sha,
+  });
+  const rejected = await verifyGitHubActionsOidcToken(unexpectedReusable.token, directExpected, {
+    fetchImpl: unexpectedReusable.fetchImpl,
+    now: () => now,
+  });
+  if (rejected.verified || rejected.reason !== "oidc_unexpected_reusable_workflow") {
+    throw new Error("direct dispatch carrying reusable-workflow claims must be rejected");
+  }
+
+  const wrongEvent = await fixture({
+    event_name: "push",
+    workflow_ref: expected.workflowRef,
+    workflow_sha: expected.sha,
+  });
+  const eventRejected = await verifyGitHubActionsOidcToken(wrongEvent.token, directExpected, {
+    fetchImpl: wrongEvent.fetchImpl,
+    now: () => now,
+  });
+  if (eventRejected.verified || eventRejected.reason !== "oidc_event_not_allowed") {
+    throw new Error("direct dispatch policy must reject a push event");
+  }
+});
+
 Deno.test("GitHub Actions OIDC verifier binds reusable caller and called workflow identities independently", async () => {
   const callerWorkflowRef = "ikerato/Autonomiq/.github/workflows/autonomiq-checks.yml@refs/heads/feature/auth-recovery-test";
   const calledWorkflowRef = expected.workflowRef;
