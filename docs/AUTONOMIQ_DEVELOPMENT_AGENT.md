@@ -119,3 +119,12 @@ Cambio en `owner-control.html`, commit `d8f88beaa4ce8bb0e2a60125f4278e5f37aad2a8
 **CI del cambio:** todavía no hay runs ni status checks visibles para el commit de código al momento de esta actualización. No afirmar PASS. Pendiente añadir pruebas automatizadas de expiración/revocación para todos los read models y verificar CI.
 
 Mantener la consola sin despliegue, `DEVAGENT-001` blocked, cola/worker apagados, cero llamadas de modelo y sin migraciones/secretos/producción. `main` sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+
+## Continuidad 2026-12-31 — pruebas del cierre de sesión en Owner Control Plane
+
+La auditoría continuó sobre el cambio de revocación local introducido en `owner-control.html` (commit `d8f88beaa4ce8bb0e2a60125f4278e5f37aad2a8`). Se añadieron aserciones al contrato automatizado `tests/owner-control-ui-contract.spec.cjs`: códigos 401/403/503, limpieza de `ownerVerified`, desactivación de controles y cobertura de los seis flujos secundarios. Commit final de test `507fb72b702e6257e72393b2c69889d99fed11ab`; la primera versión `fbb905ad4891dfb57f06e3fc1fe5a0a563dfa515` se corrigió inmediatamente por un escape de regex y no debe tomarse como versión final.
+
+CI #1868 seguía ejecutándose cuando se consultó: static-checks y resend-postgres-isolated en progreso, deployed-test-smoke SUCCESS, OIDC/Sigstore opcionales omitidos. Todavía no se había observado run asociado al commit final de test. Pendiente comprobar CI y no marcar el contrato como validado hasta que pase.
+
+Mantener la cola/worker apagados, sin llamadas de modelo, sin deploy/migraciones/secretos remotos y sin cambios en `main` (HEAD `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`).
