@@ -665,3 +665,8 @@ Correction to the previous record: run `53004594947` did NOT execute the nonce/r
 ### Positive attestation root cause identified and fixed (31-Dec-2026)
 
 The positive test failed because of a test-script bug, not the attestation RPC: the boolean result of `issue_platform_autonomy_policy` was assigned to `POSITIVE_POLICY`, overwriting the `AUP-...` policy ID with `t`; the next call therefore sent `t` as policy_id and the ledger correctly rejected it. Split the variables into `POSITIVE_POLICY_ID` and `POSITIVE_POLICY_RESULT`, and fixed the diagnostic message. Commits `ff06c33b020c9612de2924280868614c084e1ec1` and `a5f4b074fb0550b79184115dca1d74d77fe82480`. This is a statically identified correction, NOT yet CI-validated. Positive test remains pending until it runs against local Supabase. Its attestation is a synthetic SQL claims fixture, not a substitute for cryptographic OIDC/HMAC validation of the HTTP endpoint.
+
+
+### CI #53005880334 — policy/attestation valid; final issuance still fails
+
+The variable fix resolved the first failure: CI shows the persisted policy active with exact owner, commit and bounds; `record_platform_autonomy_runner_attestation` returns true (the script passes that stage). Remaining failure is in `consume_receipt_and_issue_execution_authorization`: it returns NULL and leaves no rows (`0|0`). Rollback remains PASS; static checks and smoke PASS; PostgreSQL job fails only at positive-path test. Added explicit task/review/policy/attestation precondition diagnostics before the RPC in commit `2450151d47e8713823f158848abd8c53be051cbd`. Next CI should identify the failing precondition. Do not change SQL logic until cause is identified. No enablement or deployment.
