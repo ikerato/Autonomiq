@@ -63,6 +63,21 @@ Deno.test("second execution approval rejects an invalid receipt signature before
   assert(!f.calls.some(x=>x.startsWith("select:platform_development_proposal_reviews")));
   assert(!f.calls.some(x=>x.startsWith("rpc:")));
 });
+Deno.test("second execution approval revalidates the canonical stored review record",async()=>{
+  const r=receipt();
+  const unsigned={...r};delete (unsigned as any).signature;
+  const cryptoKey=await crypto.subtle.importKey("raw",new TextEncoder().encode(key),
+    {name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  r.signature=Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",cryptoKey,
+    new TextEncoder().encode(JSON.stringify(unsigned)))),b=>b.toString(16).padStart(2,"0")).join("");
+  const f=deps();
+  const response=await createSecondExecutionApprovalHandler(f.dependencies as any)(
+    request({action:"authorize_execution",consumptionReceipt:r,reason:"approved isolated task"}));
+  assert(response.status===409);
+  assert(f.calls.some(x=>x.startsWith("select:platform_development_proposal_reviews")));
+  assert(!f.calls.some(x=>x.startsWith("select:platform_autonomy_policies")));
+  assert(!f.calls.some(x=>x.startsWith("rpc:")));
+});
 Deno.test("second execution approval rejects a receipt bound to another owner",async()=>{
   const r=receipt("22222222-2222-4222-8222-222222222222");
   const unsigned={...r};delete (unsigned as any).signature;
