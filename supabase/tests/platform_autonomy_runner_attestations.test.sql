@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(26);
+select plan(27);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at)
 values ('95000000-0000-4000-8000-000000000001','authenticated','authenticated','runner-attestation-owner@test.invalid','',now(),now(),now());
