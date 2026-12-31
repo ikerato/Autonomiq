@@ -620,3 +620,8 @@ Removed the failure window between two independent RPC calls. New migration `202
 ### Atomicity contract regex correction (31-Dec-2026)
 
 The first CI for the atomic migration (`52995138022`) found an over-escaped regular expression in the new JS contract test, not a SQL failure. `deno check`/Edge security suite passed 61/61 before the contract step; PostgreSQL local job was still running when inspected. Fixed the regexes using exact JS regex literals in commit `d663405e0702abfcb0d741d0994d19e58de0f9ba`. Await new CI for migration + contract + full PostgreSQL validation; do not mark PASS yet.
+
+
+### Second atomic contract adjustment (31-Dec-2026)
+
+Second CI (`52995536835`) found the contract regex expected a space after the comma in `coalesce(auth.role(),'')` and spaces in grants, while SQL uses compact formatting. Migration did not fail; the static contract failed on formatting. Replaced those checks with literal `includes` assertions in commit `e5eb6d1e96347df23d465d0623b0baef2c49f4d7`. Local PostgreSQL job was still running when inspected; final result pending. New CI pending.
