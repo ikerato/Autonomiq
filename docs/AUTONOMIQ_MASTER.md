@@ -17159,3 +17159,8 @@ La segunda ejecución (`53004055254`) reprodujo el rechazo de la attestation aun
 ### CI #53004594947 — bloqueo de infraestructura antes del test positivo (31-12-2026)
 
 Corrección del registro anterior: el run `53004594947` NO llegó a ejecutar el script de nonce/recibo. El job `resend-postgres-isolated` falló al iniciar Supabase local porque Docker no pudo enlazar `0.0.0.0:54322` (`address already in use`). Por tanto no hay resultado de diagnóstico de policy ni attestation en esa ejecución; la ruta positiva sigue sin validar. Static checks y smoke sí terminaron SUCCESS. No tocar el test por este fallo; primero conseguir una ejecución limpia de Supabase local. No deploys; endpoint sigue disabled y worker apagado.
+
+
+### Causa raíz de attestation positiva identificada y corregida (31-12-2026)
+
+La prueba positiva fallaba por un error del propio script, no por el RPC de atestación: el resultado booleano de `issue_platform_autonomy_policy` se guardaba sobre `POSITIVE_POLICY`, sobrescribiendo el ID `AUP-...` por el texto `t`; la llamada siguiente enviaba `t` como policy_id y el ledger la rechazaba correctamente. Se separaron `POSITIVE_POLICY_ID` y `POSITIVE_POLICY_RESULT`, y se corrigió el mensaje de diagnóstico. Commits `ff06c33b020c9612de2924280868614c084e1ec1` y `a5f4b074fb0550b79184115dca1d74d77fe82480`. Esto es una corrección identificada estáticamente; todavía NO está validada por CI. La prueba positiva sigue pendiente hasta ejecución real en Supabase local. La atestación de esta prueba es fixture sintética de claims SQL, no sustituye validación criptográfica OIDC/HMAC del endpoint HTTP.
