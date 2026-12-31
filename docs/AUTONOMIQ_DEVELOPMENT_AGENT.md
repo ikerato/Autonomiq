@@ -300,3 +300,12 @@ CI run `52937403418`: static contracts (incluidos migration y Owner Control Plan
 ## Continuidad 2026-12-31 — evidencia parcial CI del nuevo lifecycle
 
 CI run `52937628617`: static migration contract SUCCESS, shell syntax SUCCESS, Edge Function unit tests SUCCESS, Edge Function type-check SUCCESS, AUTONOMIQ-TEST smoke SUCCESS. Supabase local aplicó todas las migraciones SUCCESS, incluida la migración de decisiones append-only. PostgreSQL concurrency/pgTAP seguía in progress; esperar el resultado final antes de marcar bloque completo.
+
+
+## Continuidad 2026-12-31 — tareas blocked y evidencia CI
+
+Las acciones inspect/reject/withdraw ahora aceptan tasks pending o blocked; issue/consume siguen requiriendo pending. Deno añade caso de retirada con task blocked y refuerza el test de rechazo de approval para blocked. Etiquetas/estado vacío de consola ajustados para que el listado completo incluya reviews terminales.
+
+CI #1914 (run `52937628617`, commit `903fb9a...`) terminó SUCCESS en static-checks, deployed-test-smoke y resend-postgres-isolated. Supabase local aplicó la migración de decisions; ambos pgTAP relevantes (decisions y owner approval nonces) pasaron, nonce concurrency pasó y PostgreSQL informó All tests successful. Browser/Edge tests/typecheck/migration contract SUCCESS.
+
+Run `52938005907` (commit `da201612...`) confirma static-checks/browser/Edge tests y migraciones locales SUCCESS; 25 tests owner approval pasan incluyendo decisión sobre task blocked. El job PostgreSQL aún ejecutaba otras suites. Run `52938037752` (commit `a33c9e7...`) también tiene Edge tests, migration contract y browser validation SUCCESS; DB pendiente. Esperar CI más reciente para cerrar.
