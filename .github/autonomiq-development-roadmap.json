@@ -460,7 +460,7 @@
     "lastSuccessfulTrustRootAuditRun": 1,
     "lastTrustRootAuditRunId": 52659011412,
     "sandboxSigstoreEvidenceBinding": "PASS: CI #39 (run 52729486563) used actual Docker host coordinator output, signed canonical evidence file with GitHub Artifact Attestation, and verified same bundle in local Supabase Edge Runtime. All nine negative cases rejected. CI #1632 (run 52729486529) passed 3/3 required jobs. No container start, remote Supabase, remote migration, proposal submission or worker execution.",
-    "branchHeadTracking": "Read the live feature/auth-recovery-test ref from GitHub when starting a session; do not store the roadmap's own commit SHA here because each roadmap update advances the branch. Last code commit validated: 4df8dc11f50b7196d07feaa4feecd5948e1037f7.",
+    "branchHeadTracking": "Read the live feature/auth-recovery-test ref from GitHub when starting a session; do not persist a branch-head SHA in this roadmap because every documentation update advances the branch. Last code commit validated: d22022a20759cb326472cad25ef4f9bec95d2793.",
     "sameRunOidcSigstoreWorkflow": "LIVE POSITIVE AND NEGATIVE PROOF PASSED in CI #1694. Real OIDC, reusable caller/callee binding, Docker pre-start inspection, genuine Artifact Attestation and local Edge verification. Original valid bundle accepted and 8/8 negative mutations rejected including actual Merkle audit-path hashes[0]. Container was not started; /workspace bind is RW; this does not prove execution sandbox.",
     "liveOidcFirstAttempt": {
       "run": 1671,
@@ -983,8 +983,7 @@
       "remoteMigrationPerformed": false,
       "task": "DEVAGENT-001 remains blocked",
       "modelCalls": 0
-    },
-    "latestBranchHead": "8ed5a61f4617c2032815a663830b9187bf459cfe"
+    }
   },
   "phases": [
     {
