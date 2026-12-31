@@ -151,7 +151,7 @@ if [[ "$READY" != "1" ]]; then
   exit 1
 fi
 
-B_RESULT="$(psql_named autonomiq-nonce-consume-b -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select public.consume_platform_approval_nonce('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL_HASH'); commit;")"
+B_RESULT="$(psql_named autonomiq-nonce-consume-b -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select public.consume_platform_approval_nonce('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL_HASH', '$REVIEW', '$TASK', '$PATH_VALUE'); commit;")"
 wait "$A_PID" || { cat "$WORK/a.err" >&2; exit 1; }
 A_RESULT="$(grep -xE 't|f' "$WORK/a.out" | head -n 1 || true)"
 CONSUMED="$(psql_local -c "select count(*) from public.platform_approval_nonces where approval_id='$APPROVAL' and consumed_at is not null;")"
