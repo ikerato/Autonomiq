@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(10);
+select plan(14);
 select has_table('public','platform_development_agent_execution_authorizations','positive execution authorization ledger exists');
 select ok((select relrowsecurity from pg_class where oid='public.platform_development_agent_execution_authorizations'::regclass),'authorization ledger has RLS');
 select ok(not has_table_privilege('service_role','public.platform_development_agent_execution_authorizations','select'),'service role has no direct select');
@@ -11,5 +11,9 @@ select has_function('public','revoke_platform_development_agent_execution_author
 select ok(not has_function_privilege('anon','public.issue_platform_development_agent_execution_authorization(uuid,text,text,text,uuid,text,text,text,text,text,jsonb,timestamptz,text,text)','execute'),'anon cannot issue execution authorization');
 select ok(exists(select 1 from pg_indexes where schemaname='public' and indexname='platform_development_agent_one_authorization_per_attestation_idx'),'each OIDC attestation can back at most one authorization');
 select ok(position('p_scope_snapshot is distinct from v_policy.policy_payload' in pg_get_functiondef('public.issue_platform_development_agent_execution_authorization(uuid,text,text,text,uuid,text,text,text,text,text,jsonb,timestamptz,text,text)'::regprocedure)) > 0,'authorization scope must equal the stored policy payload');
+select has_table('public','platform_development_review_receipt_consumptions','signed review receipt consumption ledger exists');
+select ok((select relrowsecurity from pg_class where oid='public.platform_development_review_receipt_consumptions'::regclass),'receipt consumption ledger has RLS');
+select ok(not has_table_privilege('service_role','public.platform_development_review_receipt_consumptions','insert'),'service role cannot directly insert receipt consumptions');
+select has_function('public','consume_platform_development_review_receipt',ARRAY['uuid','text','text','text','text'],'receipt consumption is exposed only through scoped RPC');
 select * from finish();
 rollback;
