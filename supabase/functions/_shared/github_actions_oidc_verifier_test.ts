@@ -322,6 +322,19 @@ Deno.test("GitHub Actions OIDC verifier accepts only a direct workflow_dispatch 
     throw new Error("direct dispatch carrying reusable-workflow claims must be rejected");
   }
 
+  const wrongWorkflow = await fixture({
+    event_name: "workflow_dispatch",
+    workflow_ref: "ikerato/Autonomiq/.github/workflows/attacker.yml@refs/heads/feature/auth-recovery-test",
+    workflow_sha: expected.sha,
+  });
+  const workflowRejected = await verifyGitHubActionsOidcToken(wrongWorkflow.token, directExpected, {
+    fetchImpl: wrongWorkflow.fetchImpl,
+    now: () => now,
+  });
+  if (workflowRejected.verified || workflowRejected.reason !== "oidc_workflow_mismatch") {
+    throw new Error("direct dispatch must reject a token minted for a different workflow file");
+  }
+
   const wrongEvent = await fixture({
     event_name: "push",
     workflow_ref: expected.workflowRef,
