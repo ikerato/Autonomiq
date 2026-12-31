@@ -16974,3 +16974,14 @@ Implementación inicial en la rama feature:
 - Test pgTAP `supabase/tests/platform_development_agent_handoff_ledger.test.sql`, commit `7eae7ed4e0967496b563f016d03218b4f633cb07`, comprueba existencia, estado inicial fail-closed, límite de concurrencia, RLS y privilegios. Todavía NO ejecutado; requiere CI local.
 
 Este bloque es sólo la base de esquema. No permite iniciar tareas, no hay función de claim ni worker, no se ha habilitado cola ni modificado `DEVAGENT-001`. La siguiente fase es diseñar RPCs transaccionales de autorización/claim/revoke y tests de concurrencia, expiración, task/review stale, policy/owner revocation y kill switch. No aplicar migración remota ni activar ejecución.
+
+
+### Revisión de precondiciones del handoff — bloqueo de autorización detectado (31-12-2026)
+
+Se releyeron desde la rama `feature/auth-recovery-test` las migraciones de identidad/tareas/nonce (`202612290001`), reviews (`202612290003`), policy (`202612290005`), OIDC attestations (`202612290006`), atomic approval eligibility (`202612310001`), owner decisions (`202612310002`) y handoff ledger (`202612310004`).
+
+Hallazgo importante antes de implementar el RPC: `platform_development_proposal_reviews.status` sólo admite `awaiting_owner_review`, `rejected`, `withdrawn`, `stale`. La decisión owner actual sólo registra `rejected`/`withdrawn`; no existe estado aprobado ni registro de autorización positiva de ejecución. Por tanto, ninguna review actual puede satisfacer una precondición de claim. Además `DEVAGENT-001` está sembrada `blocked`, y su `allowed_paths` sólo incluye `.github/autonomiq-development-tasks.json`, `docs/AUTONOMIQ_DEVELOPMENT_AGENT.md` y `scripts/development-agent/`, mientras la migración de consumo de aprobación restringe paths a `docs/`, `tests/`, `scripts/development-agent/`. Este desajuste significa que no hay tarea elegible para handoff y no se debe forzar cambiando el estado de la tarea ni reutilizando la aprobación de revisión.
+
+Decisión: antes de RPC claim hay que definir un acto de autorización positiva independiente, append-only y owner-bound (p.ej. `platform_development_agent_execution_authorizations` con scope/hash/policy/task/review/attestation, expiración y revocación), más una operación de control explícita que siga fail-closed. No convertir `awaiting_owner_review` en aprobación. No habilitar ni desbloquear DEVAGENT-001. También hay que resolver formalmente la discrepancia de allowed_paths y el alcance de la primera tarea con un cambio de política revisado, no con bypass.
+
+No se añadió código runtime ni migración en este bloque; el resultado es una auditoría de precondiciones con bloqueo real identificado. Handoff ledger permanece sólo como esquema privado, queue disabled y emergency_paused true. No CI nueva, no migraciones remotas, no worker, no Gemini, no producción.
