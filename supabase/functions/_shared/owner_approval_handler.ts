@@ -544,7 +544,11 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
         const invariants = state?.singleWorkerEnforcement?.invariants;
         if (!taskPlan || taskPlan.version !== 1 || taskPlan.branch !== BRANCH ||
             taskPlan.enabled !== false || taskPlan.maxTasksPerRun !== 1 ||
-            !Array.isArray(taskPlan.tasks) || taskPlan.tasks.length > 50 ||\n            taskPlan.tasks.some((task: any) => !task || typeof task.id !== "string" ||\n              !/^DEVAGENT-[A-Z0-9-]{1,48}$/.test(task.id) ||\n              !["pending", "blocked", "completed", "cancelled"].includes(task.status)) ||\n            !roadmap || roadmap.schemaVersion !== 1 ||
+            !Array.isArray(taskPlan.tasks) || taskPlan.tasks.length > 50 ||
+            taskPlan.tasks.some((task: any) => !task || typeof task.id !== "string" ||
+              !/^DEVAGENT-[A-Z0-9-]{1,48}$/.test(task.id) ||
+              !["pending", "blocked", "completed", "cancelled"].includes(task.status)) ||
+            !roadmap || roadmap.schemaVersion !== 1 ||
             roadmap.workingBranch !== BRANCH || roadmap.repository !== REPOSITORY ||
             !state || typeof state.taskQueueEnabled !== "boolean" ||
             typeof state.queueEnabled !== "boolean" || typeof state.executionAllowed !== "boolean" ||
