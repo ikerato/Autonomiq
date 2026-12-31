@@ -415,3 +415,10 @@ Run `52946965551`, SHA `12d439225cf77debebf54ceaef3a71caf49db5e2`: SUCCESS. Stat
 ### 31-12-2026 — strict direct-dispatch OIDC unit test
 
 Added explicit verifier unit coverage for manual `workflow_dispatch`: exact direct workflow accepted, reusable-workflow claims rejected, and push event rejected under manual expectation. Commit `3080ea1fc058cd0ef36e5c4119dc96c80a64c36c`. CI pending. No live dispatch/token, remote Supabase, deploy or worker.
+
+
+### CI #1955 PASS — strict direct-dispatch unit test
+
+Run `52948030444`, SHA `3080ea1fc058cd0ef36e5c4119dc96c80a64c36c`: all required jobs SUCCESS (static-checks, isolated PostgreSQL, deployed smoke). OIDC live and same-run Sigstore optional jobs SKIPPED. Manual live identity proof remains outstanding.
+
+Audited manual workflow permissions: contents read, id-token write, attestations/artifact-metadata write; no repository write, deployment, Supabase secrets or worker. Local disposable Supabase only; OIDC token removed in always cleanup; Docker probe is network-none/read-only and does not execute agent tasks. No production changes.
