@@ -381,3 +381,15 @@ No se ejecutó workflow_dispatch. OIDC live manual sigue sin verificar. No Supab
 
 
 Seguimiento CI: #1946 (run `52944619247`, commit `f67c3bb12868c3bae97e35007f6798889332da80`) SUCCESS en los tres jobs obligatorios. Contratos de manual workflow_dispatch, reusable push, Edge/type-check/browser y PostgreSQL/concurrency PASS; OIDC live opcional SKIPPED. #1947 (run `52944639619`, commit `c046cad12a269898cf47905485239de632ae16bb`) seguía en curso: smoke y PostgreSQL SUCCESS, static-checks en Chromium. No marcar el último SHA validado hasta completar.
+
+
+## Continuidad 2026-12-31 — OIDC direct-dispatch context fix
+
+CI #1947 (run `52944639619`) SUCCESS en los tres jobs obligatorios; ambos jobs OIDC live fueron SKIPPED, así que no acreditan identidad OIDC real.
+
+Se encontró un mismatch adicional: el coordinator de evidencia todavía asumía push/reusable claims. Ahora separa de forma explícita:
+- Push reusable: workflow_ref `autonomiq-checks.yml`, job_workflow_ref `autonomiq-development-agent.yml`.
+- Manual dispatch directo: workflow_ref `autonomiq-development-agent.yml`, sin claims de reusable workflow.
+Ambos contextos atan repository IDs, ref, SHA, run ID/attempt y event name. Contrato estático añadido.
+
+Commits: `fa573ace8741c238039e89c150eedc69a66ca23d`, `9f3df4cd832caacd5fa6f795598a2335b4919a88`. CI de estos cambios pendiente. Sin workflow_dispatch, token live, Supabase remoto, worker, deploy ni cambios de secretos. main intacta.
