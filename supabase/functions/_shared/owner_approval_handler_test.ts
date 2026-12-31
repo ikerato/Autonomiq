@@ -143,6 +143,25 @@ Deno.test("platform owner approval rejects a non-member before signing or issuan
   const response = await createOwnerApprovalHandler(f.deps as any)(request());
   assert(response.status === 403 && !f.calls.some((x) => x.startsWith("rpc:")), "non-owner must not issue an approval");
 });
+
+Deno.test("platform owner authorization blocks every private read model before data access", async () => {
+  const actions: Record<string, unknown>[] = [
+    { action: "list" },
+    { action: "inspect", reviewId: "REV-AGENT-001" },
+    { action: "ci" },
+    { action: "tasks" },
+    { action: "audit" },
+    { action: "agent" },
+    { action: "roadmap" },
+  ];
+  for (const body of actions) {
+    const f = await fixture({ member: false });
+    const response = await createOwnerApprovalHandler(f.deps as any)(request(body));
+    assert(response.status === 403, String(body.action) + " must reject a non-owner");
+    assert(f.calls.length === 1 && f.calls[0].startsWith("select:platform_memberships:"),
+      String(body.action) + " must not read private review, audit, policy or task data before owner authorization");
+  }
+});
 Deno.test("platform owner approval rejects invalid proposal scope and malformed diffs", async () => {
   const f = await fixture();
   const invalid = await fixture({ invalidReview: true });
