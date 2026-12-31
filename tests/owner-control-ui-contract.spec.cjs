@@ -38,6 +38,16 @@ assert.ok(html.includes("let lang='es',session=null,ownerVerified=false"));
 assert.ok(html.includes("setPrivilegedControls(false)"));
 assert.ok(html.includes("await refresh();return ownerVerified"));
 assert.ok(html.includes("ownerVerified=true;setStatus('ownerVerified');setPrivilegedControls(true)"));
+assert.ok(html.includes("function handleOwnerAccessError(error)"), "secondary owner-console requests must share an authorization-failure handler");
+assert.match(html, /status!==401&&status!==403&&status!==503/);
+assert.match(html, /ownerVerified=false;setPrivilegedControls\(false\)/);
+assert.match(html, /status===401\\?'signedOut':status===403\\?'denied':'unavailable'/);
+for (const statusBlock of ["ciStatus", "tasksStatus", "auditStatus", "agentStatus", "roadmapStatus", "detailMeta"]) {
+  const marker = statusBlock === "detailMeta" ? "}catch(error){handleOwnerAccessError(error);" : "catch(error){handleOwnerAccessError(error);el(\'" + statusBlock + "\').textContent";
+  assert.ok(html.includes(marker), "authorization failures must revoke privileged UI state in " + statusBlock);
+}
+assert.equal((html.match(/handleOwnerAccessError\(error\)/g) || []).length, 7,
+  "the helper must be called from all six read-model catches plus its declaration");
 
 assert.ok(html.includes('id="refreshRoadmap"'));
 assert.ok(html.includes("invoke({action:'roadmap'})"));
