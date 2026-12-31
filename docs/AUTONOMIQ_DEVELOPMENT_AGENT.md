@@ -670,3 +670,8 @@ The positive test failed because of a test-script bug, not the attestation RPC: 
 ### CI #53005880334 — policy/attestation valid; final issuance still fails
 
 The variable fix resolved the first failure: CI shows the persisted policy active with exact owner, commit and bounds; `record_platform_autonomy_runner_attestation` returns true (the script passes that stage). Remaining failure is in `consume_receipt_and_issue_execution_authorization`: it returns NULL and leaves no rows (`0|0`). Rollback remains PASS; static checks and smoke PASS; PostgreSQL job fails only at positive-path test. Added explicit task/review/policy/attestation precondition diagnostics before the RPC in commit `2450151d47e8713823f158848abd8c53be051cbd`. Next CI should identify the failing precondition. Do not change SQL logic until cause is identified. No enablement or deployment.
+
+
+### Preconditions diagnostic: JSON query correction (31-Dec-2026)
+
+CI `53006689306` restarted local Supabase and passed rollback; the test failed before calling the positive RPC because the diagnostic query compared JSONB against an incorrectly escaped literal (`invalid input syntax for type json`). This is not an authorization failure. Replaced the comparison with `->>0/1/2` JSONB array-element checks in commit `931485482f3461ef1f886b6df2446d9e184f2801`. Next CI can reach the precondition checks and actual RPC. Keep status pending until results.
