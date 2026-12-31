@@ -198,3 +198,14 @@ Se cerró en código la ventana TOCTOU identificada en el consumo de aprobación
 Commits: `87517b128a3ab27c337a5f1718067393012a7d08`, `25275c4bbd339fc4bff6325b1a3a4188df128bbc`, `c5e90e0102287d01b6b4d3d23def5d3a5726826f`, `495e6d8103056af64a60acb1eadf54045ced1a68`, `59d644aa008617601288bb26bd644510b95189c3`, `b23b69660ab9ca359b31fab2228f12cbaa96ff8f`, `bc4205da2e7af888e003808eaadfbde325cf2115` y `0566c4102ee8a12eae763c6adf01311410b44322`.
 
 **CI no verificada:** GitHub no devuelve workflow runs ni status checks para los commits nuevos. No marcar ninguna de estas pruebas como pasada. Ejecutar `AUTONOMIQ branch checks` manualmente con `workflow_dispatch` en `feature/auth-recovery-test` si no aparece ejecución automática. No desplegar ni aplicar migración remota. Mantener `DEVAGENT-001` bloqueada, worker/cola apagados, sin llamadas IA ni gasto.
+
+
+## Continuidad 2026-12-31 — harness de aprobación adaptado a la nueva firma y carreras concurrentes
+
+El test PostgreSQL de nonce se adaptó a la firma nueva del RPC (owner, nonce hash, approval ID, proposal hash, review ID, task ID y path). La fixture task/review se crea antes de las pruebas de consumo. Todas las llamadas del harness usan el RPC actualizado. Se añadió al job estático la comprobación `bash -n` del script de concurrencia.
+
+Cobertura del harness: replay concurrente (exactamente un consumo), owner cruzado, tarea bloqueada, review stale, path fuera de allowlist, carrera real de cambio task→blocked y carrera real de review→stale. Las dos carreras esperan a que la transacción modificadora alcance un trigger `pg_sleep`, ejecutan el consumo concurrente y exigen false + nonce sin consumir. Cleanup retira triggers, funciones, fixtures, memberships y usuarios sintéticos.
+
+Commits: `74d195054281548fb46e7028f43635ac766e7aa7`, `c55ec1f2bafecc45d200c791ad42b060e2a537df`, `3f32dc9372e5ba7a7df5caac68a5cc2f7ea8e0d1`, `42195e7fabe03c41cc22a159bc8ad98de1dce55a`, `fa5c9d5884b718e9f22398a5d9778e33d18c16f1`, `f8ada7f79591e497dd32fd4212edebb9d3aaee40`.
+
+CI #1894 (run `52875770176`) se disparó automáticamente por push; no se necesita intervención del usuario para iniciarlo. Smoke AUTONOMIQ-TEST SUCCESS; tests opcionales autenticados Resend/preferencias/Gemini SKIPPED. Static checks y Supabase PostgreSQL local seguían in progress. No marcar migración o concurrencia como PASS hasta que los jobs terminen. Los deploy workflows relacionados quedaron SKIPPED. No tocar producción ni habilitar workers/IA.
