@@ -255,6 +255,9 @@ jobs:
         run: deno check .github/agent-runner/verify-live-oidc.ts .github/agent-runner/create-live-oidc-sandbox-evidence.ts .github/agent-runner/verify-live-oidc-push.ts supabase/functions/_shared/autonomy_policy_handler.ts supabase/functions/platform-autonomy-policy/index.ts supabase/functions/_shared/autonomy_policy_handler_test.ts supabase/functions/_shared/github_actions_oidc_verifier.ts supabase/functions/_shared/github_actions_oidc_verifier_test.ts supabase/functions/_shared/autonomy_policy_oidc_attestation_test.ts supabase/functions/_shared/proposal_ingest_handler.ts supabase/functions/platform-proposal-ingest/index.ts supabase/functions/platform-proposal-ingest-oidc/index.ts supabase/functions/_shared/proposal_ingest_handler_test.ts supabase/functions/_shared/proposal_oidc_ingest_handler_test.ts supabase/functions/_shared/sandbox_attestation_verifier.ts supabase/functions/_shared/sandbox_sigstore_attestation_verifier.ts tests/sandbox-attestation-verifier.spec.ts tests/sandbox-sigstore-attestation-verifier.spec.ts && deno test tests/sandbox-attestation-verifier.spec.ts tests/sandbox-sigstore-attestation-verifier.spec.ts supabase/functions/_shared/autonomy_policy_handler_test.ts supabase/functions/_shared/github_actions_oidc_verifier_test.ts supabase/functions/_shared/autonomy_policy_oidc_attestation_test.ts supabase/functions/_shared/proposal_ingest_handler_test.ts supabase/functions/_shared/proposal_oidc_ingest_handler_test.ts
 
 
+      - name: Check platform owner approval concurrency test shell syntax
+        run: bash -n scripts/test-platform-owner-approval-nonce-concurrency.sh
+
       - name: Verify platform owner approval and nonce ledger migration contract
         run: node tests/platform-owner-approval-migration-contract.spec.cjs
 
