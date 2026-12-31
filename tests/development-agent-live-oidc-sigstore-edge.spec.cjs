@@ -16,6 +16,7 @@ const post = fs.readFileSync(".github/agent-runner/post-live-oidc-edge-proof.cjs
 const sigstore = fs.readFileSync("supabase/functions/_shared/sandbox_sigstore_attestation_verifier.ts", "utf8");
 
 assert.match(workflow, /workflow_call:/);
+assert.match(workflow, /workflow_dispatch:/);
 assert.match(workflow, /github.event_name == 'push'/);
 assert.match(checksWorkflow, /live-oidc-sigstore-edge:/);
 assert.ok(checksWorkflow.includes('[run-live-oidc-sigstore-edge]'));
