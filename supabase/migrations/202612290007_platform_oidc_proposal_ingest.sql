@@ -26,6 +26,8 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $function$
+declare
+  inserted_review_id text;
 begin
   if coalesce(auth.role(), '') <> 'service_role'
      or p_record is null
@@ -65,12 +67,15 @@ begin
     p_record->>'recordSha256',
     p_record->>'status',
     p_record
-  );
+  )
+  on conflict do nothing
+  returning review_id into inserted_review_id;
 
-  return true;
+  -- Keep the verified OIDC JTI/run attestation even when the proposal is a duplicate.
+  return inserted_review_id is not null;
 exception
   when unique_violation or check_violation then
-    -- The exception block rolls back both the attestation and proposal insert.
+    -- Constraint failures roll back the attestation; unique proposal conflicts are handled above.
     return false;
 end;
 $function$;
