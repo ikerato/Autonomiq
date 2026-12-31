@@ -16833,3 +16833,17 @@ Validación CI de estos dos commits pendiente. No se ha disparado workflow_dispa
 ### Incidencia CI #1948/#1949 y corrección
 
 La primera implementación de contexto dual OIDC introdujo una referencia obsoleta `EXPECTED.audience` al dividir la constante en `EXPECTED_BASE`. Deno type-check la detectó como TS2304 (no se ejecutó el test live). Corregido a `EXPECTED_BASE.audience` en commit `fa76cda826cacb4c2a486924f150979bb8ad52ae`. #1948 falló por ese error; #1949 seguía procesando el mismo SHA anterior y no representa el código corregido. CI #1950, run `52946320514`, quedó queued para el SHA corregido. No ocultar la incidencia; marcar fix como pendiente de CI.
+
+
+### Segundo mismatch descubierto en prueba OIDC Edge (pendiente CI)
+
+La auditoría de la ruta manual encontró que el fixture Edge de validación final también fijaba únicamente los claims reusable/push. Aunque coordinator y verifier ya soportaban workflow_dispatch, la última comprobación dentro de Edge lo habría rechazado. Corregido:
+- `post-live-oidc-edge-proof.cjs` envía `GITHUB_EVENT_NAME` como `expectedEventName`.
+- El workflow pasa el evento real al script.
+- El fixture Edge construye expectations separadas: push con caller + called workflow; dispatch directo con agent workflow y sin reusable claims.
+- Se valida el evento exacto y los claims de workflow en ambos caminos.
+- Contrato estático ampliado.
+
+Commits: post script `03740fb44c42ab6128804e80ddafcbd29c89f11c`; Edge fixture `46d5a6ae2d03acb88cdade6ecc6e6e49a42454e2`; workflow `c530cb3c1260fa5821a3ca9207b0b011b06046fc`; contract `12d439225cf77debebf54ceaef3a71caf49db5e2`.
+
+CI #1950 para el commit anterior `fa76cda...` seguía in progress (Deno y PostgreSQL ya SUCCESS; Chromium en curso). Los nuevos cambios requieren un run posterior. No declarar OIDC live probado.
