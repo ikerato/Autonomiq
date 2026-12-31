@@ -270,6 +270,8 @@ if [[ "$REVIEW_RACE_RESULT" != "f" || "$REVIEW_RACE_CONSUMED" != "0" ]]; then
 fi
 psql_local -c "drop trigger if exists test_pause_platform_review_state_change on public.platform_development_proposal_reviews;" >/dev/null
 psql_local -c "drop function if exists public.test_pause_platform_review_state_change();" >/dev/null
+# Restore the review to its eligible state for the independent receipt-ledger test.
+psql_local -c "update public.platform_development_proposal_reviews set status='awaiting_owner_review', record_payload=jsonb_set(record_payload,'{status}',to_jsonb('awaiting_owner_review'::text)) where review_id='$REVIEW';" >/dev/null
 
 # Race: a task transition obtains the row lock first. Consumption must wait,
 # observe the committed blocked state, and leave the nonce unconsumed.
