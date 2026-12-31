@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-31.
-> Bloque activo: Owner Control Plane — consola privada de solo lectura, revisión de propuestas, CI y plan de tareas. CI #1834 (run `52867645240`, código `12835265f78b188ad3e12ebca477cb010ed9eec7`) SUCCESS: 3/3 jobs obligatorios; read models CI/tareas, UI, Edge tests, navegador, PostgreSQL aislado y smoke TEST correctos. Siguiente paso: read models autenticados de estado del agente, auditoría y roadmap. Ingesta, cola, writer y workers siguen desactivados.
+> Bloque activo: Owner Control Plane — consola privada de solo lectura, revisión de propuestas, CI, plan de tareas y auditoría. CI #1842 (run `52868168121`, código `ca19f6c77de03229277a7802312f63bc5e22591d`) SUCCESS: 3/3 jobs obligatorios; read models CI/tareas/auditoría, UI, Edge tests, navegador, PostgreSQL aislado y smoke TEST correctos. Siguiente paso: read model autenticado de estado runtime del agente y vista de roadmap. Ingesta, cola, writer y workers siguen desactivados.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · consultar el HEAD live de GitHub al iniciar cada bloque; el roadmap conserva el último commit de código validado, no el SHA de sus propios commits documentales.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -16388,3 +16388,14 @@ Se añadió la acción `tasks` a `platform-owner-approval`, protegida por la mis
 La UI muestra el estado declarado del plan y advierte que la elegibilidad de servidor se verifica por separado. Todo se representa mediante `textContent`. Tests Deno cubren configuración válida, task bloqueada, digest/fuente, respuestas malformadas y fallos upstream; el contrato de UI comprueba los campos de procedencia. CI #1834 (`52867645240`, código `12835265f78b188ad3e12ebca477cb010ed9eec7`) terminó SUCCESS: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` correctos. Los jobs opcionales OIDC/Sigstore se omitieron.
 
 No se habilitó la cola, no se cambió el estado DB de la tarea, no se desplegó la Edge Function ni la UI, no se hicieron migraciones remotas ni llamadas de modelo. La consola sigue siendo código de la rama. Siguiente bloque: read models owner-only de estado del agente y auditoría, distinguiendo siempre datos declarativos del estado runtime real.
+
+
+## 2026-12-31 — Owner Control Plane: auditoría de propuestas y aprobaciones (CI #1842)
+
+Se añadió la acción `audit` a `platform-owner-approval`, detrás de sesión autenticada y membresía activa `platform_owner`. Lee dos fuentes privadas con service role en servidor: `platform_development_proposal_reviews` y `platform_approval_nonces`. Devuelve metadatos mínimos de revisión, emisión y consumo de aprobación, ordenados por fecha y limitados a 25 filas por fuente/50 eventos. No expone `nonce`, hash del nonce, UUID del propietario, `record_payload` ni diff/preview. Valida IDs, SHA, estado, ruta y fechas; si la fuente falla o una fila no cumple el contrato, responde fail-closed. Cada fuente devuelve tabla, hora de consulta y frescura de 300 segundos.
+
+La UI muestra los eventos usando `textContent` y no incluye acciones de aprobación. Los tests Deno cubren orden, datos mínimos, ausencia de secretos, fallo de fuente y datos inválidos; el contrato UI comprueba la acción y renderizado read-only. CI #1842 (`52868168121`, código `ca19f6c77de03229277a7802312f63bc5e22591d`) terminó SUCCESS con los tres jobs obligatorios: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke`. Los jobs opcionales OIDC/Sigstore se omitieron.
+
+La rama de trabajo verificada antes de actualizar estos documentos estaba en `ca19f6c77de03229277a7802312f63bc5e22591d`; `main` sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. No se desplegó la función ni la UI, no se ejecutó migración remota, no se habilitó el agente ni se hicieron llamadas de modelo. La auditoría muestra registros existentes; no crea ni modifica registros.
+
+Siguiente bloque seguro: read model de estado runtime del agente, diferenciando workflow/cola/configuración de ejecución real, y vista de roadmap desde la fuente del repositorio. Mantener sin cambios los gates de ejecución.
