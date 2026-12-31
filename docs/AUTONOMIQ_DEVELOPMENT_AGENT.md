@@ -330,3 +330,8 @@ Commits: migration `5b53a2642e89d66d5605013365317baf9f0bdcb7`, pgTAP `a478cfb934
 ## Continuidad 2026-12-31 — verificación de nonce RPC-only
 
 Run `52938997535` (commit `a478cfb9345d1f644053cf8e99c43819afd4aa7f`) terminó SUCCESS en static, browser, Edge tests, smoke y PostgreSQL aislado; nonce pgTAP (30 assertions) y DB `All tests successful`. La revisión del contrato añadió assertions de grants y requirió dos correcciones de regex (commits `ebd9646b4a1c8f27aefe9ba08a103650bab95cc5`, `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`). Run `52939443355`: contrato owner nonce, contratos estáticos, Edge tests, type-check y smoke SUCCESS; browser y DB aún en ejecución. No marcar el commit final como completo hasta cierre.
+
+
+## Continuidad 2026-12-31 — CI #1924 parcial
+
+Run `52939443355` (commit `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`): static-checks SUCCESS, migration contracts SUCCESS, Edge Function security tests SUCCESS, type-check SUCCESS, browser/AI Manager SUCCESS, deployed-test-smoke SUCCESS. Supabase local migrations SUCCESS y nonce concurrency/isolation harness SUCCESS con permisos RPC-only. Job DB seguía ejecutando suites adicionales Stripe recovery y Resend/Auth/RLS; no marcar run completo hasta que termine.
