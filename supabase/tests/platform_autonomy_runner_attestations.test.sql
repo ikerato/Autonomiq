@@ -204,7 +204,7 @@ select is(public.record_platform_autonomy_runner_attestation(
 ),false,'revoked policy cannot attest a runner');
 
 reset role;
-select is((select count(*)::integer from public.platform_autonomy_runner_attestations),1,'failed and replayed attestations do not add ledger rows');
+select is((select count(*)::integer from public.platform_autonomy_runner_attestations),3,'invalid and replayed attestations add no rows; the two valid OIDC proposal attempts each consume one JTI');
 
 reset role;
 select * from finish();
