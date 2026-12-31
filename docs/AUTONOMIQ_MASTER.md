@@ -17169,3 +17169,8 @@ La prueba positiva fallaba por un error del propio script, no por el RPC de ates
 ### CI #53005880334 — policy/attestation ya válidas; fallo en emisión final (31-12-2026)
 
 La corrección de variables resolvió el primer fallo: CI muestra policy activa persistida con owner, commit y límites exactos; `record_platform_autonomy_runner_attestation` devuelve true (el script supera esa fase). El fallo restante se produce en `consume_receipt_and_issue_execution_authorization`: devuelve NULL y no deja filas (`0|0`). Rollback sigue PASS; static checks y smoke PASS; job PostgreSQL falla sólo en la prueba positiva. Se añadieron diagnósticos explícitos de precondiciones task/review/policy/attestation antes de la RPC en commit `2450151d47e8713823f158848abd8c53be051cbd`. Próxima CI debe revelar qué precondición falla. No se debe cambiar lógica SQL hasta identificar causa. No activación ni despliegue.
+
+
+### Diagnóstico de precondiciones: corrección de consulta JSON (31-12-2026)
+
+La CI `53006689306` volvió a ejecutar Supabase local y superó rollback; la prueba falló antes de invocar la RPC positiva porque la consulta diagnóstica comparaba JSONB con un literal escapado incorrectamente (`invalid input syntax for type json`). No es un fallo de la autorización. Se sustituyó la comparación por comprobaciones de elementos `->>0/1/2` de arrays JSONB, commit `931485482f3461ef1f886b6df2446d9e184f2801`. La próxima CI podrá alcanzar las comprobaciones y la RPC real. Mantener el estado pendiente hasta resultado.
