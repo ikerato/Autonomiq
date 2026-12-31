@@ -131,3 +131,9 @@ Mantener la cola/worker apagados, sin llamadas de modelo, sin deploy/migraciones
 
 
 **Actualización de verificación:** el nuevo run `52872526058` asociado al commit `507fb72b702e6257e72393b2c69889d99fed11ab` ya ejecutó correctamente `Verify private read-only Owner Control Plane UI`, junto con `Verify scoped owner approval contract without execution` y `Verify owner-only read-only proposal review index`. El run global sigue en progreso y `resend-postgres-isolated` no ha terminado; no marcar CI completa aún.
+
+
+## Continuidad 2026-12-31 — test de autorización para todos los read models
+
+Se incorporó en `supabase/functions/_shared/owner_approval_handler_test.ts` una prueba Deno parametrizada para `list`, `inspect`, `ci`, `tasks`, `audit`, `agent` y `roadmap`. Con usuario sin membresía activa `platform_owner`, cada acción debe devolver 403 y no puede consultar ninguna tabla/fuente privada antes de la comprobación de membresía. Commit `ef4842c3a23a908f1f32aaca656eb47a8bf89b51`. CI asociada todavía no visible; pendiente validar antes de cerrar.
+
