@@ -94,7 +94,7 @@ La CI obligatoria es la fuente de evidencia compartida. No sustituirla por una a
 1. Cerrar CI #1820; corregir únicamente fallos reales y volver a validar.
 2. Actualizar este documento, el maestro y el roadmap con el SHA y el resultado exactos.
 3. Auditar navegación privada, sesión y comportamiento de no propietario; los read models de CI, tareas, auditoría, agente y roadmap ya están cubiertos.
-4. La navegación cliente y el gate inicial de propietario están validados; falta autorización explícita para provisionar la identidad `platform_owner`, aplicar migraciones remotas y desplegar en AUTONOMIQ-TEST.
+4. La navegación cliente y el gate inicial de propietario están validados. El checklist `docs/OWNER_CONTROL_PLANE_TEST_DEPLOYMENT_CHECKLIST.md` está preparado; falta autorización explícita para provisión `platform_owner`, secretos, migraciones remotas, activación del flag y despliegue TEST.
 5. Mantener `DEVAGENT-001` bloqueada y todas las funciones de ejecución apagadas hasta completar las autorizaciones y gates de seguridad.
 
 ## 9. Acciones que requieren autorización explícita
