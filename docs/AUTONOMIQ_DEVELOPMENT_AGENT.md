@@ -405,3 +405,8 @@ CI #1948 falló por TS2304: el token requester seguía referenciando `EXPECTED.a
 Se encontró el último punto fijo push-only en el fixture Edge. Ahora el script pasa `GITHUB_EVENT_NAME`; el fixture Edge selecciona claims esperados de forma estricta según push reusable o workflow_dispatch directo. Workflow y contrato estático actualizados.
 
 Commits: `03740fb44c42ab6128804e80ddafcbd29c89f11c`, `46d5a6ae2d03acb88cdade6ecc6e6e49a42454e2`, `c530cb3c1260fa5821a3ca9207b0b011b06046fc`, `12d439225cf77debebf54ceaef3a71caf49db5e2`. CI de esta capa pendiente. #1950 (SHA anterior) Deno y PostgreSQL SUCCESS, Chromium aún en curso; no equivale a validar estos commits ni prueba OIDC live.
+
+
+### CI #1954 — direct-dispatch OIDC contract PASS
+
+Run `52946965551`, SHA `12d439225cf77debebf54ceaef3a71caf49db5e2`: SUCCESS. Static checks (Deno, OIDC, proposal ingest, browser/AI Manager), isolated PostgreSQL migrations/suites y deployed smoke SUCCESS. OIDC live/Sigstore opcionales SKIPPED; la prueba de identidad real por workflow_dispatch aún no está ejecutada.
