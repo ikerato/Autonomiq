@@ -16503,3 +16503,12 @@ Se amplió `tests/platform-owner-approval-migration-contract.spec.cjs` para comp
 
 
 **Incidencia CI y corrección (2026-12-31):** el run `52873653312` detectó un fallo en el nuevo contrato de migración, no en la migración SQL: las expresiones regulares añadidas estaban doblemente escapadas y el test no reconocía correctamente el bloque PL/pgSQL. Se corrigió el escape en `tests/platform-owner-approval-migration-contract.spec.cjs`; commit correctivo final `c3d13236cbb0334007389b94616cd983e90a14cc`. El run anterior queda FAILED en `static-checks` por esa aserción; `deployed-test-smoke` SUCCESS y el job Resend aislado seguía en progreso cuando se consultó. Nuevo CI `52873843414` en cola. Workflow de despliegue Resend a AUTONOMIQ-TEST asociado al push aparece con job `deploy-resend-webhook-test` SKIPPED; no se desplegó. La corrección solo toca el test de contrato.
+
+
+## Continuidad 2026-12-31 — CI #1877 y prueba PostgreSQL real del ledger de aprobaciones
+
+El CI 52873843414, disparado por la corrección c3d13236cbb0334007389b94616cd983e90a14cc, terminó con los tres jobs obligatorios en SUCCESS: static-checks, resend-postgres-isolated y deployed-test-smoke. Dentro de static-checks pasaron Verify platform owner approval and nonce ledger migration contract y Run Edge Function security unit tests. Los jobs opcionales OIDC/Sigstore quedaron omitidos.
+
+Se añadió scripts/test-platform-owner-approval-nonce-concurrency.sh al job PostgreSQL aislado local de .github/workflows/autonomiq-checks.yml. La prueba crea identidades sintéticas en la base efímera local, verifica rechazo de emisión duplicada, rechazo de consumo por otro owner y una carrera real de dos sesiones PostgreSQL intentando consumir el mismo nonce. Una pausa controlada en un trigger local fuerza la contención y se exige exactamente un consumo exitoso. No apunta a Supabase remoto ni necesita secretos. Commits: script eb12b85fa4069cfb990badf87e8b6dd606d83cd1; workflow a7fbfa857be2b72c85bb8516fbe15f6996e6dab4. La ejecución CI de esta nueva prueba está pendiente; no declararla validada hasta que pase el job aislado.
+
+Sin despliegues, migraciones remotas, activación de worker, llamadas a IA, cambios de secretos ni gasto. main permanece intacta.
