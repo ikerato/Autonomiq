@@ -10,6 +10,7 @@ const env: Record<string, string> = {
   PLATFORM_AGENT_INGEST_ACTIVE_SIGNING_KEY: signingKey,
   PLATFORM_AGENT_INGEST_PREVIOUS_KEY_ID: "agent-key-2025b",
   PLATFORM_AGENT_INGEST_PREVIOUS_SIGNING_KEY: "synthetic-previous-agent-key-with-32-bytes-minimum",
+  PLATFORM_AGENT_INGEST_PREVIOUS_KEY_EXPIRES_AT: "1800003600",
   PLATFORM_AGENT_INGEST_ENABLED: "true",
 };
 function assert(condition: unknown, message: string): asserts condition {
@@ -168,7 +169,7 @@ Deno.test("agent proposal ingestion accepts the previous credential during plann
   assert(response.status === 201 && f.calls.length === 1,
     "the explicitly configured previous key should work during a bounded rotation window");
 });
-Deno.test("agent proposal ingestion rejects unknown key ids and incomplete rotation configuration", async () => {
+Deno.test("agent proposal ingestion rejects unknown, incomplete and expired previous credentials", async () => {
   const unknown = fixture();
   const unknownResponse = await createProposalIngestHandler(unknown.deps as any)(await signedRequest(
     { record: await makeRecord() }, { keyId: "agent-key-unknown", nonce: "d".repeat(64) },
@@ -177,7 +178,12 @@ Deno.test("agent proposal ingestion rejects unknown key ids and incomplete rotat
   const partialResponse = await createProposalIngestHandler(partial.deps as any)(await signedRequest(
     { record: await makeRecord() }, { nonce: "e".repeat(64) },
   ));
+  const expired = fixture({ envOverrides: { PLATFORM_AGENT_INGEST_PREVIOUS_KEY_EXPIRES_AT: "1799999999" } });
+  const expiredResponse = await createProposalIngestHandler(expired.deps as any)(await signedRequest(
+    { record: await makeRecord() }, { keyId: "agent-key-2025b", nonce: "8".repeat(64) },
+  ));
   assert(unknownResponse.status === 401 && partialResponse.status === 401 &&
-    unknown.calls.length === 0 && partial.calls.length === 0,
-    "unknown ids and partial previous-key configuration must fail closed");
+    expiredResponse.status === 401 && unknown.calls.length === 0 &&
+    partial.calls.length === 0 && expired.calls.length === 0,
+    "unknown ids, partial rotation and expired previous credentials must fail closed");
 });
