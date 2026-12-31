@@ -655,3 +655,8 @@ First run `53003537531` passed static checks and rollback test, but the new posi
 ### Additional positive attestation diagnostics (31-Dec-2026)
 
 Second run (`53004055254`) reproduced attestation rejection despite unique identifiers, ruling out a simple collision. Added output of persisted policy fields (owner, status, expiry, commit and bounds) before the RPC, commit `ce38e676fa8c1127af2b5becbd554683b8b2c1c9`. Rollback test still passes; static checks also pass. Positive path remains FAIL/pending until the exact precondition is identified and CI passes.
+
+
+### CI #53004594947 — infrastructure blocked before positive test
+
+Correction to the previous record: run `53004594947` did NOT execute the nonce/receipt script. `resend-postgres-isolated` failed while starting local Supabase because Docker could not bind `0.0.0.0:54322` (`address already in use`). Therefore this run produced no policy/attestation diagnostics; positive path remains unvalidated. Static checks and smoke did pass. Do not change the test based on this infrastructure failure; first obtain a clean local Supabase startup. No deploys; endpoint disabled and worker off.
