@@ -370,6 +370,11 @@ Deno.test("platform owner approval consumes a valid signed approval exactly once
     Uint8Array.from(receiptSignature.match(/.{2}/g).map((part: string) => parseInt(part, 16))),
     new TextEncoder().encode(JSON.stringify(unsignedReceipt))),
     "consumption receipt signature must verify with server-only test key");
+  const tamperedReceipt = { ...unsignedReceipt, path: "docs/another-file.md" };
+  assert(!(await crypto.subtle.verify("HMAC", receiptKey,
+    Uint8Array.from(receiptSignature.match(/.{2}/g).map((part: string) => parseInt(part, 16))),
+    new TextEncoder().encode(JSON.stringify(tamperedReceipt)))),
+    "changing any receipt scope field must invalidate the server signature");
   const replayResponse = await handler(request(consumeBody));
   assert(replayResponse.status === 409, "a consumed approval must be rejected on replay");
 });
