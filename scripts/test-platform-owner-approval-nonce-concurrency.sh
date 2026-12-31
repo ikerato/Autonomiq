@@ -407,7 +407,6 @@ POSITIVE_POLICY="AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 POSITIVE_POLICY_HASH="$(printf '4%.0s' {1..64})"
 POSITIVE_RECEIPT_HASH="$(printf '5%.0s' {1..64})"
 POSITIVE_AUTH_HASH="$(printf '6%.0s' {1..64})"
-POSITIVE_ATTESTATION="a3000000-0000-4000-8000-000000000099"
 POSITIVE_APPROVAL="APR-ATOMIC-POSITIVE-001"
 POSITIVE_CORRELATION="CORR-ATOMIC-POSITIVE-001"
 POSITIVE_EXPIRES_MS="$(( $(date +%s) * 1000 + 600000 ))"
@@ -449,6 +448,8 @@ commit;
 SQL
 )"
 if [[ "$POSITIVE_ATTEST" != "t" ]]; then echo "Could not record positive-path runner attestation: $POSITIVE_ATTEST" >&2; exit 1; fi
+POSITIVE_ATTESTATION="$(psql_local -c "select attestation_id from public.platform_autonomy_runner_attestations where policy_id='$POSITIVE_POLICY' and owner_user_id='$OWNER_A' and run_id='900000001';")"
+if [[ ! "$POSITIVE_ATTESTATION" =~ ^[0-9a-fA-F-]{36}$ ]]; then echo "Could not resolve positive-path attestation id: $POSITIVE_ATTESTATION" >&2; exit 1; fi
 
 POSITIVE_AUTH="$(psql_local <<SQL
 begin;
