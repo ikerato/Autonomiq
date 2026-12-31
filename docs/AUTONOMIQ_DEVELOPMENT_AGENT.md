@@ -128,3 +128,6 @@ La auditoría continuó sobre el cambio de revocación local introducido en `own
 CI #1868 seguía ejecutándose cuando se consultó: static-checks y resend-postgres-isolated en progreso, deployed-test-smoke SUCCESS, OIDC/Sigstore opcionales omitidos. Todavía no se había observado run asociado al commit final de test. Pendiente comprobar CI y no marcar el contrato como validado hasta que pase.
 
 Mantener la cola/worker apagados, sin llamadas de modelo, sin deploy/migraciones/secretos remotos y sin cambios en `main` (HEAD `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`).
+
+
+**Actualización de verificación:** el nuevo run `52872526058` asociado al commit `507fb72b702e6257e72393b2c69889d99fed11ab` ya ejecutó correctamente `Verify private read-only Owner Control Plane UI`, junto con `Verify scoped owner approval contract without execution` y `Verify owner-only read-only proposal review index`. El run global sigue en progreso y `resend-postgres-isolated` no ha terminado; no marcar CI completa aún.
