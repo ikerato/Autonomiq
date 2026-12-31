@@ -335,3 +335,10 @@ Run `52938997535` (commit `a478cfb9345d1f644053cf8e99c43819afd4aa7f`) terminó S
 ## Continuidad 2026-12-31 — CI #1924 parcial
 
 Run `52939443355` (commit `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`): static-checks SUCCESS, migration contracts SUCCESS, Edge Function security tests SUCCESS, type-check SUCCESS, browser/AI Manager SUCCESS, deployed-test-smoke SUCCESS. Supabase local migrations SUCCESS y nonce concurrency/isolation harness SUCCESS con permisos RPC-only. Job DB seguía ejecutando suites adicionales Stripe recovery y Resend/Auth/RLS; no marcar run completo hasta que termine.
+
+
+## Continuidad 2026-12-31 — CI #1924 COMPLETO SUCCESS
+
+Run `52939443355`, commit `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`: static-checks, deployed-test-smoke y resend-postgres-isolated SUCCESS. Incluye contratos de nonce RPC-only, Edge tests, type-check, browser/AI Manager, migraciones locales, nonce concurrency/isolation, Stripe webhook concurrency/recovery y Resend PostgreSQL/Auth/RLS. OIDC/Sigstore opcionales SKIPPED; deploy workflows SKIPPED.
+
+Cierre: `platform_approval_nonces` permite SELECT directo a service_role, sin INSERT/UPDATE/DELETE. Emisión/consumo por RPCs SECURITY DEFINER comprobados en DB local. No purge automático.
