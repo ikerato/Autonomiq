@@ -1,5 +1,6 @@
 import { buildCorsHeaders, parseRequiredAllowedOrigins } from "./security.ts";
 import { verifyStoredPolicy } from "./autonomy_policy_handler.ts";
+import { validateStoredReview } from "./owner_approval_handler.ts";
 
 type Query = PromiseLike<{ data: any; error: any }> & {
   select(columns: string): Query;
@@ -112,10 +113,10 @@ export function createSecondExecutionApprovalHandler(deps: SecondExecutionApprov
         return respond({error:"Approval receipt is expired or not yet valid"},409);
 
       const {data:review,error:reviewError}=await admin.from("platform_development_proposal_reviews")
-        .select("review_id,task_id,repository,branch,base_sha,path,status,proposal_sha256,record_sha256")
+        .select("review_id,task_id,repository,branch,base_sha,path,status,proposal_sha256,record_sha256,record_payload")
         .eq("review_id",receipt.reviewId).maybeSingle();
       if(reviewError) return respond({error:"Review verification unavailable"},503);
-      if(!review || review.status!=="awaiting_owner_review" || review.repository!==REPOSITORY ||
+      if(!review || !await validateStoredReview(review,receipt.reviewId,cryptoImpl) || review.status!=="awaiting_owner_review" || review.repository!==REPOSITORY ||
          review.branch!==BRANCH || review.base_sha!==receipt.baseSha || review.path!==receipt.path ||
          review.proposal_sha256!==receipt.proposalSha256 || !SHA64.test(review.record_sha256??""))
         return respond({error:"Review no longer matches the signed receipt"},409);
