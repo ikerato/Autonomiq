@@ -573,3 +573,8 @@ Expanded `scripts/test-platform-owner-approval-nonce-concurrency.sh` in commits 
 ### CI diagnosis and receipt replay test fixes (31-Dec-2026)
 
 Run `52983095297` failed at two specific points. `static-checks` found an accidental newline inside a `grep` expression in `scripts/test-platform-owner-approval-nonce-concurrency.sh` (`bash -n`, line 371); fixed in commit `e938bc59d22fe5841bbddf89d6cfe0a4f8135e32`. The PostgreSQL job applied local migrations and passed Stripe, WhatsApp, automation and AI-usage concurrency; the new receipt race failed because the preceding test left the synthetic review in `stale` state, so the RPC rejected it before reaching the deliberate pause trigger. Fixed by restoring the review to `awaiting_owner_review` before the independent receipt test in commit `35574333aef994ba377b5fee1506760f102e71df`. Cleanup was expanded for triggers/functions and dependent synthetic rows. Prior Deno tests finished 56/56 PASS. New CI pending; do not claim the receipt race passed. No deployment or remote migration.
+
+
+### Additional receipt test shell syntax correction
+
+Run `52983839890` failed before executing the PostgreSQL receipt test: the `RECEIPT_A` assignment still contained a newline inside the grep pattern, causing `unexpected EOF while looking for matching ')'` at line 377. Direct inspection of the GitHub file showed the previous replacement had not fixed the malformed line. Replaced the exact two lines in commit `dd14d0295fda93889fc2bdb215f2fa3458f05966`. Prior Deno job passed 56/56; PostgreSQL applied all local migrations but did not reach the script due to this syntax error. Concurrent receipt test remains unexecuted. Inspect the next CI run before proceeding.
