@@ -17124,3 +17124,8 @@ La primera CI de la migración atómica (`52995138022`) detectó una expresión 
 ### Segundo ajuste del contrato atómico (31-12-2026)
 
 La segunda CI (`52995536835`) detectó que el regex del test esperaba un espacio tras la coma en `coalesce(auth.role(),'')` y espacios en los grants, mientras SQL usa formato compacto. La migración no falló; el contrato estático falló por formato. Reemplazadas esas comprobaciones por `includes` literales en commit `e5eb6d1e96347df23d465d0623b0baef2c49f4d7`. El job PostgreSQL local seguía ejecutándose cuando se consultó; falta resultado final. Nueva CI pendiente.
+
+
+### CI #52996035769 — migración atómica aplicada en Supabase local (31-12-2026)
+
+Run `52996035769` completó `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` con SUCCESS. El contrato SQL corregido pasó. Los logs PostgreSQL confirman aplicación de migraciones `202612310005`, `202612310006` y `202612310007_atomic_receipt_and_execution_authorization.sql`; script de concurrencia de nonce/recibo PASS; suite pgTAP 26 archivos / 535 tests PASS. Edge Function tests 61/61 PASS (en el run de código anterior `52993170312`, y en este run también static-checks SUCCESS). Smoke PASS; autenticados Resend/Gemini SKIPPED; OIDC/Sigstore opcionales SKIPPED; deploys TEST skipped. Importante: esta CI confirma que la migración se aplica localmente y el contrato estático pasa, pero todavía NO hay test PostgreSQL directo que fuerce fallo de la emisión después del insert de consumo y compruebe rollback de ledger, ni test positivo endpoint end-to-end de autorización emitida. No activar endpoint/worker; no migración remota.
