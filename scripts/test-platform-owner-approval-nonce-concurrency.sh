@@ -199,10 +199,10 @@ psql_local -c "update public.platform_development_tasks set status='pending' whe
 
 # A withdrawn/stale review must reject consumption, even with a valid nonce.
 issue_nonce "$NONCE_REVIEW" "$APPROVAL_REVIEW"
-psql_local -c "update public.platform_development_proposal_reviews set status='stale' where review_id='$REVIEW';" >/dev/null
+psql_local -c "update public.platform_development_proposal_reviews set status='stale', record_payload=jsonb_set(record_payload,'{status}','\"stale\"'::jsonb) where review_id='$REVIEW';" >/dev/null
 STALE_REVIEW="$(consume_nonce "$NONCE_REVIEW" "$APPROVAL_REVIEW")"
 if [[ "$STALE_REVIEW" != "f" ]]; then echo "Stale review was allowed to consume approval: $STALE_REVIEW" >&2; exit 1; fi
-psql_local -c "update public.platform_development_proposal_reviews set status='awaiting_owner_review' where review_id='$REVIEW';" >/dev/null
+psql_local -c "update public.platform_development_proposal_reviews set status='awaiting_owner_review', record_payload=jsonb_set(record_payload,'{status}','\"awaiting_owner_review\"'::jsonb) where review_id='$REVIEW';" >/dev/null
 
 # Race: a task transition obtains the row lock first. Consumption must wait,
 # observe the committed blocked state, and leave the nonce unconsumed.
