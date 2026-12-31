@@ -578,3 +578,8 @@ Run `52983095297` failed at two specific points. `static-checks` found an accide
 ### Additional receipt test shell syntax correction
 
 Run `52983839890` failed before executing the PostgreSQL receipt test: the `RECEIPT_A` assignment still contained a newline inside the grep pattern, causing `unexpected EOF while looking for matching ')'` at line 377. Direct inspection of the GitHub file showed the previous replacement had not fixed the malformed line. Replaced the exact two lines in commit `dd14d0295fda93889fc2bdb215f2fa3458f05966`. Prior Deno job passed 56/56; PostgreSQL applied all local migrations but did not reach the script due to this syntax error. Concurrent receipt test remains unexecuted. Inspect the next CI run before proceeding.
+
+
+### CI #52984684259 — concurrent receipt replay validated (31-Dec-2026)
+
+Run `52984684259` completed with `static-checks`, `deployed-test-smoke` and `resend-postgres-isolated` SUCCESS. In the local PostgreSQL job, `scripts/test-platform-owner-approval-nonce-concurrency.sh` explicitly printed: `PASS: nonce replay/cross-owner and atomic task/review eligibility, plus one-time signed receipt replay/cross-owner race protection.` Receipt ledger migration applied successfully and concurrent receipt race passed. `supabase test db`: 26 files, 535 tests, Result PASS. Optional OIDC/Sigstore jobs were SKIPPED and are not validated by this run. Smoke job SUCCESS; no deployment. Branch HEAD when documenting: `5ac096aa956eb76008d021a8047a677c5ea7a8a1`. Next: dedicated Edge endpoint to verify bearer, membership, receipt HMAC and ownerSubject, load review/policy/attestation server-side and call one-time consumption RPC; it must not activate worker or perform side effects. No remote migrations or production changes.
