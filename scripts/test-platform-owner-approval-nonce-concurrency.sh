@@ -41,7 +41,9 @@ cleanup() {
   psql_local -c "drop trigger if exists test_pause_review_receipt_insert on public.platform_development_review_receipt_consumptions;" >/dev/null 2>&1 || true
   psql_local -c "drop function if exists public.test_pause_review_receipt_insert();" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_proposal_review_decisions where review_id = 'REV-NONCE-RACE-001';" >/dev/null 2>&1 || true
-  psql_local -c "delete from public.platform_development_review_receipt_consumptions where review_id = 'REV-NONCE-RACE-001';" >/dev/null 2>&1 || true
+  psql_local -c "delete from public.platform_development_review_receipt_consumptions where review_id = 'REV-NONCE-RACE-001';"
+  psql_local -c "delete from public.platform_development_agent_execution_authorizations where task_id = 'DEVAGENT-NONCE-RACE-001';" >/dev/null 2>&1 || true
+  psql_local -c "delete from public.platform_autonomy_policies where policy_id = 'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';" >/dev/null 2>&1 || true >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_proposal_reviews where review_id = 'REV-NONCE-RACE-001';" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_tasks where task_id = 'DEVAGENT-NONCE-RACE-001';" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_approval_nonces where approval_id in ('$APPROVAL','APR-NONCE-STATE-001','APR-NONCE-STATE-002','APR-NONCE-STATE-003','APR-NONCE-STATE-004');" >/dev/null 2>&1 || true
@@ -397,5 +399,79 @@ if [[ "$ROLLBACK_RESULT" != "" || "$ROLLBACK_ROWS" != "0" ]]; then
   exit 1
 fi
 echo "PASS: authorization issuance failure rolls back the preceding receipt consumption."
+
+
+# Positive path: issue a bounded policy, record a matching runner attestation,
+# then atomically consume a valid receipt and create one execution authorization.
+POSITIVE_POLICY="AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+POSITIVE_POLICY_HASH="$(printf '4%.0s' {1..64})"
+POSITIVE_RECEIPT_HASH="$(printf '5%.0s' {1..64})"
+POSITIVE_AUTH_HASH="$(printf '6%.0s' {1..64})"
+POSITIVE_ATTESTATION="a3000000-0000-4000-8000-000000000099"
+POSITIVE_APPROVAL="APR-ATOMIC-POSITIVE-001"
+POSITIVE_CORRELATION="CORR-ATOMIC-POSITIVE-001"
+POSITIVE_EXPIRES_MS="$(( $(date +%s) * 1000 + 600000 ))"
+POSITIVE_POLICY="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.issue_platform_autonomy_policy(
+ '$OWNER_A','$POSITIVE_POLICY','$POSITIVE_POLICY_HASH',
+ jsonb_build_object(
+  'version',1,'policyId','$POSITIVE_POLICY','repository','ikerato/Autonomiq',
+  'branch','feature/auth-recovery-test','sourceCommitSha','$BASE_SHA',
+  'ownerSubject','$OWNER_A','issuedAt', (extract(epoch from clock_timestamp())*1000)::bigint,
+  'expiresAt',$POSITIVE_EXPIRES_MS,'maxTasksPerRun',1,'maxFilesPerTask',1,
+  'maxChangedLines',40,'maxRetries',1,
+  'allowedPathPrefixes',jsonb_build_array('docs/','tests/','scripts/development-agent/'),
+  'allowedOperations',jsonb_build_array('isolated_patch','run_tests','generate_report')
+ ),
+ to_timestamp($POSITIVE_EXPIRES_MS/1000.0)
+);
+commit;
+SQL
+)"
+if [[ "$POSITIVE_POLICY" != "t" ]]; then echo "Could not issue positive-path policy: $POSITIVE_POLICY" >&2; exit 1; fi
+
+POSITIVE_ATTEST="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.record_platform_autonomy_runner_attestation(
+ '$POSITIVE_POLICY','$OWNER_A','jti-atomic-positive-001','autonomiq-development-agent',
+ 'ikerato/Autonomiq','1503359773','ikerato','371124626','public',
+ 'refs/heads/feature/auth-recovery-test','$BASE_SHA',
+ 'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
+ '$BASE_SHA','workflow_dispatch','github-hosted','900000001',1,
+ clock_timestamp()-interval '30 seconds',clock_timestamp()+interval '5 minutes'
+);
+commit;
+SQL
+)"
+if [[ "$POSITIVE_ATTEST" != "t" ]]; then echo "Could not record positive-path runner attestation: $POSITIVE_ATTEST" >&2; exit 1; fi
+
+POSITIVE_AUTH="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.consume_receipt_and_issue_execution_authorization(
+ '$OWNER_A','$POSITIVE_APPROVAL','$POSITIVE_RECEIPT_HASH','$TASK','$REVIEW',
+ '$POSITIVE_POLICY','$POSITIVE_ATTESTATION','$BASE_SHA','$PROPOSAL_HASH','$RECORD_HASH',
+ '$PATH_VALUE','$POSITIVE_AUTH_HASH',
+ (select policy_payload from public.platform_autonomy_policies where policy_id='$POSITIVE_POLICY'),
+ to_timestamp(($POSITIVE_EXPIRES_MS-300000)/1000.0),
+ 'positive end-to-end authorization integration test','$POSITIVE_CORRELATION'
+);
+commit;
+SQL
+)"
+POSITIVE_COUNTS="$(psql_local -c "select (select count(*) from public.platform_development_review_receipt_consumptions where approval_id='$POSITIVE_APPROVAL'),(select count(*) from public.platform_development_agent_execution_authorizations where authorization_sha256='$POSITIVE_AUTH_HASH' and status='active');")"
+if [[ ! "$POSITIVE_AUTH" =~ ^[0-9a-fA-F-]{36}$ || "$POSITIVE_COUNTS" != "1|1" ]]; then
+  echo "Positive authorization path failed: authorization='$POSITIVE_AUTH', counts='$POSITIVE_COUNTS'." >&2
+  exit 1
+fi
+echo "PASS: valid owner receipt + active policy + matching runner attestation issue exactly one execution authorization."
+
+
 
 echo "PASS: nonce replay/cross-owner and atomic task/review eligibility, plus one-time signed receipt replay/cross-owner race protection."
