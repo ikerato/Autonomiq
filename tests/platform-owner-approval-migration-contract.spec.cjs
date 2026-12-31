@@ -8,6 +8,7 @@ const read = (name) => fs.readFileSync(path.join("supabase", "migrations", name)
 const identity = read("202612290001_platform_owner_identity_and_approval_nonces.sql");
 const reviews = read("202612290003_platform_development_proposal_reviews.sql");
 const ingest = read("202612290004_platform_agent_proposal_ingest.sql");
+const oidcIngest = read("202612290007_platform_oidc_proposal_ingest.sql");
 const atomicConsume = read("202612310001_atomic_owner_approval_eligibility.sql");
 const decisions = read("202612310002_platform_development_proposal_decisions.sql");
 const noncePrivileges = read("202612310003_restrict_approval_nonce_ledger_writes.sql");
@@ -44,6 +45,10 @@ assert.match(ingest, /revoke all on function public\.ingest_platform_development
 assert.match(ingest, /grant execute on function public\.ingest_platform_development_proposal_review[\s\S]*?to service_role/);
 assert.match(ingest, /insert into public\.platform_agent_ingest_nonces/);
 assert.match(ingest, /on conflict do nothing[\s\S]*?return false/);
+assert.match(ingest, /insert into public\\.platform_development_proposal_reviews[\\s\\S]*?on conflict do nothing[\\s\\S]*?returning review_id into inserted_review_id[\\s\\S]*?return inserted_review_id is not null/,
+  "valid duplicate HMAC proposals must burn their fresh nonce without creating another review");
+assert.match(oidcIngest, /insert into public\\.platform_development_proposal_reviews[\\s\\S]*?on conflict do nothing[\\s\\S]*?returning review_id into inserted_review_id[\\s\\S]*?return inserted_review_id is not null/,
+  "valid duplicate OIDC proposals must retain the consumed JTI/run attestation");
 
 
 const issueStart = identity.indexOf("create or replace function public.issue_platform_approval(");
