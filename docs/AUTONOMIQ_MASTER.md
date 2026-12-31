@@ -16858,3 +16858,14 @@ Run `52946965551`, commit `12d439225cf77debebf54ceaef3a71caf49db5e2`: COMPLETED 
 - OIDC live y same-run Sigstore jobs SKIPPED (no etiquetas de activación), por lo que la identidad real de workflow_dispatch sigue pendiente.
 
 Los commits intermedios #1951–#1953 también se revisaron; #1951 terminó SUCCESS. No hubo deploy, migración remota, worker ni llamada Gemini.
+
+
+### Refuerzo unitario OIDC direct-dispatch (31-12-2026)
+
+Se amplió `supabase/functions/_shared/github_actions_oidc_verifier_test.ts` con un caso explícito para `workflow_dispatch` directo:
+- acepta sólo el workflow exacto del agente y evento workflow_dispatch;
+- exige ausencia de `job_workflow_ref` y `job_workflow_sha`;
+- rechaza claims inesperados de workflow reutilizable;
+- rechaza `push` bajo expectativa manual.
+Commit: `3080ea1fc058cd0ef36e5c4119dc96c80a64c36c`.
+CI de este commit pendiente de terminar. No se ha ejecutado workflow_dispatch live ni se ha solicitado token OIDC real. No deploy, worker, Supabase remoto ni gasto. 
