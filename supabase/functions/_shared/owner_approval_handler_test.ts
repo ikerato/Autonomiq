@@ -358,8 +358,18 @@ Deno.test("platform owner approval consumes a valid signed approval exactly once
     consumed.consumptionReceipt?.path === proposal.path &&
     consumed.consumptionReceipt?.ownerSubject === ownerId &&
     /^[a-f0-9]{64}$/.test(consumed.consumptionReceipt?.diffSha256 ?? "") &&
-    Number.isSafeInteger(consumed.consumptionReceipt?.consumedAt),
-    "consumption receipt must bind the consumed approval to the exact persisted proposal scope");
+    Number.isSafeInteger(consumed.consumptionReceipt?.consumedAt) &&
+    /^[a-f0-9]{64}$/.test(consumed.consumptionReceipt?.signature ?? ""),
+    "consumption receipt must bind exact proposal scope and carry a server signature");
+  const receiptSignature = consumed.consumptionReceipt.signature;
+  const unsignedReceipt = { ...consumed.consumptionReceipt };
+  delete unsignedReceipt.signature;
+  const receiptKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(baseEnv.PLATFORM_APPROVAL_SIGNING_KEY),
+    { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  assert(await crypto.subtle.verify("HMAC", receiptKey,
+    Uint8Array.from(receiptSignature.match(/.{2}/g).map((part: string) => parseInt(part, 16))),
+    new TextEncoder().encode(JSON.stringify(unsignedReceipt))),
+    "consumption receipt signature must verify with server-only test key");
   const replayResponse = await handler(request(consumeBody));
   assert(replayResponse.status === 409, "a consumed approval must be rejected on replay");
 });
