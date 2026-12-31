@@ -16440,3 +16440,14 @@ Se creó `docs/OWNER_CONTROL_PLANE_TEST_DEPLOYMENT_CHECKLIST.md` para documentar
 Se reforzó el aislamiento de datos multi-owner: la lectura de `platform_approval_nonces` en auditoría y `platform_autonomy_policies` en el snapshot del agente filtra ahora por `owner_user_id` igual al usuario autenticado, además del estado/filtros previos. La cola de tareas y las revisiones de propuestas siguen siendo fuentes de plataforma, mientras que los eventos de aprobación y las políticas se restringen a la identidad actual. Tests Deno registran y verifican esos filtros.
 
 CI #1867 (`52871328858`, código `094eb2e26032832e0dd9013627c6c3f8d360cd61`) terminó SUCCESS con `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` correctos. Los jobs opcionales OIDC/Sigstore se omitieron. No hubo migración, despliegue, provisión de owner, activación de flags ni llamadas de modelo.
+
+
+## 2026-12-31 — Owner Control Plane: revocación de controles ante errores de autorización
+
+Se auditó el endpoint `platform-owner-approval`, su suite Deno y la consola `owner-control.html`. El servidor ya respondía fail-closed con 401 (sesión ausente/inválida), 403 (sin membresía activa `platform_owner`) y 503 (endpoint desactivado o configuración incompleta); la suite cubría endpoint desactivado, bearer ausente, usuario no miembro y configuración de firma ausente. Se detectó un gap de interfaz: tras la verificación inicial, los fallos 401/403/503 de las consultas posteriores (CI, tareas, auditoría, agente, roadmap e inspección) mostraban error, pero no revocaban el estado local de propietario ni deshabilitaban los controles.
+
+Cambio acotado en `owner-control.html`: helper `handleOwnerAccessError()` que, ante 401/403/503, borra `ownerVerified`, deshabilita todos los controles privilegiados y actualiza el estado de sesión; se invoca desde los seis flujos secundarios afectados. Commit: `d8f88beaa4ce8bb0e2a60125f4278e5f37aad2a8`; blob releído desde GitHub y confirmado. No se modificó el endpoint, las políticas servidor, los datos ni los secretos.
+
+**Verificación pendiente:** el commit no tenía aún runs de workflow ni status checks visibles al consultar GitHub. No declarar CI ni pruebas de navegador como PASS hasta que aparezca evidencia. `main` conserva `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no hubo merge, despliegue, migración remota, llamadas a modelos ni operaciones económicas. La comparación de ramas informa divergencia (3148 commits ahead / 5 behind), por lo que no debe intentarse un merge automático.
+
+**Siguiente paso:** esperar y revisar CI del commit anterior; después añadir pruebas de contrato/browser que simulen expiración de sesión y respuestas 401/403/503 en cada read model. Mantener Owner Control Plane sin desplegar y la cola/worker apagados.
