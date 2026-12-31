@@ -16640,3 +16640,19 @@ La primera ejecución CI #? (run `52936827589`) detectó que el contrato estáti
 - `02f5faf614b551ccfb073a52301757e8dd8f256f` — hace robustas las aserciones de privilegios.
 
 CI # actual en ejecución: run `52937015255`, commit de origen `c5229bbbbc48bd4418c22b05afc07d2fdc726786`; el último commit de rama también contiene la corrección `02f5faf...` y disparará/verificará su propia ejecución. No declarar el bloque aprobado hasta que static-checks y Supabase PostgreSQL aislado terminen SUCCESS. AUTONOMIQ-TEST smoke sigue en ejecución. Deploy workflows relacionados SKIPPED.
+
+
+## 2026-12-31 — integración UI de reject/withdraw
+
+Se conectaron los nuevos endpoints a `owner-control.html`:
+- La tabla de propuestas muestra estado efectivo (awaiting/rejected/withdrawn).
+- El detalle muestra controles de rechazo/retirada solo cuando el estado efectivo es awaiting_owner_review.
+- El propietario debe aportar motivo de 8–500 caracteres; los botones se habilitan solo con sesión/owner verificado y motivo válido.
+- Confirmación explícita antes de enviar; después de registrar, se refresca la lista.
+- Se añadió traducción de los controles y mensajes a español, inglés, francés, italiano y alemán.
+- La consola mantiene fuera de alcance emitir/consumir aprobaciones o ejecutar cambios; el cierre solo registra decisión append-only.
+- Contrato UI actualizado para verificar presencia de controles, llamadas y guardas.
+
+Commits UI: `322a30b2a9ff569f69742542786fc6ee69fbb6aa`, `5d33fb855ad2d525a82c23dcfca02b1248f436c6`, `6b1c41c241bfa707b9c60c1d828bc0bbdacd2d00`.
+
+CI anterior run `52937039941` falló en el contrato de migración por un grant directo INSERT que seguía presente (corrección confirmada en `b408c16ce4a3a198b23c3036292cf0a6ccbbff9d`); el ledger ahora otorga SELECT directo a service_role y deja escritura solo al RPC SECURITY DEFINER. El contrato de migración fue ajustado y se ejecuta en el siguiente CI. No declarar PASS aún.
