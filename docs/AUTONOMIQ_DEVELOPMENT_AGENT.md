@@ -318,3 +318,10 @@ CI #1919 (run `52938037752`, commit `a33c9e7fb88f2776c950f6f947a0f336e299643f`) 
 OIDC/Sigstore opcionales SKIPPED; deploy workflows email/Resend SKIPPED. main HEAD comprobado sin cambio: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. Sin remote migrations/deploy/secrets/model calls/worker activation/spend.
 
 Pendiente de este sub-bloque: definir retención/archivado de nonces con replay protection persistente. No ejecutar limpieza todavía.
+
+
+## Continuidad 2026-12-31 — nonce ledger RPC-only
+
+La auditoría detectó INSERT/UPDATE directos innecesarios de service_role en `platform_approval_nonces`. Nueva migración `202612310003_restrict_approval_nonce_ledger_writes.sql` revoca todos los permisos y restaura solo SELECT a service_role. Los RPCs SECURITY DEFINER de issue/consume son las únicas vías de escritura. Sin purge automático: se retienen hashes de nonce y metadatos mínimos como replay tombstones; no se almacena nonce crudo. No cambiar retención sin revisar replay y autorizar.
+
+Commits: migration `5b53a2642e89d66d5605013365317baf9f0bdcb7`, pgTAP `a478cfb9345d1f644053cf8e99c43819afd4aa7f` (30 assertions), contract `3d2cc2d52b2d4332a5ee58cbda4b807f8a4cb394`. CI de estos cambios aún pendiente.
