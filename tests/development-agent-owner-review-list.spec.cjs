@@ -7,7 +7,7 @@ const path = require("node:path");
 const handlerPath = path.join(__dirname, "..", "supabase/functions/_shared/owner_approval_handler.ts");
 const source = fs.readFileSync(handlerPath, "utf8");
 
-assert.match(source, /\["list", "inspect", "issue", "consume", "ci"\]/);
+assert.match(source, /\["list", "inspect", "issue", "consume", "ci", "tasks"\]/);
 assert.match(source, /\["list", "ci"\]\.includes\(String\(body\.action\)\) && \(Object\.keys\(body\)\.length !== 1\)/);
 assert.match(source, /eq\("role", "platform_owner"\)/);
 assert.match(source, /eq\("status", "active"\)/);
