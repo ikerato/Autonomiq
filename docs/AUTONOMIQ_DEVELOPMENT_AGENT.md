@@ -360,3 +360,12 @@ No purge automático de nonce/JTI tombstones; retención indefinida por ahora. N
 Test Deno confirma ventana inclusiva ±60 s: timestamp +60 s aceptado; +61 s rechazado antes de DB. La primera ejecución detectó una fixture inválida (`g` fuera de hexadecimal); se corrigió a `7`, sin cambio de código de producción.
 
 CI #1937 (run `52942153120`, commit `f105bd9f918d0eed4147f09ce0178a8c9352225e`) SUCCESS en static-checks, deployed-test-smoke y resend-postgres-isolated. Deno/type-check, contratos, migraciones locales, concurrency suites, Stripe recovery y Resend/Auth/RLS PASS. OIDC/Sigstore opcionales SKIPPED; deploy workflows SKIPPED.
+
+
+## Continuidad 2026-12-31 — caducidad de clave anterior HMAC
+
+La credencial HMAC anterior ya no se acepta indefinidamente: requiere ID/clave configurados y `PLATFORM_AGENT_INGEST_PREVIOUS_KEY_EXPIRES_AT` en Unix seconds (10 dígitos), con vencimiento futuro. La clave activa sigue siendo aceptada. Clave anterior vencida, desconocida o rotación incompleta rechazada antes de DB. No se han tocado secretos; la configuración real del vencimiento queda pendiente de autorización cuando se habilite ingesta.
+
+Tests proposal ingest: 9 casos; incluye rotación vigente/vencida, incomplete config, unknown ID, timestamp +60s válido/+61s rechazado. CI #1941 (run `52942897891`, commit `414e366307a8c2f9b8bafe8fb8a5f80508b7627a`) SUCCESS en static, smoke y PostgreSQL aislado; Edge tests/type-check, browser, migration contracts y todas las suites DB PASS. Suite Edge: 349 passed, 0 failed. OIDC/Sigstore opcionales y deploy workflows SKIPPED.
+
+El cliente HMAC genera nonce aleatorio de 256 bits, limita endpoint y firma ID/timestamp/nonce/body hash; solo crea un request, sin red ni reintentos. Tombstones sin purga automática.
