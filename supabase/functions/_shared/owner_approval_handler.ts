@@ -250,8 +250,8 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       return respond({ error: "Authentication required" }, 401);
     }
     const body = await readBody(request);
-    if (!body || !["list", "inspect", "issue", "consume", "ci", "tasks"].includes(String(body.action)) ||
-        (["list", "ci", "tasks"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
+    if (!body || !["list", "inspect", "issue", "consume", "ci", "tasks", "audit"].includes(String(body.action)) ||
+        (["list", "ci", "tasks", "audit"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
         (!["list", "ci", "tasks"].includes(String(body.action)) && (typeof body.reviewId !== "string" ||
           !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId))) ||
         (["inspect", "issue"].includes(String(body.action)) && (Object.keys(body).length !== 2 ||
@@ -413,6 +413,76 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
             scope: "repository_task_plan_configuration_only",
             source: { type: "github_raw_content", url: sourceUrl, fetchedAt,
               staleAfterSeconds: 900, sha256: sourceDigest },
+          },
+          executionAllowed: false, sideEffectsPerformed: false,
+        });
+      }
+
+      if (body.action === "audit") {
+        const [reviewResult, approvalResult] = await Promise.all([
+          admin.from("platform_development_proposal_reviews")
+            .select("review_id, task_id, repository, branch, base_sha, path, status, created_at")
+            .eq("repository", REPOSITORY).eq("branch", BRANCH)
+            .order("created_at", { ascending: false }).limit(25),
+          admin.from("platform_approval_nonces")
+            .select("approval_id, proposal_sha256, issued_at, expires_at, consumed_at")
+            .order("issued_at", { ascending: false }).limit(25),
+        ]);
+        if (reviewResult.error || approvalResult.error ||
+            !Array.isArray(reviewResult.data) || !Array.isArray(approvalResult.data)) {
+          return respond({ error: "Owner audit sources are temporarily unavailable" }, 503);
+        }
+        const events: Record<string, unknown>[] = [];
+        for (const row of reviewResult.data) {
+          if (!row || typeof row.review_id !== "string" || !/^REV-[A-Z0-9-]{3,48}$/.test(row.review_id) ||
+              typeof row.task_id !== "string" || !/^DEVAGENT-[A-Z0-9-]{1,48}$/.test(row.task_id) ||
+              row.repository !== REPOSITORY || row.branch !== BRANCH ||
+              typeof row.base_sha !== "string" || !SHA40.test(row.base_sha) ||
+              !safePath(row.path) ||
+              !["awaiting_owner_review", "rejected", "withdrawn", "stale"].includes(row.status) ||
+              typeof row.created_at !== "string" || !Number.isFinite(Date.parse(row.created_at))) {
+            return respond({ error: "Owner review audit data failed validation" }, 503);
+          }
+          events.push({
+            type: "proposal_review", id: row.review_id, taskId: row.task_id,
+            status: row.status, path: row.path, baseSha: row.base_sha,
+            occurredAt: row.created_at, sourceTable: "platform_development_proposal_reviews",
+          });
+        }
+        for (const row of approvalResult.data) {
+          if (!row || typeof row.approval_id !== "string" || !/^APR-[A-Z0-9-]{3,48}$/.test(row.approval_id) ||
+              typeof row.proposal_sha256 !== "string" || !SHA64.test(row.proposal_sha256) ||
+              typeof row.issued_at !== "string" || !Number.isFinite(Date.parse(row.issued_at)) ||
+              typeof row.expires_at !== "string" || !Number.isFinite(Date.parse(row.expires_at)) ||
+              (row.consumed_at !== null && (typeof row.consumed_at !== "string" ||
+                !Number.isFinite(Date.parse(row.consumed_at))))) {
+            return respond({ error: "Owner approval audit data failed validation" }, 503);
+          }
+          events.push({
+            type: "approval_issued", id: row.approval_id, proposalSha256: row.proposal_sha256,
+            occurredAt: row.issued_at, expiresAt: row.expires_at,
+            state: row.consumed_at ? "consumed" : "not_consumed",
+            sourceTable: "platform_approval_nonces",
+          });
+          if (row.consumed_at) {
+            events.push({
+              type: "approval_consumed", id: row.approval_id, proposalSha256: row.proposal_sha256,
+              occurredAt: row.consumed_at, sourceTable: "platform_approval_nonces",
+            });
+          }
+        }
+        events.sort((a, b) => Date.parse(String(b.occurredAt)) - Date.parse(String(a.occurredAt)));
+        const fetchedAt = (deps.now ?? Date.now)();
+        return respond({
+          success: true,
+          audit: {
+            events: events.slice(0, 50),
+            sources: [
+              { type: "supabase_table", table: "platform_development_proposal_reviews",
+                fetchedAt, staleAfterSeconds: 300, limit: 25 },
+              { type: "supabase_table", table: "platform_approval_nonces",
+                fetchedAt, staleAfterSeconds: 300, limit: 25 },
+            ],
           },
           executionAllowed: false, sideEffectsPerformed: false,
         });
