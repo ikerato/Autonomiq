@@ -353,3 +353,10 @@ Pruebas: pgTAP HMAC 14 assertions (nonce replay, duplicate proposal consumes fre
 CI #1935 (run `52941435879`, commit `9329b48a6292ee57d437e8a89b1ccf89524bbc89`) SUCCESS en static-checks, deployed-test-smoke y resend-postgres-isolated. PostgreSQL: 24 archivos / 507 assertions PASS; migraciones locales, nonce concurrency/isolation, Stripe recovery/concurrency, WhatsApp, automation, AI usage, Resend/Auth/RLS PASS. Edge tests/type-check, browser/AI Manager y contratos PASS. OIDC/Sigstore opcionales SKIPPED; deploy workflows SKIPPED.
 
 No purge automático de nonce/JTI tombstones; retención indefinida por ahora. No aplicar migraciones remotas, deploy, worker o IA. main HEAD continúa `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+
+## Continuidad 2026-12-31 — HMAC timestamp boundary test
+
+Test Deno confirma ventana inclusiva ±60 s: timestamp +60 s aceptado; +61 s rechazado antes de DB. La primera ejecución detectó una fixture inválida (`g` fuera de hexadecimal); se corrigió a `7`, sin cambio de código de producción.
+
+CI #1937 (run `52942153120`, commit `f105bd9f918d0eed4147f09ce0178a8c9352225e`) SUCCESS en static-checks, deployed-test-smoke y resend-postgres-isolated. Deno/type-check, contratos, migraciones locales, concurrency suites, Stripe recovery y Resend/Auth/RLS PASS. OIDC/Sigstore opcionales SKIPPED; deploy workflows SKIPPED.
