@@ -16591,3 +16591,18 @@ La revisión de lifecycle ha confirmado que `platform_development_proposal_revie
 Los ledgers `platform_agent_ingest_nonces` y `platform_approval_nonces` tienen timestamps y constraints de expiración/consumo, pero no se ha localizado un job o función de limpieza/retención en las migraciones/funciones revisadas. No se debe borrar nada todavía: primero definir una retención y ventana de replay; los nonces de aprobación expirados/consumidos y los nonces de ingesta tienen políticas distintas.
 
 Siguiente bloque recomendado, antes de activar el bot: diseñar un lifecycle append-only de decisión/retiro (sin mutar el payload firmado de la review), reflejarlo en list/inspect/audit, y especificar retención de ledgers con pruebas de replay. No conceder UPDATE directo a tablas ni alterar hashes firmados. Sin cambios de código en este bloque.
+
+
+## 2026-12-31 — especificación de lifecycle append-only (decisión técnica)
+
+Tras revisar el esquema real, queda fijado el diseño para cerrar propuestas sin romper sus firmas:
+- No modificar `platform_development_proposal_reviews` ni `record_payload`; el registro original sigue siendo inmutable y verificable por hash.
+- Añadir ledger separado `platform_development_proposal_review_decisions`, con un registro terminal por `review_id` (UNIQUE), decisión limitada a `rejected` o `withdrawn`, owner UUID, motivo acotado y timestamp. Sin UPDATE/DELETE para roles de aplicación.
+- RPC `decide_platform_development_proposal_review` service_role-only: valida owner activo y lo bloquea `FOR SHARE`; bloquea task/review; exige task elegible y review awaiting; inserta decisión con conflicto rechazado. No toca GitHub, task status ni ejecuta código.
+- Owner handler incorporará acciones `reject` y `withdraw` con body estricto y motivo obligatorio; list/inspect/audit calcularán estado efectivo desde ledger de decisiones. La review firmada conserva status original awaiting; el estado efectivo será rejected/withdrawn.
+- RPC de consumo de nonce deberá comprobar ausencia de decisión terminal dentro de la misma transacción/lock scope antes de consumir. De esta forma una aprobación emitida previamente no se puede consumir después de rechazo/retirada.
+- `stale` no será una decisión manual inicial: será un estado derivado cuando task no esté pending o el base commit/blob ya no corresponda. Se mantiene el rechazo atómico del consumo existente.
+
+Retención: no implementar borrado de nonce todavía. Ingest nonce ledger requiere conservar la unicidad/replay protection a largo plazo; approval nonce ledger puede archivarse solo tras una política explícita y con una tombstone/clave de deduplicación que sobreviva al borrado. No se fija aún plazo de borrado. Se conservará audit trail separado.
+
+Secuencia de implementación: (1) migración y tests SQL/Deno de decision ledger/RPC; (2) bloquear consume tras decision; (3) handler reject/withdraw y test auth/validation/replay; (4) UI Owner Control Plane; (5) retención/cleanup solo después de probar deduplicación. Todo en feature branch y Supabase local/CI, sin deploy remoto ni habilitar agente.
