@@ -29,8 +29,11 @@ function deps(overrides:Record<string,unknown>={}) {
     crypto,
     createUserClient:()=>({auth:{getUser:async()=>({data:{user:{id:ownerId}},error:null})}}),
     createAdmin:()=>({
-      from:(table:string)=>({select:(columns:string)=>{calls.push("select:"+table+":"+columns);return this;},
-        eq:()=>this,is:()=>this,maybeSingle:async()=>({data:{user_id:ownerId},error:null})}),
+      from:(table:string)=>{
+        const query:any={select:(columns:string)=>{calls.push("select:"+table+":"+columns);return query;},
+          eq:()=>query,is:()=>query,maybeSingle:async()=>({data:{user_id:ownerId},error:null})};
+        return query;
+      },
       rpc:async(name:string)=>{calls.push("rpc:"+name);return {data:null,error:null};},
     }),
     ...overrides,
