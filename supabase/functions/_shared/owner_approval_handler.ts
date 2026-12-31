@@ -829,6 +829,9 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
           p_nonce_sha256: "\\x" + hex(new Uint8Array(nonceDigest)),
           p_approval_id: candidate.approvalId,
           p_proposal_sha256: proposalSha256,
+          p_review_id: reviewId,
+          p_task_id: proposal.taskId,
+          p_path: proposal.path,
         });
         if (consumeError || consumed !== true) return respond({ error: "Approval is expired, unavailable or already consumed" }, 409);
         const diffDigest = await cryptoImpl.subtle.digest(
