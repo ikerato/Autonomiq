@@ -789,10 +789,22 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       if (proposalSha256 !== review.proposal_sha256) {
         return respond({ error: "Persisted proposal hash does not match its content" }, 409);
       }
+      const { data: terminalDecision, error: decisionError } = await admin
+        .from("platform_development_proposal_review_decisions")
+        .select("decision_id, review_id, decision, reason, decided_at")
+        .eq("review_id", reviewId).maybeSingle();
+      if (decisionError) return respond({ error: "Proposal decision state is temporarily unavailable" }, 503);
+      const effectiveStatus = terminalDecision?.decision ?? review.status;
+      if (terminalDecision && body.action !== "inspect") {
+        return respond({ error: "Proposal review already has a terminal decision", status: effectiveStatus }, 409);
+      }
       const preview = review.record_payload.preview as Record<string, unknown>;
       const reviewPacket = {
         reviewId: body.reviewId,
-        status: "awaiting_owner_review",
+        status: effectiveStatus,
+        decision: terminalDecision ? {
+          type: terminalDecision.decision, reason: terminalDecision.reason, decidedAt: terminalDecision.decided_at,
+        } : null,
         createdAt: review.record_payload.createdAt,
         repository: proposal.repository,
         branch: proposal.branch,
@@ -815,8 +827,28 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
         executionAllowed: false,
         sideEffectsPerformed: false,
       };
+      if (body.action === "reject" || body.action === "withdraw") {
+        const { data: decided, error: decideError } = await admin.rpc(
+          "decide_platform_development_proposal_review",
+          {
+            p_owner_user_id: ownerId,
+            p_review_id: reviewId,
+            p_task_id: proposal.taskId,
+            p_decision: body.action === "reject" ? "rejected" : "withdrawn",
+            p_reason: (body.reason as string).trim(),
+          },
+        );
+        if (decideError || decided !== true) {
+          return respond({ error: "Proposal decision is no longer eligible or already recorded" }, 409);
+        }
+        return respond({
+          success: true, reviewId, status: body.action === "reject" ? "rejected" : "withdrawn",
+          decisionRecorded: true, executionAllowed: false, sideEffectsPerformed: false,
+        });
+      }
+
       if (body.action === "inspect") {
-        return respond({ success: true, reviewPacket, approvalAvailable: true,
+        return respond({ success: true, reviewPacket, approvalAvailable: !terminalDecision,
           executionAllowed: false, sideEffectsPerformed: false });
       }
 
