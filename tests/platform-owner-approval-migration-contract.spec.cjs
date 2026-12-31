@@ -10,6 +10,7 @@ const reviews = read("202612290003_platform_development_proposal_reviews.sql");
 const ingest = read("202612290004_platform_agent_proposal_ingest.sql");
 const atomicConsume = read("202612310001_atomic_owner_approval_eligibility.sql");
 const decisions = read("202612310002_platform_development_proposal_decisions.sql");
+const noncePrivileges = read("202612310003_restrict_approval_nonce_ledger_writes.sql");
 
 for (const table of ["platform_memberships", "platform_development_tasks", "platform_approval_nonces"]) {
   assert.match(identity, new RegExp("alter table public\\." + table + " enable row level security"));
@@ -92,9 +93,15 @@ assert.ok(decisions.includes("on conflict (review_id) do nothing") &&
   decisions.includes("get diagnostics v_inserted = row_count") &&
   decisions.includes("return v_inserted = 1"),
   "one terminal decision per review must be enforced atomically");
+assert.match(noncePrivileges, /revoke all on table public\\.platform_approval_nonces[\\s\\S]*?from public, anon, authenticated, service_role/);
+assert.match(noncePrivileges, /grant select on table public\\.platform_approval_nonces to service_role/);
+assert.doesNotMatch(noncePrivileges, /grant (?:insert|update|delete)|grant select,\\s*insert|grant select,\\s*update/,
+  "nonce ledger must not expose direct DML grants, even to service_role");
+assert.match(noncePrivileges, /do not purge automatically/);
+
 assert.ok(decisions.includes("revoke all on function public.decide_platform_development_proposal_review(uuid,text,text,text,text)") &&
   decisions.includes("grant execute on function public.decide_platform_development_proposal_review(uuid,text,text,text,text)") &&
   decisions.includes("to service_role"),
   "decision RPC must be service-role-only");
 
-console.log("Platform owner approval, nonce ledger and proposal review migration contract passed");
+console.log("Platform owner approval, RPC-only nonce ledger, and proposal review migration contract passed");
