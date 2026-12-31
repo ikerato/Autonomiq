@@ -432,7 +432,7 @@ select public.issue_platform_autonomy_policy(
 commit;
 SQL
 )"
-if [[ "$POSITIVE_POLICY_RESULT" != "t" ]]; then echo "Could not issue positive-path policy: $POSITIVE_POLICY" >&2; exit 1; fi
+if [[ "$POSITIVE_POLICY_RESULT" != "t" ]]; then echo "Could not issue positive-path policy: $POSITIVE_POLICY_RESULT (id=$POSITIVE_POLICY_ID)" >&2; exit 1; fi
 
 POSITIVE_POLICY_DIAGNOSTICS="$(psql_local -c "select policy_id,owner_user_id::text,status,(expires_at>clock_timestamp()),policy_payload->>'ownerSubject',policy_payload->>'sourceCommitSha',policy_payload->>'maxTasksPerRun',policy_payload->>'maxFilesPerTask',policy_payload->>'maxChangedLines',policy_payload->>'maxRetries',policy_payload->'allowedPathPrefixes',policy_payload->'allowedOperations' from public.platform_autonomy_policies where policy_id='$POSITIVE_POLICY_ID';")"
 echo "Positive policy fixture: $POSITIVE_POLICY_DIAGNOSTICS"
