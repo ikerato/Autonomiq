@@ -10,7 +10,8 @@ async function main() {
   const expectedCommit = process.env.GITHUB_SHA;
   const expectedRunId = process.env.GITHUB_RUN_ID;
   const expectedRunAttempt = process.env.GITHUB_RUN_ATTEMPT;
-  for (const [name, value] of Object.entries({ tokenPath, evidencePath, bundlePath, endpoint, expectedCommit, expectedRunId, expectedRunAttempt })) {
+  const expectedEventName = process.env.GITHUB_EVENT_NAME;
+  for (const [name, value] of Object.entries({ tokenPath, evidencePath, bundlePath, endpoint, expectedCommit, expectedRunId, expectedRunAttempt, expectedEventName })) {
     if (!value) throw new Error("live_edge_proof_input_missing:" + name);
   }
   const token = fs.readFileSync(tokenPath, "utf8");
@@ -50,7 +51,7 @@ async function main() {
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ token, sandboxEvidence, sandboxAttestationBundle, expectedCommit, expectedRunId, expectedRunAttempt, negativeCases }),
+    body: JSON.stringify({ token, sandboxEvidence, sandboxAttestationBundle, expectedCommit, expectedRunId, expectedRunAttempt, expectedEventName, negativeCases }),
     signal: AbortSignal.timeout(120000),
   });
   const result = await response.json().catch(() => ({}));
