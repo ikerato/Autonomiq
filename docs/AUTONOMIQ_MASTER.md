@@ -16889,3 +16889,17 @@ La URL directa a `.github/workflows/autonomiq-development-agent.yml` devuelve No
 No se copia ningún workflow a main ni se modifica producción. La vía elegida es la activación ya diseñada en el workflow `autonomiq-checks.yml` de feature: push en la rama con commit message que incluya `[run-live-oidc-sigstore-edge]`, lo que invoca el reusable workflow local y mantiene permisos acotados. Para que el trigger compruebe un caso útil, se añadió al test OIDC directo un rechazo explícito cuando el token contiene un `workflow_ref` distinto del archivo esperado. Commit `36851185e8632ffd0e84967df5c4623c0ea92dd0`, mensaje con etiqueta de activación. En el momento del registro todavía no aparece run de AUTONOMIQ branch checks para este SHA; comprobar CI antes de afirmar resultado.
 
 No hay autorización de ejecución de agente, writer, Gemini, Supabase remoto ni despliegue. El workflow de prueba usa Docker y Supabase desechable local; produce attestation GitHub y artefacto no secreto. Mantener `DEVAGENT-001` blocked y workers apagados.
+
+
+### Prueba real OIDC + Docker + Sigstore + Edge — CI #1956 PASS (31-12-2026)
+
+La activación segura mediante push con etiqueta `[run-live-oidc-sigstore-edge]` funcionó; no se modificó main. Código de prueba: `36851185e8632ffd0e84967df5c4623c0ea92dd0`. Run `52949681962` (CI #1956), resultado final:
+- `static-checks`: SUCCESS.
+- `deployed-test-smoke`: SUCCESS.
+- `resend-postgres-isolated`: SUCCESS (incluidas las suites de concurrencia).
+- `Optional same-run OIDC + Docker + Sigstore + Edge proof`: SUCCESS.
+- `Optional real GitHub OIDC identity proof (no Supabase call)`: SKIPPED por diseño; el job integrado anterior ya verificó OIDC real junto con Docker, attestation y Edge.
+
+Se inspeccionaron los pasos del job integrado: token OIDC real obtenido y verificado, evidencia Docker pre-start creada, GitHub Artifact Attestation real generada, bundle y mismo token verificados dentro de Supabase Edge Runtime local, artefactos no secretos preservados, token temporal eliminado y Supabase local detenido. Todos los pasos SUCCESS. El sandbox no ejecutó la tarea del agente; fue prueba de identidad y evidencia prearranque. No equivale a habilitar writer/worker ni autonomía operativa.
+
+Runs de despliegue Resend/email para los commits de este bloque: SKIPPED. `main` sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; HEAD feature de código verificado en `36851185e8632ffd0e84967df5c4623c0ea92dd0` antes de los commits documentales. No hubo deploy, migración remota, secretos, Gemini ni gasto.
