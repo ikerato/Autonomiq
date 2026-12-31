@@ -35,6 +35,8 @@ create table if not exists public.platform_development_agent_execution_authoriza
 create unique index if not exists platform_development_agent_one_active_authorization_per_task_idx
   on public.platform_development_agent_execution_authorizations(task_id)
   where status = 'active';
+create unique index if not exists platform_development_agent_one_authorization_per_attestation_idx
+  on public.platform_development_agent_execution_authorizations(attestation_id);
 create index if not exists platform_development_agent_authorizations_owner_idx
   on public.platform_development_agent_execution_authorizations(owner_user_id, issued_at desc);
 alter table public.platform_development_agent_execution_authorizations enable row level security;
@@ -118,13 +120,22 @@ begin
    where policy_id=p_policy_id and owner_user_id=p_owner_user_id
      and status='active' and revoked_at is null and expires_at>v_now
    for share;
-  if not found then return null; end if;
+  if not found
+     or v_policy.policy_payload->>'maxTasksPerRun' is distinct from '1'
+     or v_policy.policy_payload->>'maxFilesPerTask' is distinct from '1'
+     or v_policy.policy_payload->>'maxChangedLines' is distinct from '40'
+     or v_policy.policy_payload->>'maxRetries' is distinct from '1'
+     or v_policy.policy_payload->'allowedPathPrefixes' is distinct from '["docs/","tests/","scripts/development-agent/"]'::jsonb
+     or v_policy.policy_payload->'allowedOperations' is distinct from '["isolated_patch","run_tests","generate_report"]'::jsonb
+     or p_scope_snapshot is distinct from v_policy.policy_payload
+  then return null; end if;
 
   select * into v_attestation from public.platform_autonomy_runner_attestations
    where attestation_id=p_attestation_id and policy_id=p_policy_id
      and owner_user_id=p_owner_user_id and repository=v_task.repository
      and ref='refs/heads/feature/auth-recovery-test'
-     and commit_sha=p_base_sha and token_expires_at>v_now;
+     and commit_sha=p_base_sha and token_expires_at>v_now
+   for update;
   if not found then return null; end if;
 
   insert into public.platform_development_agent_execution_authorizations(
