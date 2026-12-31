@@ -17094,3 +17094,8 @@ Tests iniciales fail-closed añadidos en `supabase/functions/_shared/second_exec
 ### CI incluye explícitamente el nuevo endpoint de segunda aprobación (31-12-2026)
 
 Se detectó que el workflow `AUTONOMIQ branch checks` no incluía los nuevos archivos del endpoint en su lista explícita de `deno check`/`deno test`; por tanto, el CI #52991668336 (static-checks SUCCESS y Deno 56/56 PASS) no validaba el nuevo handler. Se corrigió `.github/workflows/autonomiq-checks.yml` en commit `7498c6fdaafcd1718c76ce322ccd8a4492cf5705`, añadiendo handler, entrypoint y test al type-check, y test al job Edge Function security unit tests. Nueva ejecución pendiente. No afirmar validación del endpoint hasta que esta ejecución confirme type-check y tests. El endpoint permanece disabled-by-default; no deployment.
+
+
+### Ajuste final de CI para ejecutar realmente los tests del endpoint (31-12-2026)
+
+La primera inclusión del endpoint en workflow `7498c6f...` añadió el archivo de test a `deno check`, pero no a la lista explícita de archivos de `deno test`. El run `52992157820` confirmó `deno check` SUCCESS y suite previa 56/56 PASS, pero el nuevo test no se había ejecutado. Se corrigió el comando `deno test` en `.github/workflows/autonomiq-checks.yml`, commit `e2c77727fbdf851e739a9284491aa06abc8791f0`, añadiendo explícitamente `second_execution_approval_handler_test.ts`. Nueva CI pendiente. No declarar test nuevo PASS hasta ver su salida explícita.
