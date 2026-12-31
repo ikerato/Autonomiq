@@ -73,7 +73,8 @@ No imprimir, copiar a chats, commitear ni incluir secretos en artefactos. No cre
 - Todas las acciones `list`, `inspect`, `ci`, `tasks`, `audit`, `agent` y `roadmap` requieren owner auth.
 - `ci` y fuentes GitHub: repo/rama fijados, límite de respuesta, timeout y digest/frescura.
 - `tasks`: distinguir configuración del repositorio de elegibilidad real en DB.
-- `audit`: no exponer nonces, hash del nonce, UUID de propietario ni payloads privados.
+- `audit`: no exponer nonces, hash del nonce, UUID de propietario ni payloads privados; las consultas de nonces deben filtrar por el propietario autenticado.
+- `agent`: las políticas de autonomía deben filtrarse por `owner_user_id` del propietario autenticado.
 - `agent`: cruzar roadmap, task config, task DB y policy ledger; cualquier drift debe fallar cerrado.
 - `roadmap`: fases, dependencias, gates y fuente visibles; sin edición ni ejecución.
 - Respuestas `executionAllowed:false` y `sideEffectsPerformed:false` en todos los read models.
