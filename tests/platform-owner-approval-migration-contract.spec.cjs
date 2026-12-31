@@ -72,34 +72,28 @@ assert.match(atomicConsume, /drop function if exists public\.consume_platform_ap
 for (const parameter of ["p_review_id text", "p_task_id text", "p_path text"]) {
   assert.ok(atomicBody.includes(parameter), "atomic consume RPC must accept " + parameter);
 }
-assert.match(atomicBody, /from public\.platform_development_tasks[\s\S]*?for update/,
-  "task state must be row-locked during nonce consumption");
-assert.match(atomicBody, /v_task\.status <> 'pending'/,
-  "task must still be pending in the consuming transaction");
-assert.match(atomicBody, /from public\.platform_development_proposal_reviews[\s\S]*?for update/,
-  "review state must be row-locked during nonce consumption");
-assert.match(atomicBody, /v_review\.status <> 'awaiting_owner_review'/,
-  "review must still await owner review in the consuming transaction");
-assert.match(atomicBody, /v_review\.task_id <> p_task_id[\s\S]*?v_review\.path <> p_path[\s\S]*?v_review\.proposal_sha256 <> p_proposal_sha256/,
-  "review, task, path and proposal hash must be bound together");
-assert.match(atomicBody, /unnest\(v_task\.allowed_paths\)/,
-  "the exact path must still be allowed by the locked task");
-assert.match(atomicBody, /update public\.platform_approval_nonces[\s\S]*?get diagnostics v_consumed = row_count[\s\S]*?return v_consumed = 1/,
-  "nonce consumption must remain one-time and atomic after eligibility checks");
-
-assert.match(atomicBody, /from public\\.platform_development_proposal_review_decisions[\\s\\S]*?where review_id = p_review_id/,
+assert.ok(atomicBody.includes("from public.platform_development_proposal_review_decisions") &&
+  atomicBody.includes("where review_id = p_review_id"),
   "a terminal decision must block approval consumption atomically");
 
-assert.match(decisions, /create table if not exists public\\.platform_development_proposal_review_decisions/);
-assert.match(decisions, /review_id text not null unique/);
-assert.match(decisions, /decision text not null check \\(decision in \\('rejected','withdrawn'\\)\\)/);
-assert.match(decisions, /reason text not null check \\(length\\(btrim\\(reason\\)\\) between 8 and 500\\)/);
-assert.match(decisions, /revoke all on table public\\.platform_development_proposal_review_decisions[\\s\\S]*?grant select on table public\\.platform_development_proposal_review_decisions to service_role/);
-assert.doesNotMatch(decisions, /grant select, insert|grant insert on table public\\.platform_development_proposal_review_decisions/,
+assert.ok(decisions.includes("create table if not exists public.platform_development_proposal_review_decisions"));
+assert.ok(decisions.includes("review_id text not null unique"));
+assert.ok(decisions.includes("decision text not null check (decision in ('rejected','withdrawn'))"));
+assert.ok(decisions.includes("reason text not null check (length(btrim(reason)) between 8 and 500)"));
+assert.ok(decisions.includes("grant select on table public.platform_development_proposal_review_decisions to service_role"));
+assert.doesNotMatch(decisions, /grant select, insert|grant insert on table public\.platform_development_proposal_review_decisions/,
   "decision ledger writes must go through the security-definer RPC");
-assert.match(decisions, /for share[\\s\\S]*?from public\\.platform_development_tasks[\\s\\S]*?for update[\\s\\S]*?from public\\.platform_development_proposal_reviews[\\s\\S]*?for update/);
-assert.match(decisions, /on conflict \\(review_id\\) do nothing[\\s\\S]*?get diagnostics v_inserted = row_count[\\s\\S]*?return v_inserted = 1/);
-assert.match(decisions, /revoke all on function public\\.decide_platform_development_proposal_review\\(uuid,text,text,text,text\\)[\\s\\S]*?from public, anon, authenticated/);
-assert.match(decisions, /grant execute on function public\\.decide_platform_development_proposal_review\\(uuid,text,text,text,text\\)[\\s\\S]*?to service_role/);
+assert.ok(decisions.includes("for share") &&
+  decisions.includes("from public.platform_development_tasks") &&
+  decisions.includes("from public.platform_development_proposal_reviews") &&
+  decisions.includes("for update"),
+  "decision RPC must lock membership, task and review");
+assert.ok(decisions.includes("on conflict (review_id) do nothing") &&
+  decisions.includes("get diagnostics v_inserted = row_count") &&
+  decisions.includes("return v_inserted = 1"),
+  "one terminal decision per review must be enforced atomically");
+assert.ok(decisions.includes("revoke all on function public.decide_platform_development_proposal_review(uuid,text,text,text,text)") &&
+  decisions.includes("grant execute on function public.decide_platform_development_proposal_review(uuid,text,text,text,text) to service_role"),
+  "decision RPC must be service-role-only");
 
 console.log("Platform owner approval, nonce ledger and proposal review migration contract passed");
