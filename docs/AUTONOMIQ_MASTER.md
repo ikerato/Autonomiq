@@ -16428,3 +16428,8 @@ Se endureció `owner-control.html`: añade `noindex,nofollow`, no se enlaza desd
 El contrato UI comprueba noindex, ausencia de enlace en navegación cliente, gate inicial y verificación server-side antes de habilitar botones. CI #1863 (`52870681981`, código `90cafbe4428691d8e691665e9ab7305092da9da4`) terminó SUCCESS con `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` correctos. CI #1860 también validó la implementación base de owner gate. Los jobs opcionales OIDC/Sigstore se omitieron.
 
 No se ha desplegado ni enlazado la consola, no se ha provisionado una identidad `platform_owner`, no se han aplicado migraciones remotas y no se ha cambiado `main`. El acceso real sigue pendiente de autorización explícita y despliegue controlado en AUTONOMIQ-TEST.
+
+
+## Checklist de habilitación TEST preparada — sin ejecución
+
+Se creó `docs/OWNER_CONTROL_PLANE_TEST_DEPLOYMENT_CHECKLIST.md` para documentar prerequisitos, migraciones mínimas, identidad `platform_owner`, secretos, activación de flag, despliegue TEST y pruebas de aceptación. Es solo una guía: no se consultó ni modificó estado remoto, no se provisionó propietario, no se configuraron secretos, no se activó `PLATFORM_OWNER_APPROVAL_ENABLED` y no se desplegó nada. Cada operación remota queda pendiente de autorización expresa.
