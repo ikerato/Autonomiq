@@ -13,7 +13,21 @@ OWNER_A="a3000000-0000-4000-8000-000000000001"
 OWNER_B="a3000000-0000-4000-8000-000000000002"
 NONCE="$(printf 'a%.0s' {1..64})"
 APPROVAL="APR-NONCE-RACE-001"
-PROPOSAL="$(printf 'b%.0s' {1..64})"
+PROPOSAL_HASH="$(printf 'e%.0s' {1..64})"
+TASK="DEVAGENT-NONCE-RACE-001"
+REVIEW="REV-NONCE-RACE-001"
+PROPOSAL_ID="PROP-NONCE-RACE-001"
+RECORD_HASH="$(printf 'c%.0s' {1..64})"
+BASE_SHA="$(printf '1%.0s' {1..40})"
+BASE_BLOB="$(printf '2%.0s' {1..40})"
+PREVIEW_BLOB="$(printf '3%.0s' {1..40})"
+PATH_VALUE="tests/nonce-race.txt"
+NONCE_STATE="$(printf 'd%.0s' {1..64})"
+APPROVAL_STATE="APR-NONCE-STATE-001"
+NONCE_REVIEW="$(printf 'f%.0s' {1..64})"
+APPROVAL_REVIEW="APR-NONCE-STATE-002"
+NONCE_RACE="$(printf '9%.0s' {1..64})"
+APPROVAL_RACE="APR-NONCE-STATE-003"
 WORK="$(mktemp -d)"
 cleanup() {
   psql_local -c "drop trigger if exists test_pause_platform_approval_nonce_consume on public.platform_approval_nonces;" >/dev/null 2>&1 || true
@@ -42,84 +56,6 @@ values ('$OWNER_A','platform_owner','active',null), ('$OWNER_B','platform_owner'
 on conflict (user_id) do update set role='platform_owner', status='active', revoked_at=null;
 SQL
 
-ISSUE="$(psql_local <<SQL
-begin;
-set local role service_role;
-set local request.jwt.claim.role = 'service_role';
-select public.issue_platform_approval('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL', clock_timestamp()+interval '10 minutes');
-commit;
-SQL
-)"
-if [[ "$ISSUE" != "t" ]]; then echo "Initial nonce issuance failed: $ISSUE" >&2; exit 1; fi
-
-DUPLICATE="$(psql_local <<SQL
-begin;
-set local role service_role;
-set local request.jwt.claim.role = 'service_role';
-select public.issue_platform_approval('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL', clock_timestamp()+interval '10 minutes');
-commit;
-SQL
-)"
-if [[ "$DUPLICATE" != "f" ]]; then echo "Duplicate nonce issuance was not rejected: $DUPLICATE" >&2; exit 1; fi
-
-CROSS_OWNER="$(psql_local <<SQL
-begin;
-set local role service_role;
-set local request.jwt.claim.role = 'service_role';
-select public.consume_platform_approval_nonce('$OWNER_B', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL');
-commit;
-SQL
-)"
-if [[ "$CROSS_OWNER" != "f" ]]; then echo "Cross-owner nonce consumption was not rejected: $CROSS_OWNER" >&2; exit 1; fi
-
-psql_local <<SQL
-create or replace function public.test_pause_platform_approval_nonce_consume()
-returns trigger language plpgsql as \$\$
-begin
-  if old.approval_id = '$APPROVAL' and old.consumed_at is null and new.consumed_at is not null then
-    perform pg_sleep(2);
-  end if;
-  return new;
-end;
-\$\$;
-create trigger test_pause_platform_approval_nonce_consume
-before update on public.platform_approval_nonces
-for each row execute function public.test_pause_platform_approval_nonce_consume();
-SQL
-
-psql_named autonomiq-nonce-consume-a >"$WORK/a.out" 2>"$WORK/a.err" <<SQL &
-begin;
-set local role service_role;
-set local request.jwt.claim.role = 'service_role';
-select public.consume_platform_approval_nonce('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL');
-commit;
-SQL
-A_PID=$!
-READY=0
-for _ in $(seq 1 100); do
-  ACTIVE="$(psql_local -c "select count(*) from pg_stat_activity where application_name='autonomiq-nonce-consume-a' and wait_event='PgSleep';")"
-  if [[ "$ACTIVE" == "1" ]]; then READY=1; break; fi
-  sleep 0.05
-done
-if [[ "$READY" != "1" ]]; then
-  cat "$WORK/a.err" >&2
-  echo "Nonce consumer A did not reach the deliberate row-lock pause." >&2
-  kill "$A_PID" >/dev/null 2>&1 || true
-  wait "$A_PID" >/dev/null 2>&1 || true
-  exit 1
-fi
-
-B_RESULT="$(psql_named autonomiq-nonce-consume-b -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select public.consume_platform_approval_nonce('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL'); commit;")"
-wait "$A_PID" || { cat "$WORK/a.err" >&2; exit 1; }
-A_RESULT="$(grep -xE 't|f' "$WORK/a.out" | head -n 1 || true)"
-CONSUMED="$(psql_local -c "select count(*) from public.platform_approval_nonces where approval_id='$APPROVAL' and consumed_at is not null;")"
-
-if [[ "$A_RESULT" != "t" || "$B_RESULT" != "f" || "$CONSUMED" != "1" ]]; then
-  echo "Atomic nonce consumption failed: first='$A_RESULT', second='$B_RESULT', consumed='$CONSUMED'." >&2
-  exit 1
-fi
-
-# Verify that task/review state and allowed path are checked by the same SQL transaction.
 TASK="DEVAGENT-NONCE-RACE-001"
 REVIEW="REV-NONCE-RACE-001"
 PROPOSAL_ID="PROP-NONCE-RACE-001"
@@ -163,6 +99,83 @@ insert into public.platform_development_proposal_reviews(
  )
 );
 SQL
+
+ISSUE="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.issue_platform_approval('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL', clock_timestamp()+interval '10 minutes');
+commit;
+SQL
+)"
+if [[ "$ISSUE" != "t" ]]; then echo "Initial nonce issuance failed: $ISSUE" >&2; exit 1; fi
+
+DUPLICATE="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.issue_platform_approval('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL', clock_timestamp()+interval '10 minutes');
+commit;
+SQL
+)"
+if [[ "$DUPLICATE" != "f" ]]; then echo "Duplicate nonce issuance was not rejected: $DUPLICATE" >&2; exit 1; fi
+
+CROSS_OWNER="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.consume_platform_approval_nonce('$OWNER_B', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL_HASH', '$REVIEW', '$TASK', '$PATH_VALUE');
+commit;
+SQL
+)"
+if [[ "$CROSS_OWNER" != "f" ]]; then echo "Cross-owner nonce consumption was not rejected: $CROSS_OWNER" >&2; exit 1; fi
+
+psql_local <<SQL
+create or replace function public.test_pause_platform_approval_nonce_consume()
+returns trigger language plpgsql as \$\$
+begin
+  if old.approval_id = '$APPROVAL' and old.consumed_at is null and new.consumed_at is not null then
+    perform pg_sleep(2);
+  end if;
+  return new;
+end;
+\$\$;
+create trigger test_pause_platform_approval_nonce_consume
+before update on public.platform_approval_nonces
+for each row execute function public.test_pause_platform_approval_nonce_consume();
+SQL
+
+psql_named autonomiq-nonce-consume-a >"$WORK/a.out" 2>"$WORK/a.err" <<SQL &
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.consume_platform_approval_nonce('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL_HASH', '$REVIEW', '$TASK', '$PATH_VALUE');
+commit;
+SQL
+A_PID=$!
+READY=0
+for _ in $(seq 1 100); do
+  ACTIVE="$(psql_local -c "select count(*) from pg_stat_activity where application_name='autonomiq-nonce-consume-a' and wait_event='PgSleep';")"
+  if [[ "$ACTIVE" == "1" ]]; then READY=1; break; fi
+  sleep 0.05
+done
+if [[ "$READY" != "1" ]]; then
+  cat "$WORK/a.err" >&2
+  echo "Nonce consumer A did not reach the deliberate row-lock pause." >&2
+  kill "$A_PID" >/dev/null 2>&1 || true
+  wait "$A_PID" >/dev/null 2>&1 || true
+  exit 1
+fi
+
+B_RESULT="$(psql_named autonomiq-nonce-consume-b -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select public.consume_platform_approval_nonce('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL'); commit;")"
+wait "$A_PID" || { cat "$WORK/a.err" >&2; exit 1; }
+A_RESULT="$(grep -xE 't|f' "$WORK/a.out" | head -n 1 || true)"
+CONSUMED="$(psql_local -c "select count(*) from public.platform_approval_nonces where approval_id='$APPROVAL' and consumed_at is not null;")"
+
+if [[ "$A_RESULT" != "t" || "$B_RESULT" != "f" || "$CONSUMED" != "1" ]]; then
+  echo "Atomic nonce consumption failed: first='$A_RESULT', second='$B_RESULT', consumed='$CONSUMED'." >&2
+  exit 1
+fi
 
 issue_nonce() {
   local nonce="$1" approval="$2"
