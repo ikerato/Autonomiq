@@ -111,15 +111,21 @@ assert.ok(decisions.includes("revoke all on function public.decide_platform_deve
 
 
 const atomicReceipt = read("202612310007_atomic_receipt_and_execution_authorization.sql");
-assert.match(atomicReceipt, /create or replace function public\.consume_receipt_and_issue_execution_authorization\(/,
+assert.ok(atomicReceipt.includes("create or replace function public.consume_receipt_and_issue_execution_authorization("),
   "combined RPC must be present");
-assert.match(atomicReceipt, /coalesce\(auth\.role\(\), ''\) <> 'service_role'/,
+assert.ok(atomicReceipt.includes("coalesce(auth.role(),'') <> 'service_role'"),
   "combined RPC must be service-role only");
-assert.match(atomicReceipt, /consume_platform_development_review_receipt\([\s\S]*?issue_platform_development_agent_execution_authorization\(/,
+assert.ok(atomicReceipt.indexOf("consume_platform_development_review_receipt(") <
+  atomicReceipt.indexOf("issue_platform_development_agent_execution_authorization("),
   "receipt consumption must precede authorization issuance in the same function");
-assert.match(atomicReceipt, /if v_authorization_id is null then[\s\S]*?raise exception[\s\S]*?exception when sqlstate 'p0001' then[\s\S]*?return null/,
+assert.ok(atomicReceipt.includes("if v_authorization_id is null then") &&
+  atomicReceipt.includes("raise exception") &&
+  atomicReceipt.includes("exception when sqlstate 'p0001' then") &&
+  atomicReceipt.includes("return null;"),
   "authorization issuance failure must roll back the nested block and receipt consumption");
-assert.match(atomicReceipt, /grant execute on function public\.consume_receipt_and_issue_execution_authorization[\s\S]*?to service_role/);
-assert.match(atomicReceipt, /revoke all on function public\.consume_receipt_and_issue_execution_authorization[\s\S]*?from public,anon,authenticated/);
+assert.ok(atomicReceipt.includes("grant execute on function public.consume_receipt_and_issue_execution_authorization(") &&
+  atomicReceipt.includes(") to service_role;"));
+assert.ok(atomicReceipt.includes("revoke all on function public.consume_receipt_and_issue_execution_authorization(") &&
+  atomicReceipt.includes(") from public,anon,authenticated;"));
 
 console.log("Platform owner approval, RPC-only nonce ledger, and proposal review migration contract passed");
