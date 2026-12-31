@@ -54,7 +54,7 @@ El endpoint `platform-owner-approval` ofrece actualmente:
 - `inspect`: paquete de revisión íntegro, sin efectos secundarios.
 - `issue` y `consume`: mecanismos de aprobación hash-bound con expiración y nonce de un solo uso; no ejecutan cambios ni conceden por sí mismos permiso de ejecución.
 
-La consola `owner-control.html` es privada y de solo lectura. La vista de propuestas y paquete de revisión fue validada en CI #1808. La página no está desplegada ni enlazada en producción.
+La consola `owner-control.html` es privada y de solo lectura. La vista de propuestas y paquete de revisión fue validada en CI #1808. La página no está desplegada ni enlazada en producción. La UI ahora mantiene controles deshabilitados hasta que `action=list` confirme en servidor la membresía `platform_owner`; incluye noindex y no aparece en la navegación cliente. CI #1863 validó el gate y el contrato.
 
 ### Read model de CI en desarrollo
 
@@ -94,7 +94,7 @@ La CI obligatoria es la fuente de evidencia compartida. No sustituirla por una a
 1. Cerrar CI #1820; corregir únicamente fallos reales y volver a validar.
 2. Actualizar este documento, el maestro y el roadmap con el SHA y el resultado exactos.
 3. Auditar navegación privada, sesión y comportamiento de no propietario; los read models de CI, tareas, auditoría, agente y roadmap ya están cubiertos.
-4. Revisar la navegación privada y la identidad OCP antes de cualquier despliegue.
+4. La navegación cliente y el gate inicial de propietario están validados; falta autorización explícita para provisionar la identidad `platform_owner`, aplicar migraciones remotas y desplegar en AUTONOMIQ-TEST.
 5. Mantener `DEVAGENT-001` bloqueada y todas las funciones de ejecución apagadas hasta completar las autorizaciones y gates de seguridad.
 
 ## 9. Acciones que requieren autorización explícita
