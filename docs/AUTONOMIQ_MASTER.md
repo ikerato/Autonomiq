@@ -16721,3 +16721,10 @@ Se añadió migración `202612310003_restrict_approval_nonce_ledger_writes.sql` 
 - No existe limpieza automática. Se conservan hashes de nonce y metadatos mínimos como tombstones de replay; nunca se almacena el nonce crudo de aprobación. Cualquier política futura de retención requiere análisis, prueba de replay y autorización.
 
 pgTAP ampliado a 30 assertions para comprobar SELECT permitido y INSERT/UPDATE/DELETE denegados a service_role (commit `a478cfb9345d1f644053cf8e99c43819afd4aa7f`). Contrato estático de migración actualizado (commit `3d2cc2d52b2d4332a5ee58cbda4b807f8a4cb394`). Pendiente CI completa de esta nueva migración; no declarar validado hasta que PostgreSQL local y los contratos pasen.
+
+
+## 2026-12-31 — validación de permisos RPC-only en progreso
+
+La primera ejecución completa tras la migración `202612310003` fue run `52938997535` (commit `a478cfb9345d1f644053cf8e99c43819afd4aa7f`): static-checks, browser, Edge tests, smoke AUTONOMIQ-TEST y PostgreSQL aislado terminaron SUCCESS. El pgTAP de nonce (30 assertions) terminó ok y el job DB informó `All tests successful`.
+
+La ampliación del contrato estático tuvo dos fallos por regex sobre-escapadas (runs `52939027377` y `52939257563`); se corrigieron en commits `ebd9646b4a1c8f27aefe9ba08a103650bab95cc5` y `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`. Run `52939443355` ya pasó el contrato de owner approval/nonce, el resto de contratos estáticos, Edge Function security tests, type-check y smoke; Chromium/browser y PostgreSQL local seguían en curso al registrar. Esperar cierre de ambos jobs antes de cerrar.
