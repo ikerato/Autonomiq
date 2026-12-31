@@ -469,6 +469,8 @@ POSITIVE_AUTH_DIAGNOSTICS="$(psql_local -c "select
   from public.platform_autonomy_policies where policy_id='$POSITIVE_POLICY_ID' and owner_user_id='$OWNER_A') as policy_ok,
  (select policy_id='$POSITIVE_POLICY_ID' and owner_user_id='$OWNER_A' and commit_sha='$BASE_SHA' and ref='refs/heads/feature/auth-recovery-test' and token_expires_at>clock_timestamp() from public.platform_autonomy_runner_attestations where attestation_id='$POSITIVE_ATTESTATION') as attestation_ok;")"
 echo "Positive authorization preconditions: $POSITIVE_AUTH_DIAGNOSTICS"
+POSITIVE_TASK_DIAGNOSTICS="$(psql_local -c "select task_id,status,repository,branch,allowed_paths,exists(select 1 from unnest(allowed_paths) a(path_prefix) where left('$PATH_VALUE',length(a.path_prefix))=a.path_prefix) as path_allowed from public.platform_development_tasks where task_id='$TASK';")"
+echo "Positive task details: $POSITIVE_TASK_DIAGNOSTICS"
 
 POSITIVE_AUTH="$(psql_local <<SQL
 begin;
