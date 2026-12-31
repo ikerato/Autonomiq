@@ -273,3 +273,116 @@ Deno.test("audit read model fails closed for invalid rows and database errors", 
   assert(bad.status === 503 && unavailable.status === 503,
     "invalid audit rows and unavailable audit sources must fail closed");
 });
+
+
+Deno.test("agent control read model cross-checks roadmap, task config and private database state", async () => {
+  const taskPlan = {
+    version: 1, enabled: false, branch: "feature/auth-recovery-test", maxTasksPerRun: 1,
+    tasks: [{ id: "DEVAGENT-001", title: "Read-only runner bootstrap", status: "blocked",
+      validationProfile: "node-contract-only", allowedPaths: ["docs/AUTONOMIQ_DEVELOPMENT_AGENT.md"],
+      dependencies: [] }],
+  };
+  const roadmap = {
+    schemaVersion: 1, repository: "ikerato/Autonomiq", workingBranch: "feature/auth-recovery-test",
+    currentVerifiedState: {
+      taskQueueEnabled: false, queueEnabled: false, executionAllowed: false,
+      automaticRepositoryWrites: false, productionDeployments: false,
+      proposalGeneration: "offline_contract_only_no_model_calls",
+      singleWorkerEnforcement: { invariants: {
+        agentCount: 1, maxConcurrentModelCalls: 1, modelCallsAllowed: false,
+        queueEnabled: false, executionAllowed: false,
+      } },
+    },
+  };
+  const base = fixture();
+  const deps = {
+    ...base.deps,
+    fetchImpl: async (input: RequestInfo | URL) => new Response(
+      String(input).includes("autonomiq-development-tasks.json")
+        ? JSON.stringify(taskPlan) : JSON.stringify(roadmap),
+      { status: 200 },
+    ),
+    createAdmin: () => ({
+      from: (table: string) => {
+        const query: any = {
+          select: (_columns: string) => query,
+          eq: (_column: string, _value: unknown) => query,
+          order: (_column: string, _options: unknown) => query,
+          limit: (_count: number) => query,
+          maybeSingle: async () => ({ data: { user_id: ownerId }, error: null }),
+          then: (resolve: (value: unknown) => unknown) => resolve({
+            data: table === "platform_development_tasks"
+              ? [{ task_id: "DEVAGENT-001", repository: "ikerato/Autonomiq",
+                  branch: "feature/auth-recovery-test", status: "blocked",
+                  updated_at: "2026-12-31T10:00:00Z" }]
+              : [],
+            error: null,
+          }),
+        };
+        return query;
+      },
+      rpc: async () => ({ data: false, error: null }),
+    }),
+  };
+  const response = await createOwnerApprovalHandler(deps as any)(request({ action: "agent" }));
+  const body = await response.json();
+  assert(response.status === 200 && body.success === true, "owner can read agent control state");
+  assert(body.agent.status === "disabled_by_policy" && body.agent.configurationDrift === false &&
+    body.agent.taskStatusDrift === false, "consistent sources report disabled-by-policy state");
+  assert(body.agent.controls.executionAllowed === false && body.agent.controls.modelCallsAllowed === false &&
+    body.agent.controls.queueEnabled === false && body.agent.controls.automaticRepositoryWrites === false,
+    "agent execution, model calls, queue and writes remain disabled");
+  assert(body.agent.tasks[0].id === "DEVAGENT-001" && body.agent.tasks[0].status === "blocked" &&
+    body.agent.activePolicyCount === 0, "private DB task state and active policy count are visible without IDs");
+  assert(body.agent.sources.length === 4 && body.agent.sources.every((source: any) =>
+    source.fetchedAt === 1800000000000 && source.staleAfterSeconds > 0),
+    "all four sources declare freshness");
+  assert(body.executionAllowed === false && body.sideEffectsPerformed === false,
+    "agent status read model is strictly read-only");
+});
+
+Deno.test("agent control read model fails closed on task drift or unavailable sources", async () => {
+  const taskPlan = { version: 1, enabled: false, branch: "feature/auth-recovery-test", maxTasksPerRun: 1,
+    tasks: [{ id: "DEVAGENT-001", status: "blocked" }] };
+  const roadmap = { schemaVersion: 1, repository: "ikerato/Autonomiq", workingBranch: "feature/auth-recovery-test",
+    currentVerifiedState: { taskQueueEnabled: false, queueEnabled: false, executionAllowed: false,
+      automaticRepositoryWrites: false, productionDeployments: false,
+      proposalGeneration: "offline_contract_only_no_model_calls",
+      singleWorkerEnforcement: { invariants: { agentCount: 1, maxConcurrentModelCalls: 1,
+        modelCallsAllowed: false, queueEnabled: false, executionAllowed: false } } } };
+  const base = fixture();
+  const driftDeps = {
+    ...base.deps,
+    fetchImpl: async (input: RequestInfo | URL) => new Response(
+      String(input).includes("autonomiq-development-tasks.json") ? JSON.stringify(taskPlan) : JSON.stringify(roadmap),
+      { status: 200 },
+    ),
+    createAdmin: () => ({
+      from: (table: string) => {
+        const query: any = {
+          select: (_columns: string) => query, eq: (_column: string, _value: unknown) => query,
+          order: (_column: string, _options: unknown) => query, limit: (_count: number) => query,
+          maybeSingle: async () => ({ data: { user_id: ownerId }, error: null }),
+          then: (resolve: (value: unknown) => unknown) => resolve({
+            data: table === "platform_development_tasks"
+              ? [{ task_id: "DEVAGENT-001", repository: "ikerato/Autonomiq",
+                  branch: "feature/auth-recovery-test", status: "pending",
+                  updated_at: "2026-12-31T10:00:00Z" }] : [],
+            error: null,
+          }),
+        };
+        return query;
+      },
+      rpc: async () => ({ data: false, error: null }),
+    }),
+  };
+  const drift = await createOwnerApprovalHandler(driftDeps as any)(request({ action: "agent" }));
+  const driftBody = await drift.json();
+  assert(drift.status === 200 && driftBody.agent.configurationDrift === true &&
+    driftBody.agent.status === "configuration_drift_fail_closed" &&
+    driftBody.executionAllowed === false, "task status drift must fail closed");
+
+  const unavailableDeps = { ...base.deps, fetchImpl: async () => new Response("unavailable", { status: 502 }) };
+  const unavailable = await createOwnerApprovalHandler(unavailableDeps as any)(request({ action: "agent" }));
+  assert(unavailable.status === 503, "unavailable roadmap/task source must fail closed");
+});
