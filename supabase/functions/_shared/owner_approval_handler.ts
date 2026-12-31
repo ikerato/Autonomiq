@@ -915,23 +915,28 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
         const diffDigest = await cryptoImpl.subtle.digest(
           "SHA-256", new TextEncoder().encode(String(proposal.unifiedDiff)),
         );
+        const receipt: Record<string, unknown> = {
+          version: 1,
+          approvalVerified: true,
+          approvalConsumed: true,
+          reviewId: body.reviewId,
+          approvalId: candidate.approvalId,
+          proposalSha256,
+          diffSha256: hex(new Uint8Array(diffDigest)),
+          repository: REPOSITORY,
+          branch: BRANCH,
+          baseSha: proposal.baseSha,
+          path: proposal.path,
+          ownerSubject: ownerId,
+          consumedAt: now,
+        };
+        // A signed receipt proves only that the review approval nonce was consumed.
+        // It is not an execution capability and must never set executionAllowed=true.
+        const receiptPayload = JSON.stringify(receipt);
+        receipt.signature = await hmacHex(signingKey, receiptPayload, cryptoImpl);
         return respond({
           success: true, approvalVerified: true, approvalConsumed: true,
-          consumptionReceipt: {
-            version: 1,
-            approvalVerified: true,
-            approvalConsumed: true,
-            reviewId: body.reviewId,
-            approvalId: candidate.approvalId,
-            proposalSha256,
-            diffSha256: hex(new Uint8Array(diffDigest)),
-            repository: REPOSITORY,
-            branch: BRANCH,
-            baseSha: proposal.baseSha,
-            path: proposal.path,
-            ownerSubject: ownerId,
-            consumedAt: now,
-          },
+          consumptionReceipt: receipt,
           executionAllowed: false, sideEffectsPerformed: false,
         });
       }
