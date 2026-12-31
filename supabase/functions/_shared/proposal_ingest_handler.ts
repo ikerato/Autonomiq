@@ -95,15 +95,20 @@ function resolveSigningKey(deps: ProposalIngestDependencies, requestedKeyId: str
   const activeKey = deps.env("PLATFORM_AGENT_INGEST_ACTIVE_SIGNING_KEY") ?? "";
   const previousId = deps.env("PLATFORM_AGENT_INGEST_PREVIOUS_KEY_ID") ?? "";
   const previousKey = deps.env("PLATFORM_AGENT_INGEST_PREVIOUS_SIGNING_KEY") ?? "";
+  const previousExpiresAt = deps.env("PLATFORM_AGENT_INGEST_PREVIOUS_KEY_EXPIRES_AT") ?? "";
   if (!/^[a-z0-9][a-z0-9_-]{7,31}$/.test(activeId) ||
       new TextEncoder().encode(activeKey).length < 32) return null;
   const hasPreviousId = previousId.length > 0;
   const hasPreviousKey = previousKey.length > 0;
   if (hasPreviousId !== hasPreviousKey) return null;
-  if (hasPreviousId && (!/^[a-z0-9][a-z0-9_-]{7,31}$/.test(previousId) ||
-      previousId === activeId || new TextEncoder().encode(previousKey).length < 32)) return null;
   if (requestedKeyId === activeId) return activeKey;
-  if (hasPreviousId && requestedKeyId === previousId) return previousKey;
+  if (hasPreviousId && requestedKeyId === previousId) {
+    const expiresAtSeconds = /^\\d{10}$/.test(previousExpiresAt) ? Number(previousExpiresAt) : NaN;
+    if (!/^[a-z0-9][a-z0-9_-]{7,31}$/.test(previousId) || previousId === activeId ||
+        new TextEncoder().encode(previousKey).length < 32 ||
+        !Number.isSafeInteger(expiresAtSeconds) || now >= expiresAtSeconds * 1000) return null;
+    return previousKey;
+  }
   return null;
 }
 async function verifySignature(keyText: string, payload: string, signature: string, cryptoImpl: Crypto) {
@@ -161,7 +166,7 @@ export function createProposalIngestHandler(deps: ProposalIngestDependencies) {
       if (!exactKeys(body, ["record"])) return respond({ error: "Invalid proposal envelope" }, 400);
       const cryptoImpl = deps.crypto ?? crypto;
       const bodyHash = hex(new Uint8Array(await cryptoImpl.subtle.digest("SHA-256", bytes)));
-      const keyText = resolveSigningKey(deps, keyId);
+      const keyText = resolveSigningKey(deps, keyId, now);
       if (!keyText) return respond({ error: "Agent credential is not recognized" }, 401);
       const signedPayload = keyId + "." + timestamp + "." + nonce + "." + bodyHash;
       if (!await verifySignature(keyText, signedPayload, signature, cryptoImpl)) {
