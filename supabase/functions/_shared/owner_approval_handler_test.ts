@@ -85,7 +85,7 @@ async function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2
     status: "awaiting_owner_review", record_payload: reorderObjectKeys(record),
   };
 }
-async function fixture(options: { enabled?: boolean; user?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
+async function fixture(options: { enabled?: boolean; user?: boolean; authError?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
   const values = { ...baseEnv, ...(options.env ?? {}) };
   if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
   const calls: string[] = [];
@@ -97,7 +97,7 @@ async function fixture(options: { enabled?: boolean; user?: boolean; member?: bo
     now: () => 1800000000000,
     crypto,
     createUserClient: () => ({
-      auth: { getUser: async () => ({ data: { user: options.user === false ? null : { id: ownerId } }, error: null }) },
+      auth: { getUser: async () => ({ data: { user: options.user === false ? null : { id: ownerId } }, error: options.authError ? new Error("expired or revoked session") : null }) },
     }) as any,
     createAdmin: () => ({
       from: (table: string) => ({
@@ -137,6 +137,23 @@ Deno.test("platform owner approval requires a verified bearer session", async ()
   const f = await fixture();
   const response = await createOwnerApprovalHandler(f.deps as any)(request(undefined, false));
   assert(response.status === 401 && f.calls.length === 0, "missing bearer must be rejected");
+});
+Deno.test("platform owner authorization blocks every private read model when the bearer session is expired or revoked", async () => {
+  const actions: Record<string, unknown>[] = [
+    { action: "list" },
+    { action: "inspect", reviewId: "REV-AGENT-001" },
+    { action: "ci" },
+    { action: "tasks" },
+    { action: "audit" },
+    { action: "agent" },
+    { action: "roadmap" },
+  ];
+  for (const body of actions) {
+    const f = await fixture({ authError: true });
+    const response = await createOwnerApprovalHandler(f.deps as any)(request(body));
+    assert(response.status === 401, String(body.action) + " must reject an expired or revoked bearer session");
+    assert(f.calls.length === 0, String(body.action) + " must not access membership or private data after authentication failure");
+  }
 });
 Deno.test("platform owner approval rejects a non-member before signing or issuance", async () => {
   const f = await fixture({ member: false });
