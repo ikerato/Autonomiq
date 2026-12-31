@@ -625,3 +625,8 @@ The first CI for the atomic migration (`52995138022`) found an over-escaped regu
 ### Second atomic contract adjustment (31-Dec-2026)
 
 Second CI (`52995536835`) found the contract regex expected a space after the comma in `coalesce(auth.role(),'')` and spaces in grants, while SQL uses compact formatting. Migration did not fail; the static contract failed on formatting. Replaced those checks with literal `includes` assertions in commit `e5eb6d1e96347df23d465d0623b0baef2c49f4d7`. Local PostgreSQL job was still running when inspected; final result pending. New CI pending.
+
+
+### CI #52996035769 — atomic migration applied to local Supabase (31-Dec-2026)
+
+Run `52996035769` completed `static-checks`, `resend-postgres-isolated` and `deployed-test-smoke` SUCCESS. Corrected SQL contract passed. PostgreSQL logs confirm migrations `202612310005`, `202612310006` and `202612310007_atomic_receipt_and_execution_authorization.sql` applied; nonce/receipt concurrency script PASS; pgTAP suite 26 files / 535 tests PASS. Edge Function tests 61/61 PASS (in prior code run `52993170312`; this run's static-checks also SUCCESS). Smoke PASS; authenticated Resend/Gemini SKIPPED; optional OIDC/Sigstore SKIPPED; TEST deploys skipped. Important: CI confirms local migration application and static contract, but there is still NO direct PostgreSQL test forcing authorization issuance failure after receipt insert and verifying ledger rollback, nor a positive endpoint end-to-end authorization issuance test. Do not enable endpoint/worker; no remote migration.
