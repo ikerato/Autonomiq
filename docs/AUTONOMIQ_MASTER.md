@@ -17099,3 +17099,8 @@ Se detectó que el workflow `AUTONOMIQ branch checks` no incluía los nuevos arc
 ### Ajuste final de CI para ejecutar realmente los tests del endpoint (31-12-2026)
 
 La primera inclusión del endpoint en workflow `7498c6f...` añadió el archivo de test a `deno check`, pero no a la lista explícita de archivos de `deno test`. El run `52992157820` confirmó `deno check` SUCCESS y suite previa 56/56 PASS, pero el nuevo test no se había ejecutado. Se corrigió el comando `deno test` en `.github/workflows/autonomiq-checks.yml`, commit `e2c77727fbdf851e739a9284491aa06abc8791f0`, añadiendo explícitamente `second_execution_approval_handler_test.ts`. Nueva CI pendiente. No declarar test nuevo PASS hasta ver su salida explícita.
+
+
+### Endurecimiento adicional: revalidación canónica de review antes de segunda aprobación (31-12-2026)
+
+La revisión detectó que el endpoint comprobaba campos de review pero no recomputaba el hash del `record_payload` completo. Se reutiliza ahora `validateStoredReview` del handler de aprobación, exportado en commit `3a39fb133522876f6da8f5ce3f364617c1f559d5`; el endpoint consulta también `record_payload` y exige validación canónica completa antes de política/atestación/RPC (commit `edeeb175b7dc0a36b3d007ec08aa9a886480e654`). Añadido test que firma correctamente un recibo pero entrega review record incompleto/manipulado y exige rechazo antes de consultar política o llamar RPC (commit `07fd29e9dc14952346230cfaeda9be9254662a5b`). CI nueva pendiente; no se considera validado hasta completar tests y PostgreSQL. El endpoint sigue disabled-by-default.
