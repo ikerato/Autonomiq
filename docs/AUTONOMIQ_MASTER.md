@@ -16814,3 +16814,17 @@ Estado: entrypoint añadido en feature branch, no se ha despachado. No se ha obt
 
 
 Seguimiento CI: run #1946 `52944619247`, commit `f67c3bb12868c3bae97e35007f6798889332da80`, COMPLETED SUCCESS en static-checks, deployed-test-smoke y resend-postgres-isolated. Incluyó contratos de workflow OIDC manual/reusable, OIDC/Sigstore, Edge Functions, navegador, migraciones locales y suites PostgreSQL/concurrency. OIDC live opcional SKIPPED. Run #1947 `52944639619` (commit `c046cad12a269898cf47905485239de632ae16bb`) seguía en curso al último sondeo, con smoke y PostgreSQL SUCCESS, static-checks en instalación de Chromium; no declarar ese SHA final validado todavía.
+
+
+## 2026-12-31 — corrección de contexto OIDC para dispatch directo
+
+CI #1947 (run `52944639619`, commit `c046cad12a269898cf47905485239de632ae16bb`) terminó SUCCESS en static-checks, deployed-test-smoke y resend-postgres-isolated. Los dos jobs OIDC live fueron SKIPPED por no estar solicitados mediante sus etiquetas; por tanto, no es evidencia OIDC live.
+
+Auditoría posterior detectó que el coordinator `create-live-oidc-sandbox-evidence.ts` seguía fijando `eventName=push` y los claims de reusable workflow, por lo que un `workflow_dispatch` directo pasaría el primer verifier pero fallaría en el coordinator. Corregido:
+- Evento push: exige workflow_ref de `autonomiq-checks.yml` y job_workflow_ref de `autonomiq-development-agent.yml`.
+- Evento workflow_dispatch: exige workflow_ref directo de `autonomiq-development-agent.yml` y ausencia de job_workflow_ref/job_workflow_sha.
+- En ambos casos se atan repo, IDs, rama, SHA, run ID, attempt y evento.
+- Añadido contrato estático para ambas rutas.
+
+Commits: coordinator `fa573ace8741c238039e89c150eedc69a66ca23d`; test `9f3df4cd832caacd5fa6f795598a2335b4919a88`.
+Validación CI de estos dos commits pendiente. No se ha disparado workflow_dispatch, solicitado token OIDC live, conectado Supabase remoto, ejecutado worker, desplegado ni modificado secretos. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
