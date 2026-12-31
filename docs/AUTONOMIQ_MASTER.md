@@ -16681,3 +16681,14 @@ CI run `52937628617` (commit `903fb9a56759d3e42f8ecab591c0cd0a66e018bf`) ha conf
 - En el momento de registrar, los tests PostgreSQL reales de Stripe/WhatsApp/automation/AI y nonce aún estaban en ejecución; no se declara aún CI completo.
 
 La corrección del grant directo (commit `b408c16ce4a3a198b23c3036292cf0a6ccbbff9d`) está incluida en la base de CI y la migración ya aplicó localmente. Los tests pgTAP del nuevo ledger todavía deben pasar para cerrar.
+
+
+## 2026-12-31 — lifecycle ampliado a tareas bloqueadas y CI de revisión
+
+Se ajustó el handler para permitir inspeccionar/rechazar/retirar propuestas vinculadas a tareas `blocked`, manteniendo issue/consume estrictamente limitados a `pending`. El RPC de decisión ya admitía pending/blocked; ahora la capa HTTP aplica el mismo modelo para decisiones terminales. Se añadió test Deno explícito para retirar propuesta de task bloqueada y se reforzó el test que confirma que una tarea bloqueada no puede recibir approval.
+
+Commits: `91921938473d9cfc333d0507c8a347bb7f8bd796`, `da201612256324a3290c6ba8c631ebc22d5cb982`, `a33c9e7fb88f2776c950f6f947a0f336e299643f`, además de ajuste de etiquetas UI `3ba9b258e813ffc187caf3c27536278474bd86a5`, `aa1201039263c4192940d7d8c8b39484720fb086`.
+
+CI #1914 (run `52937628617`, commit `903fb9a56759d3e42f8ecab591c0cd0a66e018bf)) completó los tres jobs obligatorios SUCCESS: static-checks, deployed-test-smoke, resend-postgres-isolated. En PostgreSQL local se aplicó `202612310002_platform_development_proposal_decisions.sql`; pgTAP `platform_development_proposal_decisions.test.sql` y `platform_owner_approval_nonces.test.sql` pasaron; el harness de concurrencia de nonce pasó; suite DB terminó `All tests successful`. Deno/Edge tests, type-check, migration contract y browser validation pasaron. Gemini real, OIDC y Sigstore opcionales quedaron SKIPPED.
+
+Run posterior `52938005907` (commit `da201612...`) ya confirma static-checks SUCCESS, Edge Function unit tests SUCCESS (25 tests de owner approval, incluidos blocked task decision), browser validation SUCCESS y migraciones locales SUCCESS; el job PostgreSQL continuaba con otras suites de concurrencia. Run `52938037752` (commit `a33c9e7...`) también pasó Edge tests, migration contract y browser validation; PostgreSQL local seguía ejecutándose. No declarar el commit más reciente completamente validado hasta el cierre de su job DB.
