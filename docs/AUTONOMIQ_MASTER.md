@@ -17119,3 +17119,8 @@ Se eliminó la ventana de fallo entre dos RPC independientes. Nueva migración `
 ### Corrección del contrato estático de atomicidad (31-12-2026)
 
 La primera CI de la migración atómica (`52995138022`) detectó una expresión regular mal escapada en el nuevo test JS, no un fallo SQL. `deno check`/Edge security suite pasó 61/61 antes de llegar al contrato; el job PostgreSQL local seguía ejecutándose cuando se consultó. Se corrigieron los regex con literales JS exactos en commit `d663405e0702abfcb0d741d0994d19e58de0f9ba`. Esperar nueva CI para validar migración + contrato + PostgreSQL completo; no marcar PASS aún.
+
+
+### Segundo ajuste del contrato atómico (31-12-2026)
+
+La segunda CI (`52995536835`) detectó que el regex del test esperaba un espacio tras la coma en `coalesce(auth.role(),'')` y espacios en los grants, mientras SQL usa formato compacto. La migración no falló; el contrato estático falló por formato. Reemplazadas esas comprobaciones por `includes` literales en commit `e5eb6d1e96347df23d465d0623b0baef2c49f4d7`. El job PostgreSQL local seguía ejecutándose cuando se consultó; falta resultado final. Nueva CI pendiente.
