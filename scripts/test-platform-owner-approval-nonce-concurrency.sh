@@ -457,7 +457,7 @@ POSITIVE_ATTESTATION="$(psql_local -c "select attestation_id from public.platfor
 if [[ ! "$POSITIVE_ATTESTATION" =~ ^[0-9a-fA-F-]{36}$ ]]; then echo "Could not resolve positive-path attestation id: $POSITIVE_ATTESTATION" >&2; exit 1; fi
 
 POSITIVE_AUTH_DIAGNOSTICS="$(psql_local -c "select
- (select status='pending' and repository='ikerato/Autonomiq' and branch='feature/auth-recovery-test' and 'tests/nonce-race.txt'=any(allowed_paths) from public.platform_development_tasks where task_id='$TASK') as task_ok,
+ (select status='pending' and repository='ikerato/Autonomiq' and branch='feature/auth-recovery-test' and exists(select 1 from unnest(allowed_paths) a(path_prefix) where left('tests/nonce-race.txt',length(a.path_prefix))=a.path_prefix) from public.platform_development_tasks where task_id='$TASK') as task_ok,
  (select status='awaiting_owner_review' and task_id='$TASK' and base_sha='$BASE_SHA' and path='$PATH_VALUE' and proposal_sha256='$PROPOSAL_HASH' and record_sha256='$RECORD_HASH' and not exists(select 1 from public.platform_development_proposal_review_decisions d where d.review_id='$REVIEW') from public.platform_development_proposal_reviews where review_id='$REVIEW') as review_ok,
  (select status='active' and revoked_at is null and expires_at>clock_timestamp()
   and policy_payload->'allowedPathPrefixes'->>0='docs/'
