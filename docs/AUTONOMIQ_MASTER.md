@@ -16561,3 +16561,24 @@ CI #1894, run `52875770176`, terminó: `static-checks` SUCCESS, `deployed-test-s
 - Después falló el conjunto pgTAP `platform_owner_approval_nonces.test.sql` porque todavía comprobaba y llamaba a la firma antigua de cuatro argumentos. La migración nueva elimina intencionadamente esa firma. No es un fallo del nuevo RPC: es un test de regresión desactualizado.
 
 Se actualizó `supabase/tests/platform_owner_approval_nonces.test.sql` para comprobar la firma nueva de siete argumentos, privilegios y un fixture sintético válido de tarea/review; los casos de consumo y replay pasan ahora review_id/task_id/path. Commit: `3db46504d168323cbfaab5deb9c0207c2a1eda83`. Se ha disparado CI #1895, run `52876070339`; aún pendiente de resultado. Deploy workflows relacionados quedaron SKIPPED. Sin migraciones remotas, deployments, llamadas Gemini ni cambios de producción.
+
+
+## 2026-12-31 — CI #1895 cerrado y auditoría del ciclo de aprobación
+
+CI #1895, run `52876070339`, terminó con los tres jobs obligatorios en SUCCESS:
+- `static-checks`: SUCCESS.
+- `deployed-test-smoke`: SUCCESS.
+- `resend-postgres-isolated`: SUCCESS.
+
+La suite PostgreSQL local confirmó la aplicación de migraciones y pasó el harness de aprobación/nonce, además de Stripe webhook recovery DB tests. El contrato de migración, la sintaxis bash y las pruebas estáticas pasaron. OIDC/Sigstore opcionales quedaron SKIPPED. Los workflows de deploy Resend/email asociados al commit quedaron SKIPPED: no se desplegó nada.
+
+Auditoría estática adicional del ciclo:
+- Ingesta HMAC: timestamp limitado a ±60 s, nonce de un solo uso, firma HMAC del key ID/timestamp/nonce/body hash, validación exacta del registro y RPC de ingestión atómico. La inserción de nonce y review está dentro de la misma transacción; unique violation revierte el sub-bloque y devuelve false.
+- Ingesta OIDC: exige flags explícitos, valida token GitHub OIDC contra audiencia/repositorio/IDs/ref/workflow esperados, política firmada y evidencia sandbox; RPC registra attestation y review en un bloque atómico con rollback ante conflicto/check violation.
+- Review registry: claves/shape/estado/payload enlazados mediante constraints; task/repository/branch/path se comprueban en trigger de inserción; unicidad de task+proposal hash evita duplicados. El registro no concede ejecución.
+- Owner approval: sesión bearer y membership antes de lecturas; inspección vuelve a validar el registro/hash/blob; emisión firma owner+proposal+branch+base commit+path y persiste solo el nonce hash; consumo verifica HMAC y llama al RPC atómico de siete parámetros, que bloquea membership/task/review y consume nonce solo si todo sigue elegible.
+- El endpoint de consumo devuelve un receipt de alcance y mantiene explícitamente `executionAllowed=false` y `sideEffectsPerformed=false`; no ejecuta ni escribe en GitHub. El test Deno cubre emisión, firma, consumo, replay, cambio de propuesta y sustitución del owner subject.
+
+No se encontró un bypass de ejecución en el ciclo auditado. La emisión puede dejar un nonce inservible si la task/review cambia después de la lectura previa; el consumo atómico lo rechazará, por lo que es un riesgo de residuo/UX y no un bypass. Mantener el worker, la cola y la ejecución desactivados. Siguiente revisión: lifecycle de cancelación/retirada/stale, limpieza/retención de nonces y política de actualización de task/review; no ampliar permisos ni desplegar.
+
+No se han aplicado migraciones remotas, configurado secretos, desplegado funciones, activado llamadas IA ni tocado producción.
