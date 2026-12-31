@@ -140,3 +140,12 @@ Se incorporó en `supabase/functions/_shared/owner_approval_handler_test.ts` una
 
 
 **Actualización CI:** run `52872657802` ya visible para el test de siete read models, pero sigue en progreso y aún no ha ejecutado `Run Edge Function security unit tests`. Los workflows de despliegue Resend a AUTONOMIQ-TEST están `skipped`. Esperar resultado del test antes de marcarlo como validado.
+
+
+## Continuidad 2026-12-31 — sesión expirada/revocada en Owner Control Plane
+
+CI run `52872657802` terminó correctamente en sus jobs principales: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` SUCCESS. La suite de Edge Functions pasó, incluyendo el test que verifica rechazo 403 para los siete read models antes de acceder a datos privados cuando no existe membresía activa `platform_owner`. Jobs opcionales OIDC/Sigstore y despliegues Resend quedaron omitidos.
+
+Se amplió `owner_approval_handler_test.ts` con un caso de autenticación fallida: un error de `auth.getUser()` (sesión expirada/revocada) debe producir 401 en `list`, `inspect`, `ci`, `tasks`, `audit`, `agent` y `roadmap`, sin consultas posteriores, ni siquiera a `platform_memberships`. Commit `5d65f09ee8dba48f32228f4fddb7035bdb9958bf`. CI pendiente para esta ampliación.
+
+Mantener `DEVAGENT-001` bloqueada, cola/worker apagados y cero llamadas de modelo. Sin deploy, migraciones remotas, secretos, producción ni gasto.
