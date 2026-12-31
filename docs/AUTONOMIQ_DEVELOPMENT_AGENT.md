@@ -62,7 +62,7 @@ Se ha añadido la acción `ci` al endpoint de propietario. Consulta la API públ
 
 Este incremento pasó CI #1820 (run `52866527237`, código HEAD `d22022a20759cb326472cad25ef4f9bec95d2793`): 3/3 jobs obligatorios SUCCESS, incluidos Edge security unit tests, contrato de UI, validación de navegador, PostgreSQL aislado y smoke AUTONOMIQ-TEST. Los jobs opcionales OIDC/Sigstore se omitieron.
 
-Read models de estado del agente, tareas, auditoría y roadmap aún no están implementados. No deben añadirse datos simulados ni estados derivados de suposiciones.
+El read model de tareas ya está implementado y validado en CI #1834, pero refleja solo la configuración del repositorio; no sustituye la elegibilidad runtime de Supabase. Read models de estado del agente, auditoría y roadmap aún no están implementados. No deben añadirse datos simulados ni estados derivados de suposiciones.
 
 ## 6. Evidencia CI relevante
 
@@ -93,7 +93,7 @@ La CI obligatoria es la fuente de evidencia compartida. No sustituirla por una a
 
 1. Cerrar CI #1820; corregir únicamente fallos reales y volver a validar.
 2. Actualizar este documento, el maestro y el roadmap con el SHA y el resultado exactos.
-3. Añadir, uno por uno, read models owner-only para estado del agente, tareas, auditoría y roadmap, reutilizando fuentes existentes y mostrando fuente/frescura.
+3. Añadir read models owner-only para estado del agente, auditoría y roadmap; el plan de tareas de repositorio ya está cubierto, con distinción explícita respecto a elegibilidad DB.
 4. Revisar la navegación privada y la identidad OCP antes de cualquier despliegue.
 5. Mantener `DEVAGENT-001` bloqueada y todas las funciones de ejecución apagadas hasta completar las autorizaciones y gates de seguridad.
 
