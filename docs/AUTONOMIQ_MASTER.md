@@ -17114,3 +17114,8 @@ Run `52993170312` completó `static-checks`, `resend-postgres-isolated` y `deplo
 ### Atomicidad entre consumo de recibo y emisión de autorización (31-12-2026)
 
 Se eliminó la ventana de fallo entre dos RPC independientes. Nueva migración `202612310007_atomic_receipt_and_execution_authorization.sql` define `consume_receipt_and_issue_execution_authorization`, service_role-only. La función llama al ledger de consumo y al emisor de autorización dentro de un bloque PL/pgSQL con subtransacción; si la emisión devuelve null, eleva P0001 y el handler de excepción revierte el bloque completo, incluido el consumo del recibo. El endpoint ahora realiza una única RPC combinada (`ee99c86c8abdcbbdc4e1aa63ca4961befee0ce7d`); migración `041256e23d64522f16d9733044d5630069129a84`. Se añadieron aserciones al contrato SQL `tests/platform-owner-approval-migration-contract.spec.cjs` (`a2ab34072e27d220e52bc24aa7e8b790ee6dd3db`). CI pendiente: todavía no se ha aplicado ni probado esta migración en Supabase local. No declarar PASS hasta que el workflow confirme la migración y el test contractual. El endpoint sigue deshabilitado y worker apagado.
+
+
+### Corrección del contrato estático de atomicidad (31-12-2026)
+
+La primera CI de la migración atómica (`52995138022`) detectó una expresión regular mal escapada en el nuevo test JS, no un fallo SQL. `deno check`/Edge security suite pasó 61/61 antes de llegar al contrato; el job PostgreSQL local seguía ejecutándose cuando se consultó. Se corrigieron los regex con literales JS exactos en commit `d663405e0702abfcb0d741d0994d19e58de0f9ba`. Esperar nueva CI para validar migración + contrato + PostgreSQL completo; no marcar PASS aún.
