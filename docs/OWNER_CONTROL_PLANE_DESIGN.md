@@ -393,3 +393,12 @@ La acción `ci` del endpoint owner-only consulta la API pública de GitHub Actio
 La UI muestra las ejecuciones y el commit SHA, usando `textContent` y enlaces HTTPS de GitHub. No hay acciones de ejecución. Tests Deno y contrato UI pasaron en CI #1820 (`52866527237`, código `d22022a20759cb326472cad25ef4f9bec95d2793`); los tres jobs obligatorios terminaron SUCCESS. Los jobs opcionales OIDC/Sigstore fueron omitidos.
 
 Read models pendientes: estado del agente, tareas, auditoría y roadmap. Deben derivarse de fuentes existentes y autorizadas, con fuente/frescura y límites explícitos. La UI/Edge Function no se han desplegado; `DEVAGENT-001` continúa bloqueada y no se ha habilitado ejecución, llamadas de modelo ni efectos externos.
+
+
+## Read model de plan de tareas — validado en CI #1834 (2026-12-31)
+
+La acción `tasks` obtiene `.github/autonomiq-development-tasks.json` de la rama `feature/auth-recovery-test` mediante URL fija de raw GitHub. La lectura está detrás de autenticación y membresía activa `platform_owner`; se limita a 16 KiB y ocho segundos, valida estrictamente IDs, estados, rutas permitidas y dependencias, y devuelve SHA-256, fuente, timestamp y umbral de frescura. No acepta ruta, repositorio ni rama del cliente.
+
+El modelo representa **configuración declarada del repositorio**, no elegibilidad runtime en Supabase. Se identifica con `scope=repository_task_plan_configuration_only`. La configuración actual declara `enabled=false`, `maxTasksPerRun=1` y `DEVAGENT-001` como `blocked`. La elegibilidad efectiva de cualquier propuesta continúa dependiendo de la tabla privada `platform_development_tasks` y del control server-side de aprobación.
+
+La UI etiqueta explícitamente esta diferencia. Tests Deno y contrato UI pasaron en CI #1834 (`52867645240`, HEAD de código `12835265f78b188ad3e12ebca477cb010ed9eec7`); los tres jobs obligatorios finalizaron SUCCESS. No hubo activación, despliegue, migración remota, cambio de estado ni ejecución.
