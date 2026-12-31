@@ -15,7 +15,7 @@ const noncePrivileges = read("202612310003_restrict_approval_nonce_ledger_writes
 
 for (const table of ["platform_memberships", "platform_development_tasks", "platform_approval_nonces"]) {
   assert.match(identity, new RegExp("alter table public\\." + table + " enable row level security"));
-  assert.match(identity, new RegExp("revoke all on table public\\." + table + "[\s\S]*?from public, anon, authenticated"));
+  assert.match(identity, new RegExp("revoke all on table public\\." + table + "[\\s\\S]*?from public, anon, authenticated"));
 }
 assert.match(identity, /grant select on table public\.platform_memberships to service_role/);
 assert.match(identity, /grant select on table public\.platform_development_tasks to service_role/);
