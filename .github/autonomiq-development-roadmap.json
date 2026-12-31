@@ -29,6 +29,7 @@
     "oidcProposalIngest": "implemented_but_feature_gated_off",
     "liveGitHubOidc": "same_run_push_reusable_workflow_oidc_verified_live_in_CI_1694; separate_manual_workflow_dispatch_not_verified",
     "developmentAgentWorkflow": "same_run_live_push_proof_success_CI_1694_with_caller_callee_identity_binding; manual_dispatch_separate",
+    "manualWorkflowDispatchEntryPoint": "workflow_dispatch added to the existing reusable workflow on feature/auth-recovery-test; no workflow run triggered; direct OIDC proof remains unverified",
     "taskQueueEnabled": false,
     "ownerControlPlane": "all read-only OCP models and server-verified owner UI gate passed CI 1863; approval audit and autonomy policy ledger queries are scoped to authenticated owner and passed CI 1867; TEST checklist prepared, remote operations unauthorized",
     "proposalGeneration": "offline_contract_only_no_model_calls",
