@@ -64,7 +64,6 @@ Deno.test("second execution approval rejects an invalid receipt signature before
   assert(!f.calls.some(x=>x.startsWith("rpc:")));
 });
 Deno.test("second execution approval rejects a receipt bound to another owner",async()=>{
-  const f=deps();
   const r=receipt("22222222-2222-4222-8222-222222222222");
   const unsigned={...r};delete (unsigned as any).signature;
   const cryptoKey=await crypto.subtle.importKey("raw",new TextEncoder().encode(key),
