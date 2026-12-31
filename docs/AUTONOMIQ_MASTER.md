@@ -16941,3 +16941,19 @@ Hallazgos y límites:
 Conclusión: no hay fallo que corregir ni permiso que habilitar. El siguiente componente que falta es el coordinador trusted de handoff: verificar OIDC/sandbox/policy en servidor, consumir nonce de forma atómica, volver a consultar task/queue/kill switch y crear una sesión de trabajo limitada sin write token. Después se necesita un worker local/efímero que proponga cambios en workspace aislado y entregue preview; el paso de aplicar/commit seguirá separado y requerirá aprobación. Antes de construirlo, definir contrato de ejecución y pruebas de denegación para kill switch, replay, expiración, task blocked, branch mismatch y ausencia de autorización. No crear ni activar ese ejecutor todavía.
 
 La tarea `DEVAGENT-001` permanece blocked; queue disabled. No se han leído secretos ni usado credenciales de escritura. Sin llamadas Gemini, deploy, migraciones remotas, cambios en producción ni coste.
+
+
+### Auditoría de política OIDC y entrada de propuestas — precisión del handoff (31-12-2026)
+
+Se revisaron `autonomy_policy_handler.ts`, `proposal_ingest_handler.ts` (incluido `createOidcProposalIngestHandler`), `sandbox_attestation_verifier.ts`, `sandbox_sigstore_attestation_verifier.ts` y migraciones `202612290005`, `202612290006`, `202612290011`, `202612300001`, `202612310003`.
+
+Confirmado:
+- `platform-autonomy-policy` permite al owner emitir/revocar/verificar una política firmada; emisión no equivale a habilitar ejecución. La política está limitada a 1 task/run, 1 file/task, 40 líneas, 1 retry, paths docs/tests/scripts/development-agent y operaciones aisladas (`isolated_patch`, `run_tests`, `generate_report`).
+- La atestación OIDC registra jti y run_id/run_attempt una sola vez, exige política activa y owner membership. La ruta `attest` devuelve explícitamente `executionAllowed=false`.
+- `platform-proposal-ingest-oidc` verifica token OIDC, policy HMAC/expiry, membership, evidencia Docker y GitHub Sigstore; exige proposal.baseSha igual al commit firmado y persiste review pendiente por RPC atómica. No genera handoff de ejecución, no reclama una tarea, no crea workspace de trabajo y no entrega credenciales de escritura.
+- SQL persiste atestación y review en una transacción, con replay guard; no existe tabla/función de handoff/session ni RPC que consuma un handoff y reclame una tarea del agente.
+- La evidencia Docker del servidor valida estado created, network none, rootfs readonly, caps drop, no-new-privileges, recursos, un mount RW a `/workspace`, ausencia de dispositivos y variables secretas. El source exacto del mount se valida en el coordinador host mediante `expected.workspacePath`; el verificador Edge no recibe un workspace path esperado independiente. Esta diferencia debe resolverse en el contrato de handoff antes de habilitar ejecución: vincular un workspace efímero identificado por sesión y rechazar fuentes sensibles/no permitidas, no confiar sólo en `Destination=/workspace`.
+
+Diseño del siguiente bloque (aún no implementado): RPC transaccional `claim_development_agent_handoff`/ledger dedicado que valide política activa y firma, owner membership con lock, attestation OIDC + Sigstore ya persistida, review/task pending y scope exacto, kill switch global y queue enabled, nonce nuevo/no consumido/TTL <=120s, límites y worker único; insertar sesión idempotente y consumir nonce en la misma transacción. La Edge Function sólo llamará RPC tras validar evidencia; respuesta contendrá un session ID opaco y claims mínimos, nunca service key ni write token. No dar acceso de escritura al worker; primer worker sólo read-only/proposal. Aún falta definir cómo se aprovisiona workspace efímero y cómo se destruye, y cómo se hace apply/commit en fase posterior con owner approval independiente.
+
+No se ha creado RPC/handler ni ejecutado migración. No hay prueba de claim/handoff real. Queue disabled, `DEVAGENT-001` blocked, Gemini y writer apagados. `main` intacta. Sin despliegues ni coste.
