@@ -10,6 +10,14 @@ assert.match(html, /createClient\('https:\/\/agizfwkfguahrkjxedrc\.supabase\.co'
 assert.match(html, /functions\.invoke\('platform-owner-approval'/);
 assert.match(html, /invoke\(\{action:'list'\}\)/);
 assert.match(html, /invoke\(\{action:'inspect',reviewId\}\)/);
+assert.ok(html.includes('id="decisionControls"'));
+assert.ok(html.includes('id="decisionReason"'));
+assert.ok(html.includes("invoke({action,reviewId:activeReviewId,reason})"));
+assert.ok(html.includes("submitDecision('reject')"));
+assert.ok(html.includes("submitDecision('withdraw')"));
+assert.ok(html.includes("data.decisionRecorded!==true"));
+assert.ok(html.includes("p.status==='awaiting_owner_review'&&!p.decision"));
+assert.ok(html.includes("window.confirm(tr('decisionConfirm'))"));
 assert.match(html, /data\.executionAllowed!==false/);
 assert.match(html, /data\.approvalIssued!==false/);
 assert.match(html, /data\.sideEffectsPerformed!==false/);
@@ -34,7 +42,7 @@ assert.ok(html.includes('id="agentTitle"'));
 assert.ok(html.includes('id="roadmapTitle"'));
 assert.ok(html.includes('name="robots" content="noindex,nofollow"'));
 assert.doesNotMatch(appHtml, /owner-control\.html/i);
-assert.ok(html.includes("let lang='es',session=null,ownerVerified=false"));
+assert.ok(html.includes("let lang='es',session=null,ownerVerified=false,activeReviewId=null"));
 assert.ok(html.includes("setPrivilegedControls(false)"));
 assert.ok(html.includes("await refresh();return ownerVerified"));
 assert.ok(html.includes("ownerVerified=true;setStatus('ownerVerified');setPrivilegedControls(true)"));
@@ -46,8 +54,8 @@ for (const statusBlock of ["ciStatus", "tasksStatus", "auditStatus", "agentStatu
   const marker = statusBlock === "detailMeta" ? "}catch(error){handleOwnerAccessError(error);" : "catch(error){handleOwnerAccessError(error);el(\'" + statusBlock + "\').textContent";
   assert.ok(html.includes(marker), "authorization failures must revoke privileged UI state in " + statusBlock);
 }
-assert.equal((html.match(/handleOwnerAccessError\(error\)/g) || []).length, 7,
-  "the helper must be called from all six read-model catches plus its declaration");
+assert.equal((html.match(/handleOwnerAccessError\(error\)/g) || []).length, 8,
+  "the helper must be called from all read-model and decision catches plus its declaration");
 
 assert.ok(html.includes('id="refreshRoadmap"'));
 assert.ok(html.includes("invoke({action:'roadmap'})"));
@@ -87,4 +95,4 @@ assert.doesNotMatch(html, /action:'issue'|action:'consume'|SUPABASE_SERVICE_ROLE
 for (const language of ["es", "en", "fr", "it", "de"]) {
   assert.match(html, new RegExp(language + ":\\{"));
 }
-console.log("Owner Control Plane read-only UI contract passed");
+console.log("Owner Control Plane proposal review and terminal-decision UI contract passed");
