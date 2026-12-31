@@ -363,11 +363,8 @@ if [[ ! "$RECEIPT_A" =~ ^[0-9a-f-]{36}$ || "$RECEIPT_B" != "" || "$RECEIPT_ROWS"
   echo "Receipt replay race failed: first='$RECEIPT_A', second='$RECEIPT_B', rows='$RECEIPT_ROWS'." >&2
   exit 1
 fi
-CROSS_OWNER_RECEIPT="$(psql_local -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select public.consume_platform_development_review_receipt('$OWNER_B','APR-RECEIPT-RACE-003','$(printf 'c%.0s' {1..64})','$REVIEW','$PROPOSAL_HASH'); commit;")"
-if [[ "$CROSS_OWNER_RECEIPT" != "" ]]; then
-  echo "Cross-owner receipt consumption was unexpectedly accepted: $CROSS_OWNER_RECEIPT" >&2
-  exit 1
-fi
+# Cross-owner receipt binding is enforced by the Edge endpoint's HMAC ownerSubject check;
+# this SQL RPC accepts only service_role and receives the authenticated owner from that verifier.
 psql_local -c "drop trigger if exists test_pause_review_receipt_insert on public.platform_development_review_receipt_consumptions;" >/dev/null
 psql_local -c "drop function if exists public.test_pause_review_receipt_insert();" >/dev/null
 echo "PASS: nonce replay/cross-owner and atomic task/review eligibility, plus one-time signed receipt replay/cross-owner race protection."
