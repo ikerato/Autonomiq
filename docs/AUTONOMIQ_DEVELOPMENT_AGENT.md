@@ -97,10 +97,10 @@ La CI obligatoria es la fuente de evidencia compartida. No sustituirla por una a
 
 ## 8. Próximos bloques seguros
 
-1. Cerrar CI #1820; corregir únicamente fallos reales y volver a validar.
-2. Actualizar este documento, el maestro y el roadmap con el SHA y el resultado exactos.
-3. Auditar navegación privada, sesión y comportamiento de no propietario; los read models de CI, tareas, auditoría, agente y roadmap ya están cubiertos.
-4. La navegación cliente y el gate inicial de propietario están validados. El checklist `docs/OWNER_CONTROL_PLANE_TEST_DEPLOYMENT_CHECKLIST.md` está preparado; falta autorización explícita para provisión `platform_owner`, secretos, migraciones remotas, activación del flag y despliegue TEST.
+1. CI #1867 validó el aislamiento por propietario de los ledgers. CI #1868 está ejecutándose sobre un commit documental posterior; esperar su resultado antes de registrar su estado como validado.
+2. Mantener la auditoría de autenticación y comportamiento no-owner de OCP como siguiente bloque técnico: revisar respuestas 401/403/503, ausencia de datos antes del gate, expiración de sesión, fallos de red y representación segura de contenido.
+3. No repetir los read models de CI, plan de tareas, auditoría, controles del agente ni roadmap: ya están implementados y cubiertos por sus CI correspondientes (#1820, #1834, #1842, #1850 y #1858).
+4. La consola sigue sin desplegarse ni enlazarse. El checklist `docs/OWNER_CONTROL_PLANE_TEST_DEPLOYMENT_CHECKLIST.md` está preparado; cualquier provisión de `platform_owner`, inspección/aplicación de migraciones remotas, configuración de secretos, activación del flag o despliegue en AUTONOMIQ-TEST requiere autorización explícita.
 5. Mantener `DEVAGENT-001` bloqueada y todas las funciones de ejecución apagadas hasta completar las autorizaciones y gates de seguridad.
 
 ## 9. Acciones que requieren autorización explícita
