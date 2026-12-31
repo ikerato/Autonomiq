@@ -362,8 +362,7 @@ fi
 
 RECEIPT_B="$(psql_named autonomiq-receipt-consume-b -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select public.consume_platform_development_review_receipt('$OWNER_A','APR-RECEIPT-RACE-002','$RECEIPT_HASH','$REVIEW','$PROPOSAL_HASH'); commit;")"
 wait "$RECEIPT_A_PID" || { cat "$WORK/receipt-a.err" >&2; exit 1; }
-RECEIPT_A="$(grep -E '^[0-9a-f-]{36}
- "$WORK/receipt-a.out" | head -n 1 || true)"
+RECEIPT_A="$(grep -E '^[0-9a-f-]{36}$' "$WORK/receipt-a.out" | head -n 1 || true)"
 RECEIPT_ROWS="$(psql_local -c "select count(*) from public.platform_development_review_receipt_consumptions where receipt_sha256='$RECEIPT_HASH';")"
 if [[ ! "$RECEIPT_A" =~ ^[0-9a-f-]{36}$ || "$RECEIPT_B" != "" || "$RECEIPT_ROWS" != "1" ]]; then
   echo "Receipt replay race failed: first='$RECEIPT_A', second='$RECEIPT_B', rows='$RECEIPT_ROWS'." >&2
