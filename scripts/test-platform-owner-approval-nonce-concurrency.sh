@@ -115,4 +115,135 @@ if [[ "$A_RESULT" != "t" || "$B_RESULT" != "f" || "$CONSUMED" != "1" ]]; then
   exit 1
 fi
 
-echo "PASS: duplicate issuance and cross-owner use are rejected; concurrent replay consumes exactly once."
+# Verify that task/review state and allowed path are checked by the same SQL transaction.
+TASK="DEVAGENT-NONCE-RACE-001"
+REVIEW="REV-NONCE-RACE-001"
+PROPOSAL_ID="PROP-NONCE-RACE-001"
+PROPOSAL_HASH="$(printf 'e%.0s' {1..64})"
+RECORD_HASH="$(printf 'c%.0s' {1..64})"
+BASE_SHA="$(printf '1%.0s' {1..40})"
+BASE_BLOB="$(printf '2%.0s' {1..40})"
+PREVIEW_BLOB="$(printf '3%.0s' {1..40})"
+PATH_VALUE="tests/nonce-race.txt"
+NONCE_STATE="$(printf 'd%.0s' {1..64})"
+APPROVAL_STATE="APR-NONCE-STATE-001"
+NONCE_REVIEW="$(printf 'f%.0s' {1..64})"
+APPROVAL_REVIEW="APR-NONCE-STATE-002"
+NONCE_RACE="$(printf '9%.0s' {1..64})"
+APPROVAL_RACE="APR-NONCE-STATE-003"
+
+psql_local <<SQL
+insert into public.platform_development_tasks(task_id, repository, branch, status, allowed_paths)
+values ('$TASK','ikerato/Autonomiq','feature/auth-recovery-test','pending',array['tests/'])
+on conflict (task_id) do update set status='pending', allowed_paths=array['tests/'];
+insert into public.platform_development_proposal_reviews(
+ review_id,task_id,repository,branch,base_sha,path,proposal_sha256,record_sha256,status,record_payload
+) values (
+ '$REVIEW','$TASK','ikerato/Autonomiq','feature/auth-recovery-test','$BASE_SHA','$PATH_VALUE',
+ '$PROPOSAL_HASH','$RECORD_HASH','awaiting_owner_review',
+ jsonb_build_object(
+  'version',1,'reviewId','$REVIEW','status','awaiting_owner_review','createdAt',1800000000000,
+  'proposal',jsonb_build_object(
+   'version',1,'proposalId','$PROPOSAL_ID','repository','ikerato/Autonomiq',
+   'branch','feature/auth-recovery-test','baseSha','$BASE_SHA','taskId','$TASK',
+   'summary','Nonce race integration test','path','$PATH_VALUE','baseBlobSha','$BASE_BLOB',
+   'unifiedDiff','test diff'
+  ),
+  'proposalSha256','$PROPOSAL_HASH',
+  'preview',jsonb_build_object(
+   'path','$PATH_VALUE','baseBlobSha','$BASE_BLOB','proposedBlobSha','$PREVIEW_BLOB',
+   'content','preview','changedLines',1,'diffHunks',1
+  ),
+  'approvalRequired',true,'executionAllowed',false,'sideEffectsPerformed',false,
+  'recordSha256','$RECORD_HASH'
+ )
+);
+SQL
+
+issue_nonce() {
+  local nonce="$1" approval="$2"
+  local result
+  result="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.issue_platform_approval('$OWNER_A',decode('$nonce','hex'),'$approval','$PROPOSAL_HASH',clock_timestamp()+interval '10 minutes');
+commit;
+SQL
+)"
+  [[ "$result" == "t" ]] || { echo "Could not issue state-test nonce $approval: $result" >&2; exit 1; }
+}
+consume_nonce() {
+  local nonce="$1" approval="$2"
+  psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.consume_platform_approval_nonce(
+ '$OWNER_A',decode('$nonce','hex'),'$approval','$PROPOSAL_HASH','$REVIEW','$TASK','$PATH_VALUE'
+);
+commit;
+SQL
+}
+
+# A blocked task must reject consumption, even when the nonce is valid.
+issue_nonce "$NONCE_STATE" "$APPROVAL_STATE"
+psql_local -c "update public.platform_development_tasks set status='blocked' where task_id='$TASK';" >/dev/null
+BLOCKED_TASK="$(consume_nonce "$NONCE_STATE" "$APPROVAL_STATE")"
+if [[ "$BLOCKED_TASK" != "f" ]]; then echo "Blocked task was allowed to consume approval: $BLOCKED_TASK" >&2; exit 1; fi
+psql_local -c "update public.platform_development_tasks set status='pending' where task_id='$TASK';" >/dev/null
+
+# A withdrawn/stale review must reject consumption, even with a valid nonce.
+issue_nonce "$NONCE_REVIEW" "$APPROVAL_REVIEW"
+psql_local -c "update public.platform_development_proposal_reviews set status='stale' where review_id='$REVIEW';" >/dev/null
+STALE_REVIEW="$(consume_nonce "$NONCE_REVIEW" "$APPROVAL_REVIEW")"
+if [[ "$STALE_REVIEW" != "f" ]]; then echo "Stale review was allowed to consume approval: $STALE_REVIEW" >&2; exit 1; fi
+psql_local -c "update public.platform_development_proposal_reviews set status='awaiting_owner_review' where review_id='$REVIEW';" >/dev/null
+
+# Race: a task transition obtains the row lock first. Consumption must wait,
+# observe the committed blocked state, and leave the nonce unconsumed.
+issue_nonce "$NONCE_RACE" "$APPROVAL_RACE"
+psql_local <<SQL
+create or replace function public.test_pause_platform_task_state_change()
+returns trigger language plpgsql as \$\$
+begin
+  if old.task_id = '$TASK' and old.status = 'pending' and new.status = 'blocked' then
+    perform pg_sleep(2);
+  end if;
+  return new;
+end;
+\$\$;
+create trigger test_pause_platform_task_state_change
+before update on public.platform_development_tasks
+for each row execute function public.test_pause_platform_task_state_change();
+SQL
+psql_named autonomiq-task-state-change >"$WORK/task.out" 2>"$WORK/task.err" <<SQL &
+begin;
+update public.platform_development_tasks set status='blocked' where task_id='$TASK';
+commit;
+SQL
+TASK_PID=$!
+TASK_READY=0
+for _ in $(seq 1 100); do
+  ACTIVE="$(psql_local -c "select count(*) from pg_stat_activity where application_name='autonomiq-task-state-change' and wait_event='PgSleep';")"
+  if [[ "$ACTIVE" == "1" ]]; then TASK_READY=1; break; fi
+  sleep 0.05
+done
+if [[ "$TASK_READY" != "1" ]]; then
+  cat "$WORK/task.err" >&2
+  echo "Concurrent task state transition did not reach its deliberate lock pause." >&2
+  kill "$TASK_PID" >/dev/null 2>&1 || true
+  wait "$TASK_PID" >/dev/null 2>&1 || true
+  exit 1
+fi
+RACE_RESULT="$(consume_nonce "$NONCE_RACE" "$APPROVAL_RACE")"
+wait "$TASK_PID" || { cat "$WORK/task.err" >&2; exit 1; }
+RACE_CONSUMED="$(psql_local -c "select count(*) from public.platform_approval_nonces where approval_id='$APPROVAL_RACE' and consumed_at is not null;")"
+if [[ "$RACE_RESULT" != "f" || "$RACE_CONSUMED" != "0" ]]; then
+  echo "Task-state race failed: consume='$RACE_RESULT', consumed='$RACE_CONSUMED'." >&2
+  exit 1
+fi
+psql_local -c "drop trigger if exists test_pause_platform_task_state_change on public.platform_development_tasks;" >/dev/null
+psql_local -c "drop function if exists public.test_pause_platform_task_state_change();" >/dev/null
+
+echo "PASS: nonce replay/cross-owner protection and atomic review/task/path eligibility, including a concurrent task-state change."
