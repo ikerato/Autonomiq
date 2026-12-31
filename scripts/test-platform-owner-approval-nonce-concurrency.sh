@@ -404,6 +404,8 @@ echo "PASS: authorization issuance failure rolls back the preceding receipt cons
 # Positive path: issue a bounded policy, record a matching runner attestation,
 # then atomically consume a valid receipt and create one execution authorization.
 POSITIVE_POLICY="AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+POSITIVE_RUN_ID="$(date +%s)"
+POSITIVE_JTI="jti-atomic-positive-$POSITIVE_RUN_ID"
 POSITIVE_POLICY_HASH="$(printf '4%.0s' {1..64})"
 POSITIVE_RECEIPT_HASH="$(printf '5%.0s' {1..64})"
 POSITIVE_AUTH_HASH="$(printf '6%.0s' {1..64})"
@@ -437,18 +439,18 @@ begin;
 set local role service_role;
 set local request.jwt.claim.role = 'service_role';
 select public.record_platform_autonomy_runner_attestation(
- '$POSITIVE_POLICY','$OWNER_A','jti-atomic-positive-001','autonomiq-development-agent',
+ '$POSITIVE_POLICY','$OWNER_A','$POSITIVE_JTI','autonomiq-development-agent',
  'ikerato/Autonomiq','1503359773','ikerato','371124626','public',
  'refs/heads/feature/auth-recovery-test','$BASE_SHA',
  'ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test',
- '$BASE_SHA','workflow_dispatch','github-hosted','900000001',1,
+ '$BASE_SHA','workflow_dispatch','github-hosted','$POSITIVE_RUN_ID',1,
  clock_timestamp()-interval '30 seconds',clock_timestamp()+interval '5 minutes'
 );
 commit;
 SQL
 )"
 if [[ "$POSITIVE_ATTEST" != "t" ]]; then echo "Could not record positive-path runner attestation: $POSITIVE_ATTEST" >&2; exit 1; fi
-POSITIVE_ATTESTATION="$(psql_local -c "select attestation_id from public.platform_autonomy_runner_attestations where policy_id='$POSITIVE_POLICY' and owner_user_id='$OWNER_A' and run_id='900000001';")"
+POSITIVE_ATTESTATION="$(psql_local -c "select attestation_id from public.platform_autonomy_runner_attestations where policy_id='$POSITIVE_POLICY' and owner_user_id='$OWNER_A' and run_id='$POSITIVE_RUN_ID';")"
 if [[ ! "$POSITIVE_ATTESTATION" =~ ^[0-9a-fA-F-]{36}$ ]]; then echo "Could not resolve positive-path attestation id: $POSITIVE_ATTESTATION" >&2; exit 1; fi
 
 POSITIVE_AUTH="$(psql_local <<SQL
