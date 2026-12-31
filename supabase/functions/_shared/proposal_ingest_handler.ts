@@ -89,7 +89,7 @@ export async function validateProposalReviewRecord(record: unknown, cryptoImpl: 
   const blobSha = hex(new Uint8Array(await cryptoImpl.subtle.digest("SHA-1", blobBytes)));
   return blobSha === preview.proposedBlobSha;
 }
-function resolveSigningKey(deps: ProposalIngestDependencies, requestedKeyId: string): string | null {
+function resolveSigningKey(deps: ProposalIngestDependencies, requestedKeyId: string, now: number): string | null {
   if (!/^[a-z0-9][a-z0-9_-]{7,31}$/.test(requestedKeyId)) return null;
   const activeId = deps.env("PLATFORM_AGENT_INGEST_ACTIVE_KEY_ID") ?? "";
   const activeKey = deps.env("PLATFORM_AGENT_INGEST_ACTIVE_SIGNING_KEY") ?? "";
