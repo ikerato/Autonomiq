@@ -592,6 +592,9 @@ jobs:
       - name: Run AI usage ledger atomic reservation concurrency checks
         run: bash scripts/test-platform-ai-usage-ledger-concurrency.sh
 
+      - name: Run platform owner approval nonce concurrency and isolation checks
+        run: bash scripts/test-platform-owner-approval-nonce-concurrency.sh
+
       - name: Run Stripe webhook recovery database tests
         run: supabase test db --local
 
