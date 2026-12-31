@@ -16828,3 +16828,8 @@ Auditoría posterior detectó que el coordinator `create-live-oidc-sandbox-evide
 
 Commits: coordinator `fa573ace8741c238039e89c150eedc69a66ca23d`; test `9f3df4cd832caacd5fa6f795598a2335b4919a88`.
 Validación CI de estos dos commits pendiente. No se ha disparado workflow_dispatch, solicitado token OIDC live, conectado Supabase remoto, ejecutado worker, desplegado ni modificado secretos. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+
+### Incidencia CI #1948/#1949 y corrección
+
+La primera implementación de contexto dual OIDC introdujo una referencia obsoleta `EXPECTED.audience` al dividir la constante en `EXPECTED_BASE`. Deno type-check la detectó como TS2304 (no se ejecutó el test live). Corregido a `EXPECTED_BASE.audience` en commit `fa76cda826cacb4c2a486924f150979bb8ad52ae`. #1948 falló por ese error; #1949 seguía procesando el mismo SHA anterior y no representa el código corregido. CI #1950, run `52946320514`, quedó queued para el SHA corregido. No ocultar la incidencia; marcar fix como pendiente de CI.
