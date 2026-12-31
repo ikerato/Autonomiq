@@ -313,4 +313,61 @@ fi
 psql_local -c "drop trigger if exists test_pause_platform_task_state_change on public.platform_development_tasks;" >/dev/null
 psql_local -c "drop function if exists public.test_pause_platform_task_state_change();" >/dev/null
 
-echo "PASS: nonce replay/cross-owner protection and atomic review/task/path eligibility, including a concurrent task-state change."
+
+# Signed review receipt consumption is one-time, owner-bound and concurrency-safe.
+RECEIPT_HASH="$(printf 'b%.0s' {1..64})"
+RECEIPT_APPROVAL="APR-RECEIPT-RACE-001"
+psql_local <<SQL
+create or replace function public.test_pause_review_receipt_insert()
+returns trigger language plpgsql as \$\$
+begin
+  if new.approval_id = '$RECEIPT_APPROVAL' then perform pg_sleep(2); end if;
+  return new;
+end;
+\$\$;
+create trigger test_pause_review_receipt_insert
+before insert on public.platform_development_review_receipt_consumptions
+for each row execute function public.test_pause_review_receipt_insert();
+SQL
+
+psql_named autonomiq-receipt-consume-a >"$WORK/receipt-a.out" 2>"$WORK/receipt-a.err" <<SQL &
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.consume_platform_development_review_receipt(
+ '$OWNER_A','$RECEIPT_APPROVAL','$RECEIPT_HASH','$REVIEW','$PROPOSAL_HASH'
+);
+commit;
+SQL
+RECEIPT_A_PID=$!
+RECEIPT_READY=0
+for _ in $(seq 1 100); do
+  ACTIVE="$(psql_local -c "select count(*) from pg_stat_activity where application_name='autonomiq-receipt-consume-a' and wait_event='PgSleep';")"
+  if [[ "$ACTIVE" == "1" ]]; then RECEIPT_READY=1; break; fi
+  sleep 0.05
+done
+if [[ "$RECEIPT_READY" != "1" ]]; then
+  cat "$WORK/receipt-a.err" >&2
+  echo "Receipt consumer A did not reach deliberate insert pause." >&2
+  kill "$RECEIPT_A_PID" >/dev/null 2>&1 || true
+  wait "$RECEIPT_A_PID" >/dev/null 2>&1 || true
+  exit 1
+fi
+
+RECEIPT_B="$(psql_named autonomiq-receipt-consume-b -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select public.consume_platform_development_review_receipt('$OWNER_A','APR-RECEIPT-RACE-002','$RECEIPT_HASH','$REVIEW','$PROPOSAL_HASH'); commit;")"
+wait "$RECEIPT_A_PID" || { cat "$WORK/receipt-a.err" >&2; exit 1; }
+RECEIPT_A="$(grep -E '^[0-9a-f-]{36}
+ "$WORK/receipt-a.out" | head -n 1 || true)"
+RECEIPT_ROWS="$(psql_local -c "select count(*) from public.platform_development_review_receipt_consumptions where receipt_sha256='$RECEIPT_HASH';")"
+if [[ ! "$RECEIPT_A" =~ ^[0-9a-f-]{36}$ || "$RECEIPT_B" != "" || "$RECEIPT_ROWS" != "1" ]]; then
+  echo "Receipt replay race failed: first='$RECEIPT_A', second='$RECEIPT_B', rows='$RECEIPT_ROWS'." >&2
+  exit 1
+fi
+CROSS_OWNER_RECEIPT="$(psql_local -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select public.consume_platform_development_review_receipt('$OWNER_B','APR-RECEIPT-RACE-003','$(printf 'c%.0s' {1..64})','$REVIEW','$PROPOSAL_HASH'); commit;")"
+if [[ "$CROSS_OWNER_RECEIPT" != "" ]]; then
+  echo "Cross-owner receipt consumption was unexpectedly accepted: $CROSS_OWNER_RECEIPT" >&2
+  exit 1
+fi
+psql_local -c "drop trigger if exists test_pause_review_receipt_insert on public.platform_development_review_receipt_consumptions;" >/dev/null
+psql_local -c "drop function if exists public.test_pause_review_receipt_insert();" >/dev/null
+echo "PASS: nonce replay/cross-owner and atomic task/review eligibility, plus one-time signed receipt replay/cross-owner race protection."
