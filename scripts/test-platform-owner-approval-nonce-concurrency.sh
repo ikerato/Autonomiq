@@ -456,6 +456,13 @@ if [[ "$POSITIVE_ATTEST" != "t" ]]; then echo "Could not record positive-path ru
 POSITIVE_ATTESTATION="$(psql_local -c "select attestation_id from public.platform_autonomy_runner_attestations where policy_id='$POSITIVE_POLICY_ID' and owner_user_id='$OWNER_A' and run_id='$POSITIVE_RUN_ID';")"
 if [[ ! "$POSITIVE_ATTESTATION" =~ ^[0-9a-fA-F-]{36}$ ]]; then echo "Could not resolve positive-path attestation id: $POSITIVE_ATTESTATION" >&2; exit 1; fi
 
+POSITIVE_AUTH_DIAGNOSTICS="$(psql_local -c "select
+ (select status='pending' and repository='ikerato/Autonomiq' and branch='feature/auth-recovery-test' and 'tests/nonce-race.txt'=any(allowed_paths) from public.platform_development_tasks where task_id='$TASK') as task_ok,
+ (select status='awaiting_owner_review' and task_id='$TASK' and base_sha='$BASE_SHA' and path='$PATH_VALUE' and proposal_sha256='$PROPOSAL_HASH' and record_sha256='$RECORD_HASH' and not exists(select 1 from public.platform_development_proposal_review_decisions d where d.review_id='$REVIEW') from public.platform_development_proposal_reviews where review_id='$REVIEW') as review_ok,
+ (select status='active' and revoked_at is null and expires_at>clock_timestamp() and policy_payload->'allowedPathPrefixes'='[\\\"docs/\\\",\\\"tests/\\\",\\\"scripts/development-agent/\\\"]'::jsonb from public.platform_autonomy_policies where policy_id='$POSITIVE_POLICY_ID' and owner_user_id='$OWNER_A') as policy_ok,
+ (select policy_id='$POSITIVE_POLICY_ID' and owner_user_id='$OWNER_A' and commit_sha='$BASE_SHA' and ref='refs/heads/feature/auth-recovery-test' and token_expires_at>clock_timestamp() from public.platform_autonomy_runner_attestations where attestation_id='$POSITIVE_ATTESTATION') as attestation_ok;")"
+echo "Positive authorization preconditions: $POSITIVE_AUTH_DIAGNOSTICS"
+
 POSITIVE_AUTH="$(psql_local <<SQL
 begin;
 set local role service_role;
