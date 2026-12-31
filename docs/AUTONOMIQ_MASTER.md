@@ -16451,3 +16451,14 @@ Cambio acotado en `owner-control.html`: helper `handleOwnerAccessError()` que, a
 **Verificación pendiente:** el commit no tenía aún runs de workflow ni status checks visibles al consultar GitHub. No declarar CI ni pruebas de navegador como PASS hasta que aparezca evidencia. `main` conserva `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no hubo merge, despliegue, migración remota, llamadas a modelos ni operaciones económicas. La comparación de ramas informa divergencia (3148 commits ahead / 5 behind), por lo que no debe intentarse un merge automático.
 
 **Siguiente paso:** esperar y revisar CI del commit anterior; después añadir pruebas de contrato/browser que simulen expiración de sesión y respuestas 401/403/503 en cada read model. Mantener Owner Control Plane sin desplegar y la cola/worker apagados.
+
+
+## 2026-12-31 — Owner Control Plane: pruebas de revocación de UI y estado de CI
+
+Continuando la auditoría de autenticación iniciada en `d8f88beaa4ce8bb0e2a60125f4278e5f37aad2a8`, se amplió `tests/owner-control-ui-contract.spec.cjs` para exigir que el helper `handleOwnerAccessError` gestione 401/403/503, borre el estado local `ownerVerified`, desactive controles privilegiados y esté conectado a los seis bloques de consulta/inspección (CI, tareas, auditoría, agente, roadmap y detalle). La prueba ya forma parte del workflow `AUTONOMIQ branch checks`. Commits de test: `fbb905ad4891dfb57f06e3fc1fe5a0a563dfa515` (primera versión; corregida inmediatamente) y `507fb72b702e6257e72393b2c69889d99fed11ab` (versión corregida, actual).
+
+**Estado CI:** al consultar GitHub, CI #1868 (run `52872357627`) seguía con `static-checks` y `resend-postgres-isolated` en progreso, sin fallos reportados; `deployed-test-smoke` había terminado SUCCESS y los jobs opcionales OIDC/Sigstore estaban omitidos. Aún no se había localizado una ejecución para el commit de test más reciente; no declarar la prueba ni CI como PASS hasta obtener el resultado.
+
+**Integridad:** `main` conserva `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. La comparación de ramas sigue divergente (3151 commits ahead / 5 behind); no hacer merge/rebase automático. Sin cambios en Supabase, producción, secretos, migraciones remotas, flags, workers ni llamadas a modelos.
+
+**Siguiente paso:** obtener el resultado de CI #1868 y confirmar que el workflow del último commit de test se ha disparado. Si no se dispara, inspeccionar filtros/trigger del workflow antes de decidir una ejecución manual; después añadir pruebas browser con sesión expirada y respuestas 401/403/503, sin tocar producción.
