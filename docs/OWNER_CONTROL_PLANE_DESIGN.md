@@ -411,3 +411,12 @@ La acción `audit` consulta dos tablas privadas desde el servidor después de au
 Cada fuente incluye tabla, timestamp de consulta y `staleAfterSeconds=300`. La UI es solo lectura y usa `textContent`. Tests Deno y contrato UI pasaron en CI #1842 (`52868168121`, código `ca19f6c77de03229277a7802312f63bc5e22591d`), con 3/3 jobs obligatorios SUCCESS. No hubo escritura de auditoría, aprobación, despliegue ni migración remota.
 
 Pendiente: read model de estado runtime del agente y vista de roadmap. La fuente de estado debe diferenciar workflow GitHub, configuración de cola, task status en DB y ejecución real; no inferir que el agente está activo a partir de CI.
+
+
+## Read model de controles del agente — validado en CI #1850 (2026-12-31)
+
+La acción `agent` cruza cuatro fuentes: task-plan JSON y roadmap JSON de la rama fijada, tabla privada `platform_development_tasks` y ledger privado `platform_autonomy_policies`. Requiere owner auth server-side. Los JSON se leen con timeout/límites de bytes y digest SHA-256; las tablas se consultan con service role y límites de filas. No se exponen IDs de políticas ni UUID de propietario.
+
+Se contrastan los flags de cola, ejecución, llamadas de modelo, escrituras y despliegues con el invariante de un agente/una llamada concurrente y el estado de tarea DB. Cualquier divergencia produce `configuration_drift_fail_closed` y ejecución false. El estado coherente produce `disabled_by_policy`; el modelo no afirma que exista un proceso worker activo, solo expone controles declarados y filas de tarea. La vista usa `textContent` y no ofrece acciones de activación.
+
+Tests Deno de cruce de fuentes y fail-closed, contrato de UI, validación de navegador, PostgreSQL aislado y smoke TEST pasaron en CI #1850 (`52868853581`, código `ad8620a974cd9f1af8b02bcb2c459b462c6c48a3`), 3/3 jobs obligatorios SUCCESS. No hubo despliegue ni migración remota.
