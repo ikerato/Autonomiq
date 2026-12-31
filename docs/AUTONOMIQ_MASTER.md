@@ -16780,3 +16780,21 @@ Se añadió test Deno de borde para la autenticación HMAC de proposal ingestion
 Commit test: `5783fe3b9b5356b4f52cf8da9380a50e96c6379e`; corrección fixture: `f105bd9f918d0eed4147f09ce0178a8c9352225e`.
 
 CI #1937, run `52942153120`, commit `f105bd9f918d0eed4147f09ce0178a8c9352225e`: SUCCESS. Static-checks (incluidos Deno/type-check, migraciones y contratos) SUCCESS; deployed-test-smoke SUCCESS; resend-postgres-isolated SUCCESS (migraciones locales, Stripe/WhatsApp/automation/AI usage/nonce concurrency, Stripe recovery y Resend Auth/RLS). OIDC/Sigstore opcionales SKIPPED. Deploy workflows email/Resend SKIPPED.
+
+
+## 2026-12-31 — caducidad explícita de credencial HMAC anterior (CI #1941 SUCCESS)
+
+Se cerró la aceptación indefinida de la credencial anterior durante rotación HMAC:
+- `resolveSigningKey` recibe el reloj validado del handler.
+- La credencial activa sigue funcionando normalmente.
+- La credencial anterior solo se acepta si están configurados ID + clave y `PLATFORM_AGENT_INGEST_PREVIOUS_KEY_EXPIRES_AT` como Unix seconds de 10 dígitos, y el reloj actual es anterior a ese vencimiento.
+- Credencial anterior vencida o configuración incompleta/desconocida: 401 antes de RPC/DB.
+- No se cambia ni se crea ningún secreto. La configuración de un vencimiento real y la rotación de claves queda pendiente de autorización/configuración segura cuando se active la ingesta.
+
+Tests Deno proposal ingest: 9 casos, incluidos anterior vigente, anterior vencida, rotación incompleta, ID desconocido, ventana temporal +60s aceptada y +61s rechazada. Suite Edge Function: 349 passed, 0 failed en el segundo pase del job.
+
+Commits: resolver `40557f1e48e20fea76c1f4ca2135d3567ea727a3`, regex fix `1f4ae70e01c1e9dac94c6abec2c807ea3a6be2df`, tests `2d563c4f2176e614e09b6843d6d4b0834a3d9745`, firma reloj `414e366307a8c2f9b8bafe8fb8a5f80508b7627a`.
+
+CI #1941, run `52942897891`, commit `414e366307a8c2f9b8bafe8fb8a5f80508b7627a`: SUCCESS. static-checks, deployed-test-smoke y resend-postgres-isolated SUCCESS. PostgreSQL local, nonce concurrency/isolation, Stripe/WhatsApp/automation/AI usage/Resend Auth/RLS PASS; Edge tests/type-check y browser/AI Manager PASS. OIDC/Sigstore opcionales SKIPPED; deploy workflows SKIPPED.
+
+El HMAC client genera nonces de 256 bits con `crypto.randomBytes(32)`, limita endpoint a Supabase HTTPS o localhost HTTP, firma keyId/timestamp/nonce/body hash y solo construye el request: no realiza network calls ni retries. No se halló un sender/retry automático en ese módulo. El ledger no tiene purga automática; conservar tombstones hasta una política de retención probada.
