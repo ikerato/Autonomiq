@@ -15,7 +15,7 @@ const noncePrivileges = read("202612310003_restrict_approval_nonce_ledger_writes
 
 for (const table of ["platform_memberships", "platform_development_tasks", "platform_approval_nonces"]) {
   assert.match(identity, new RegExp("alter table public\\." + table + " enable row level security"));
-  assert.match(identity, new RegExp("revoke all on table public\\." + table + "[\\s\\S]*?from public, anon, authenticated"));
+  assert.match(identity, new RegExp("revoke all on table public\\." + table + "[\s\S]*?from public, anon, authenticated"));
 }
 assert.match(identity, /grant select on table public\.platform_memberships to service_role/);
 assert.match(identity, /grant select on table public\.platform_development_tasks to service_role/);
@@ -24,9 +24,9 @@ assert.match(identity, /'devagent-001'[\s\S]*?'blocked'/);
 
 for (const fn of ["issue_platform_approval", "consume_platform_approval_nonce"]) {
   assert.match(identity, new RegExp("create or replace function public\\." + fn + "\\("));
-  assert.match(identity, new RegExp("security definer[\\s\\S]*?set search_path = public, pg_temp"));
-  assert.match(identity, new RegExp("revoke all on function public\\." + fn + "[\\s\\S]*?from public, anon, authenticated"));
-  assert.match(identity, new RegExp("grant execute on function public\\." + fn + "[\\s\\S]*?to service_role"));
+  assert.match(identity, new RegExp("security definer[\s\S]*?set search_path = public, pg_temp"));
+  assert.match(identity, new RegExp("revoke all on function public\\." + fn + "[\s\S]*?from public, anon, authenticated"));
+  assert.match(identity, new RegExp("grant execute on function public\\." + fn + "[\s\S]*?to service_role"));
   assert.match(identity, /coalesce\(auth\.role\(\), ''\) <> 'service_role'/);
   assert.match(identity, /status = 'active'[\s\S]*?revoked_at is null/);
 }
@@ -45,9 +45,9 @@ assert.match(ingest, /revoke all on function public\.ingest_platform_development
 assert.match(ingest, /grant execute on function public\.ingest_platform_development_proposal_review[\s\S]*?to service_role/);
 assert.match(ingest, /insert into public\.platform_agent_ingest_nonces/);
 assert.match(ingest, /on conflict do nothing[\s\S]*?return false/);
-assert.match(ingest, /insert into public\\.platform_development_proposal_reviews[\\s\\S]*?on conflict do nothing[\\s\\S]*?returning review_id into inserted_review_id[\\s\\S]*?return inserted_review_id is not null/,
+assert.match(ingest, /insert into public\.platform_development_proposal_reviews[\s\S]*?on conflict do nothing[\s\S]*?returning review_id into inserted_review_id[\s\S]*?return inserted_review_id is not null/,
   "valid duplicate HMAC proposals must burn their fresh nonce without creating another review");
-assert.match(oidcIngest, /insert into public\\.platform_development_proposal_reviews[\\s\\S]*?on conflict do nothing[\\s\\S]*?returning review_id into inserted_review_id[\\s\\S]*?return inserted_review_id is not null/,
+assert.match(oidcIngest, /insert into public\.platform_development_proposal_reviews[\s\S]*?on conflict do nothing[\s\S]*?returning review_id into inserted_review_id[\s\S]*?return inserted_review_id is not null/,
   "valid duplicate OIDC proposals must retain the consumed JTI/run attestation");
 
 
