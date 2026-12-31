@@ -16708,3 +16708,16 @@ CI #1919, run `52938037752`, commit de código `a33c9e7fb88f2776c950f6f947a0f336
 La rama main se volvió a consultar: HEAD sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. No se aplicaron migraciones remotas, no se desplegaron Edge Functions, no se habilitó el worker, no se invocó Gemini y no hubo gasto.
 
 Estado de lifecycle: ledger append-only, reject/withdraw en UI y handler, bloqueo atómico de consume después de decisión, tareas blocked pueden cerrarse pero no aprobarse. Retención/limpieza de nonces sigue pendiente de diseño y pruebas; no borrar registros.
+
+
+## 2026-12-31 — cierre de permisos directos del ledger de aprobaciones
+
+Auditoría del ciclo de nonce detectó que la migración inicial dejaba INSERT/UPDATE concedidos directamente a `service_role` sobre `platform_approval_nonces`. Aunque la Edge Function solo usaba RPCs SECURITY DEFINER, el permiso directo era innecesario y ampliaba la superficie de escritura.
+
+Se añadió migración `202612310003_restrict_approval_nonce_ledger_writes.sql` (commit `5b53a2642e89d66d5605013365317baf9f0bdcb7`):
+- Revoca todos los privilegios de tabla de public/anon/authenticated/service_role.
+- Devuelve solo SELECT a service_role para auditoría/read model.
+- Emisión y consumo siguen pasando por sus RPC SECURITY DEFINER; el owner de las funciones conserva la escritura necesaria.
+- No existe limpieza automática. Se conservan hashes de nonce y metadatos mínimos como tombstones de replay; nunca se almacena el nonce crudo de aprobación. Cualquier política futura de retención requiere análisis, prueba de replay y autorización.
+
+pgTAP ampliado a 30 assertions para comprobar SELECT permitido y INSERT/UPDATE/DELETE denegados a service_role (commit `a478cfb9345d1f644053cf8e99c43819afd4aa7f`). Contrato estático de migración actualizado (commit `3d2cc2d52b2d4332a5ee58cbda4b807f8a4cb394`). Pendiente CI completa de esta nueva migración; no declarar validado hasta que PostgreSQL local y los contratos pasen.
