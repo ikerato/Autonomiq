@@ -386,3 +386,62 @@ Deno.test("agent control read model fails closed on task drift or unavailable so
   const unavailable = await createOwnerApprovalHandler(unavailableDeps as any)(request({ action: "agent" }));
   assert(unavailable.status === 503, "unavailable roadmap/task source must fail closed");
 });
+
+
+Deno.test("roadmap read model returns bounded phase summaries with source digest and freshness", async () => {
+  const roadmap = {
+    schemaVersion: 1, repository: "ikerato/Autonomiq", workingBranch: "feature/auth-recovery-test",
+    environment: "AUTONOMIQ-TEST", updatedAt: "2026-12-31",
+    safeNextStep: "Build read-only roadmap UI; keep execution disabled.",
+    currentVerifiedState: {
+      ownerControlPlane: "CI/task/audit/agent controls verified",
+      lastSuccessfulCiRun: 1850, lastCodeCommitValidated: sha,
+      taskQueueEnabled: false, queueEnabled: false, executionAllowed: false,
+      automaticRepositoryWrites: false, productionDeployments: false,
+      proposalGeneration: "offline_contract_only_no_model_calls",
+    },
+    phases: [{
+      id: "OCP-01", name: "Owner Control Plane", domain: "owner_control_plane",
+      status: "in_progress", dependsOn: ["AGENT-01"],
+      ownerGate: "Platform owner auth required.", progressNote: "Read-only views validated.",
+    }],
+  };
+  const f = fixture({ fetchImpl: async (input) => {
+    assert(String(input).includes(".github/autonomiq-development-roadmap.json"),
+      "roadmap source must be pinned to the roadmap file");
+    return new Response(JSON.stringify(roadmap), { status: 200 });
+  } });
+  const response = await createOwnerApprovalHandler(f.deps as any)(request({ action: "roadmap" }));
+  const body = await response.json();
+  assert(response.status === 200 && body.success === true, "owner can read roadmap summary");
+  assert(body.roadmap.phases.length === 1 && body.roadmap.phases[0].id === "OCP-01" &&
+    body.roadmap.phases[0].status === "in_progress", "roadmap phases are summarized");
+  assert(body.roadmap.currentVerifiedState.executionAllowed === false &&
+    body.roadmap.currentVerifiedState.taskQueueEnabled === false &&
+    body.roadmap.lastSuccessfulCiRun === undefined, "safety controls remain explicit and no extra fields leak");
+  assert(body.roadmap.source.type === "github_raw_content" &&
+    /^[a-f0-9]{64}$/.test(body.roadmap.source.sha256) &&
+    body.roadmap.source.fetchedAt === 1800000000000 &&
+    body.roadmap.source.staleAfterSeconds === 900, "roadmap source digest and freshness are returned");
+  assert(body.executionAllowed === false && body.sideEffectsPerformed === false,
+    "roadmap read model is strictly read-only");
+});
+
+Deno.test("roadmap read model rejects malformed phases and unavailable source", async () => {
+  const malformed = {
+    schemaVersion: 1, repository: "ikerato/Autonomiq", workingBranch: "feature/auth-recovery-test",
+    environment: "AUTONOMIQ-TEST", updatedAt: "2026-12-31", safeNextStep: "next",
+    currentVerifiedState: { ownerControlPlane: "ok", lastSuccessfulCiRun: 1850,
+      lastCodeCommitValidated: sha, taskQueueEnabled: false, queueEnabled: false,
+      executionAllowed: false, automaticRepositoryWrites: false, productionDeployments: false,
+      proposalGeneration: "offline_contract_only_no_model_calls" },
+    phases: [{ id: "OCP-01", name: "Owner Control Plane", domain: "owner_control_plane",
+      status: "completed", dependsOn: [] }],
+  };
+  const base = fixture({ fetchImpl: async () => new Response(JSON.stringify(malformed), { status: 200 }) });
+  const bad = await createOwnerApprovalHandler(base.deps as any)(request({ action: "roadmap" }));
+  const unavailable = fixture({ fetchImpl: async () => new Response("unavailable", { status: 503 }) });
+  const failed = await createOwnerApprovalHandler(unavailable.deps as any)(request({ action: "roadmap" }));
+  assert(bad.status === 503 && failed.status === 503,
+    "invalid phase status and unavailable roadmap source must fail closed");
+});
