@@ -31,6 +31,12 @@ assert.ok(html.includes('id="tasksTitle"'));
 assert.ok(html.includes('id="auditTitle"'));
 assert.ok(html.includes('id="agentTitle"'));
 assert.ok(html.includes('id="roadmapTitle"'));
+assert.ok(html.includes('name="robots" content="noindex,nofollow"'));
+assert.ok(html.includes("let lang='es',session=null,ownerVerified=false"));
+assert.ok(html.includes("setPrivilegedControls(false)"));
+assert.ok(html.includes("await refresh();return ownerVerified"));
+assert.ok(html.includes("ownerVerified=true;setStatus('ownerVerified');setPrivilegedControls(true)"));
+
 assert.ok(html.includes('id="refreshRoadmap"'));
 assert.ok(html.includes("invoke({action:'roadmap'})"));
 assert.ok(html.includes("data.roadmap.currentVerifiedState"));
