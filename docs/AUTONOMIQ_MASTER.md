@@ -16768,3 +16768,15 @@ Commits de código/tests/contratos: `d1e9eb51e4a18534de0962a2c21702d043b47884`, 
 CI #1935, run `52941435879`, commit `9329b48a6292ee57d437e8a89b1ccf89524bbc89`: SUCCESS. Jobs static-checks, deployed-test-smoke y resend-postgres-isolated terminaron SUCCESS. PostgreSQL local aplicó migraciones; pgTAP completo 24 archivos / 507 assertions PASS; nonce concurrency/isolation PASS; Stripe webhook concurrency/recovery PASS; WhatsApp, automation, AI usage y Resend/Auth/RLS PASS. Edge Function tests/type-check, migration contracts y browser/AI Manager PASS. OIDC/Sigstore opcionales SKIPPED. Deploy workflows Resend/email SKIPPED; sin deploy.
 
 El ledger HMAC conserva nonces aleatorios y el ledger OIDC conserva JTI/run attestation como tombstones; no hay purga automática. No definir retención ni borrar registros hasta diseñar y probar el fin de ventana de replay y la unicidad persistente de run/JTI. La rama main permanece intacta (`2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`). No se aplicaron migraciones remotas ni se activó worker/IA.
+
+
+## 2026-12-31 — ventana temporal HMAC y CI #1937
+
+Se añadió test Deno de borde para la autenticación HMAC de proposal ingestion:
+- Timestamp exactamente 60 segundos en el futuro: aceptado y alcanza el RPC.
+- Timestamp 61 segundos en el futuro: rechazado 401 antes de acceso a DB.
+- El primer test falló porque la fixture de nonce usaba `g`, que no es hexadecimal y correctamente se rechazaba por el envelope. Se corrigió a nonce hexadecimal válido; no se modificó la lógica de producción.
+
+Commit test: `5783fe3b9b5356b4f52cf8da9380a50e96c6379e`; corrección fixture: `f105bd9f918d0eed4147f09ce0178a8c9352225e`.
+
+CI #1937, run `52942153120`, commit `f105bd9f918d0eed4147f09ce0178a8c9352225e`: SUCCESS. Static-checks (incluidos Deno/type-check, migraciones y contratos) SUCCESS; deployed-test-smoke SUCCESS; resend-postgres-isolated SUCCESS (migraciones locales, Stripe/WhatsApp/automation/AI usage/nonce concurrency, Stripe recovery y Resend Auth/RLS). OIDC/Sigstore opcionales SKIPPED. Deploy workflows email/Resend SKIPPED.
