@@ -56,22 +56,6 @@ values ('$OWNER_A','platform_owner','active',null), ('$OWNER_B','platform_owner'
 on conflict (user_id) do update set role='platform_owner', status='active', revoked_at=null;
 SQL
 
-TASK="DEVAGENT-NONCE-RACE-001"
-REVIEW="REV-NONCE-RACE-001"
-PROPOSAL_ID="PROP-NONCE-RACE-001"
-PROPOSAL_HASH="$(printf 'e%.0s' {1..64})"
-RECORD_HASH="$(printf 'c%.0s' {1..64})"
-BASE_SHA="$(printf '1%.0s' {1..40})"
-BASE_BLOB="$(printf '2%.0s' {1..40})"
-PREVIEW_BLOB="$(printf '3%.0s' {1..40})"
-PATH_VALUE="tests/nonce-race.txt"
-NONCE_STATE="$(printf 'd%.0s' {1..64})"
-APPROVAL_STATE="APR-NONCE-STATE-001"
-NONCE_REVIEW="$(printf 'f%.0s' {1..64})"
-APPROVAL_REVIEW="APR-NONCE-STATE-002"
-NONCE_RACE="$(printf '9%.0s' {1..64})"
-APPROVAL_RACE="APR-NONCE-STATE-003"
-
 psql_local <<SQL
 insert into public.platform_development_tasks(task_id, repository, branch, status, allowed_paths)
 values ('$TASK','ikerato/Autonomiq','feature/auth-recovery-test','pending',array['tests/'])
@@ -104,7 +88,7 @@ ISSUE="$(psql_local <<SQL
 begin;
 set local role service_role;
 set local request.jwt.claim.role = 'service_role';
-select public.issue_platform_approval('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL', clock_timestamp()+interval '10 minutes');
+select public.issue_platform_approval('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL_HASH', clock_timestamp()+interval '10 minutes');
 commit;
 SQL
 )"
@@ -114,7 +98,7 @@ DUPLICATE="$(psql_local <<SQL
 begin;
 set local role service_role;
 set local request.jwt.claim.role = 'service_role';
-select public.issue_platform_approval('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL', clock_timestamp()+interval '10 minutes');
+select public.issue_platform_approval('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL_HASH', clock_timestamp()+interval '10 minutes');
 commit;
 SQL
 )"
@@ -167,7 +151,7 @@ if [[ "$READY" != "1" ]]; then
   exit 1
 fi
 
-B_RESULT="$(psql_named autonomiq-nonce-consume-b -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select public.consume_platform_approval_nonce('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL'); commit;")"
+B_RESULT="$(psql_named autonomiq-nonce-consume-b -c "begin; set local role service_role; set local request.jwt.claim.role = 'service_role'; select public.consume_platform_approval_nonce('$OWNER_A', decode('$NONCE','hex'), '$APPROVAL', '$PROPOSAL_HASH'); commit;")"
 wait "$A_PID" || { cat "$WORK/a.err" >&2; exit 1; }
 A_RESULT="$(grep -xE 't|f' "$WORK/a.out" | head -n 1 || true)"
 CONSUMED="$(psql_local -c "select count(*) from public.platform_approval_nonces where approval_id='$APPROVAL' and consumed_at is not null;")"
