@@ -62,7 +62,7 @@ Se ha añadido la acción `ci` al endpoint de propietario. Consulta la API públ
 
 Este incremento pasó CI #1820 (run `52866527237`, código HEAD `d22022a20759cb326472cad25ef4f9bec95d2793`): 3/3 jobs obligatorios SUCCESS, incluidos Edge security unit tests, contrato de UI, validación de navegador, PostgreSQL aislado y smoke AUTONOMIQ-TEST. Los jobs opcionales OIDC/Sigstore se omitieron.
 
-El read model de tareas ya está implementado y validado en CI #1834, pero refleja solo la configuración del repositorio; no sustituye la elegibilidad runtime de Supabase. El read model de auditoría de propuestas/aprobaciones ya está implementado y validado en CI #1842. Expone metadatos mínimos de dos tablas privadas y omite nonces y payloads. Read models de estado runtime del agente y roadmap aún no están implementados. No deben añadirse datos simulados ni estados derivados de suposiciones.
+El read model de tareas ya está implementado y validado en CI #1834, pero refleja solo la configuración del repositorio; no sustituye la elegibilidad runtime de Supabase. El read model de auditoría de propuestas/aprobaciones ya está implementado y validado en CI #1842. Expone metadatos mínimos de dos tablas privadas y omite nonces y payloads. El snapshot de controles del agente está implementado y validado en CI #1850: cruza task config, roadmap, tabla de tareas y ledger de políticas; falla cerrado ante drift y no afirma que un worker esté ejecutándose. La vista read-only del roadmap aún está pendiente. No deben añadirse datos simulados ni estados derivados de suposiciones.
 
 ## 6. Evidencia CI relevante
 
@@ -93,7 +93,7 @@ La CI obligatoria es la fuente de evidencia compartida. No sustituirla por una a
 
 1. Cerrar CI #1820; corregir únicamente fallos reales y volver a validar.
 2. Actualizar este documento, el maestro y el roadmap con el SHA y el resultado exactos.
-3. Añadir read models owner-only para estado runtime del agente y roadmap; plan de tareas y auditoría de propuestas/aprobaciones ya están cubiertos.
+3. Añadir la vista owner-only read-only del roadmap; plan de tareas, auditoría y snapshot de controles del agente ya están cubiertos.
 4. Revisar la navegación privada y la identidad OCP antes de cualquier despliegue.
 5. Mantener `DEVAGENT-001` bloqueada y todas las funciones de ejecución apagadas hasta completar las autorizaciones y gates de seguridad.
 
