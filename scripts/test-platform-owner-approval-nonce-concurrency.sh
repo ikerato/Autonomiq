@@ -372,4 +372,30 @@ fi
 # this SQL RPC accepts only service_role and receives the authenticated owner from that verifier.
 psql_local -c "drop trigger if exists test_pause_review_receipt_insert on public.platform_development_review_receipt_consumptions;" >/dev/null
 psql_local -c "drop function if exists public.test_pause_review_receipt_insert();" >/dev/null
+# Atomic rollback: make receipt consumption valid, then force authorization issuance
+# to fail on a nonexistent task. The nested PL/pgSQL block must roll back the ledger row.
+ROLLBACK_APPROVAL="APR-ATOMIC-ROLLBACK-001"
+ROLLBACK_RECEIPT_HASH="$(printf '7%.0s' {1..64})"
+ROLLBACK_AUTH_HASH="$(printf '6%.0s' {1..64})"
+ROLLBACK_TASK="DEVAGENT-DOES-NOT-EXIST"
+ROLLBACK_RESULT="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.consume_receipt_and_issue_execution_authorization(
+ '$OWNER_A','$ROLLBACK_APPROVAL','$ROLLBACK_RECEIPT_HASH','$ROLLBACK_TASK','$REVIEW',
+ 'POLICY-DOES-NOT-EXIST','a3000000-0000-4000-8000-000000000099',
+ '$BASE_SHA','$PROPOSAL_HASH','$RECORD_HASH','$PATH_VALUE','$ROLLBACK_AUTH_HASH',
+ '{}'::jsonb,clock_timestamp()+interval '5 minutes','force issuance failure test','CORR-ATOMIC-ROLLBACK-001'
+);
+commit;
+SQL
+)"
+ROLLBACK_ROWS="$(psql_local -c "select count(*) from public.platform_development_review_receipt_consumptions where approval_id='$ROLLBACK_APPROVAL' or receipt_sha256='$ROLLBACK_RECEIPT_HASH';")"
+if [[ "$ROLLBACK_RESULT" != "" || "$ROLLBACK_ROWS" != "0" ]]; then
+  echo "Atomic rollback failed: result='$ROLLBACK_RESULT', receipt rows='$ROLLBACK_ROWS'." >&2
+  exit 1
+fi
+echo "PASS: authorization issuance failure rolls back the preceding receipt consumption."
+
 echo "PASS: nonce replay/cross-owner and atomic task/review eligibility, plus one-time signed receipt replay/cross-owner race protection."
