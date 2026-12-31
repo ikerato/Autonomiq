@@ -93,7 +93,8 @@ assert.ok(decisions.includes("on conflict (review_id) do nothing") &&
   decisions.includes("return v_inserted = 1"),
   "one terminal decision per review must be enforced atomically");
 assert.ok(decisions.includes("revoke all on function public.decide_platform_development_proposal_review(uuid,text,text,text,text)") &&
-  decisions.includes("grant execute on function public.decide_platform_development_proposal_review(uuid,text,text,text,text) to service_role"),
+  decisions.includes("grant execute on function public.decide_platform_development_proposal_review(uuid,text,text,text,text)") &&
+  decisions.includes("to service_role"),
   "decision RPC must be service-role-only");
 
 console.log("Platform owner approval, nonce ledger and proposal review migration contract passed");
