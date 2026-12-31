@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-31.
-> Bloque activo: Owner Control Plane — consola privada de solo lectura con revisión, CI, tareas, auditoría, controles del agente y roadmap. CI #1863 (run `52870681981`, código `90cafbe4428691d8e691665e9ab7305092da9da4`) SUCCESS: 3/3 jobs obligatorios; autenticación inicial de propietario y navegación privada comprobadas. La consola sigue sin desplegarse ni enlazarse a producción. Siguiente paso: preparar checklist de provisión de propietario y despliegue TEST, sin ejecutarlo sin autorización.
+> Bloque activo: Owner Control Plane — consola privada de solo lectura con revisión, CI, tareas, auditoría, controles del agente y roadmap. CI #1867 (run `52871328858`, código `094eb2e26032832e0dd9013627c6c3f8d360cd61`) SUCCESS: 3/3 jobs obligatorios; lecturas de auditoría y políticas de autonomía ahora están filtradas por el propietario autenticado. La consola sigue sin desplegarse ni enlazarse a producción. Habilitación TEST preparada en checklist, pendiente de autorización.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · consultar el HEAD live de GitHub al iniciar cada bloque; el roadmap conserva el último commit de código validado, no el SHA de sus propios commits documentales.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -16433,3 +16433,10 @@ No se ha desplegado ni enlazado la consola, no se ha provisionado una identidad 
 ## Checklist de habilitación TEST preparada — sin ejecución
 
 Se creó `docs/OWNER_CONTROL_PLANE_TEST_DEPLOYMENT_CHECKLIST.md` para documentar prerequisitos, migraciones mínimas, identidad `platform_owner`, secretos, activación de flag, despliegue TEST y pruebas de aceptación. Es solo una guía: no se consultó ni modificó estado remoto, no se provisionó propietario, no se configuraron secretos, no se activó `PLATFORM_OWNER_APPROVAL_ENABLED` y no se desplegó nada. Cada operación remota queda pendiente de autorización expresa.
+
+
+## 2026-12-31 — Owner Control Plane: aislamiento por propietario en ledgers (CI #1867)
+
+Se reforzó el aislamiento de datos multi-owner: la lectura de `platform_approval_nonces` en auditoría y `platform_autonomy_policies` en el snapshot del agente filtra ahora por `owner_user_id` igual al usuario autenticado, además del estado/filtros previos. La cola de tareas y las revisiones de propuestas siguen siendo fuentes de plataforma, mientras que los eventos de aprobación y las políticas se restringen a la identidad actual. Tests Deno registran y verifican esos filtros.
+
+CI #1867 (`52871328858`, código `094eb2e26032832e0dd9013627c6c3f8d360cd61`) terminó SUCCESS con `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` correctos. Los jobs opcionales OIDC/Sigstore se omitieron. No hubo migración, despliegue, provisión de owner, activación de flags ni llamadas de modelo.
