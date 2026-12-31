@@ -402,3 +402,12 @@ La acción `tasks` obtiene `.github/autonomiq-development-tasks.json` de la rama
 El modelo representa **configuración declarada del repositorio**, no elegibilidad runtime en Supabase. Se identifica con `scope=repository_task_plan_configuration_only`. La configuración actual declara `enabled=false`, `maxTasksPerRun=1` y `DEVAGENT-001` como `blocked`. La elegibilidad efectiva de cualquier propuesta continúa dependiendo de la tabla privada `platform_development_tasks` y del control server-side de aprobación.
 
 La UI etiqueta explícitamente esta diferencia. Tests Deno y contrato UI pasaron en CI #1834 (`52867645240`, HEAD de código `12835265f78b188ad3e12ebca477cb010ed9eec7`); los tres jobs obligatorios finalizaron SUCCESS. No hubo activación, despliegue, migración remota, cambio de estado ni ejecución.
+
+
+## Read model de auditoría — validado en CI #1842 (2026-12-31)
+
+La acción `audit` consulta dos tablas privadas desde el servidor después de autenticar al propietario: `platform_development_proposal_reviews` y `platform_approval_nonces`. Cada consulta está limitada a 25 filas; el resultado combina como máximo 50 eventos. Se exponen metadatos de revisión y aprobación, con fecha, tipo, estado, alcance y hash de propuesta. No se exponen `record_payload`, diffs, previews, nonce, hash del nonce ni UUID del propietario. Las fechas, IDs, SHA, estados y rutas se validan; errores o filas malformadas producen respuesta 503 fail-closed.
+
+Cada fuente incluye tabla, timestamp de consulta y `staleAfterSeconds=300`. La UI es solo lectura y usa `textContent`. Tests Deno y contrato UI pasaron en CI #1842 (`52868168121`, código `ca19f6c77de03229277a7802312f63bc5e22591d`), con 3/3 jobs obligatorios SUCCESS. No hubo escritura de auditoría, aprobación, despliegue ni migración remota.
+
+Pendiente: read model de estado runtime del agente y vista de roadmap. La fuente de estado debe diferenciar workflow GitHub, configuración de cola, task status en DB y ejecución real; no inferir que el agente está activo a partir de CI.
