@@ -132,6 +132,21 @@ Deno.test("agent proposal ingestion rejects stale timestamps and invalid origins
   assert(stale.status === 401 && origin.status === 403 && f.calls.length === 0,
     "stale and cross-origin requests must be rejected");
 });
+Deno.test("agent proposal ingestion enforces an inclusive 60-second timestamp window", async () => {
+  const tooFarFuture = fixture();
+  const rejected = await createProposalIngestHandler(tooFarFuture.deps as any)(await signedRequest(
+    { record: await makeRecord() }, { timestamp: String(now / 1000 + 61), nonce: "f".repeat(64) },
+  ));
+  const boundary = fixture();
+  const accepted = await createProposalIngestHandler(boundary.deps as any)(await signedRequest(
+    { record: await makeRecord() }, { timestamp: String(now / 1000 + 60), nonce: "g".repeat(64) },
+  ));
+  assert(rejected.status === 401 && tooFarFuture.calls.length === 0,
+    "timestamps more than 60 seconds in the future must be rejected before database access");
+  assert(accepted.status === 201 && boundary.calls.length === 1,
+    "the exact 60-second skew boundary remains valid");
+});
+
 Deno.test("agent proposal ingestion rejects tampered records before database access", async () => {
   const f = fixture();
   const record = await makeRecord();
