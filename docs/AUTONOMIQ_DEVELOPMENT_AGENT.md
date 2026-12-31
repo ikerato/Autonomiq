@@ -149,3 +149,6 @@ CI run `52872657802` terminó correctamente en sus jobs principales: `static-che
 Se amplió `owner_approval_handler_test.ts` con un caso de autenticación fallida: un error de `auth.getUser()` (sesión expirada/revocada) debe producir 401 en `list`, `inspect`, `ci`, `tasks`, `audit`, `agent` y `roadmap`, sin consultas posteriores, ni siquiera a `platform_memberships`. Commit `5d65f09ee8dba48f32228f4fddb7035bdb9958bf`. CI pendiente para esta ampliación.
 
 Mantener `DEVAGENT-001` bloqueada, cola/worker apagados y cero llamadas de modelo. Sin deploy, migraciones remotas, secretos, producción ni gasto.
+
+
+**Actualización de continuidad (2026-12-31):** el paso `Run Edge Function security unit tests` del run `52873052760` terminó SUCCESS, por lo que queda verificada la prueba de sesión bearer expirada/revocada (401, cero consultas posteriores) para `list`, `inspect`, `ci`, `tasks`, `audit`, `agent` y `roadmap`. El run global y `resend-postgres-isolated` aún estaban en progreso en la última consulta. Nueva prueba añadida para fallo/error de consulta a `platform_memberships`: todos los read models deben fallar cerrado con 403 sin acceso a datos privados. Commit `1695366369b334d570496aded890ba60905950c0`; CI pendiente. Sin despliegues ni cambios en producción.
