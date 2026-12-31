@@ -615,3 +615,8 @@ Run `52993170312` completed `static-checks`, `resend-postgres-isolated` and `dep
 ### Atomicity between receipt consumption and authorization issuance (31-Dec-2026)
 
 Removed the failure window between two independent RPC calls. New migration `202612310007_atomic_receipt_and_execution_authorization.sql` defines service_role-only `consume_receipt_and_issue_execution_authorization`. It calls the consumption ledger and authorization issuer inside a PL/pgSQL subtransaction; if issuance returns null, it raises P0001 and the exception handler rolls back the entire block, including receipt consumption. The endpoint now makes one combined RPC (`ee99c86c8abdcbbdc4e1aa63ca4961befee0ce7d`); migration `041256e23d64522f16d9733044d5630069129a84`. Added SQL contract assertions in `tests/platform-owner-approval-migration-contract.spec.cjs` (`a2ab34072e27d220e52bc24aa7e8b790ee6dd3db`). CI pending: this migration has not yet been applied or tested in local Supabase. Do not mark PASS until workflow confirms migration and contract test. Endpoint remains disabled and worker off.
+
+
+### Atomicity contract regex correction (31-Dec-2026)
+
+The first CI for the atomic migration (`52995138022`) found an over-escaped regular expression in the new JS contract test, not a SQL failure. `deno check`/Edge security suite passed 61/61 before the contract step; PostgreSQL local job was still running when inspected. Fixed the regexes using exact JS regex literals in commit `d663405e0702abfcb0d741d0994d19e58de0f9ba`. Await new CI for migration + contract + full PostgreSQL validation; do not mark PASS yet.
