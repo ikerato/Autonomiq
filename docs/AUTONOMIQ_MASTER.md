@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-31.
-> Bloque activo: Owner Control Plane — consola privada de solo lectura y revisión de propuestas. CI #1808 (run `52865794969`, commit `073ed23b210eaf690f8a7627a4b50e52cf873be5`) SUCCESS: 3/3 jobs obligatorios; UI de paquete completo y validación de navegador correctas. Siguiente paso: implementar read models autenticados de CI/agente/tareas/auditoría/roadmap con source/freshness metadata. Ingesta, cola, writer y workers siguen desactivados.
+> Bloque activo: Owner Control Plane — consola privada de solo lectura, revisión de propuestas y primera vista real de CI. CI #1820 (run `52866527237`, código `d22022a20759cb326472cad25ef4f9bec95d2793`) SUCCESS: 3/3 jobs obligatorios; endpoint CI owner-only, UI, Edge tests, navegador, PostgreSQL aislado y smoke TEST correctos. Siguiente paso: añadir read models autenticados de estado del agente, tareas, auditoría y roadmap con fuente/frescura explícitas. Ingesta, cola, writer y workers siguen desactivados.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · HEAD exacto y último CI se registran en `.github/autonomiq-development-roadmap.json`.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -16368,3 +16368,14 @@ GitHub Actions run #1808 (`52865794969`) para `feature/auth-recovery-test`, HEAD
 La rama de trabajo verificada al actualizar este registro está en `52e825ddf559b17b4069f369aa9f18882a7c0dfd`; `main` continúa en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. No se hizo merge, despliegue, migración remota ni activación de flags. La UI OCP sigue siendo una página de rama no desplegada. `DEVAGENT-001` permanece bloqueada; cola, ingesta, writer, workers y llamadas de modelo siguen desactivados.
 
 Siguiente bloque seguro: construir únicamente read models autenticados de CI, estado del agente, tareas, auditoría y roadmap. Cada dato debe exponer fuente, timestamp/frescura, estado de error y límites; no se permiten estados simulados ni endpoints que habiliten efectos secundarios. Antes de implementar, inspeccionar fuentes y contratos existentes para reutilizarlos.
+
+
+## 2026-12-31 — Owner Control Plane: primera fuente real de CI (CI #1820)
+
+Se añadió la acción de solo lectura `ci` a `platform-owner-approval`. Tras validar sesión y membresía activa `platform_owner` en servidor, consulta la API pública de GitHub Actions fijada al repositorio `ikerato/Autonomiq` y la rama `feature/auth-recovery-test`. Limita a cinco ejecuciones, aplica timeout de 8 segundos y límite de respuesta de 64 KiB, valida y normaliza campos, y devuelve `source`, `fetchedAt` y `staleAfterSeconds`. No usa token GitHub ni permite parámetros de repositorio/rama desde el cliente. La UI presenta los datos con `textContent` y solo enlaza URLs HTTPS de GitHub.
+
+Pruebas: `owner_ci_read_model_test.ts` cubre acceso deshabilitado, falta de sesión, no propietario, consulta limitada, metadatos de fuente/frescura, respuesta malformada y error upstream. `owner-control-ui-contract.spec.cjs` comprueba la presentación read-only. CI #1820 (`52866527237`, código `d22022a20759cb326472cad25ef4f9bec95d2793`) terminó SUCCESS con `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` en SUCCESS. Los jobs opcionales OIDC/Sigstore se omitieron.
+
+La rama tras actualizar documentación está en `8ed5a61f4617c2032815a663830b9187bf459cfe`; `main` sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. No se desplegó la Edge Function ni la página OCP, no se aplicaron migraciones remotas, no se activaron flags, no hubo llamadas de modelo y no se cambió la tarea bloqueada. El endpoint y la UI siguen siendo código de la rama, no una consola live disponible en producción.
+
+Siguiente bloque seguro: read models owner-only para estado del agente, tareas, auditoría y roadmap. Reutilizar fuentes existentes, no inventar estados, limitar volumen y devolver fuente/frescura/errores explícitos. Mantener todos los gates de ejecución cerrados.
