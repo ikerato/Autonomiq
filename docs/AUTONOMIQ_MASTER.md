@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-31.
-> Bloque activo: Owner Control Plane — consola privada de solo lectura, revisión de propuestas, CI, plan de tareas, auditoría y controles del agente. CI #1850 (run `52868853581`, código `ad8620a974cd9f1af8b02bcb2c459b462c6c48a3`) SUCCESS: 3/3 jobs obligatorios; read models CI/tareas/auditoría/controles, UI, Edge tests, navegador, PostgreSQL aislado y smoke TEST correctos. Siguiente paso: vista read-only del roadmap. Ingesta, cola, writer y workers siguen desactivados.
+> Bloque activo: Owner Control Plane — consola privada de solo lectura con revisión, CI, plan de tareas, auditoría, controles del agente y roadmap. CI #1858 (run `52869476365`, código `5160293f9633523a9a8779bfc2284ee4dab059a8`) SUCCESS: 3/3 jobs obligatorios; todos los read models OCP implementados en rama y validados, incluida vista de roadmap. Siguiente paso: auditar navegación/autenticación privada y decidir gates previos a cualquier despliegue. Ingesta, cola, writer y workers siguen desactivados.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · consultar el HEAD live de GitHub al iniciar cada bloque; el roadmap conserva el último commit de código validado, no el SHA de sus propios commits documentales.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -16410,3 +16410,12 @@ El modelo contrasta la configuración de cola/ejecución/escrituras/despliegues/
 Tests Deno cubren cruce de fuentes, estado bloqueado, ausencia de política activa, frescura, drift y fallo upstream. El contrato UI valida representación read-only. CI #1850 (`52868853581`, código `ad8620a974cd9f1af8b02bcb2c459b462c6c48a3`) terminó SUCCESS con los tres jobs obligatorios. Los jobs opcionales OIDC/Sigstore se omitieron.
 
 No se habilitó agente, cola, worker, modelo ni escritura. No se desplegó la función/UI ni se aplicaron migraciones remotas. La siguiente pieza es una vista de roadmap que presente hitos y dependencias desde el JSON de rama, sin permitir editarlo.
+
+
+## 2026-12-31 — Owner Control Plane: vista de roadmap (CI #1858)
+
+Se añadió la acción `roadmap` al endpoint owner-only y una vista de solo lectura en `owner-control.html`. La función lee `.github/autonomiq-development-roadmap.json` desde repo/rama fijados, con timeout de 8 segundos y límite de 128 KiB; valida esquema, rama, entorno, flags, SHA y estados de fases. Devuelve resumen acotado de 17 fases, dependencias, gates, notas de progreso, siguiente paso seguro, controles verificados y SHA-256 de la fuente con timestamp/frescura. No permite editar ni ejecutar fases.
+
+La UI representa fases, dependencias, gates y estado con `textContent`. Tests Deno cubren fase válida, digest/frescura, estado de ejecución deshabilitado, fase inválida y fallo upstream; el contrato UI comprueba acción y procedencia. CI #1858 (`52869476365`, código `5160293f9633523a9a8779bfc2284ee4dab059a8`) terminó SUCCESS con `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` correctos. Los jobs opcionales OIDC/Sigstore se omitieron.
+
+Estado OCP en la rama: list/inspect de propuestas, CI, plan de tareas (configuración de repositorio), auditoría de revisiones/aprobaciones, snapshot de controles del agente (cruce con DB) y roadmap. Todo es owner-authenticated/read-only. No se ha desplegado Edge Function ni página, no se ha enlazado desde producción, no se han aplicado migraciones remotas, no se ha provisionado propietario, no se ha desbloqueado `DEVAGENT-001` y no se han realizado llamadas de modelo.
