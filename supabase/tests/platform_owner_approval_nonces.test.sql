@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(26);
+select plan(30);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('93000000-0000-4000-8000-000000000001','authenticated','authenticated','platform-owner@test.invalid','',now(),now(),now()),
@@ -55,6 +55,10 @@ select ok(not has_function_privilege('authenticated','public.issue_platform_appr
 select ok(not has_function_privilege('authenticated','public.consume_platform_approval_nonce(uuid,bytea,text,text,text,text,text)','execute'),'authenticated users cannot consume approvals directly');
 select ok(has_function_privilege('service_role','public.issue_platform_approval(uuid,bytea,text,text,timestamptz)','execute'),'service role can issue approvals');
 select ok(has_function_privilege('service_role','public.consume_platform_approval_nonce(uuid,bytea,text,text,text,text,text)','execute'),'service role can consume approvals');
+select ok(has_table_privilege('service_role','public.platform_approval_nonces','select'),'service role can read the nonce ledger for audit');
+select ok(not has_table_privilege('service_role','public.platform_approval_nonces','insert'),'service role cannot insert nonce rows outside the issuance RPC');
+select ok(not has_table_privilege('service_role','public.platform_approval_nonces','update'),'service role cannot update nonce rows outside the consumption RPC');
+select ok(not has_table_privilege('service_role','public.platform_approval_nonces','delete'),'service role cannot delete replay-protection tombstones');
 
 set local role service_role;
 select set_config('request.jwt.claim.role','service_role',true);
