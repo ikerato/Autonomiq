@@ -459,7 +459,14 @@ if [[ ! "$POSITIVE_ATTESTATION" =~ ^[0-9a-fA-F-]{36}$ ]]; then echo "Could not r
 POSITIVE_AUTH_DIAGNOSTICS="$(psql_local -c "select
  (select status='pending' and repository='ikerato/Autonomiq' and branch='feature/auth-recovery-test' and 'tests/nonce-race.txt'=any(allowed_paths) from public.platform_development_tasks where task_id='$TASK') as task_ok,
  (select status='awaiting_owner_review' and task_id='$TASK' and base_sha='$BASE_SHA' and path='$PATH_VALUE' and proposal_sha256='$PROPOSAL_HASH' and record_sha256='$RECORD_HASH' and not exists(select 1 from public.platform_development_proposal_review_decisions d where d.review_id='$REVIEW') from public.platform_development_proposal_reviews where review_id='$REVIEW') as review_ok,
- (select status='active' and revoked_at is null and expires_at>clock_timestamp() and policy_payload->'allowedPathPrefixes'='[\\\"docs/\\\",\\\"tests/\\\",\\\"scripts/development-agent/\\\"]'::jsonb from public.platform_autonomy_policies where policy_id='$POSITIVE_POLICY_ID' and owner_user_id='$OWNER_A') as policy_ok,
+ (select status='active' and revoked_at is null and expires_at>clock_timestamp()
+  and policy_payload->'allowedPathPrefixes'->>0='docs/'
+  and policy_payload->'allowedPathPrefixes'->>1='tests/'
+  and policy_payload->'allowedPathPrefixes'->>2='scripts/development-agent/'
+  and policy_payload->'allowedOperations'->>0='isolated_patch'
+  and policy_payload->'allowedOperations'->>1='run_tests'
+  and policy_payload->'allowedOperations'->>2='generate_report'
+  from public.platform_autonomy_policies where policy_id='$POSITIVE_POLICY_ID' and owner_user_id='$OWNER_A') as policy_ok,
  (select policy_id='$POSITIVE_POLICY_ID' and owner_user_id='$OWNER_A' and commit_sha='$BASE_SHA' and ref='refs/heads/feature/auth-recovery-test' and token_expires_at>clock_timestamp() from public.platform_autonomy_runner_attestations where attestation_id='$POSITIVE_ATTESTATION') as attestation_ok;")"
 echo "Positive authorization preconditions: $POSITIVE_AUTH_DIAGNOSTICS"
 
