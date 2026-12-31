@@ -169,3 +169,10 @@ Se amplió `tests/platform-owner-approval-migration-contract.spec.cjs` para comp
 
 
 **Incidencia CI y corrección (2026-12-31):** el run `52873653312` detectó un fallo en el nuevo contrato de migración, no en la migración SQL: las expresiones regulares añadidas estaban doblemente escapadas y el test no reconocía correctamente el bloque PL/pgSQL. Se corrigió el escape en `tests/platform-owner-approval-migration-contract.spec.cjs`; commit correctivo final `c3d13236cbb0334007389b94616cd983e90a14cc`. El run anterior queda FAILED en `static-checks` por esa aserción; `deployed-test-smoke` SUCCESS y el job Resend aislado seguía en progreso cuando se consultó. Nuevo CI `52873843414` en cola. Workflow de despliegue Resend a AUTONOMIQ-TEST asociado al push aparece con job `deploy-resend-webhook-test` SKIPPED; no se desplegó. La corrección solo toca el test de contrato.
+
+
+## Continuidad 2026-12-31 — CI #1877 y carrera PostgreSQL del nonce
+
+El run 52873843414 terminó con static-checks, resend-postgres-isolated y deployed-test-smoke en SUCCESS. El contrato de migración del ledger y las pruebas Deno de seguridad pasaron. OIDC/Sigstore opcionales quedaron omitidos.
+
+Se añadió scripts/test-platform-owner-approval-nonce-concurrency.sh al job local y efímero resend-postgres-isolated. La prueba cubre emisión duplicada, intento cross-owner y dos sesiones concurrentes consumiendo el mismo nonce; una pausa de trigger local fuerza la carrera y se exige un único consumo. Se limita a la base Supabase local creada por CI, sin URL ni secretos remotos. Commits: eb12b85fa4069cfb990badf87e8b6dd606d83cd1 (script) y a7fbfa857be2b72c85bb8516fbe15f6996e6dab4 (workflow). La nueva ejecución está pendiente de CI. Mantener DEVAGENT-001 bloqueada, worker/cola apagados y sin llamadas IA, despliegues, migraciones remotas, secretos ni producción.
