@@ -29,6 +29,13 @@ assert.doesNotMatch(html, /action:'issue'|action:'consume'|SUPABASE_SERVICE_ROLE
 assert.ok(html.includes('id="ciTitle"'));
 assert.ok(html.includes('id="tasksTitle"'));
 assert.ok(html.includes('id="auditTitle"'));
+assert.ok(html.includes('id="agentTitle"'));
+assert.ok(html.includes('id="refreshAgent"'));
+assert.ok(html.includes("invoke({action:'agent'})"));
+assert.ok(html.includes("data.agent.configurationDrift"));
+assert.ok(html.includes("controls.modelCallsAllowed"));
+assert.ok(html.includes("data.agent.sources[0]?.fetchedAt"));
+
 assert.ok(html.includes('id="refreshAudit"'));
 assert.ok(html.includes("invoke({action:'audit'})"));
 assert.ok(html.includes("title.textContent=String(event.type)"));
