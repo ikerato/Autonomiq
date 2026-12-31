@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-31.
-> Bloque activo: Owner Control Plane — consola privada de solo lectura, revisión de propuestas y primera vista real de CI. CI #1820 (run `52866527237`, código `d22022a20759cb326472cad25ef4f9bec95d2793`) SUCCESS: 3/3 jobs obligatorios; endpoint CI owner-only, UI, Edge tests, navegador, PostgreSQL aislado y smoke TEST correctos. Siguiente paso: añadir read models autenticados de estado del agente, tareas, auditoría y roadmap con fuente/frescura explícitas. Ingesta, cola, writer y workers siguen desactivados.
+> Bloque activo: Owner Control Plane — consola privada de solo lectura, revisión de propuestas, CI y plan de tareas. CI #1834 (run `52867645240`, código `12835265f78b188ad3e12ebca477cb010ed9eec7`) SUCCESS: 3/3 jobs obligatorios; read models CI/tareas, UI, Edge tests, navegador, PostgreSQL aislado y smoke TEST correctos. Siguiente paso: read models autenticados de estado del agente, auditoría y roadmap. Ingesta, cola, writer y workers siguen desactivados.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · consultar el HEAD live de GitHub al iniciar cada bloque; el roadmap conserva el último commit de código validado, no el SHA de sus propios commits documentales.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -16379,3 +16379,12 @@ Pruebas: `owner_ci_read_model_test.ts` cubre acceso deshabilitado, falta de sesi
 La rama tras actualizar documentación está en `8ed5a61f4617c2032815a663830b9187bf459cfe`; `main` sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. No se desplegó la Edge Function ni la página OCP, no se aplicaron migraciones remotas, no se activaron flags, no hubo llamadas de modelo y no se cambió la tarea bloqueada. El endpoint y la UI siguen siendo código de la rama, no una consola live disponible en producción.
 
 Siguiente bloque seguro: read models owner-only para estado del agente, tareas, auditoría y roadmap. Reutilizar fuentes existentes, no inventar estados, limitar volumen y devolver fuente/frescura/errores explícitos. Mantener todos los gates de ejecución cerrados.
+
+
+## 2026-12-31 — Owner Control Plane: plan de tareas read-only (CI #1834)
+
+Se añadió la acción `tasks` a `platform-owner-approval`, protegida por la misma autenticación y membresía activa `platform_owner` server-side. Lee únicamente `.github/autonomiq-development-tasks.json` desde la rama fijada, con timeout de 8 segundos, límite de 16 KiB, validación estricta de campos/rutas y SHA-256 del contenido. Devuelve configuración del plan (enabled, límite de una tarea, lista mínima de tareas y fuente/frescura). El modelo declara explícitamente `repository_task_plan_configuration_only`: no representa por sí solo la elegibilidad efectiva de la base de datos. `DEVAGENT-001` aparece `blocked` y la cola `enabled:false` en la configuración.
+
+La UI muestra el estado declarado del plan y advierte que la elegibilidad de servidor se verifica por separado. Todo se representa mediante `textContent`. Tests Deno cubren configuración válida, task bloqueada, digest/fuente, respuestas malformadas y fallos upstream; el contrato de UI comprueba los campos de procedencia. CI #1834 (`52867645240`, código `12835265f78b188ad3e12ebca477cb010ed9eec7`) terminó SUCCESS: `static-checks`, `resend-postgres-isolated` y `deployed-test-smoke` correctos. Los jobs opcionales OIDC/Sigstore se omitieron.
+
+No se habilitó la cola, no se cambió el estado DB de la tarea, no se desplegó la Edge Function ni la UI, no se hicieron migraciones remotas ni llamadas de modelo. La consola sigue siendo código de la rama. Siguiente bloque: read models owner-only de estado del agente y auditoría, distinguiendo siempre datos declarativos del estado runtime real.
