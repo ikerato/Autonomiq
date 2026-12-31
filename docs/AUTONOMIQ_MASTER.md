@@ -17149,3 +17149,8 @@ Se amplió `scripts/test-platform-owner-approval-nonce-concurrency.sh` con una p
 ### Diagnóstico CI de prueba positiva: identificadores OIDC sintéticos (31-12-2026)
 
 La primera ejecución `53003537531` pasó static checks y la prueba de rollback, pero la nueva prueba positiva falló al registrar la attestation (`record_platform_autonomy_runner_attestation` devolvió false). No se considera bug de producción ni test PASS. Para descartar colisión de `jti`/`run_id` fijo, se cambió a identificadores sintéticos únicos por ejecución (`date +%s`) en commit `73bcc8be046938465e1a4b2cd9bb80acdd52fc92`. CI nueva pendiente; si vuelve a fallar, añadir diagnóstico explícito de cada precondición de policy/attestation y corregir sólo la causa demostrada.
+
+
+### Diagnóstico adicional de attestation positiva (31-12-2026)
+
+La segunda ejecución (`53004055254`) reprodujo el rechazo de la attestation aunque los identificadores se hicieron únicos; queda descartada la hipótesis de colisión simple. Se añadió salida diagnóstica de los campos persistidos de policy (owner, estado, expiración, commit y límites) antes de invocar el RPC, commit `ce38e676fa8c1127af2b5becbd554683b8b2c1c9`. La prueba de rollback sigue pasando; static checks también. La ruta positiva permanece FAIL/pending hasta identificar la precondición exacta y pasar CI.
