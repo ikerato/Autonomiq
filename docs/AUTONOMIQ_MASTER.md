@@ -3,7 +3,7 @@
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-31.
 > Bloque activo: Owner Control Plane — consola privada de solo lectura, revisión de propuestas y primera vista real de CI. CI #1820 (run `52866527237`, código `d22022a20759cb326472cad25ef4f9bec95d2793`) SUCCESS: 3/3 jobs obligatorios; endpoint CI owner-only, UI, Edge tests, navegador, PostgreSQL aislado y smoke TEST correctos. Siguiente paso: añadir read models autenticados de estado del agente, tareas, auditoría y roadmap con fuente/frescura explícitas. Ingesta, cola, writer y workers siguen desactivados.
-> Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · HEAD exacto y último CI se registran en `.github/autonomiq-development-roadmap.json`.
+> Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · consultar el HEAD live de GitHub al iniciar cada bloque; el roadmap conserva el último commit de código validado, no el SHA de sus propios commits documentales.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
 > Rama de trabajo actual: `feature/auth-recovery-test`
@@ -12,7 +12,7 @@
 
 ## 0. Estado ejecutivo vigente — 2026-12-30
 
-- **Repositorio/rama:** `ikerato/Autonomiq` / `feature/auth-recovery-test`. HEAD exacto: consultar `currentVerifiedState.latestBranchHead` en el roadmap JSON para evitar duplicar un SHA que cambia con cada actualización documental. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no se ha hecho merge.
+- **Repositorio/rama:** `ikerato/Autonomiq` / `feature/auth-recovery-test`. HEAD exacto: consultar la referencia live de GitHub al iniciar el trabajo; el roadmap no almacena su propio SHA porque cada actualización documental lo cambia. `main` permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`; no se ha hecho merge.
 - **CI de rama:** #1694 validó el proof integrado real; #1698 y #1699 pasaron los tres trabajos obligatorios (static checks, PostgreSQL aislado y deployed TEST smoke), con proof opcional omitido en esos dos runs. `main` no se modificó.
 - **Sigstore:** CI #1694 (run `52777052269`, commit `025366aa27e50188145fdfe3570adb6613932e22`) generó una attestación real de GitHub para la evidencia Docker pre-start de ese mismo run y verificó OIDC, Docker evidence y bundle dentro de Supabase Edge Runtime local. Ocho negativos se rechazaron: digest de evidencia, repository claim, commit claim, workflow claim, run identity, subject digest, firma alterada y nodo Merkle de transparencia alterado. Se descargó y revisó el artefacto de evidencia: el SHA-256 del subject coincide con el fichero; el SAN del certificado identifica el reusable workflow exacto. El trust root sigue siendo snapshot fijado, no TUF en vivo.
 - **Modelo de confianza:** se usa el verificador oficial de bajo nivel con un `trusted_root.json` fijado desde `@sigstore/tuf@5.0.2`; no es una actualización TUF en vivo. La política operativa está en `docs/SIGSTORE_TRUST_ROOT_LIFECYCLE.md`. Auditoría npm/procedencia y vigencia CI #1 (run `52659011412`) terminó SUCCESS; esto valida el workflow, no implica que todos los paquetes tengan provenance publicada ni que exista actualización automática.
