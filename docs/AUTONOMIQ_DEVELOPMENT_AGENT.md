@@ -527,3 +527,10 @@ No CI or local PostgreSQL test was run in this block; no PASS claim. No runtime 
 ### Signed review-consumption receipt added
 
 Updated `supabase/functions/_shared/owner_approval_handler.ts` in commit `db08a7b605d6da2e36b228f5b1cae5b6ef6e5877`: after a review approval nonce is successfully consumed, the handler now returns a receipt binding reviewId, approvalId, proposalSha256, diffSha256, repository, branch, baseSha, path, ownerSubject and consumedAt, with a server HMAC-SHA256 signature using `PLATFORM_APPROVAL_SIGNING_KEY` over the exact unsigned receipt JSON. The code explicitly states this signature proves review-approval consumption only; it is not an execution capability and `executionAllowed` remains false. Deno test expanded in commit `d1c9941e5506afd6cc59c622149ab444196d0fd1` to verify receipt shape and HMAC using a synthetic test key. Deno/CI has not run after these commits; do not claim validation. The signed receipt can be verified by a future dedicated second-approval endpoint, but positive execution authorization is not wired or issued. No worker/queue/Gemini, remote migration or production changes.
+
+
+### CI diagnosis and local Supabase startup fix (31-Dec-2026)
+
+Inspected run `52978720519` at commit `d1c9941e5506afd6cc59c622149ab444196d0fd1`. `static-checks` passed and `deployed-test-smoke` passed; authenticated Resend/preferences/Gemini tests were skipped due to missing credentials/conditions. `resend-postgres-isolated` failed before database tests: Supabase CLI warned `inbucket` is not a valid `-x` service name (valid list includes `mailpit`), then Docker could not bind port `54324` for the inbucket container. Local migrations, including `202612310005_platform_development_agent_execution_authorizations.sql`, were applied before container startup failed; no concurrency scripts or pgTAP tests ran.
+
+Fixed `.github/workflows/autonomiq-checks.yml` to use `supabase start -x studio,edge-runtime,logflare,vector,mailpit` instead of `inbucket`, commit `b50f448c31480a47b1c3e943c70b7d422df4e017`. CI configuration only; no production change. Follow-up run pending. Do not claim PostgreSQL suite passed.
