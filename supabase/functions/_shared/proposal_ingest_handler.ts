@@ -103,7 +103,7 @@ function resolveSigningKey(deps: ProposalIngestDependencies, requestedKeyId: str
   if (hasPreviousId !== hasPreviousKey) return null;
   if (requestedKeyId === activeId) return activeKey;
   if (hasPreviousId && requestedKeyId === previousId) {
-    const expiresAtSeconds = /^\\d{10}$/.test(previousExpiresAt) ? Number(previousExpiresAt) : NaN;
+    const expiresAtSeconds = /^\d{10}$/.test(previousExpiresAt) ? Number(previousExpiresAt) : NaN;
     if (!/^[a-z0-9][a-z0-9_-]{7,31}$/.test(previousId) || previousId === activeId ||
         new TextEncoder().encode(previousKey).length < 32 ||
         !Number.isSafeInteger(expiresAtSeconds) || now >= expiresAtSeconds * 1000) return null;
