@@ -798,9 +798,12 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
           ? (proposal.path as string).startsWith(allowed)
           : proposal.path === allowed)
       );
-      if (taskError || !task || task.status !== "pending" ||
+      if (taskError || !task || !["pending", "blocked"].includes(task.status) ||
           task.repository !== REPOSITORY || task.branch !== BRANCH || !pathAllowed) {
-        return respond({ error: "Development task is not eligible for owner approval" }, 403);
+        return respond({ error: "Development task is not eligible for owner review" }, 403);
+      }
+      if (["issue", "consume"].includes(String(body.action)) && task.status !== "pending") {
+        return respond({ error: "Blocked development tasks cannot receive or consume approvals" }, 403);
       }
       const canonical = JSON.stringify(proposalHashPayload(proposal));
       const digest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
