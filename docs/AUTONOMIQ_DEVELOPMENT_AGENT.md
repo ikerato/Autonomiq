@@ -680,3 +680,8 @@ CI `53006689306` restarted local Supabase and passed rollback; the test failed b
 ### Positive authorization diagnostic: allowed_paths precision (31-Dec-2026)
 
 CI `53007293250` passed static checks, smoke and rollback, and recorded valid policy/attestation. Diagnostic showed `task_ok=false`, but review found the diagnostic compared the full path to `tests/` by equality rather than prefix; therefore that indicator was incorrect and does NOT prove a task failure. Fixed it to use the same prefix semantics as the RPC in commit `7a0d9030134288e31b4ffc2464fcc9ee086dbd4e`. Positive RPC still returned NULL; next run with corrected diagnostics is required to isolate the actual condition. Do not change SQL yet.
+
+
+### Persistent task_ok=false — expanded fixture diagnostics (31-Dec-2026)
+
+CI `53007795506` still reports `task_ok=false` with prefix matching; review/policy/attestation are true. Positive authorization still returns NULL. Added output of actual task values (`task_id`, status, repo, branch, allowed_paths and prefix evaluation) in commit `aa94612de852383e9ef2d931dc1e15bc10f40a3a`. This evidence will distinguish bad fixture persistence from an authorization-function failure. Do not change SQL until those values are observed. Static checks and smoke PASS; PostgreSQL job fails only at this positive test.
