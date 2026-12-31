@@ -1,6 +1,6 @@
 # Trusted Development Agent Handoff Contract
 
-Status: DESIGN ONLY — NOT IMPLEMENTED — NOT AUTHORIZED FOR EXECUTION
+Status: PARTIAL FOUNDATION IMPLEMENTED — CLAIM/RUNTIME NOT IMPLEMENTED — NOT AUTHORIZED FOR EXECUTION
 Date: 2026-12-31
 Branch: feature/auth-recovery-test
 
@@ -58,4 +58,4 @@ Log actor, session/task/review IDs, policy hash, reason code, timestamps and cor
 Sequence: (1) verify real schemas/RLS/lock order; (2) add session and nonce ledger migration plus SQL contracts; (3) atomic claim/revoke RPCs and disposable-local concurrency tests; (4) Edge coordinator with server-side evidence verification; (5) session-bound ephemeral workspace and cleanup; (6) read-only worker; (7) isolated CI while worker/queue remain off. Only later consider a synthetic task after separate authorization. No live Gemini or write capability in this phase.
 
 ## Verified status
-No handoff/session ledger or atomic claim RPC exists in the inspected branch tree. OIDC/Sigstore intake records proposal reviews; owner-approval nonce protects approval consumption and is not an execution credential. This is a design contract only; no runtime code or migration is implemented by this document.
+The branch now contains a fail-closed ledger foundation in `supabase/migrations/202612310004_platform_development_agent_handoff_ledger.sql`: global control row defaults to `queue_enabled=false`, `emergency_paused=true`, and `max_active_sessions=1`; private session and append-only event tables exist with RLS and direct grants revoked. `supabase/tests/platform_development_agent_handoff_ledger.test.sql` checks these defaults and access boundaries. A separate owner-bound execution-authorization ledger and atomic receipt-to-authorization RPC are implemented in migrations `202612310005` and `202612310007`; the positive SQL path and rollback passed CI #53008817872. However, there is still NO atomic handoff claim/start/heartbeat/revoke-session RPC, no runtime coordinator and no worker execution. The session table is currently a schema foundation only. Owner-approval nonce and execution authorization are distinct from a handoff-session nonce. This contract remains not authorized for execution; queue is off, emergency pause on, model calls disabled.
