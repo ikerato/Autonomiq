@@ -16880,3 +16880,12 @@ Run `52948030444`, SHA de código `3080ea1fc058cd0ef36e5c4119dc96c80a64c36c`: CO
 - OIDC live y same-run Sigstore jobs SKIPPED: la identidad real manual aún necesita una ejecución workflow_dispatch.
 
 Auditoría del workflow manual: checkout fijo a feature branch con persist-credentials false; permissions contents read, id-token write y attestations/artifact-metadata write sólo para emitir prueba GitHub; sin contents write, deployments, secretos de Supabase ni worker. Supabase es efímero local y se apaga en always(); token OIDC se borra al final. No hay ejecución de código del agente, sólo una sonda Docker aislada con red none/read-only y ejecuciónAllowed=false. Rama main sigue `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
+
+
+### Corrección de acceso a workflow manual y activación segura (31-12-2026)
+
+La URL directa a `.github/workflows/autonomiq-development-agent.yml` devuelve Not Found en GitHub Actions porque el workflow sólo existe en `feature/auth-recovery-test`; la rama predeterminada `main` no contiene ningún archivo bajo `.github/workflows/`. La API del repositorio confirma `default_branch=main` y árbol de workflows vacío en main. Por tanto, GitHub no expone `workflow_dispatch` de ese archivo en UI. La instrucción anterior de abrir la URL y pulsar Run workflow era incorrecta.
+
+No se copia ningún workflow a main ni se modifica producción. La vía elegida es la activación ya diseñada en el workflow `autonomiq-checks.yml` de feature: push en la rama con commit message que incluya `[run-live-oidc-sigstore-edge]`, lo que invoca el reusable workflow local y mantiene permisos acotados. Para que el trigger compruebe un caso útil, se añadió al test OIDC directo un rechazo explícito cuando el token contiene un `workflow_ref` distinto del archivo esperado. Commit `36851185e8632ffd0e84967df5c4623c0ea92dd0`, mensaje con etiqueta de activación. En el momento del registro todavía no aparece run de AUTONOMIQ branch checks para este SHA; comprobar CI antes de afirmar resultado.
+
+No hay autorización de ejecución de agente, writer, Gemini, Supabase remoto ni despliegue. El workflow de prueba usa Docker y Supabase desechable local; produce attestation GitHub y artefacto no secreto. Mantener `DEVAGENT-001` blocked y workers apagados.
