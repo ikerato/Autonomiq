@@ -16582,3 +16582,12 @@ Auditoría estática adicional del ciclo:
 No se encontró un bypass de ejecución en el ciclo auditado. La emisión puede dejar un nonce inservible si la task/review cambia después de la lectura previa; el consumo atómico lo rechazará, por lo que es un riesgo de residuo/UX y no un bypass. Mantener el worker, la cola y la ejecución desactivados. Siguiente revisión: lifecycle de cancelación/retirada/stale, limpieza/retención de nonces y política de actualización de task/review; no ampliar permisos ni desplegar.
 
 No se han aplicado migraciones remotas, configurado secretos, desplegado funciones, activado llamadas IA ni tocado producción.
+
+
+## 2026-12-31 — hallazgo de ciclo de vida y retención (pendiente, sin cambios de código)
+
+La revisión de lifecycle ha confirmado que `platform_development_proposal_reviews` está diseñada como registro append-only: `service_role` tiene SELECT/INSERT, no UPDATE. El CHECK de estado contempla `awaiting_owner_review`, `rejected`, `withdrawn` y `stale`, pero el handler Owner Approval solo ofrece `list`, `inspect`, `issue` y `consume`; no existe acción de rechazo/retirada ni transición controlada de estado. Por tanto, las revisiones nuevas se insertan como awaiting y no hay actualmente un flujo de cierre terminal visible en la consola. La seguridad de consumo sigue protegida por el RPC atómico, que rechaza tareas no pending y reviews no awaiting.
+
+Los ledgers `platform_agent_ingest_nonces` y `platform_approval_nonces` tienen timestamps y constraints de expiración/consumo, pero no se ha localizado un job o función de limpieza/retención en las migraciones/funciones revisadas. No se debe borrar nada todavía: primero definir una retención y ventana de replay; los nonces de aprobación expirados/consumidos y los nonces de ingesta tienen políticas distintas.
+
+Siguiente bloque recomendado, antes de activar el bot: diseñar un lifecycle append-only de decisión/retiro (sin mutar el payload firmado de la review), reflejarlo en list/inspect/audit, y especificar retención de ledgers con pruebas de replay. No conceder UPDATE directo a tablas ni alterar hashes firmados. Sin cambios de código en este bloque.
