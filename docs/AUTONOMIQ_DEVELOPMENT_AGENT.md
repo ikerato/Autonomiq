@@ -290,3 +290,8 @@ La consola Owner Control Plane ahora presenta estado efectivo de review, motivo 
 Commits UI: `322a30b2a9ff569f69742542786fc6ee69fbb6aa`, `5d33fb855ad2d525a82c23dcfca02b1248f436c6`, `6b1c41c241bfa707b9c60c1d828bc0bbdacd2d00`.
 
 CI run `52937039941` reveló que la migración aún conservaba grant INSERT directo al ledger; se corrigió en `b408c16ce4a3a198b23c3036292cf0a6ccbbff9d`. El ledger solo permite SELECT directo a service_role y la escritura queda detrás del RPC. El siguiente CI debe validar migración, pgTAP, Deno y UI antes de cerrar.
+
+
+## Continuidad 2026-12-31 — prueba de auditoría adaptada al decision ledger
+
+CI run `52937403418`: static contracts (incluidos migration y Owner Control Plane UI) SUCCESS; smoke SUCCESS; Edge tests 346 passed / 1 failed. Causa exacta: el fixture antiguo de `owner_ci_read_model_test.ts` no contemplaba la tercera consulta al ledger de decisiones, por lo que su respuesta de approvalRows era inválida para el nuevo shape. Se añadió `decisionRows` sintético y se comprueba evento proposal_decision ordenado antes de approval_consumed; sources esperado=3. Commit `903fb9a56759d3e42f8ecab591c0cd0a66e018bf`. Nuevo CI run `52937628617` queued; pendiente resultado Deno y PostgreSQL.
