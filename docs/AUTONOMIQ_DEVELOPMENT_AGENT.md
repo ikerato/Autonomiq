@@ -237,3 +237,12 @@ Auditoría del flujo:
 No se encontró bypass de ejecución. Si task/review cambia entre la validación previa a la emisión y la emisión del nonce, el nonce podría quedar huérfano, pero el RPC de consumo revalida atómicamente y lo rechaza. Esto afecta limpieza/UX, no autorización final.
 
 Siguiente bloque seguro: auditar transiciones review rejected/withdrawn/stale, retención y limpieza de nonces, y quién puede cambiar estados/tareas. Mantener DEVAGENT-001 blocked, un solo agente, worker/queue/model calls apagados. Sin secretos, migraciones remotas, deploy, producción ni gasto.
+
+
+## Continuidad 2026-12-31 — gap de lifecycle/retención detectado
+
+La tabla `platform_development_proposal_reviews` es append-only (service_role SELECT/INSERT; sin UPDATE). Aunque el CHECK admite estados rejected/withdrawn/stale, Owner Approval solo implementa list/inspect/issue/consume y no ofrece transición de cierre. Las revisiones se insertan awaiting_owner_review; no hay una acción de rechazo/retirada ni una transición terminal controlada. El gate final sigue seguro: el RPC de consumo exige review awaiting + task pending con locks, por lo que un task no elegible no consume nonce.
+
+No se encontró job/función de retención para `platform_agent_ingest_nonces` ni `platform_approval_nonces`. No borrar registros sin definir políticas diferenciadas de retención/replay.
+
+Próximo bloque seguro: proponer lifecycle append-only de decisión/retiro separado del payload firmado; integrar list/inspect/audit y pruebas. Después especificar retención y limpieza segura con protección contra replay. No dar UPDATE directo, no mutar el payload firmado y no habilitar ejecución. Sin cambios de código en este bloque.
