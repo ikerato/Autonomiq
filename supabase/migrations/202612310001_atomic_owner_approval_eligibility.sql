@@ -38,13 +38,15 @@ begin
     return false;
   end if;
 
-  if not exists (
-    select 1 from public.platform_memberships
-    where user_id = p_owner_user_id
-      and role = 'platform_owner'
-      and status = 'active'
-      and revoked_at is null
-  ) then
+  perform 1
+  from public.platform_memberships
+  where user_id = p_owner_user_id
+    and role = 'platform_owner'
+    and status = 'active'
+    and revoked_at is null
+  for share;
+
+  if not found then
     return false;
   end if;
 
