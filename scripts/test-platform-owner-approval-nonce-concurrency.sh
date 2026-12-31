@@ -400,6 +400,9 @@ if [[ "$ROLLBACK_RESULT" != "" || "$ROLLBACK_ROWS" != "0" ]]; then
 fi
 echo "PASS: authorization issuance failure rolls back the preceding receipt consumption."
 
+# Restore task eligibility after the earlier blocked-task race before the positive path.
+psql_local -c "update public.platform_development_tasks set status='pending' where task_id='$TASK';" >/dev/null
+
 
 # Positive path: issue a bounded policy, record a matching runner attestation,
 # then atomically consume a valid receipt and create one execution authorization.
