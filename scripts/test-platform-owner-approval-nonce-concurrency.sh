@@ -18,7 +18,11 @@ WORK="$(mktemp -d)"
 cleanup() {
   psql_local -c "drop trigger if exists test_pause_platform_approval_nonce_consume on public.platform_approval_nonces;" >/dev/null 2>&1 || true
   psql_local -c "drop function if exists public.test_pause_platform_approval_nonce_consume();" >/dev/null 2>&1 || true
-  psql_local -c "delete from public.platform_approval_nonces where approval_id = '$APPROVAL';" >/dev/null 2>&1 || true
+  psql_local -c "drop trigger if exists test_pause_platform_task_state_change on public.platform_development_tasks;" >/dev/null 2>&1 || true
+  psql_local -c "drop function if exists public.test_pause_platform_task_state_change();" >/dev/null 2>&1 || true
+  psql_local -c "delete from public.platform_development_proposal_reviews where review_id = 'REV-NONCE-RACE-001';" >/dev/null 2>&1 || true
+  psql_local -c "delete from public.platform_development_tasks where task_id = 'DEVAGENT-NONCE-RACE-001';" >/dev/null 2>&1 || true
+  psql_local -c "delete from public.platform_approval_nonces where approval_id in ('$APPROVAL','APR-NONCE-STATE-001','APR-NONCE-STATE-002','APR-NONCE-STATE-003');" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_memberships where user_id in ('$OWNER_A','$OWNER_B');" >/dev/null 2>&1 || true
   psql_local -c "delete from auth.users where id in ('$OWNER_A','$OWNER_B');" >/dev/null 2>&1 || true
   rm -rf "$WORK"
