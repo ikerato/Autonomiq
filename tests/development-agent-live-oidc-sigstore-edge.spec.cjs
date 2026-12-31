@@ -32,6 +32,13 @@ assert.doesNotMatch(workflow, /contents:\s*write|pull-requests:\s*write|deployme
 assert.match(workflow, /create-live-oidc-sandbox-evidence\.ts/);
 assert.match(workflow, /actions\/attest@v4/);
 assert.match(coordinator, /autonomiq-development-agent\.yml/);
+assert.match(coordinator, /workflow_dispatch/);
+assert.match(coordinator, /eventName === "push"/);
+assert.match(coordinator, /CHECKS_WORKFLOW_REF/);
+assert.match(coordinator, /AGENT_WORKFLOW_REF/);
+assert.match(coordinator, /jobWorkflowRef/);
+assert.match(coordinator, /eventName: "workflow_dispatch"/);
+
 assert.match(workflow, /live-oidc-runtime-test/);
 assert.match(workflow, /post-live-oidc-edge-proof\.cjs/);
 assert.match(workflow, /if: always\(\)/);
