@@ -127,3 +127,50 @@ Deno.test("CI read model rejects extra request fields and invalid upstream paylo
   assert(extra.status === 400 && bad.status === 503 && failed.status === 503,
     "extra fields, malformed run data and GitHub failures must fail closed");
 });
+
+
+Deno.test("task read model returns the disabled queue and blocked task from the pinned branch source", async () => {
+  const taskSource = {
+    version: 1, enabled: false, branch: "feature/auth-recovery-test", maxTasksPerRun: 1,
+    tasks: [{
+      id: "DEVAGENT-001", title: "Read-only runner bootstrap", status: "blocked",
+      validationProfile: "node-contract-only",
+      allowedPaths: [".github/autonomiq-development-tasks.json", "docs/AUTONOMIQ_DEVELOPMENT_AGENT.md"],
+      dependencies: [],
+    }],
+  };
+  let requestedUrl = "";
+  const f = fixture({ fetchImpl: async (input) => {
+    requestedUrl = String(input);
+    return new Response(JSON.stringify(taskSource), { status: 200 });
+  } });
+  const response = await createOwnerApprovalHandler(f.deps as any)(request({ action: "tasks" }));
+  const body = await response.json();
+  assert(response.status === 200 && body.success === true, "owner can read the development task plan");
+  assert(requestedUrl.includes("raw.githubusercontent.com/ikerato/Autonomiq/feature/auth-recovery-test/") &&
+    requestedUrl.endsWith(".github/autonomiq-development-tasks.json"),
+    "task source must be pinned to the AUTONOMIQ feature branch");
+  assert(body.taskPlan.enabled === false && body.taskPlan.maxTasksPerRun === 1,
+    "queue state and single-task limit must be source-backed");
+  assert(body.taskPlan.tasks.length === 1 && body.taskPlan.tasks[0].id === "DEVAGENT-001" &&
+    body.taskPlan.tasks[0].status === "blocked", "blocked task must remain visibly blocked");
+  assert(body.taskPlan.source.type === "github_raw_content" &&
+    body.taskPlan.source.fetchedAt === 1800000000000 &&
+    /^[a-f0-9]{64}$/.test(body.taskPlan.source.sha256),
+    "task model must expose source, fetch time and content digest");
+  assert(body.executionAllowed === false && body.sideEffectsPerformed === false,
+    "task read model cannot enable the queue or execution");
+});
+
+Deno.test("task read model rejects malformed task definitions and upstream failures", async () => {
+  const malformed = fixture({ fetchImpl: async () => new Response(JSON.stringify({
+    version: 1, enabled: true, branch: "feature/auth-recovery-test", maxTasksPerRun: 1,
+    tasks: [{ id: "DEVAGENT-001", title: "bad", status: "running", validationProfile: "x",
+      allowedPaths: ["../../.env"], dependencies: [] }],
+  }), { status: 200 }) });
+  const bad = await createOwnerApprovalHandler(malformed.deps as any)(request({ action: "tasks" }));
+  const unavailable = fixture({ fetchImpl: async () => new Response("unavailable", { status: 502 }) });
+  const failed = await createOwnerApprovalHandler(unavailable.deps as any)(request({ action: "tasks" }));
+  assert(bad.status === 503 && failed.status === 503,
+    "malformed task data and source failures must fail closed");
+});
