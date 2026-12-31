@@ -16630,3 +16630,13 @@ Commits:
 `e4b3c6d78d0bfc8528c02ef71333dcd0725e5a62`.
 
 Estado: código y tests añadidos, aún no verificados por CI. No declarar PASS hasta ejecución completa de static checks, Deno y Supabase PostgreSQL local. No deploy ni migración remota. Worker/queue/model calls permanecen apagados.
+
+
+## 2026-12-31 — corrección del contrato estático y CI en repetición
+
+La primera ejecución CI #? (run `52936827589`) detectó que el contrato estático `development-agent-owner-review-list.spec.cjs` todavía esperaba la lista de acciones antigua. Se actualizó para incluir reject/withdraw y verificar el nuevo RPC/ledger. El siguiente CI (run `52936827589` se ejecutó sobre commit `d32066c961857da4e28ca61cb586caa7321dc36e`) pasó ese contrato, pero el contrato de migración falló porque las aserciones nuevas tenían escapes regex duplicados. Se simplificaron las aserciones para usar comprobaciones explícitas de contenido/privilegios. Correcciones:
+- `d32066c961857da4e28ca61cb586caa7321dc36e` — actualiza contrato de lista.
+- `c5229bbbbc48bd4418c22b05afc07d2fdc726786` — corrige contrato de migración.
+- `02f5faf614b551ccfb073a52301757e8dd8f256f` — hace robustas las aserciones de privilegios.
+
+CI # actual en ejecución: run `52937015255`, commit de origen `c5229bbbbc48bd4418c22b05afc07d2fdc726786`; el último commit de rama también contiene la corrección `02f5faf...` y disparará/verificará su propia ejecución. No declarar el bloque aprobado hasta que static-checks y Supabase PostgreSQL aislado terminen SUCCESS. AUTONOMIQ-TEST smoke sigue en ejecución. Deploy workflows relacionados SKIPPED.
