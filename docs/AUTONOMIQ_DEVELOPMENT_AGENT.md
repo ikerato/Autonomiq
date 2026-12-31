@@ -393,3 +393,8 @@ Se encontró un mismatch adicional: el coordinator de evidencia todavía asumía
 Ambos contextos atan repository IDs, ref, SHA, run ID/attempt y event name. Contrato estático añadido.
 
 Commits: `fa573ace8741c238039e89c150eedc69a66ca23d`, `9f3df4cd832caacd5fa6f795598a2335b4919a88`. CI de estos cambios pendiente. Sin workflow_dispatch, token live, Supabase remoto, worker, deploy ni cambios de secretos. main intacta.
+
+
+### CI follow-up — OIDC context split type-check fix
+
+CI #1948 falló por TS2304: el token requester seguía referenciando `EXPECTED.audience` después del split a `EXPECTED_BASE`. Corregido en `fa76cda826cacb4c2a486924f150979bb8ad52ae` a `EXPECTED_BASE.audience`. #1949 ejecutaba el SHA anterior y no valida la corrección. CI #1950 run `52946320514` queued para el SHA corregido. Esperar PASS antes de validar.
