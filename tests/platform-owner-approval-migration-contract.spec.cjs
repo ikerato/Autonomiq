@@ -66,24 +66,24 @@ const atomicStart = atomicConsume.indexOf("create or replace function public.con
 const atomicEnd = atomicConsume.indexOf("revoke all on function public.consume_platform_approval_nonce", atomicStart);
 assert.ok(atomicStart >= 0 && atomicEnd > atomicStart, "atomic consume RPC must be defined and privilege-restricted");
 const atomicBody = atomicConsume.slice(atomicStart, atomicEnd);
-assert.match(atomicConsume, /drop function if exists public\\.consume_platform_approval_nonce\\(uuid,bytea,text,text\\)/,
+assert.match(atomicConsume, /drop function if exists public\.consume_platform_approval_nonce\(uuid,bytea,text,text\)/,
   "legacy nonce-only consume signature must be removed");
 for (const parameter of ["p_review_id text", "p_task_id text", "p_path text"]) {
   assert.ok(atomicBody.includes(parameter), "atomic consume RPC must accept " + parameter);
 }
-assert.match(atomicBody, /from public\\.platform_development_tasks[\\s\\S]*?for update/,
+assert.match(atomicBody, /from public\.platform_development_tasks[\s\S]*?for update/,
   "task state must be row-locked during nonce consumption");
-assert.match(atomicBody, /v_task\\.status <> 'pending'/,
+assert.match(atomicBody, /v_task\.status <> 'pending'/,
   "task must still be pending in the consuming transaction");
-assert.match(atomicBody, /from public\\.platform_development_proposal_reviews[\\s\\S]*?for update/,
+assert.match(atomicBody, /from public\.platform_development_proposal_reviews[\s\S]*?for update/,
   "review state must be row-locked during nonce consumption");
-assert.match(atomicBody, /v_review\\.status <> 'awaiting_owner_review'/,
+assert.match(atomicBody, /v_review\.status <> 'awaiting_owner_review'/,
   "review must still await owner review in the consuming transaction");
-assert.match(atomicBody, /v_review\\.task_id <> p_task_id[\\s\\S]*?v_review\\.path <> p_path[\\s\\S\\S]*?v_review\\.proposal_sha256 <> p_proposal_sha256/,
+assert.match(atomicBody, /v_review\.task_id <> p_task_id[\s\S]*?v_review\.path <> p_path[\s\S]*?v_review\.proposal_sha256 <> p_proposal_sha256/,
   "review, task, path and proposal hash must be bound together");
-assert.match(atomicBody, /unnest\\(v_task\\.allowed_paths\\)/,
+assert.match(atomicBody, /unnest\(v_task\.allowed_paths\)/,
   "the exact path must still be allowed by the locked task");
-assert.match(atomicBody, /update public\\.platform_approval_nonces[\\s\\S]*?get diagnostics v_consumed = row_count[\\s\\S]*?return v_consumed = 1/,
+assert.match(atomicBody, /update public\.platform_approval_nonces[\s\S]*?get diagnostics v_consumed = row_count[\s\S]*?return v_consumed = 1/,
   "nonce consumption must remain one-time and atomic after eligibility checks");
 
 console.log("Platform owner approval, nonce ledger and proposal review migration contract passed");
