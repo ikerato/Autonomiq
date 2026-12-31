@@ -190,13 +190,14 @@ Deno.test("audit read model returns bounded proposal and approval metadata witho
     consumed_at: "2026-12-31T10:02:00.000Z",
   }];
   const base = fixture();
+  const eqCalls: Array<{ table: string; column: string; value: unknown }> = [];
   const deps = {
     ...base.deps,
     createAdmin: () => ({
       from: (table: string) => {
         const query: any = {
           select: (_columns: string) => query,
-          eq: (_column: string, _value: unknown) => query,
+          eq: (column: string, value: unknown) => { eqCalls.push({ table, column, value }); return query; },
           order: (_column: string, _options: unknown) => query,
           limit: (_count: number) => query,
           maybeSingle: async () => ({ data: { user_id: ownerId }, error: null }),
@@ -213,6 +214,8 @@ Deno.test("audit read model returns bounded proposal and approval metadata witho
   const response = await createOwnerApprovalHandler(deps as any)(request({ action: "audit" }));
   const body = await response.json();
   assert(response.status === 200 && body.success === true, "owner can read proposal/approval audit metadata");
+  assert(eqCalls.some((call) => call.table === "platform_approval_nonces" && call.column === "owner_user_id" && call.value === ownerId),
+    "approval audit rows must be scoped to the authenticated owner");
   assert(body.audit.events.length === 3 && body.audit.events[0].type === "approval_consumed",
     "review, issue and consume events are ordered newest first");
   assert(body.audit.sources.length === 2 && body.audit.sources.every((source: any) =>
@@ -295,6 +298,7 @@ Deno.test("agent control read model cross-checks roadmap, task config and privat
     },
   };
   const base = fixture();
+  const eqCalls: Array<{ table: string; column: string; value: unknown }> = [];
   const deps = {
     ...base.deps,
     fetchImpl: async (input: RequestInfo | URL) => new Response(
@@ -306,7 +310,7 @@ Deno.test("agent control read model cross-checks roadmap, task config and privat
       from: (table: string) => {
         const query: any = {
           select: (_columns: string) => query,
-          eq: (_column: string, _value: unknown) => query,
+          eq: (column: string, value: unknown) => { eqCalls.push({ table, column, value }); return query; },
           order: (_column: string, _options: unknown) => query,
           limit: (_count: number) => query,
           maybeSingle: async () => ({ data: { user_id: ownerId }, error: null }),
@@ -327,6 +331,8 @@ Deno.test("agent control read model cross-checks roadmap, task config and privat
   const response = await createOwnerApprovalHandler(deps as any)(request({ action: "agent" }));
   const body = await response.json();
   assert(response.status === 200 && body.success === true, "owner can read agent control state");
+  assert(eqCalls.some((call) => call.table === "platform_autonomy_policies" && call.column === "owner_user_id" && call.value === ownerId),
+    "autonomy policy rows must be scoped to the authenticated owner");
   assert(body.agent.status === "disabled_by_policy" && body.agent.configurationDrift === false &&
     body.agent.taskStatusDrift === false, "consistent sources report disabled-by-policy state");
   assert(body.agent.controls.executionAllowed === false && body.agent.controls.modelCallsAllowed === false &&
