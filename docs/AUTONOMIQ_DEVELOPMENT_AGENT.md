@@ -108,3 +108,14 @@ La CI obligatoria es la fuente de evidencia compartida. No sustituirla por una a
 No realizar sin autorización del propietario: activar llamadas IA o proveedor, configurar/rotar secretos, habilitar flags, provisionar identidad de propietario, desbloquear tareas, habilitar cola o workers, ejecutar migraciones remotas, desplegar Edge Functions o web, escribir en la rama fuente, hacer push/merge a `main`, enviar comunicaciones externas, activar pagos o incurrir en gasto.
 
 **Estado de seguridad al cierre:** sin llamadas de modelo, sin promoción automática, sin merge, sin despliegue ni migración remota. `main` permanece separado de `feature/auth-recovery-test`.
+
+
+## Continuidad 2026-12-31 — auditoría de autorización de Owner Control Plane
+
+Siguiente bloque iniciado tras CI #1867. Se confirmó que el handler server-side ya falla cerrado ante endpoint desactivado/configuración incompleta (503), bearer ausente o sesión inválida (401) y membresía inexistente/inactiva (403). La suite Deno cubría los casos base. Gap detectado en UI: las consultas posteriores a la verificación inicial no revocaban el estado privilegiado local al recibir 401/403/503.
+
+Cambio en `owner-control.html`, commit `d8f88beaa4ce8bb0e2a60125f4278e5f37aad2a8`: helper compartido para revocar `ownerVerified`, deshabilitar todos los controles y mostrar estado de sesión cuando cualquiera de las consultas secundarias o la inspección reciba esos códigos. Cambio guardado y releído desde GitHub. El commit documental posterior es `db61ebfb52fe59e570e57f8773dc92c903661a96`.
+
+**CI del cambio:** todavía no hay runs ni status checks visibles para el commit de código al momento de esta actualización. No afirmar PASS. Pendiente añadir pruebas automatizadas de expiración/revocación para todos los read models y verificar CI.
+
+Mantener la consola sin despliegue, `DEVAGENT-001` blocked, cola/worker apagados, cero llamadas de modelo y sin migraciones/secretos/producción. `main` sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
