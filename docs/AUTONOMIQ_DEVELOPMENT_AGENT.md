@@ -650,3 +650,8 @@ Expanded `scripts/test-platform-owner-approval-nonce-concurrency.sh` with a posi
 ### CI diagnosis for positive path: synthetic OIDC identifiers (31-Dec-2026)
 
 First run `53003537531` passed static checks and rollback test, but the new positive test failed while recording the attestation (`record_platform_autonomy_runner_attestation` returned false). This is not a production bug and the positive test is not PASS. To rule out collision with fixed `jti`/`run_id`, changed them to per-run synthetic identifiers (`date +%s`) in commit `73bcc8be046938465e1a4b2cd9bb80acdd52fc92`. New CI pending; if it fails again, add explicit diagnostics for policy/attestation preconditions and fix only the demonstrated cause.
+
+
+### Additional positive attestation diagnostics (31-Dec-2026)
+
+Second run (`53004055254`) reproduced attestation rejection despite unique identifiers, ruling out a simple collision. Added output of persisted policy fields (owner, status, expiry, commit and bounds) before the RPC, commit `ce38e676fa8c1127af2b5becbd554683b8b2c1c9`. Rollback test still passes; static checks also pass. Positive path remains FAIL/pending until the exact precondition is identified and CI passes.
