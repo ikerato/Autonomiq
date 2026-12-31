@@ -235,7 +235,7 @@ Deno.test("platform owner approval rejects client-supplied proposal payloads", a
     "the browser cannot replace the persisted review with an arbitrary proposal");
 });
 Deno.test("platform owner approval rejects blocked tasks even for an authenticated platform owner", async () => {
-  const f = await fixture({ task: false });
+  const f = await fixture({ blockedTask: true });
   const response = await createOwnerApprovalHandler(f.deps as any)(request());
   assert(response.status === 403 && !f.calls.some((x) => x.startsWith("rpc:")),
     "blocked task must not be approved or issued");
