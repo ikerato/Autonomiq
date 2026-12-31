@@ -189,6 +189,11 @@ Deno.test("audit read model returns bounded proposal and approval metadata witho
     issued_at: "2026-12-31T10:01:00.000Z", expires_at: "2026-12-31T10:06:00.000Z",
     consumed_at: "2026-12-31T10:02:00.000Z",
   }];
+  const decisionRows = [{
+    review_id: "REV-TEST-002", decision: "rejected",
+    reason: "Proposal scope was not sufficiently constrained.",
+    decided_at: "2026-12-31T10:03:00.000Z",
+  }];
   const base = fixture();
   const eqCalls: Array<{ table: string; column: string; value: unknown }> = [];
   const deps = {
@@ -202,7 +207,8 @@ Deno.test("audit read model returns bounded proposal and approval metadata witho
           limit: (_count: number) => query,
           maybeSingle: async () => ({ data: { user_id: ownerId }, error: null }),
           then: (resolve: (value: unknown) => unknown) => resolve({
-            data: table === "platform_development_proposal_reviews" ? reviewRows : approvalRows,
+            data: table === "platform_development_proposal_reviews" ? reviewRows :
+              table === "platform_development_proposal_review_decisions" ? decisionRows : approvalRows,
             error: null,
           }),
         };
@@ -216,11 +222,12 @@ Deno.test("audit read model returns bounded proposal and approval metadata witho
   assert(response.status === 200 && body.success === true, "owner can read proposal/approval audit metadata");
   assert(eqCalls.some((call) => call.table === "platform_approval_nonces" && call.column === "owner_user_id" && call.value === ownerId),
     "approval audit rows must be scoped to the authenticated owner");
-  assert(body.audit.events.length === 3 && body.audit.events[0].type === "approval_consumed",
-    "review, issue and consume events are ordered newest first");
-  assert(body.audit.sources.length === 2 && body.audit.sources.every((source: any) =>
+  assert(body.audit.events.length === 4 && body.audit.events[0].type === "proposal_decision" &&
+    body.audit.events[1].type === "approval_consumed",
+    "decision, review, issue and consume events are ordered newest first");
+  assert(body.audit.sources.length === 3 && body.audit.sources.every((source: any) =>
     source.type === "supabase_table" && source.staleAfterSeconds === 300),
-    "each audit stream declares its database source and freshness");
+    "review, approval and decision audit streams declare database source and freshness");
   assert(body.audit.events.every((event: any) => event.sourceTable &&
     event.nonce === undefined && event.nonceSha256 === undefined && event.ownerUserId === undefined),
     "audit exposes no raw nonce, nonce hash or owner UUID");
