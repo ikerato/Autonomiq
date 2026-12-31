@@ -295,3 +295,8 @@ CI run `52937039941` reveló que la migración aún conservaba grant INSERT dire
 ## Continuidad 2026-12-31 — prueba de auditoría adaptada al decision ledger
 
 CI run `52937403418`: static contracts (incluidos migration y Owner Control Plane UI) SUCCESS; smoke SUCCESS; Edge tests 346 passed / 1 failed. Causa exacta: el fixture antiguo de `owner_ci_read_model_test.ts` no contemplaba la tercera consulta al ledger de decisiones, por lo que su respuesta de approvalRows era inválida para el nuevo shape. Se añadió `decisionRows` sintético y se comprueba evento proposal_decision ordenado antes de approval_consumed; sources esperado=3. Commit `903fb9a56759d3e42f8ecab591c0cd0a66e018bf`. Nuevo CI run `52937628617` queued; pendiente resultado Deno y PostgreSQL.
+
+
+## Continuidad 2026-12-31 — evidencia parcial CI del nuevo lifecycle
+
+CI run `52937628617`: static migration contract SUCCESS, shell syntax SUCCESS, Edge Function unit tests SUCCESS, Edge Function type-check SUCCESS, AUTONOMIQ-TEST smoke SUCCESS. Supabase local aplicó todas las migraciones SUCCESS, incluida la migración de decisiones append-only. PostgreSQL concurrency/pgTAP seguía in progress; esperar el resultado final antes de marcar bloque completo.
