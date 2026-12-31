@@ -85,7 +85,7 @@ async function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2
     status: "awaiting_owner_review", record_payload: reorderObjectKeys(record),
   };
 }
-async function fixture(options: { enabled?: boolean; user?: boolean; authError?: boolean; memberError?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; decision?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
+async function fixture(options: { enabled?: boolean; user?: boolean; authError?: boolean; memberError?: boolean; member?: boolean; task?: boolean; blockedTask?: boolean; issue?: boolean; consume?: boolean; decision?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
   const values = { ...baseEnv, ...(options.env ?? {}) };
   if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
   const calls: string[] = [];
@@ -114,7 +114,10 @@ async function fixture(options: { enabled?: boolean; user?: boolean; authError?:
               ? { data: decisionData, error: null }
               : { data: options.task === false ? { task_id: proposal.taskId, status: "blocked",
                 repository: proposal.repository, branch: proposal.branch,
-                allowed_paths: ["scripts/development-agent/"] } : {
+                allowed_paths: ["scripts/development-agent/"] } : options.blockedTask ? {
+                task_id: proposal.taskId, status: "blocked", repository: proposal.repository,
+                branch: proposal.branch, allowed_paths: ["tests/"],
+              } : {
                 task_id: proposal.taskId, status: "pending", repository: proposal.repository,
                 branch: proposal.branch, allowed_paths: ["tests/"],
               }, error: null },
@@ -444,4 +447,15 @@ Deno.test("platform owner cannot issue or consume an approval after a terminal d
   assert(reject.status === 200, "fixture rejection should be recorded");
   const issue = await handler(request({ action: "issue", reviewId: "REV-AGENT-001" }));
   assert(issue.status === 409, "terminally rejected review cannot receive a new approval");
+});
+
+
+Deno.test("platform owner can reject or withdraw a proposal whose task is blocked", async () => {
+  const f = await fixture({ blockedTask: true });
+  const response = await createOwnerApprovalHandler(f.deps as any)(request({
+    action: "withdraw", reviewId: "REV-AGENT-001", reason: "Withdraw this blocked task proposal.",
+  }));
+  const body = await response.json();
+  assert(response.status === 200 && body.status === "withdrawn" && body.decisionRecorded === true,
+    "blocked task proposals can be closed without enabling approval or execution");
 });
