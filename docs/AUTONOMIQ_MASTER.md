@@ -16925,3 +16925,19 @@ Sin cambios de código en este bloque; sólo auditoría estática. `main` intact
 Se inspeccionaron los pasos reales del job `static-checks` en run `52949681962`: `Verify synthetic task-to-owner-review cycle end to end` SUCCESS, `Verify deterministic synthetic proposal producer` SUCCESS, `Verify actual Git HEAD attestation from checkout` SUCCESS, `Test isolated writable proposal workspace` SUCCESS y `Test proposal workspace cycle orchestration` SUCCESS. También pasaron el sandbox container, benchmark offline, adapter/provider-neutral y suites Edge. Esto confirma que el ciclo sintético local llega a `awaiting_owner_review` con checkout atestado, propuesta determinista y review record verificado, manteniendo `executionAllowed=false`, `filesWritten=0`, `commitsCreated=false`, `networkPerformed=false` y `sideEffectsPerformed=false`. No es una ejecución de una tarea real ni de Gemini.
 
 La cola real sigue con `enabled=false`; `DEVAGENT-001` sigue `blocked`. Su alcance permite sólo config de cola, docs y scripts del agente; perfil `node-contract-only`. No se debe cambiar a pending ni habilitar la cola todavía: la tarea exige un runner read-only con entrada autorizada, sin write token, una tarea acotada, logs saneados y kill switch apagado, y falta una prueba operativa de esos controles. Próximo bloque: inspeccionar el runner y sus límites de credenciales/kill switch frente a cada criterio, y diseñar una prueba negativa de arranque no autorizado. No habilitar Gemini, writer, worker ni queue.
+
+
+### Auditoría de arranque y handoff del runner — 31-12-2026
+
+Revisados `runner_bootstrap.cjs`, `runner_sandbox_handoff_contract.cjs`, `isolated_validation_runner.cjs`, `single_worker_execution_policy.cjs`, sus contratos de test y `.github/workflows/autonomiq-development-agent.yml`.
+
+Hallazgos y límites:
+- `runner_bootstrap.cjs` sólo genera un informe read-only. `AUTONOMIQ_DEV_AGENT_ENABLED=true` no habilita ejecución si la cola está desactivada; `executionAllowed=false` y `selectedTask=null` permanecen constantes.
+- `runner_sandbox_handoff_contract.cjs` valida envelope, workflow OIDC, sandbox evidence, política, límites y nonce state; no accede a filesystem/red/DB y siempre devuelve `executionAllowed=false`. La verificación de evidencia y consumo atómico de nonce se delega explícitamente a un trusted server-side verifier. No existe aún un ejecutor que consuma ese handoff y ejecute tareas.
+- `isolated_validation_runner.cjs` sí ejecuta el perfil de validación dentro de Docker, pero sólo para validación aislada, con imagen fijada, checkout efímero, sin remotes, sin credenciales, contenedor inspeccionado antes/después y limpieza. No es el worker que modifica archivos del repositorio.
+- `single_worker_execution_policy.cjs` mantiene `enabled=false`, 1 agente, 1 llamada concurrente, hasta 3 llamadas teóricas por run pero sin invocación permitida, sin fallback de pago y sin retry por cuota.
+- El workflow reusable OIDC/Sigstore es una prueba de identidad/evidencia; no es el entrypoint de trabajo autónomo y no ejecuta la cola.
+
+Conclusión: no hay fallo que corregir ni permiso que habilitar. El siguiente componente que falta es el coordinador trusted de handoff: verificar OIDC/sandbox/policy en servidor, consumir nonce de forma atómica, volver a consultar task/queue/kill switch y crear una sesión de trabajo limitada sin write token. Después se necesita un worker local/efímero que proponga cambios en workspace aislado y entregue preview; el paso de aplicar/commit seguirá separado y requerirá aprobación. Antes de construirlo, definir contrato de ejecución y pruebas de denegación para kill switch, replay, expiración, task blocked, branch mismatch y ausencia de autorización. No crear ni activar ese ejecutor todavía.
+
+La tarea `DEVAGENT-001` permanece blocked; queue disabled. No se han leído secretos ni usado credenciales de escritura. Sin llamadas Gemini, deploy, migraciones remotas, cambios en producción ni coste.
