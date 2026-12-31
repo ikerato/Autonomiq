@@ -1,0 +1,61 @@
+# Trusted Development Agent Handoff Contract
+
+Status: DESIGN ONLY — NOT IMPLEMENTED — NOT AUTHORIZED FOR EXECUTION
+Date: 2026-12-31
+Branch: feature/auth-recovery-test
+
+This document defines the required security boundary between an attested proposal and a short-lived read-only worker session. Existing owner-approval nonce consumption is not a worker session and must never be treated as execution authorization.
+
+## Non-goals
+- No production access, deployment, remote migration, Git write, commit, PR, customer communication or payment.
+- No Gemini/model invocation, worker activation or queue activation.
+- No reuse of owner-approval nonces as handoff credentials.
+- No long-lived credentials in the worker.
+
+## Atomic claim requirements
+A future service-role-only PostgreSQL RPC must create a handoff session and claim exactly one task in one transaction. Fail closed unless:
+1. Global emergency pause is false and queue is enabled.
+2. Exactly one worker slot is available, enforced in PostgreSQL.
+3. Task is pending and matches fixed repository, development branch, proposal and review.
+4. Review has a separately defined explicit execution authorization; awaiting-owner-review alone is not execution permission.
+5. Active owner membership and signed autonomy policy are valid and locked against concurrent revocation.
+6. Persisted OIDC identity and Sigstore attestation are valid, unexpired and bound to repository, branch, workflow, commit and proposal base SHA.
+7. A fresh, unique, unconsumed handoff nonce is bound to owner/session and expires within 120 seconds. It is distinct from the owner-approval nonce.
+8. Path, operation, file count, diff size, runtime, memory and retries fit signed policy.
+9. Workspace identity is session-bound and ephemeral; exact host mount source is checked against a trusted expected workspace path. Destination /workspace alone is insufficient.
+10. No duplicate active/completed handoff exists.
+
+Use a documented deterministic lock order. Create session, claim task and consume handoff nonce atomically. Any failed check rolls back all writes. Return only an opaque session ID and minimum claims.
+
+## Session and lifecycle
+Store opaque session ID, task/review/owner/policy IDs, policy hash, repository/branch/base SHA, workspace ID (not arbitrary host path), worker identity, scope/limits snapshot, timestamps, status, nonce digest and terminal reason. Never store raw nonce or credentials.
+
+States: claimed -> running -> completed|failed|expired|revoked. Terminal states are immutable. Reclaim requires a new session and fresh authorization.
+
+## Emergency pause and revocation
+Check global pause inside the claim transaction. Provide a server-side stop operation that revokes active sessions. Re-check session validity before every operation and completion. Owner/policy revocation, task blocking, review rejection/withdrawal, expiry or emergency pause stops work. Do not rely on process memory or UI flags.
+
+## First worker profile
+Read-only proposal worker: read bounded task/repository snapshot, create patch preview and test report in ephemeral workspace, run allowlisted offline tests with pinned dependencies. No GitHub write token, Supabase service key, production credentials, unrestricted network, host filesystem or arbitrary shell. No apply/commit/PR; those require a separate owner-approved operation and audit record.
+
+## Required tests
+- Disabled queue / emergency pause: deny with zero DB writes.
+- Concurrent claims: exactly one active session.
+- Duplicate request / nonce replay: deny.
+- Expired nonce/session or stale attestation: deny.
+- Concurrent owner/policy revocation: serialize and deny.
+- Blocked/completed/changed task: deny.
+- Rejected/withdrawn/stale/mismatched review: deny.
+- Wrong repo/branch/workflow/base SHA/path/policy hash: deny.
+- Workspace outside trusted ephemeral root, symlink escape, extra RW mount, privileged or network-enabled container: deny.
+- Git write/network/secret access attempt: deny and audit.
+- Kill switch mid-session: next operation denied; session revoked.
+- Cleanup failure: quarantine workspace; never reuse.
+
+## Audit and implementation sequence
+Log actor, session/task/review IDs, policy hash, reason code, timestamps and correlation ID; redact tokens, nonces, customer data and environment values. Update both AUTONOMIQ_MASTER.md and AUTONOMIQ_DEVELOPMENT_AGENT.md for every implementation, test, failure, correction and CI result, citing commit/run identifiers. Never claim a test passed without actual output.
+
+Sequence: (1) verify real schemas/RLS/lock order; (2) add session and nonce ledger migration plus SQL contracts; (3) atomic claim/revoke RPCs and disposable-local concurrency tests; (4) Edge coordinator with server-side evidence verification; (5) session-bound ephemeral workspace and cleanup; (6) read-only worker; (7) isolated CI while worker/queue remain off. Only later consider a synthetic task after separate authorization. No live Gemini or write capability in this phase.
+
+## Verified status
+No handoff/session ledger or atomic claim RPC exists in the inspected branch tree. OIDC/Sigstore intake records proposal reviews; owner-approval nonce protects approval consumption and is not an execution credential. This is a design contract only; no runtime code or migration is implemented by this document.
