@@ -2,7 +2,7 @@
 
 > Documento canónico del proyecto. Actualizar al cerrar cada bloque importante de trabajo.
 > Última actualización: 2026-12-31.
-> Bloque activo: Owner Control Plane — consola privada de solo lectura, revisión de propuestas, CI, plan de tareas y auditoría. CI #1842 (run `52868168121`, código `ca19f6c77de03229277a7802312f63bc5e22591d`) SUCCESS: 3/3 jobs obligatorios; read models CI/tareas/auditoría, UI, Edge tests, navegador, PostgreSQL aislado y smoke TEST correctos. Siguiente paso: read model autenticado de estado runtime del agente y vista de roadmap. Ingesta, cola, writer y workers siguen desactivados.
+> Bloque activo: Owner Control Plane — consola privada de solo lectura, revisión de propuestas, CI, plan de tareas, auditoría y controles del agente. CI #1850 (run `52868853581`, código `ad8620a974cd9f1af8b02bcb2c459b462c6c48a3`) SUCCESS: 3/3 jobs obligatorios; read models CI/tareas/auditoría/controles, UI, Edge tests, navegador, PostgreSQL aislado y smoke TEST correctos. Siguiente paso: vista read-only del roadmap. Ingesta, cola, writer y workers siguen desactivados.
 > Rama de trabajo: `feature/auth-recovery-test` · main permanece en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0` · consultar el HEAD live de GitHub al iniciar cada bloque; el roadmap conserva el último commit de código validado, no el SHA de sus propios commits documentales.
 
 > Repositorio: https://github.com/ikerato/Autonomiq
@@ -16399,3 +16399,14 @@ La UI muestra los eventos usando `textContent` y no incluye acciones de aprobaci
 La rama de trabajo verificada antes de actualizar estos documentos estaba en `ca19f6c77de03229277a7802312f63bc5e22591d`; `main` sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. No se desplegó la función ni la UI, no se ejecutó migración remota, no se habilitó el agente ni se hicieron llamadas de modelo. La auditoría muestra registros existentes; no crea ni modifica registros.
 
 Siguiente bloque seguro: read model de estado runtime del agente, diferenciando workflow/cola/configuración de ejecución real, y vista de roadmap desde la fuente del repositorio. Mantener sin cambios los gates de ejecución.
+
+
+## 2026-12-31 — Owner Control Plane: controles del agente (CI #1850)
+
+Se añadió la acción `agent` para obtener una instantánea de control cruzando cuatro fuentes: configuración de tareas en GitHub, roadmap de GitHub, estado de tareas en `platform_development_tasks` y ledger de políticas en `platform_autonomy_policies`. La consulta está protegida por sesión y membresía activa `platform_owner`; las lecturas DB usan service role solo en servidor. Las fuentes GitHub están fijadas a repo/rama, tienen límites de bytes y timeout, y devuelven SHA-256; las fuentes DB tienen límites y frescura.
+
+El modelo contrasta la configuración de cola/ejecución/escrituras/despliegues/modelos con el invariante de agente único y con el estado de tareas DB. Si hay desajuste, responde `configuration_drift_fail_closed` y `executionAllowed=false`. En el estado coherente actual devuelve `disabled_by_policy`, `modelCallsAllowed=false`, `queueEnabled=false`, `executionAllowed=false`, un agente configurado y un máximo de una llamada concurrente. Muestra solo el recuento de políticas activas, nunca sus IDs ni propietarios. No afirma que haya un worker en ejecución: es un snapshot de controles, no telemetría de proceso residente.
+
+Tests Deno cubren cruce de fuentes, estado bloqueado, ausencia de política activa, frescura, drift y fallo upstream. El contrato UI valida representación read-only. CI #1850 (`52868853581`, código `ad8620a974cd9f1af8b02bcb2c459b462c6c48a3`) terminó SUCCESS con los tres jobs obligatorios. Los jobs opcionales OIDC/Sigstore se omitieron.
+
+No se habilitó agente, cola, worker, modelo ni escritura. No se desplegó la función/UI ni se aplicaron migraciones remotas. La siguiente pieza es una vista de roadmap que presente hitos y dependencias desde el JSON de rama, sin permitir editarlo.
