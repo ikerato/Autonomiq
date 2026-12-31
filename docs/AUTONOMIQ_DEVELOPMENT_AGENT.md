@@ -209,3 +209,15 @@ Cobertura del harness: replay concurrente (exactamente un consumo), owner cruzad
 Commits: `74d195054281548fb46e7028f43635ac766e7aa7`, `c55ec1f2bafecc45d200c791ad42b060e2a537df`, `3f32dc9372e5ba7a7df5caac68a5cc2f7ea8e0d1`, `42195e7fabe03c41cc22a159bc8ad98de1dce55a`, `fa5c9d5884b718e9f22398a5d9778e33d18c16f1`, `f8ada7f79591e497dd32fd4212edebb9d3aaee40`.
 
 CI #1894 (run `52875770176`) se disparó automáticamente por push; no se necesita intervención del usuario para iniciarlo. Smoke AUTONOMIQ-TEST SUCCESS; tests opcionales autenticados Resend/preferencias/Gemini SKIPPED. Static checks y Supabase PostgreSQL local seguían in progress. No marcar migración o concurrencia como PASS hasta que los jobs terminen. Los deploy workflows relacionados quedaron SKIPPED. No tocar producción ni habilitar workers/IA.
+
+
+## Continuidad 2026-12-31 — pgTAP actualizado tras CI #1894
+
+CI #1894 (run `52875770176`) confirmó:
+- Static checks: SUCCESS (incluido bash -n del harness y contrato estático de migración).
+- AUTONOMIQ-TEST smoke: SUCCESS.
+- Supabase local reset y aplicación de la migración atómica: SUCCESS.
+- PostgreSQL concurrency: Stripe, WhatsApp, automation, AI usage y **owner approval nonce** SUCCESS. El harness nuevo probó replay, cross-owner, tarea blocked, review stale, path no permitido y carrera de cambio task→blocked.
+- El job PostgreSQL terminó FAILURE únicamente porque el pgTAP anterior `platform_owner_approval_nonces.test.sql` seguía buscando/llamando a la antigua función de cuatro parámetros que la migración elimina.
+
+Corregido pgTAP para la firma nueva de siete parámetros, con fixture de task/review válida y comprobaciones de privilegios, consumo y replay. Commit `3db46504d168323cbfaab5deb9c0207c2a1eda83`. CI #1895 run `52876070339` se disparó automáticamente y está pendiente. No tocar producción ni aplicar migraciones remotas.
