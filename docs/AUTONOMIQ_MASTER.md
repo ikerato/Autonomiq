@@ -16523,3 +16523,19 @@ Auditoría estática adicional del ciclo: `proposal_ingest_handler.ts` valida fi
 **Hardening pendiente antes de habilitar ejecución:** la elegibilidad de review/tarea se comprueba en el handler antes de llamar a `consume_platform_approval_nonce`, mientras que el RPC SQL consume atómicamente el nonce y la membership, pero no vuelve a comprobar dentro de la misma transacción el estado actual de review/tarea. Esto deja una ventana TOCTOU teórica si esos estados cambiasen entre la lectura del handler y el consumo. Hoy la tarea `DEVAGENT-001` permanece `blocked`, por lo que emisión/consumo se detienen antes del RPC; no se ha habilitado ejecución. Antes de desbloquear tareas o activar el flujo, vincular el consumo atómico a reviewId/taskId y exigir review `awaiting_owner_review`, task `pending` y path autorizado dentro del mismo RPC/transacción, con prueba PostgreSQL de carrera de cambio de estado.
 
 No se modificó código ni SQL en esta auditoría. Sin despliegues, migraciones remotas, cambios de secretos, provisión de owner, activación de worker/cola, llamadas de modelo ni gasto. `main` permanece intacta.
+
+
+## 2026-12-31 — hardening TOCTOU de Owner Approval implementado; CI pendiente
+
+Se implementó una nueva migración local/CI `202612310001_atomic_owner_approval_eligibility.sql`. Sustituye la firma antigua del RPC `consume_platform_approval_nonce` por una que recibe también `review_id`, `task_id` y `path`. Dentro de la misma transacción:
+- bloquea con `FOR SHARE` la membresía activa del propietario para evitar que se revoque durante el consumo;
+- bloquea la tarea y exige estado `pending`, repositorio/rama exactos y path dentro de `allowed_paths`;
+- bloquea la revisión y exige estado `awaiting_owner_review`, task/repository/branch/path y proposal hash exactos;
+- solo entonces consume atómicamente el nonce no expirado y no consumido, vinculado a owner/approval/proposal hash.
+Se elimina la firma antigua de cuatro argumentos para no dejar un camino de consumo menos estricto.
+
+El handler ahora pasa los tres identificadores de scope al RPC. La suite Deno comprueba que esos argumentos se transmiten. El contrato estático de migración exige locks de tarea/revisión, estado pendiente, path permitido, firma antigua eliminada y actualización atómica del nonce. El script PostgreSQL local amplía las pruebas con tarea bloqueada, review stale y carrera real: una transacción bloquea la tarea mientras la cambia a blocked; el consumo concurrente debe esperar, devolver false y dejar el nonce sin consumir. Las fixtures sintéticas se limpian al finalizar.
+
+Commits de implementación y tests: migración inicial `87517b128a3ab27c337a5f1718067393012a7d08`, handler `25275c4bbd339fc4bff6325b1a3a4188df128bbc`, test Deno `c5e90e0102287d01b6b4d3d23def5d3a5726826f`, contrato `495e6d8103056af64a60acb1eadf54045ced1a68`, script PostgreSQL `59d644aa008617601288bb26bd644510b95189c3`, endurecimiento de lock de membership `b23b69660ab9ca359b31fab2228f12cbaa96ff8f`, limpieza de fixtures `bc4205da2e7af888e003808eaadfbde325cf2115` y consistencia del payload al simular review stale `0566c4102ee8a12eae763c6adf01311410b44322`.
+
+**Verificación pendiente:** el conector de GitHub no muestra runs de Actions ni status checks asociados a los commits recientes (incluido `0566c4102ee8a12eae763c6adf01311410b44322`). Por tanto, migración, contrato, Deno y PostgreSQL concurrency no se declaran PASS todavía. Se requiere ejecutar el workflow `AUTONOMIQ branch checks` mediante `workflow_dispatch` en la rama `feature/auth-recovery-test` si GitHub no dispara CI automáticamente para estos commits. No se ha aplicado migración remota ni se ha tocado AUTONOMIQ-TEST/producción. La consola, la cola y el worker siguen apagados; `DEVAGENT-001` permanece blocked.
