@@ -600,3 +600,8 @@ Found that `AUTONOMIQ branch checks` did not include the new endpoint files in i
 ### Final CI adjustment to actually execute endpoint tests
 
 The first workflow update `7498c6f...` added the endpoint test file to `deno check` but not to the explicit `deno test` file list. Run `52992157820` confirmed type-check SUCCESS and the existing suite 56/56 PASS, but the new test had not run. Fixed the `deno test` command in `.github/workflows/autonomiq-checks.yml`, commit `e2c77727fbdf851e739a9284491aa06abc8791f0`, explicitly adding `second_execution_approval_handler_test.ts`. New CI pending. Do not claim the new tests PASS until their output is explicitly observed.
+
+
+### Additional hardening: canonical review revalidation before second approval
+
+Review found that the endpoint checked review columns but did not recompute the full `record_payload` hash. It now reuses `validateStoredReview` from the owner approval handler, exported in commit `3a39fb133522876f6da8f5ce3f364617c1f559d5`; the endpoint also selects `record_payload` and requires full canonical validation before policy/attestation/RPC checks (commit `edeeb175b7dc0a36b3d007ec08aa9a886480e654`). Added a test that signs a valid receipt but supplies an incomplete/tampered review record and requires rejection before policy lookup or RPC invocation (commit `07fd29e9dc14952346230cfaeda9be9254662a5b`). New CI pending; do not mark validated until tests and PostgreSQL finish. Endpoint remains disabled-by-default.
