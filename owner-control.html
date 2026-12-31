@@ -88,7 +88,10 @@ const hashes=[['Proposal SHA-256',p.proposalSha256],['Record SHA-256',p.recordSh
 for(const [label,value] of hashes){const line=document.createElement('div');line.textContent=label+': '+String(value??'unavailable');el('detailHashes').append(line)}
 el('detailCard').scrollIntoView({behavior:'smooth',block:'start'})}catch(error){el('detailMeta').textContent=tr('failed');el('detailDiff').textContent=''}}
 el('language').addEventListener('change',()=>{lang=el('language').value;renderLanguage()});
-el('refresh').addEventListener('click',refresh);\nel('refreshCi').addEventListener('click',refreshCi);\nel('refreshTasks').addEventListener('click',refreshTasks);\nel('refreshAudit').addEventListener('click',refreshAudit);
+el('refresh').addEventListener('click',refresh);
+el('refreshCi').addEventListener('click',refreshCi);
+el('refreshTasks').addEventListener('click',refreshTasks);
+el('refreshAudit').addEventListener('click',refreshAudit);
 renderLanguage();
 await checkSession();
 </script>
