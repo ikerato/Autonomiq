@@ -134,6 +134,7 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: node .github/agent-runner/post-live-oidc-edge-proof.cjs
 
       - name: Preserve non-secret evidence and bundle for audit
