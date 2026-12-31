@@ -16869,3 +16869,14 @@ Se amplió `supabase/functions/_shared/github_actions_oidc_verifier_test.ts` con
 - rechaza `push` bajo expectativa manual.
 Commit: `3080ea1fc058cd0ef36e5c4119dc96c80a64c36c`.
 CI de este commit pendiente de terminar. No se ha ejecutado workflow_dispatch live ni se ha solicitado token OIDC real. No deploy, worker, Supabase remoto ni gasto. 
+
+
+### CI #1955 — strict direct-dispatch verifier unit test validado
+
+Run `52948030444`, SHA de código `3080ea1fc058cd0ef36e5c4119dc96c80a64c36c`: COMPLETED SUCCESS.
+- `static-checks` SUCCESS: nuevo test unitario OIDC direct workflow_dispatch, contratos de runner/seguridad y suites completas.
+- `resend-postgres-isolated` SUCCESS.
+- `deployed-test-smoke` SUCCESS (comprobación live de preferencias skipped; no se modificó AUTONOMIQ-TEST).
+- OIDC live y same-run Sigstore jobs SKIPPED: la identidad real manual aún necesita una ejecución workflow_dispatch.
+
+Auditoría del workflow manual: checkout fijo a feature branch con persist-credentials false; permissions contents read, id-token write y attestations/artifact-metadata write sólo para emitir prueba GitHub; sin contents write, deployments, secretos de Supabase ni worker. Supabase es efímero local y se apaga en always(); token OIDC se borra al final. No hay ejecución de código del agente, sólo una sonda Docker aislada con red none/read-only y ejecuciónAllowed=false. Rama main sigue `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`.
