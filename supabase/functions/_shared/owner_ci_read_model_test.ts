@@ -175,3 +175,101 @@ Deno.test("task read model rejects malformed task definitions and upstream failu
   assert(bad.status === 503 && failed.status === 503,
     "malformed task data and source failures must fail closed");
 });
+
+
+Deno.test("audit read model returns bounded proposal and approval metadata without nonce secrets", async () => {
+  const reviewRows = [{
+    review_id: "REV-TEST-001", task_id: "DEVAGENT-001",
+    repository: "ikerato/Autonomiq", branch: "feature/auth-recovery-test",
+    base_sha: sha, path: "docs/AUTONOMIQ_DEVELOPMENT_AGENT.md",
+    status: "awaiting_owner_review", created_at: "2026-12-31T10:00:00.000Z",
+  }];
+  const approvalRows = [{
+    approval_id: "APR-TEST-001", proposal_sha256: "b".repeat(64),
+    issued_at: "2026-12-31T10:01:00.000Z", expires_at: "2026-12-31T10:06:00.000Z",
+    consumed_at: "2026-12-31T10:02:00.000Z",
+  }];
+  const base = fixture();
+  const deps = {
+    ...base.deps,
+    createAdmin: () => ({
+      from: (table: string) => {
+        const query: any = {
+          select: (_columns: string) => query,
+          eq: (_column: string, _value: unknown) => query,
+          order: (_column: string, _options: unknown) => query,
+          limit: (_count: number) => query,
+          maybeSingle: async () => ({ data: { user_id: ownerId }, error: null }),
+          then: (resolve: (value: unknown) => unknown) => resolve({
+            data: table === "platform_development_proposal_reviews" ? reviewRows : approvalRows,
+            error: null,
+          }),
+        };
+        return query;
+      },
+      rpc: async () => ({ data: false, error: null }),
+    }),
+  };
+  const response = await createOwnerApprovalHandler(deps as any)(request({ action: "audit" }));
+  const body = await response.json();
+  assert(response.status === 200 && body.success === true, "owner can read proposal/approval audit metadata");
+  assert(body.audit.events.length === 3 && body.audit.events[0].type === "approval_consumed",
+    "review, issue and consume events are ordered newest first");
+  assert(body.audit.sources.length === 2 && body.audit.sources.every((source: any) =>
+    source.type === "supabase_table" && source.staleAfterSeconds === 300),
+    "each audit stream declares its database source and freshness");
+  assert(body.audit.events.every((event: any) => event.sourceTable &&
+    event.nonce === undefined && event.nonceSha256 === undefined && event.ownerUserId === undefined),
+    "audit exposes no raw nonce, nonce hash or owner UUID");
+  assert(body.executionAllowed === false && body.sideEffectsPerformed === false,
+    "audit model is strictly read-only");
+});
+
+Deno.test("audit read model fails closed for invalid rows and database errors", async () => {
+  const base = fixture();
+  const invalidDeps = {
+    ...base.deps,
+    createAdmin: () => ({
+      from: (table: string) => {
+        const query: any = {
+          select: (_columns: string) => query,
+          eq: (_column: string, _value: unknown) => query,
+          order: (_column: string, _options: unknown) => query,
+          limit: (_count: number) => query,
+          maybeSingle: async () => ({ data: { user_id: ownerId }, error: null }),
+          then: (resolve: (value: unknown) => unknown) => resolve({
+            data: table === "platform_development_proposal_reviews"
+              ? [{ review_id: "bad", task_id: "DEVAGENT-001", repository: "ikerato/Autonomiq",
+                  branch: "feature/auth-recovery-test", base_sha: sha, path: "docs/ok.md",
+                  status: "awaiting_owner_review", created_at: "2026-12-31T10:00:00Z" }]
+              : [],
+            error: null,
+          }),
+        };
+        return query;
+      },
+      rpc: async () => ({ data: false, error: null }),
+    }),
+  };
+  const bad = await createOwnerApprovalHandler(invalidDeps as any)(request({ action: "audit" }));
+  const errorDeps = {
+    ...base.deps,
+    createAdmin: () => ({
+      from: (_table: string) => {
+        const query: any = {
+          select: (_columns: string) => query,
+          eq: (_column: string, _value: unknown) => query,
+          order: (_column: string, _options: unknown) => query,
+          limit: (_count: number) => query,
+          maybeSingle: async () => ({ data: { user_id: ownerId }, error: null }),
+          then: (resolve: (value: unknown) => unknown) => resolve({ data: null, error: { message: "db unavailable" } }),
+        };
+        return query;
+      },
+      rpc: async () => ({ data: false, error: null }),
+    }),
+  };
+  const unavailable = await createOwnerApprovalHandler(errorDeps as any)(request({ action: "audit" }));
+  assert(bad.status === 503 && unavailable.status === 503,
+    "invalid audit rows and unavailable audit sources must fail closed");
+});
