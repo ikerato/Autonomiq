@@ -438,3 +438,8 @@ La página incluye `noindex,nofollow` y no se enlaza desde `index.html`. Al carg
 Contrato de UI y navegador pasaron en CI #1863 (`52870681981`, código `90cafbe4428691d8e691665e9ab7305092da9da4`), 3/3 jobs obligatorios SUCCESS. La página no está desplegada ni enlazada; el test de navegación asegura que no aparece en la interfaz cliente.
 
 Pendiente: autorización para provisionar identidad `platform_owner`, aplicar migraciones remotas y desplegar en AUTONOMIQ-TEST. No se debe realizar ninguno de esos pasos automáticamente.
+
+
+## Habilitación en AUTONOMIQ-TEST — checklist preparado
+
+La guía `docs/OWNER_CONTROL_PLANE_TEST_DEPLOYMENT_CHECKLIST.md` documenta los prerequisitos y pruebas para una futura habilitación TEST. No se ha ejecutado ninguna acción remota. Pendiente autorización: verificar estado remoto de migraciones, provisionar membresía `platform_owner`, configurar secretos server-side, habilitar flag y desplegar Edge Function/página en AUTONOMIQ-TEST. Producción y `main` quedan fuera de alcance.
