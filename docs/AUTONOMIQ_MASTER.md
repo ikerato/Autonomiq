@@ -16656,3 +16656,14 @@ Se conectaron los nuevos endpoints a `owner-control.html`:
 Commits UI: `322a30b2a9ff569f69742542786fc6ee69fbb6aa`, `5d33fb855ad2d525a82c23dcfca02b1248f436c6`, `6b1c41c241bfa707b9c60c1d828bc0bbdacd2d00`.
 
 CI anterior run `52937039941` falló en el contrato de migración por un grant directo INSERT que seguía presente (corrección confirmada en `b408c16ce4a3a198b23c3036292cf0a6ccbbff9d`); el ledger ahora otorga SELECT directo a service_role y deja escritura solo al RPC SECURITY DEFINER. El contrato de migración fue ajustado y se ejecuta en el siguiente CI. No declarar PASS aún.
+
+
+## 2026-12-31 — integración de decisiones en auditoría y prueba de regresión
+
+CI run `52937403418` sobre el commit `6b1c41c241bfa707b9c60c1d828bc0bbdacd2d00`:
+- Static checks, contrato de migración, contrato UI, contratos OIDC y shell syntax: SUCCESS.
+- Edge Function security unit tests: 346 passed, 1 failed. El único fallo fue el test preexistente `audit read model returns bounded proposal and approval metadata without nonce secrets`, cuyo fixture devolvía filas de approvals para la nueva consulta de decision ledger; el handler ahora exige y valida un tercer stream de auditoría.
+- Smoke AUTONOMIQ-TEST: SUCCESS.
+- PostgreSQL local seguía ejecutándose; no marcar aún.
+
+Se actualizó `owner_ci_read_model_test.ts` con un evento de decisión sintético y se ajustó el orden temporal y la fuente adicional esperada (3 streams: reviews, approvals, decisions). Commit `903fb9a56759d3e42f8ecab591c0cd0a66e018bf`. CI nuevo run `52937628617` queued.
