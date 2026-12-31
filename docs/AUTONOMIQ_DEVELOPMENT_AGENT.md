@@ -309,3 +309,12 @@ Las acciones inspect/reject/withdraw ahora aceptan tasks pending o blocked; issu
 CI #1914 (run `52937628617`, commit `903fb9a...`) terminó SUCCESS en static-checks, deployed-test-smoke y resend-postgres-isolated. Supabase local aplicó la migración de decisions; ambos pgTAP relevantes (decisions y owner approval nonces) pasaron, nonce concurrency pasó y PostgreSQL informó All tests successful. Browser/Edge tests/typecheck/migration contract SUCCESS.
 
 Run `52938005907` (commit `da201612...`) confirma static-checks/browser/Edge tests y migraciones locales SUCCESS; 25 tests owner approval pasan incluyendo decisión sobre task blocked. El job PostgreSQL aún ejecutaba otras suites. Run `52938037752` (commit `a33c9e7...`) también tiene Edge tests, migration contract y browser validation SUCCESS; DB pendiente. Esperar CI más reciente para cerrar.
+
+
+## Continuidad 2026-12-31 — CI #1919 SUCCESS
+
+CI #1919 (run `52938037752`, commit `a33c9e7fb88f2776c950f6f947a0f336e299643f`) terminó SUCCESS en static-checks, deployed-test-smoke y resend-postgres-isolated. Static/browser/AI Manager/Owner Control Plane contracts SUCCESS; Edge Function tests SUCCESS (incluye 25 owner approval tests y el caso de cierre de propuesta con task blocked); migraciones locales y nonce concurrency/isolation SUCCESS. CI #1914 había confirmado pgTAP de `platform_development_proposal_decisions.test.sql` y `platform_owner_approval_nonces.test.sql` con All tests successful.
+
+OIDC/Sigstore opcionales SKIPPED; deploy workflows email/Resend SKIPPED. main HEAD comprobado sin cambio: `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. Sin remote migrations/deploy/secrets/model calls/worker activation/spend.
+
+Pendiente de este sub-bloque: definir retención/archivado de nonces con replay protection persistente. No ejecutar limpieza todavía.
