@@ -246,3 +246,14 @@ La tabla `platform_development_proposal_reviews` es append-only (service_role SE
 No se encontró job/función de retención para `platform_agent_ingest_nonces` ni `platform_approval_nonces`. No borrar registros sin definir políticas diferenciadas de retención/replay.
 
 Próximo bloque seguro: proponer lifecycle append-only de decisión/retiro separado del payload firmado; integrar list/inspect/audit y pruebas. Después especificar retención y limpieza segura con protección contra replay. No dar UPDATE directo, no mutar el payload firmado y no habilitar ejecución. Sin cambios de código en este bloque.
+
+
+## 2026-12-31 — diseño acordado para cierre de propuestas
+
+Diseño append-only: review original y su payload firmado permanecen inmutables. Se añadirá ledger independiente de decisiones terminales (rejected/withdrawn), unique(review_id), owner activo, motivo acotado y timestamp. RPC service_role-only validará/lockeará membership, task y review, y registrará la decisión una sola vez. No cambiará task, GitHub ni ejecutará código.
+
+Owner handler tendrá acciones estrictas reject/withdraw; list/inspect/audit mostrarán estado efectivo combinando review original + decision ledger. El RPC de consumo de nonce comprobará ausencia de decisión terminal de forma atómica, para impedir consumir aprobaciones ya emitidas tras un rechazo/retirada. Stale se derivará de task/base/blob desactualizados, no se escribirá sobre el payload firmado.
+
+No borrar nonces todavía: ingesta requiere replay protection duradera; approvals requieren tombstone/deduplicación persistente si se archivan. No fijar retención ni limpiar hasta tener tests de replay tras archivo.
+
+Orden: migración + SQL tests; guard atómico consume; handler y Deno tests; UI; después retención. Feature branch y Supabase local/CI solamente. No deploy, secretos, producción, IA ni workers.
