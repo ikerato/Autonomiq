@@ -16474,3 +16474,12 @@ Se añadió una prueba Deno a `supabase/functions/_shared/owner_approval_handler
 
 
 **Actualización CI del test de autorización:** GitHub ya ha creado el run `52872657802` para el commit `ef4842c3a23a908f1f32aaca656eb47a8bf89b51`. Está en progreso. `static-checks` todavía no ha llegado a `Run Edge Function security unit tests`, por lo que la nueva prueba de siete read models aún no tiene resultado. Los workflows de despliegue Resend a AUTONOMIQ-TEST aparecen `skipped`; no se ha desplegado nada.
+
+
+## 2026-12-31 — Owner Control Plane: sesión expirada/revocada en todos los read models
+
+El run `52872657802`, asociado al commit `ef4842c3a23a908f1f32aaca656eb47a8bf89b51`, terminó con los jobs principales en SUCCESS: `static-checks` (incluido `Run Edge Function security unit tests`), `resend-postgres-isolated` y `deployed-test-smoke`. Queda validada la prueba que bloquea los siete read models ante una membresía `platform_owner` inexistente/inactiva. Los jobs opcionales OIDC/Sigstore quedaron `skipped`; los despliegues Resend a AUTONOMIQ-TEST también `skipped`.
+
+Siguiente cobertura añadida en `supabase/functions/_shared/owner_approval_handler_test.ts`: una sesión bearer expirada/revocada simulada mediante error de `auth.getUser()` debe devolver 401 para `list`, `inspect`, `ci`, `tasks`, `audit`, `agent` y `roadmap`, sin siquiera consultar `platform_memberships`. Commit `5d65f09ee8dba48f32228f4fddb7035bdb9958bf`. **CI de este nuevo test pendiente**; no marcarlo PASS hasta que el workflow ejecute la suite Deno.
+
+Sin despliegues, migraciones remotas, cambios de secretos, llamadas a modelos, activación de workers ni gasto. `main` no se ha modificado.
