@@ -325,3 +325,8 @@ Pendiente de este sub-bloque: definir retención/archivado de nonces con replay 
 La auditoría detectó INSERT/UPDATE directos innecesarios de service_role en `platform_approval_nonces`. Nueva migración `202612310003_restrict_approval_nonce_ledger_writes.sql` revoca todos los permisos y restaura solo SELECT a service_role. Los RPCs SECURITY DEFINER de issue/consume son las únicas vías de escritura. Sin purge automático: se retienen hashes de nonce y metadatos mínimos como replay tombstones; no se almacena nonce crudo. No cambiar retención sin revisar replay y autorizar.
 
 Commits: migration `5b53a2642e89d66d5605013365317baf9f0bdcb7`, pgTAP `a478cfb9345d1f644053cf8e99c43819afd4aa7f` (30 assertions), contract `3d2cc2d52b2d4332a5ee58cbda4b807f8a4cb394`. CI de estos cambios aún pendiente.
+
+
+## Continuidad 2026-12-31 — verificación de nonce RPC-only
+
+Run `52938997535` (commit `a478cfb9345d1f644053cf8e99c43819afd4aa7f`) terminó SUCCESS en static, browser, Edge tests, smoke y PostgreSQL aislado; nonce pgTAP (30 assertions) y DB `All tests successful`. La revisión del contrato añadió assertions de grants y requirió dos correcciones de regex (commits `ebd9646b4a1c8f27aefe9ba08a103650bab95cc5`, `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`). Run `52939443355`: contrato owner nonce, contratos estáticos, Edge tests, type-check y smoke SUCCESS; browser y DB aún en ejecución. No marcar el commit final como completo hasta cierre.
