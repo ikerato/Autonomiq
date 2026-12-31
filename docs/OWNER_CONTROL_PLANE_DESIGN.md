@@ -420,3 +420,12 @@ La acción `agent` cruza cuatro fuentes: task-plan JSON y roadmap JSON de la ram
 Se contrastan los flags de cola, ejecución, llamadas de modelo, escrituras y despliegues con el invariante de un agente/una llamada concurrente y el estado de tarea DB. Cualquier divergencia produce `configuration_drift_fail_closed` y ejecución false. El estado coherente produce `disabled_by_policy`; el modelo no afirma que exista un proceso worker activo, solo expone controles declarados y filas de tarea. La vista usa `textContent` y no ofrece acciones de activación.
 
 Tests Deno de cruce de fuentes y fail-closed, contrato de UI, validación de navegador, PostgreSQL aislado y smoke TEST pasaron en CI #1850 (`52868853581`, código `ad8620a974cd9f1af8b02bcb2c459b462c6c48a3`), 3/3 jobs obligatorios SUCCESS. No hubo despliegue ni migración remota.
+
+
+## Read model de roadmap — validado en CI #1858 (2026-12-31)
+
+La acción `roadmap` lee el JSON del roadmap desde la rama fijada, con timeout y límite de bytes, y valida repo/rama/entorno, campos de control, SHA y estado/dependencias de fases. Devuelve solo una proyección acotada: metadatos de proyecto, fases con estado/dependencias/gates/notas, siguiente paso seguro y controles seleccionados. Incluye digest SHA-256, fuente, timestamp y frescura. No expone el historial completo de CI ni permite editar el JSON.
+
+La UI muestra la vista con `textContent`; no existen acciones de edición ni ejecución. Tests Deno, contrato UI, validación de navegador, PostgreSQL aislado y smoke TEST pasaron en CI #1858 (`52869476365`, código `5160293f9633523a9a8779bfc2284ee4dab059a8`), 3/3 jobs obligatorios SUCCESS. Todos los read models previstos (CI, task plan, audit, agent controls y roadmap) están implementados en la rama y cubiertos por CI.
+
+Pendiente antes de uso real: revisar autenticación/navegación privada y decidir owner provisioning, migraciones remotas y despliegue. La consola no está desplegada; no hay ejecución habilitada.
