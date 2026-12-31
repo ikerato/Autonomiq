@@ -16692,3 +16692,19 @@ Commits: `91921938473d9cfc333d0507c8a347bb7f8bd796`, `da201612256324a3290c6ba8c6
 CI #1914 (run `52937628617`, commit `903fb9a56759d3e42f8ecab591c0cd0a66e018bf)) completó los tres jobs obligatorios SUCCESS: static-checks, deployed-test-smoke, resend-postgres-isolated. En PostgreSQL local se aplicó `202612310002_platform_development_proposal_decisions.sql`; pgTAP `platform_development_proposal_decisions.test.sql` y `platform_owner_approval_nonces.test.sql` pasaron; el harness de concurrencia de nonce pasó; suite DB terminó `All tests successful`. Deno/Edge tests, type-check, migration contract y browser validation pasaron. Gemini real, OIDC y Sigstore opcionales quedaron SKIPPED.
 
 Run posterior `52938005907` (commit `da201612...`) ya confirma static-checks SUCCESS, Edge Function unit tests SUCCESS (25 tests de owner approval, incluidos blocked task decision), browser validation SUCCESS y migraciones locales SUCCESS; el job PostgreSQL continuaba con otras suites de concurrencia. Run `52938037752` (commit `a33c9e7...`) también pasó Edge tests, migration contract y browser validation; PostgreSQL local seguía ejecutándose. No declarar el commit más reciente completamente validado hasta el cierre de su job DB.
+
+
+## 2026-12-31 — CI #1919 cerrado: lifecycle de propuestas verificado
+
+CI #1919, run `52938037752`, commit de código `a33c9e7fb88f2776c950f6f947a0f336e299643f`, terminó con los tres jobs obligatorios SUCCESS:
+- `static-checks`: SUCCESS; contratos de owner approval, decision ledger, UI, browser validation y AI Manager.
+- `deployed-test-smoke`: SUCCESS.
+- `resend-postgres-isolated`: SUCCESS; migraciones locales aplicadas, nonce concurrency/isolation checks SUCCESS.
+- Edge Function security tests: SUCCESS (25 tests de owner approval, incluidos reject/withdraw de tareas blocked).
+- pgTAP de decisión y nonce ya verificados SUCCESS en CI #1914 (run `52937628617`); CI #1919 también pasó el harness de concurrencia y migraciones locales.
+- OIDC/Sigstore opcionales: SKIPPED.
+- Workflows de deploy email/Resend asociados a los pushes: SKIPPED. Sin despliegues.
+
+La rama main se volvió a consultar: HEAD sigue en `2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`. No se aplicaron migraciones remotas, no se desplegaron Edge Functions, no se habilitó el worker, no se invocó Gemini y no hubo gasto.
+
+Estado de lifecycle: ledger append-only, reject/withdraw en UI y handler, bloqueo atómico de consume después de decisión, tareas blocked pueden cerrarse pero no aprobarse. Retención/limpieza de nonces sigue pendiente de diseño y pruebas; no borrar registros.
