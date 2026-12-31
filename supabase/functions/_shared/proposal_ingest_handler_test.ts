@@ -139,7 +139,7 @@ Deno.test("agent proposal ingestion enforces an inclusive 60-second timestamp wi
   ));
   const boundary = fixture();
   const accepted = await createProposalIngestHandler(boundary.deps as any)(await signedRequest(
-    { record: await makeRecord() }, { timestamp: String(now / 1000 + 60), nonce: "g".repeat(64) },
+    { record: await makeRecord() }, { timestamp: String(now / 1000 + 60), nonce: "7".repeat(64) },
   ));
   assert(rejected.status === 401 && tooFarFuture.calls.length === 0,
     "timestamps more than 60 seconds in the future must be rejected before database access");
