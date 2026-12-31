@@ -16750,3 +16750,21 @@ Run `52939443355`, commit `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`: los tres j
 - Deploy workflows Resend/email SKIPPED; sin despliegues.
 
 La migración `202612310003` queda validada en CI: service_role solo tiene SELECT directo sobre `platform_approval_nonces`; INSERT/UPDATE/DELETE denegados; RPCs SECURITY DEFINER conservan emisión/consumo funcionales. Se mantienen los tombstones hash sin purga automática.
+
+
+## 2026-12-31 — replay hardening de ingesta HMAC/OIDC (CI #1935 SUCCESS)
+
+Auditoría del flujo de entrada detectó que un conflicto de propuesta duplicada podía lanzar `unique_violation` dentro del bloque EXCEPTION y revertir también el nonce HMAC o la attestation OIDC insertada en la misma transacción. Aunque la review no se duplicaba, el identificador de replay podía quedar reutilizable para otro payload autenticado.
+
+Corrección:
+- `202612290004_platform_agent_proposal_ingest.sql`: la inserción de review usa `ON CONFLICT DO NOTHING RETURNING review_id`; devuelve false si la review ya existe, pero conserva el nonce recién consumido. Los errores de constraints/allowlist continúan haciendo rollback del nonce.
+- `202612290007_platform_oidc_proposal_ingest.sql`: mismo patrón para review OIDC; una JTI/run verificada queda registrada aunque la review sea duplicada. No se crea una segunda review.
+- pgTAP HMAC: 14 assertions; prueba replay del nonce original, nueva nonce sobre review duplicada (se consume), rechazo de path no autorizado y persistencia de una sola review.
+- pgTAP OIDC: 27 assertions; prueba JTI replay, run-attempt replay, identidad/policy, primera review y duplicate review con segunda JTI que queda consumida. Los ledger counts se verifican bajo el rol de test con permisos correctos.
+- Contrato estático verifica el comportamiento en ambas funciones.
+
+Commits de código/tests/contratos: `d1e9eb51e4a18534de0962a2c21702d043b47884`, `3f390f2f23327a9eec13091d439427f8739ff64e`, `70ad851332f78da44fb26050ef99851e6beb4c37`, `7ab504c5de0753a21193947a05145cd66bf400e0`, `e2f99087126de9476a13caf1b3b79d1d2196c064`, `2cb3ba7ad3c75fa277a982db7ec40602a34733a9`, `36289a3f6a38ac756c7d32a5dfa42e929a78e462`, `dac75726cc437163061c4ae9076fdc9b94d60bc3`, `db04e51a08269af81d34794a0c9df08ccdfb76e6`, `872209473a95ff2c22db12fba8f99015c75e6095`, `fd19ae63379d570e41dbdd11efeda4d8d0e653ce`, `9329b48a6292ee57d437e8a89b1ccf89524bbc89`.
+
+CI #1935, run `52941435879`, commit `9329b48a6292ee57d437e8a89b1ccf89524bbc89`: SUCCESS. Jobs static-checks, deployed-test-smoke y resend-postgres-isolated terminaron SUCCESS. PostgreSQL local aplicó migraciones; pgTAP completo 24 archivos / 507 assertions PASS; nonce concurrency/isolation PASS; Stripe webhook concurrency/recovery PASS; WhatsApp, automation, AI usage y Resend/Auth/RLS PASS. Edge Function tests/type-check, migration contracts y browser/AI Manager PASS. OIDC/Sigstore opcionales SKIPPED. Deploy workflows Resend/email SKIPPED; sin deploy.
+
+El ledger HMAC conserva nonces aleatorios y el ledger OIDC conserva JTI/run attestation como tombstones; no hay purga automática. No definir retención ni borrar registros hasta diseñar y probar el fin de ventana de replay y la unicidad persistente de run/JTI. La rama main permanece intacta (`2cdcaa15d6a18c5ba29013d7f9d86d929895aea0`). No se aplicaron migraciones remotas ni se activó worker/IA.
