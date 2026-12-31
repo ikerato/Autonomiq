@@ -85,7 +85,7 @@ async function makeReviewRow(value = proposal, proposalSha256 = "3ebc7b04c380df2
     status: "awaiting_owner_review", record_payload: reorderObjectKeys(record),
   };
 }
-async function fixture(options: { enabled?: boolean; user?: boolean; authError?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
+async function fixture(options: { enabled?: boolean; user?: boolean; authError?: boolean; memberError?: boolean; member?: boolean; task?: boolean; issue?: boolean; consume?: boolean; review?: boolean; invalidReview?: boolean; env?: Record<string,string> } = {}) {
   const values = { ...baseEnv, ...(options.env ?? {}) };
   if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
   const calls: string[] = [];
@@ -104,7 +104,7 @@ async function fixture(options: { enabled?: boolean; user?: boolean; authError?:
         select(columns: string) { calls.push("select:" + table + ":" + columns); return this; },
         eq() { return this; },
         maybeSingle: async () => table === "platform_memberships"
-          ? { data: options.member === false ? null : { user_id: ownerId }, error: null }
+          ? { data: options.member === false ? null : { user_id: ownerId }, error: options.memberError ? new Error("membership lookup unavailable") : null }
           : table === "platform_development_proposal_reviews"
             ? { data: options.review === false ? null : reviewData, error: null }
             : { data: options.task === false ? { task_id: proposal.taskId, status: "blocked",
@@ -153,6 +153,24 @@ Deno.test("platform owner authorization blocks every private read model when the
     const response = await createOwnerApprovalHandler(f.deps as any)(request(body));
     assert(response.status === 401, String(body.action) + " must reject an expired or revoked bearer session");
     assert(f.calls.length === 0, String(body.action) + " must not access membership or private data after authentication failure");
+  }
+});
+Deno.test("platform owner authorization fails closed when membership lookup errors for every private read model", async () => {
+  const actions: Record<string, unknown>[] = [
+    { action: "list" },
+    { action: "inspect", reviewId: "REV-AGENT-001" },
+    { action: "ci" },
+    { action: "tasks" },
+    { action: "audit" },
+    { action: "agent" },
+    { action: "roadmap" },
+  ];
+  for (const body of actions) {
+    const f = await fixture({ memberError: true });
+    const response = await createOwnerApprovalHandler(f.deps as any)(request(body));
+    assert(response.status === 403, String(body.action) + " must fail closed when owner membership cannot be verified");
+    assert(f.calls.length === 1 && f.calls[0].startsWith("select:platform_memberships:"),
+      String(body.action) + " must not access private data when membership lookup errors");
   }
 });
 Deno.test("platform owner approval rejects a non-member before signing or issuance", async () => {
