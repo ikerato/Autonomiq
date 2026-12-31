@@ -17174,3 +17174,8 @@ La corrección de variables resolvió el primer fallo: CI muestra policy activa 
 ### Diagnóstico de precondiciones: corrección de consulta JSON (31-12-2026)
 
 La CI `53006689306` volvió a ejecutar Supabase local y superó rollback; la prueba falló antes de invocar la RPC positiva porque la consulta diagnóstica comparaba JSONB con un literal escapado incorrectamente (`invalid input syntax for type json`). No es un fallo de la autorización. Se sustituyó la comparación por comprobaciones de elementos `->>0/1/2` de arrays JSONB, commit `931485482f3461ef1f886b6df2446d9e184f2801`. La próxima CI podrá alcanzar las comprobaciones y la RPC real. Mantener el estado pendiente hasta resultado.
+
+
+### Diagnóstico de autorización positiva: precisión de allowed_paths (31-12-2026)
+
+CI `53007293250` superó static checks, smoke y rollback, y registró policy/attestation válidas. La consulta diagnóstica mostró `task_ok=false`, pero se comprobó que la propia consulta comparaba el path completo con el prefijo `tests/` por igualdad, no por prefijo; por tanto ese indicador era incorrecto y NO demuestra un fallo de la task. Se corrigió para aplicar la misma semántica de prefijo que la RPC en commit `7a0d9030134288e31b4ffc2464fcc9ee086dbd4e`. La RPC positiva seguía devolviendo NULL; queda pendiente la próxima ejecución con diagnóstico corregido para aislar la condición real. No modificar SQL aún.
