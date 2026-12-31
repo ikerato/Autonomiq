@@ -250,8 +250,8 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       return respond({ error: "Authentication required" }, 401);
     }
     const body = await readBody(request);
-    if (!body || !["list", "inspect", "issue", "consume", "ci"].includes(String(body.action)) ||
-        (["list", "ci"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
+    if (!body || !["list", "inspect", "issue", "consume", "ci", "tasks"].includes(String(body.action)) ||
+        (["list", "ci", "tasks"].includes(String(body.action)) && (Object.keys(body).length !== 1)) ||
         (!["list", "ci"].includes(String(body.action)) && (typeof body.reviewId !== "string" ||
           !/^REV-[A-Z0-9-]{3,48}$/.test(body.reviewId))) ||
         (["inspect", "issue"].includes(String(body.action)) && (Object.keys(body).length !== 2 ||
@@ -341,6 +341,77 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
           ci: {
             repository: REPOSITORY, branch: BRANCH, runs,
             source: { type: "github_actions_api", url: sourceUrl, fetchedAt, staleAfterSeconds: 900 },
+          },
+          executionAllowed: false, sideEffectsPerformed: false,
+        });
+      }
+
+      if (body.action === "tasks") {
+        const sourceUrl = "https://raw.githubusercontent.com/" + REPOSITORY + "/" +
+          BRANCH + "/.github/autonomiq-development-tasks.json";
+        const fetchImpl = deps.fetchImpl ?? fetch;
+        const upstream = await fetchImpl(sourceUrl, {
+          method: "GET",
+          headers: { Accept: "application/json", "User-Agent": "AUTONOMIQ-Owner-Control-Plane" },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!upstream.ok || !upstream.body) {
+          return respond({ error: "Development task source is temporarily unavailable" }, 503);
+        }
+        const reader = upstream.body.getReader();
+        const chunks: Uint8Array[] = [];
+        let total = 0;
+        try {
+          while (true) {
+            const part = await reader.read();
+            if (part.done) break;
+            total += part.value.byteLength;
+            if (total > 16384) { await reader.cancel(); return respond({ error: "Development task source exceeded the limit" }, 503); }
+            chunks.push(part.value);
+          }
+        } finally { reader.releaseLock(); }
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        let payload: any;
+        try { payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
+        catch { return respond({ error: "Development task source was invalid" }, 503); }
+        if (!payload || payload.version !== 1 || payload.branch !== BRANCH ||
+            typeof payload.enabled !== "boolean" || payload.maxTasksPerRun !== 1 ||
+            !Array.isArray(payload.tasks) || payload.tasks.length > 50) {
+          return respond({ error: "Development task source failed validation" }, 503);
+        }
+        const tasks = payload.tasks.map((task: any) => {
+          if (!task || typeof task.id !== "string" || !/^DEVAGENT-[A-Z0-9-]{1,48}$/.test(task.id) ||
+              typeof task.title !== "string" || task.title.length < 1 || task.title.length > 200 ||
+              !["pending", "blocked", "completed", "cancelled"].includes(task.status) ||
+              typeof task.validationProfile !== "string" || task.validationProfile.length > 80 ||
+              !Array.isArray(task.allowedPaths) || task.allowedPaths.length > 20 ||
+              task.allowedPaths.some((path: unknown) => typeof path !== "string" || path.length > 300 ||
+                path.includes("..") || path.startsWith("/") || path.includes("\\") ||
+                !/^(?:\.github|docs|tests|scripts\/development-agent)\/[A-Za-z0-9._/-]+\/?$/.test(path)) ||
+              !Array.isArray(task.dependencies) || task.dependencies.length > 20 ||
+              task.dependencies.some((id: unknown) => typeof id !== "string" || !/^DEVAGENT-[A-Z0-9-]{1,48}$/.test(id))) {
+            return null;
+          }
+          return {
+            id: task.id, title: task.title, status: task.status,
+            validationProfile: task.validationProfile,
+            allowedPaths: task.allowedPaths, dependencies: task.dependencies,
+          };
+        });
+        if (tasks.some((task: any) => task === null)) {
+          return respond({ error: "Development task source contained an invalid task" }, 503);
+        }
+        const fetchedAt = (deps.now ?? Date.now)();
+        const sourceDigest = hex(new Uint8Array(await cryptoImpl.subtle.digest("SHA-256", bytes)));
+        return respond({
+          success: true,
+          taskPlan: {
+            enabled: payload.enabled, branch: payload.branch,
+            maxTasksPerRun: payload.maxTasksPerRun, tasks,
+            source: { type: "github_raw_content", url: sourceUrl, fetchedAt,
+              staleAfterSeconds: 900, sha256: sourceDigest },
           },
           executionAllowed: false, sideEffectsPerformed: false,
         });
