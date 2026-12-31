@@ -6,16 +6,18 @@ const require = createRequire(import.meta.url);
 const { createSandboxPreStartEvidence } = require("../../scripts/development-agent/sandbox_host_coordinator.cjs");
 const { canonical } = require("../../scripts/development-agent/sandbox_evidence_envelope.cjs");
 
-const EXPECTED = {
+const EXPECTED_BASE = {
   audience: "autonomiq-development-agent",
   repository: "ikerato/Autonomiq",
   repositoryId: "1503359773",
   repositoryOwnerId: "371124626",
   ref: "refs/heads/feature/auth-recovery-test",
-  workflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-checks.yml@refs/heads/feature/auth-recovery-test",
-  jobWorkflowRef: "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test",
-  eventName: "push" as const,
 } as const;
+
+const CHECKS_WORKFLOW_REF =
+  "ikerato/Autonomiq/.github/workflows/autonomiq-checks.yml@refs/heads/feature/auth-recovery-test";
+const AGENT_WORKFLOW_REF =
+  "ikerato/Autonomiq/.github/workflows/autonomiq-development-agent.yml@refs/heads/feature/auth-recovery-test";
 
 function required(name: string): string {
   const value = Deno.env.get(name);
@@ -70,17 +72,26 @@ async function main() {
   const runAttempt = required("GITHUB_RUN_ATTEMPT");
   const runnerTemp = required("RUNNER_TEMP");
   const imageRef = required("AUTONOMIQ_SANDBOX_IMAGE");
-  if (repository !== EXPECTED.repository || ref !== EXPECTED.ref || eventName !== "push" ||
+  if (repository !== EXPECTED_BASE.repository || ref !== EXPECTED_BASE.ref ||
+      (eventName !== "push" && eventName !== "workflow_dispatch") ||
       !/^[a-f0-9]{40}$/.test(sha) || !/^\d+$/.test(runId) || !/^[1-9]\d{0,3}$/.test(runAttempt)) {
     throw new Error("live_sandbox_workflow_context_not_allowed");
   }
 
+  // Push is a reusable call from autonomiq-checks.yml. Manual dispatch runs
+  // this workflow directly and must not carry reusable-workflow claims.
+  const expected = eventName === "push"
+    ? { ...EXPECTED_BASE, sha, workflowRef: CHECKS_WORKFLOW_REF, jobWorkflowRef: AGENT_WORKFLOW_REF, eventName: "push" as const }
+    : { ...EXPECTED_BASE, sha, workflowRef: AGENT_WORKFLOW_REF, eventName: "workflow_dispatch" as const };
+
   const token = await requestOidcToken();
-  const oidc = await verifyGitHubActionsOidcToken(token, { ...EXPECTED, sha });
+  const oidc = await verifyGitHubActionsOidcToken(token, expected);
   if (!oidc.verified || !oidc.identity) throw new Error("live_oidc_identity_rejected:" + String(oidc.reason));
   const identity = oidc.identity;
   if (identity.runId !== runId || identity.runAttempt !== runAttempt ||
-      identity.workflowRef !== EXPECTED.workflowRef || identity.jobWorkflowRef !== EXPECTED.jobWorkflowRef || identity.eventName !== "push") {
+      identity.workflowRef !== expected.workflowRef ||
+      identity.jobWorkflowRef !== ("jobWorkflowRef" in expected ? expected.jobWorkflowRef : undefined) ||
+      identity.eventName !== eventName) {
     throw new Error("live_oidc_run_context_mismatch");
   }
 
