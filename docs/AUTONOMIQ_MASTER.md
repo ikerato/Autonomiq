@@ -16962,3 +16962,15 @@ No se ha creado RPC/handler ni ejecutado migración. No hay prueba de claim/hand
 ### Contrato Trusted Handoff documentado — 31-12-2026
 
 Se creó `docs/DEVELOPMENT_AGENT_HANDOFF_CONTRACT.md` en el commit `fb78221d88d095257388cc209e4d0290709f5776`. Es un contrato de diseño, NO implementación ni autorización de ejecución. Define reclamación atómica de una única tarea, ledger de sesión y nonce de handoff distinto del nonce de aprobación, comprobaciones de owner/policy/OIDC/Sigstore/task/review, kill switch transaccional, workspace efímero ligado a sesión y perfil inicial read-only. Incluye pruebas negativas y de concurrencia requeridas y secuencia de implementación. No se creó migración ni código runtime. Se mantiene la regla de actualizar este Master y `AUTONOMIQ_DEVELOPMENT_AGENT.md` en cada cambio, fallo, corrección y resultado CI, con SHA/run verificables. Cola apagada, DEVAGENT-001 blocked, Gemini y writer desactivados; main intacta; sin despliegue, migración remota ni coste.
+
+
+### Handoff ledger — primera base de datos fail-closed (31-12-2026)
+
+Implementación inicial en la rama feature:
+- Migración `supabase/migrations/202612310004_platform_development_agent_handoff_ledger.sql`, commit inicial `e3ec77aeecd010fac14b3322311051f59b41cf15`, endurecida después en `878e574fd21ab6158f793cea3030c5d696355292`.
+- Añade control global singleton con `queue_enabled=false`, `emergency_paused=true`, `max_active_sessions=1`; ledger de sesiones ligado a task/review/owner/policy/attestation, workspace ID efímero, digest de nonce, scope y expiración; ledger de eventos append-only.
+- RLS activado y sin privilegios directos para public/anon/authenticated/service_role; la intención es que sólo RPCs `SECURITY DEFINER` muy acotadas gestionen el ledger. Aún no se ha creado ninguna RPC para reclamar/crear sesiones ni para modificar el control.
+- Índice único parcial sobre constante impone máximo global de una sesión active (`claimed|running`); índice por task impide una segunda sesión active/completed para la misma tarea. Corrección registrada en `878e574...` antes de declarar tests.
+- Test pgTAP `supabase/tests/platform_development_agent_handoff_ledger.test.sql`, commit `7eae7ed4e0967496b563f016d03218b4f633cb07`, comprueba existencia, estado inicial fail-closed, límite de concurrencia, RLS y privilegios. Todavía NO ejecutado; requiere CI local.
+
+Este bloque es sólo la base de esquema. No permite iniciar tareas, no hay función de claim ni worker, no se ha habilitado cola ni modificado `DEVAGENT-001`. La siguiente fase es diseñar RPCs transaccionales de autorización/claim/revoke y tests de concurrencia, expiración, task/review stale, policy/owner revocation y kill switch. No aplicar migración remota ni activar ejecución.
