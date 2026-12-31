@@ -422,7 +422,7 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
       }
 
       if (body.action === "audit") {
-        const [reviewResult, approvalResult] = await Promise.all([
+        const [reviewResult, approvalResult, decisionResult] = await Promise.all([
           admin.from("platform_development_proposal_reviews")
             .select("review_id, task_id, repository, branch, base_sha, path, status, created_at")
             .eq("repository", REPOSITORY).eq("branch", BRANCH)
@@ -431,9 +431,13 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
             .select("approval_id, proposal_sha256, issued_at, expires_at, consumed_at")
             .eq("owner_user_id", ownerId)
             .order("issued_at", { ascending: false }).limit(25),
+          admin.from("platform_development_proposal_review_decisions")
+            .select("review_id, decision, reason, decided_at")
+            .order("decided_at", { ascending: false }).limit(25),
         ]);
-        if (reviewResult.error || approvalResult.error ||
-            !Array.isArray(reviewResult.data) || !Array.isArray(approvalResult.data)) {
+        if (reviewResult.error || approvalResult.error || decisionResult.error ||
+            !Array.isArray(reviewResult.data) || !Array.isArray(approvalResult.data) ||
+            !Array.isArray(decisionResult.data)) {
           return respond({ error: "Owner audit sources are temporarily unavailable" }, 503);
         }
         const events: Record<string, unknown>[] = [];
@@ -451,6 +455,19 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
             type: "proposal_review", id: row.review_id, taskId: row.task_id,
             status: row.status, path: row.path, baseSha: row.base_sha,
             occurredAt: row.created_at, sourceTable: "platform_development_proposal_reviews",
+          });
+        }
+        for (const row of decisionResult.data) {
+          if (!row || typeof row.review_id !== "string" || !/^REV-[A-Z0-9-]{3,48}$/.test(row.review_id) ||
+              !["rejected", "withdrawn"].includes(row.decision) ||
+              typeof row.reason !== "string" || row.reason.length < 8 || row.reason.length > 500 ||
+              typeof row.decided_at !== "string" || !Number.isFinite(Date.parse(row.decided_at))) {
+            return respond({ error: "Owner decision audit data failed validation" }, 503);
+          }
+          events.push({
+            type: "proposal_decision", id: row.review_id, decision: row.decision,
+            reason: row.reason, occurredAt: row.decided_at,
+            sourceTable: "platform_development_proposal_review_decisions",
           });
         }
         for (const row of approvalResult.data) {
@@ -485,6 +502,8 @@ export function createOwnerApprovalHandler(deps: OwnerApprovalDependencies) {
               { type: "supabase_table", table: "platform_development_proposal_reviews",
                 fetchedAt, staleAfterSeconds: 300, limit: 25 },
               { type: "supabase_table", table: "platform_approval_nonces",
+                fetchedAt, staleAfterSeconds: 300, limit: 25 },
+              { type: "supabase_table", table: "platform_development_proposal_review_decisions",
                 fetchedAt, staleAfterSeconds: 300, limit: 25 },
             ],
           },
