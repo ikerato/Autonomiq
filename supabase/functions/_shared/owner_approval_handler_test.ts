@@ -90,6 +90,7 @@ async function fixture(options: { enabled?: boolean; user?: boolean; authError?:
   if (options.enabled === false) values.PLATFORM_OWNER_APPROVAL_ENABLED = "false";
   const calls: string[] = [];
   let issuedArgs: Record<string, unknown> | null = null;
+  let consumedArgs: Record<string, unknown> | null = null;
   let consumed = false;
   let reviewData = await makeReviewRow(options.invalidReview ? { ...proposal, branch: "main" } : proposal);
   const deps = {
@@ -118,6 +119,7 @@ async function fixture(options: { enabled?: boolean; user?: boolean; authError?:
         calls.push("rpc:" + name);
         issuedArgs = args;
         if (name === "consume_platform_approval_nonce") {
+          consumedArgs = args;
           if (options.consume === false || consumed) return { data: false, error: null };
           consumed = true;
           return { data: true, error: null };
@@ -126,7 +128,7 @@ async function fixture(options: { enabled?: boolean; user?: boolean; authError?:
       },
     }) as any,
   };
-  return { deps, calls, getIssuedArgs: () => issuedArgs, setReview: async (value: any, hash?: string) => { reviewData = await makeReviewRow(value, hash); } };
+  return { deps, calls, getIssuedArgs: () => issuedArgs, getConsumedArgs: () => consumedArgs, setReview: async (value: any, hash?: string) => { reviewData = await makeReviewRow(value, hash); } };
 }
 Deno.test("platform owner approval is disabled unless explicitly enabled", async () => {
   const f = await fixture({ enabled: false });
@@ -325,6 +327,10 @@ Deno.test("platform owner approval consumes a valid signed approval exactly once
     consumed.approvalConsumed === true, "valid signed approval should be consumed");
   assert(consumed.executionAllowed === false && consumed.sideEffectsPerformed === false,
     "consuming an approval must not execute a change");
+  const consumeArgs = f.getConsumedArgs();
+  assert(consumeArgs?.p_review_id === "REV-AGENT-001" &&
+    consumeArgs?.p_task_id === proposal.taskId && consumeArgs?.p_path === proposal.path,
+    "atomic nonce consumption must bind the live review, task and approved path");
   assert(consumed.consumptionReceipt?.approvalVerified === true &&
     consumed.consumptionReceipt?.approvalConsumed === true &&
     consumed.consumptionReceipt?.reviewId === "REV-AGENT-001" &&
