@@ -257,3 +257,17 @@ Owner handler tendrá acciones estrictas reject/withdraw; list/inspect/audit mos
 No borrar nonces todavía: ingesta requiere replay protection duradera; approvals requieren tombstone/deduplicación persistente si se archivan. No fijar retención ni limpiar hasta tener tests de replay tras archivo.
 
 Orden: migración + SQL tests; guard atómico consume; handler y Deno tests; UI; después retención. Feature branch y Supabase local/CI solamente. No deploy, secretos, producción, IA ni workers.
+
+
+## Continuidad 2026-12-31 — ledger append-only de decisiones implementado (pendiente CI)
+
+Implementación en `feature/auth-recovery-test`:
+1. Nueva migración `202612310002_platform_development_proposal_decisions.sql`: ledger separado con una decisión terminal única por review, solo rejected/withdrawn, owner, reason 8–500 chars, timestamp. RLS; service_role solo SELECT; RPC SECURITY DEFINER es la única ruta de escritura.
+2. RPC decision bloquea membership activa, task y review (mismo orden de locks que nonce consume), exige task pending/blocked + review awaiting y registra una sola decisión. No muta payload firmado ni task ni GitHub.
+3. RPC consume actualizado para rechazar nonce si existe decisión terminal dentro de su transacción.
+4. Owner handler acepta reject/withdraw con reason validado; lista expone estado efectivo, inspect devuelve decisión, audit incluye eventos, issue rechaza review terminal. Consume sigue protegido por SQL.
+5. Tests: nuevo pgTAP con 13 assertions y cuatro tests Deno para reject, withdraw, duplicate, malformed reason e issue posterior. Contrato estático actualizado.
+
+Commits: `6fb716fdaab36e981b2c88b6a7006fedeeaad0de`, `c8eab9a7afc0c152e7ce589d6a9db3e88a2cf48b`, `31f5ffd815588fd5473001f838ddeca4f56a50b7`, `cf41d3052e7f0d3150991d3d7179ee587de30997`, `6fdaa97cdab702c5d33f0b43a35f26de4bd3f5de`, `ca7497da02e7d8862b5ace64f6b0f4811be24a0a`, `f2a39aee8e1a8a46887ebf0e984363e075e463ba`, `a3fe05f538cda29f5958f1ffd09c6f89c0b269ae`, `e4b3c6d78d0bfc8528c02ef71333dcd0725e5a62`.
+
+CI aún no confirmado. Ejecutar/verificar static, Deno y PostgreSQL local antes de avanzar UI. Sin deploy, migraciones remotas, workers, IA o producción.
