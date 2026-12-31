@@ -16738,3 +16738,15 @@ Run `52939443355` sobre el commit `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`:
 - PostgreSQL local: migraciones aplicadas SUCCESS; harness de concurrencia/isolation de nonce SUCCESS con nuevos grants.
 - Al registrar, `resend-postgres-isolated` seguía ejecutando suites adicionales (Stripe webhook recovery y Resend/Auth/RLS); esperar job final antes de marcar run completo.
 - OIDC/Sigstore opcionales SKIPPED. Workflows de deploy email/Resend SKIPPED.
+
+
+## 2026-12-31 — CI #1924 COMPLETO: ledger nonce RPC-only
+
+Run `52939443355`, commit `5f9cba5bc80b487639bc7bba6366b1ef5310cf74`: los tres jobs obligatorios terminaron SUCCESS:
+- `static-checks`: SUCCESS; contratos de seguridad, Owner Control Plane, Resend/Stripe, Edge Function tests, type-check y browser/AI Manager.
+- `deployed-test-smoke`: SUCCESS.
+- `resend-postgres-isolated`: SUCCESS; migraciones locales, nonce concurrency/isolation, Stripe webhook concurrency/recovery y Resend PostgreSQL/Auth/RLS.
+- OIDC/Sigstore opcionales SKIPPED.
+- Deploy workflows Resend/email SKIPPED; sin despliegues.
+
+La migración `202612310003` queda validada en CI: service_role solo tiene SELECT directo sobre `platform_approval_nonces`; INSERT/UPDATE/DELETE denegados; RPCs SECURITY DEFINER conservan emisión/consumo funcionales. Se mantienen los tombstones hash sin purga automática.
