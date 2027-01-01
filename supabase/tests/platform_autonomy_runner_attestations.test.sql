@@ -55,7 +55,7 @@ select is(public.record_platform_autonomy_runner_attestation(
 ),true,'valid signed-runner claims can be recorded by the service-only RPC');
 
 reset role;
-select is((select count(*)::integer from public.platform_autonomy_runner_attestations),1,'one attestation is stored without the raw OIDC token');
+select is((select count(*)::integer from public.platform_autonomy_runner_attestations where owner_user_id='95000000-0000-4000-8000-000000000001'),1,'one attestation is stored without the raw OIDC token');
 set local role service_role;
 select set_config('request.jwt.claim.role','service_role',true);
 
@@ -189,7 +189,7 @@ select is(public.ingest_platform_development_proposal_review_oidc(
  
 reset role;
 
-select is((select count(*)::integer from public.platform_autonomy_runner_attestations),3,
+select is((select count(*)::integer from public.platform_autonomy_runner_attestations where owner_user_id='95000000-0000-4000-8000-000000000001'),3,
   'both valid OIDC JTIs remain consumed even though only one duplicate proposal review is stored');
 select is((select count(*)::integer from public.platform_development_proposal_reviews where review_id='REV-OIDC-DUP-001'),1,
   'OIDC duplicate ingestion does not create a second proposal review');
