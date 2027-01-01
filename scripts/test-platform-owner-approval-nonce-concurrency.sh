@@ -320,7 +320,8 @@ if [[ "$RACE_RESULT" != "f" || "$RACE_CONSUMED" != "0" ]]; then
 fi
 psql_local -c "drop trigger if exists test_pause_platform_task_state_change on public.platform_development_tasks;" >/dev/null
 psql_local -c "drop function if exists public.test_pause_platform_task_state_change();" >/dev/null
-
+# Restore task eligibility for the independent signed-receipt concurrency test.
+psql_local -c "update public.platform_development_tasks set status='pending' where task_id='$TASK';" >/dev/null
 
 # Signed review receipt consumption is one-time, owner-bound and concurrency-safe.
 RECEIPT_HASH="$(printf 'b%.0s' {1..64})"
