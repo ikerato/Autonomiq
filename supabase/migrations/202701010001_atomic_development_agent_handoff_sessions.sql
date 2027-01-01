@@ -52,11 +52,12 @@ begin
   if not found or not v_control.queue_enabled or v_control.emergency_paused
      or v_control.max_active_sessions <> 1 then return; end if;
 
+  -- Read the task key without a lock, then acquire task/review locks before
+  -- locking authorization, matching the issuer's task -> review ordering.
   select * into v_authorization
    from public.platform_development_agent_execution_authorizations
    where authorization_id=p_authorization_id
-     and owner_user_id=p_owner_user_id
-   for update;
+     and owner_user_id=p_owner_user_id;
   if not found then return; end if;
 
   select * into v_task from public.platform_development_tasks
@@ -100,6 +101,14 @@ begin
      and ref='refs/heads/feature/auth-recovery-test'
      and commit_sha=v_authorization.base_sha
      and token_expires_at>v_now
+   for update;
+  if not found then return; end if;
+
+  -- Re-read and lock the exact authorization after task/review locks.
+  select * into v_authorization
+   from public.platform_development_agent_execution_authorizations
+   where authorization_id=p_authorization_id
+     and owner_user_id=p_owner_user_id
    for update;
   if not found then return; end if;
 
