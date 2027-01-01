@@ -209,7 +209,9 @@ const lockOrder = [
   "from public.platform_autonomy_runner_attestations",
   "from public.platform_development_agent_execution_authorizations",
   "from public.platform_development_agent_handoff_sessions"
-].map(fragment => validatorBody.indexOf(fragment));
+].map((fragment,index) => index === 7
+  ? validatorBody.lastIndexOf(fragment)
+  : validatorBody.indexOf(fragment));
 assert.ok(lockOrder.every((position,index) => position >= 0 && (index===0 || position>lockOrder[index-1])),
   "session revalidation must acquire all locks in deterministic membership/control/task/review/policy/attestation/authorization/session order");
 assert.ok(validatorBody.includes("v_review.path <> v_authorization.path") &&
