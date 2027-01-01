@@ -71,3 +71,8 @@ The branch now contains a fail-closed ledger foundation in `supabase/migrations/
 ### Lock-order invariant for receipt consumption
 
 Receipt consumption now follows the global lock order: active owner membership -> task -> review -> receipt ledger insert. It first discovers the task ID without locking, then locks/validates the task before locking its review. This prevents a review-first path from conflicting with task-first decision/authorization paths. Static contract was added; CI validation is pending. Do not introduce any RPC that locks review before task.
+
+
+### CI verification — receipt/task/review lock order
+
+Verified in `AUTONOMIQ branch checks` run `53138275044`: static migration contract SUCCESS; ephemeral local Supabase migration reset SUCCESS; PostgreSQL concurrency/isolation script SUCCESS; SQL test suite 26 files / 535 tests PASS; TEST smoke SUCCESS. OIDC/Sigstore optional jobs skipped, TEST email deployment workflow skipped. This verifies the task-before-review lock-order correction and receipt replay concurrency test. It does not implement or authorize handoff claim/session runtime. Queue remains disabled and emergency pause remains enabled.
