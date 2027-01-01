@@ -160,10 +160,10 @@ assert.ok(claimBody.indexOf("select * into v_task from public.platform_developme
   claimBody.indexOf("select * into v_review from public.platform_development_proposal_reviews") <
   claimBody.lastIndexOf("select * into v_authorization"),
   "claim must follow task -> review -> authorization lock order");
-assert.ok(claimBody.includes("gen_random_bytes(32)") &&
-  claimBody.includes("digest(v_nonce,'sha256')") &&
+assert.ok(claimBody.includes("gen_random_uuid()::text") &&
+  claimBody.includes("sha256(convert_to(v_nonce,'UTF8'))") &&
   claimBody.includes("return query select v_session_id,v_nonce,v_expires_at"),
-  "claim must generate a fresh nonce and persist only its digest");
+  "claim must generate a fresh 256-bit nonce and persist only its SHA-256 digest");
 assert.ok(claimBody.includes("from public.platform_memberships") &&
   claimBody.includes("role='platform_owner'") &&
   claimBody.includes("status='active'") &&
