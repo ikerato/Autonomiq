@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(27);
+select plan(29);
 
 select has_table('public','platform_development_agent_control','global handoff control exists');
 select has_table('public','platform_development_agent_handoff_sessions','handoff session ledger exists');
@@ -30,6 +30,9 @@ select ok(not has_function_privilege('authenticated','public.claim_platform_deve
 select ok(has_function_privilege('service_role','public.claim_platform_development_agent_session(uuid,uuid,text,text,text)','execute'),'only service role can invoke claim RPC');
 select is((select queue_enabled from public.platform_development_agent_control where control_key='global'),false,'new lifecycle migration never enables queue');
 select is((select emergency_paused from public.platform_development_agent_control where control_key='global'),true,'new lifecycle migration preserves emergency pause');
+
+select has_function('public','validate_platform_development_agent_session',ARRAY['uuid','text','text','text'],'session validation RPC exists');
+select ok(not has_function_privilege('anon','public.emergency_stop_platform_development_agent(uuid,text,text)','execute'),'anonymous cannot invoke emergency stop');
 
 select * from finish();
 rollback;
