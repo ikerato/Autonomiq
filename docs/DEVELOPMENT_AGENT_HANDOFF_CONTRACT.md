@@ -66,3 +66,8 @@ Sequence: (1) verify real schemas/RLS/lock order; (2) add session and nonce ledg
 - The current `claimed/running` session table has no RPC writer; do not grant direct table access to a service role as a shortcut.
 
 The branch now contains a fail-closed ledger foundation in `supabase/migrations/202612310004_platform_development_agent_handoff_ledger.sql`: global control row defaults to `queue_enabled=false`, `emergency_paused=true`, and `max_active_sessions=1`; private session and append-only event tables exist with RLS and direct grants revoked. `supabase/tests/platform_development_agent_handoff_ledger.test.sql` checks these defaults and access boundaries. A separate owner-bound execution-authorization ledger and atomic receipt-to-authorization RPC are implemented in migrations `202612310005` and `202612310007`; the positive SQL path and rollback passed CI #53008817872. However, there is still NO atomic handoff claim/start/heartbeat/revoke-session RPC, no runtime coordinator and no worker execution. The session table is currently a schema foundation only. Owner-approval nonce and execution authorization are distinct from a handoff-session nonce. This contract remains not authorized for execution; queue is off, emergency pause on, model calls disabled.
+
+
+### Lock-order invariant for receipt consumption
+
+Receipt consumption now follows the global lock order: active owner membership -> task -> review -> receipt ledger insert. It first discovers the task ID without locking, then locks/validates the task before locking its review. This prevents a review-first path from conflicting with task-first decision/authorization paths. Static contract was added; CI validation is pending. Do not introduce any RPC that locks review before task.
