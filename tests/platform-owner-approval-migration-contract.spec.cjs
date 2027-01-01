@@ -196,7 +196,7 @@ const validatorStart = handoffLifecycle.indexOf("create or replace function publ
 const validatorEnd = handoffLifecycle.indexOf("create or replace function public.start_platform_development_agent_session(",validatorStart);
 assert.ok(validatorStart >= 0 && validatorEnd > validatorStart,"session validator must exist");
 const validatorBody = handoffLifecycle.slice(validatorStart,validatorEnd);
-assert.ok(validatorBody.includes("digest(p_handoff_nonce,'sha256')") &&
+assert.ok(validatorBody.includes("sha256(convert_to(p_handoff_nonce,'UTF8'))") &&
   validatorBody.includes("emergency_paused") &&
   validatorBody.includes("v_authorization.expires_at <= clock_timestamp()"),
   "every worker lifecycle operation must revalidate nonce, emergency gate and live authorization");
