@@ -28,6 +28,8 @@ language plpgsql security definer set search_path=public,pg_temp
 as $function$
 declare
   v_review public.platform_development_proposal_reviews%rowtype;
+  v_task public.platform_development_tasks%rowtype;
+  v_task_id text;
   v_id uuid;
 begin
   if coalesce(auth.role(),'') <> 'service_role'
@@ -44,8 +46,23 @@ begin
    for share;
   if not found then return null; end if;
 
+  -- Discover the task key without locking, then acquire locks in the global
+  -- task -> review order used by approval, rejection and execution authorization.
+  select task_id into v_task_id
+   from public.platform_development_proposal_reviews
+   where review_id=p_review_id;
+  if not found then return null; end if;
+
+  select * into v_task from public.platform_development_tasks
+   where task_id=v_task_id
+   for update;
+  if not found or v_task.status <> 'pending'
+     or v_task.repository <> 'ikerato/Autonomiq'
+     or v_task.branch <> 'feature/auth-recovery-test'
+  then return null; end if;
+
   select * into v_review from public.platform_development_proposal_reviews
-   where review_id=p_review_id
+   where review_id=p_review_id and task_id=v_task_id
    for update;
   if not found or v_review.status <> 'awaiting_owner_review'
      or v_review.proposal_sha256 <> p_proposal_sha256
