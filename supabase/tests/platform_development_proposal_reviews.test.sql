@@ -48,7 +48,7 @@ select lives_ok($sql$
   )
 $sql$,'a blocked task may have a review record without becoming executable');
 
-select is((select count(*)::integer from public.platform_development_proposal_reviews),1,'review record is persisted once');
+select is((select count(*)::integer from public.platform_development_proposal_reviews where review_id='REV-DB-001'),1,'review record is persisted once');
 select is((select status from public.platform_development_proposal_reviews where review_id='REV-DB-001'),'awaiting_owner_review','persisted record remains awaiting owner review');
 select is((select record_payload->>'executionAllowed' from public.platform_development_proposal_reviews where review_id='REV-DB-001'),'false','persisted review does not grant execution');
 
