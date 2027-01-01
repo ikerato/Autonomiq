@@ -119,8 +119,8 @@ begin
   then return; end if;
 
   -- Generate nonce inside the trusted database boundary; only its digest is stored.
-  v_nonce := encode(gen_random_bytes(32),'hex');
-  v_nonce_hash := digest(v_nonce,'sha256');
+  v_nonce := replace(gen_random_uuid()::text,'-','') || replace(gen_random_uuid()::text,'-','');
+  v_nonce_hash := sha256(convert_to(v_nonce,'UTF8'));
   v_expires_at := least(v_now + interval '2 minutes',v_authorization.expires_at);
   insert into public.platform_development_agent_handoff_sessions(
     authorization_id,task_id,review_id,owner_user_id,policy_id,attestation_id,
@@ -233,7 +233,7 @@ begin
    where session_id=p_session_id for update;
   if not found or v_session.status <> p_expected_status
      or v_session.worker_id <> p_worker_id
-     or v_session.nonce_sha256 <> digest(p_handoff_nonce,'sha256')
+     or v_session.nonce_sha256 <> sha256(convert_to(p_handoff_nonce,'UTF8'))
      or v_session.expires_at <= clock_timestamp()
      or v_session.authorization_id <> v_snapshot.authorization_id
   then return false; end if;
