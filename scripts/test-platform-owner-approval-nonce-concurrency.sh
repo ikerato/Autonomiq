@@ -42,6 +42,8 @@ cleanup() {
   psql_local -c "drop function if exists public.test_pause_review_receipt_insert();" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_proposal_review_decisions where review_id = 'REV-NONCE-RACE-001';" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_review_receipt_consumptions where review_id = 'REV-NONCE-RACE-001';"
+  psql_local -c "delete from public.platform_development_agent_handoff_events where session_id in (select session_id from public.platform_development_agent_handoff_sessions where task_id = 'DEVAGENT-NONCE-RACE-001');" >/dev/null 2>&1 || true
+  psql_local -c "delete from public.platform_development_agent_handoff_sessions where task_id = 'DEVAGENT-NONCE-RACE-001';" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_agent_execution_authorizations where task_id = 'DEVAGENT-NONCE-RACE-001';" >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_autonomy_policies where policy_id = 'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';" >/dev/null 2>&1 || true >/dev/null 2>&1 || true
   psql_local -c "delete from public.platform_development_proposal_reviews where review_id = 'REV-NONCE-RACE-001';" >/dev/null 2>&1 || true
@@ -497,6 +499,81 @@ if [[ ! "$POSITIVE_AUTH" =~ ^[0-9a-fA-F-]{36}$ || "$POSITIVE_COUNTS" != "1|1" ]]
   exit 1
 fi
 echo "PASS: valid owner receipt + active policy + matching runner attestation issue exactly one execution authorization."
+
+
+# Exercise claim/start/heartbeat/emergency-stop only in disposable local PostgreSQL.
+# The production defaults remain queue_enabled=false and emergency_paused=true.
+psql_local -c "update public.platform_development_agent_control set queue_enabled=true,emergency_paused=false,reason='isolated CI lifecycle test' where control_key='global';" >/dev/null
+CLAIM_RESULT="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select session_id::text || '|' || handoff_nonce || '|' || expires_at::text
+from public.claim_platform_development_agent_session(
+ '$OWNER_A','$POSITIVE_AUTH','ws-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+ 'autonomiq-test-worker-1','CORR-HANDOFF-CLAIM-001'
+);
+commit;
+SQL
+)"
+IFS='|' read -r HANDOFF_SESSION HANDOFF_NONCE HANDOFF_EXPIRES <<< "$CLAIM_RESULT"
+if [[ ! "$HANDOFF_SESSION" =~ ^[0-9a-f-]{36}$ || ! "$HANDOFF_NONCE" =~ ^[0-9a-f]{64}$ ]]; then
+  echo "Atomic handoff claim failed: '$CLAIM_RESULT'." >&2
+  exit 1
+fi
+START_RESULT="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.start_platform_development_agent_session(
+ '$HANDOFF_SESSION','autonomiq-test-worker-1','$HANDOFF_NONCE','CORR-HANDOFF-START-001'
+);
+commit;
+SQL
+)"
+START_REPLAY="$(psql_local -c "begin; set local role service_role; set local request.jwt.claim.role='service_role'; select public.start_platform_development_agent_session('$HANDOFF_SESSION','autonomiq-test-worker-1','$HANDOFF_NONCE','CORR-HANDOFF-REPLAY-001'); commit;")"
+HEARTBEAT_RESULT="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.heartbeat_platform_development_agent_session(
+ '$HANDOFF_SESSION','autonomiq-test-worker-1','$HANDOFF_NONCE','CORR-HANDOFF-HEARTBEAT-001'
+);
+commit;
+SQL
+)"
+if [[ "$START_RESULT" != "t" || "$START_REPLAY" != "f" || "$HEARTBEAT_RESULT" != "t" ]]; then
+  echo "Handoff lifecycle failed before emergency stop: start='$START_RESULT', replay='$START_REPLAY', heartbeat='$HEARTBEAT_RESULT'." >&2
+  exit 1
+fi
+STOP_RESULT="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.emergency_stop_platform_development_agent(
+ '$OWNER_A','isolated CI emergency stop','CORR-HANDOFF-STOP-001'
+);
+commit;
+SQL
+)"
+STOP_STATE="$(psql_local -c "select status || '|' || (select queue_enabled::text || '|' || emergency_paused::text from public.platform_development_agent_control where control_key='global') from public.platform_development_agent_handoff_sessions where session_id='$HANDOFF_SESSION';")"
+POST_STOP_HEARTBEAT="$(psql_local <<SQL
+begin;
+set local role service_role;
+set local request.jwt.claim.role = 'service_role';
+select public.heartbeat_platform_development_agent_session(
+ '$HANDOFF_SESSION','autonomiq-test-worker-1','$HANDOFF_NONCE','CORR-HANDOFF-AFTER-STOP-001'
+);
+commit;
+SQL
+)"
+HANDOFF_EVENTS="$(psql_local -c "select count(*) from public.platform_development_agent_handoff_events where session_id='$HANDOFF_SESSION' and event_type in ('claimed','started','heartbeat','revoked');")"
+if [[ "$STOP_RESULT" != "1" || "$STOP_STATE" != "revoked|false|true" || "$POST_STOP_HEARTBEAT" != "f" || "$HANDOFF_EVENTS" != "4" ]]; then
+  echo "Emergency stop failed: stop='$STOP_RESULT', state='$STOP_STATE', post-stop heartbeat='$POST_STOP_HEARTBEAT', events='$HANDOFF_EVENTS'." >&2
+  exit 1
+fi
+echo "PASS: atomic session claim, nonce-bound start, replay denial, heartbeat and owner emergency stop."
+
 
 
 
