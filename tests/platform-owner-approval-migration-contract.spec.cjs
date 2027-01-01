@@ -182,10 +182,6 @@ assert.ok(heartbeatBody.includes("validate_platform_development_agent_session(")
   heartbeatBody.includes("'running'") &&
   heartbeatBody.includes("created_at+interval '30 minutes'"),
   "heartbeat must revalidate the running session and cap total runtime");
-assert.ok(validatorBody.includes("digest(p_handoff_nonce,'sha256')") &&
-  validatorBody.includes("emergency_paused") &&
-  validatorBody.includes("v_authorization.expires_at <= clock_timestamp()"),
-  "every worker lifecycle operation must revalidate nonce, emergency gate and live authorization");
 assert.ok(handoffLifecycle.includes("create or replace function public.emergency_stop_platform_development_agent(") &&
   handoffLifecycle.includes("queue_enabled=false,emergency_paused=true") &&
   handoffLifecycle.includes("where status in ('claimed','running')"),
@@ -200,6 +196,10 @@ const validatorStart = handoffLifecycle.indexOf("create or replace function publ
 const validatorEnd = handoffLifecycle.indexOf("create or replace function public.start_platform_development_agent_session(",validatorStart);
 assert.ok(validatorStart >= 0 && validatorEnd > validatorStart,"session validator must exist");
 const validatorBody = handoffLifecycle.slice(validatorStart,validatorEnd);
+assert.ok(validatorBody.includes("digest(p_handoff_nonce,'sha256')") &&
+  validatorBody.includes("emergency_paused") &&
+  validatorBody.includes("v_authorization.expires_at <= clock_timestamp()"),
+  "every worker lifecycle operation must revalidate nonce, emergency gate and live authorization");
 const lockOrder = [
   "from public.platform_memberships",
   "from public.platform_development_agent_control",
