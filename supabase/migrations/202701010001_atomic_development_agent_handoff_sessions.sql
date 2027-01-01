@@ -88,7 +88,7 @@ begin
   select * into v_policy from public.platform_autonomy_policies
    where policy_id=v_authorization.policy_id
      and owner_user_id=p_owner_user_id
-     and status='active' and revoked_at is null and expires_at>v_now
+     and status='active' and revoked_at is null and public.platform_autonomy_policies.expires_at>v_now
    for share;
   if not found or v_policy.policy_payload is distinct from v_authorization.scope_snapshot
   then return; end if;
