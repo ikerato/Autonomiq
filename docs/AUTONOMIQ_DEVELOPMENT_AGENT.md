@@ -720,3 +720,8 @@ While preparing session claim, found a real lock-order inconsistency: `consume_p
 ### CI 01-Jan-2027: contract and fixture failures corrected
 
 Run `53137670390` exposed that the new static contract compared the first `FROM platform_development_proposal_reviews` occurrence (the preliminary task_id lookup) instead of comparing the effective `SELECT ... FOR UPDATE` lock statements; corrected to compare actual locked-row queries in commit `c56b02c78d1d8082993a3d782ff8aedc353f0522`. PostgreSQL job also failed because the prior test leaves the synthetic task `blocked`, while the new receipt consumer correctly requires `pending`; fixture now restores `pending` before the independent receipt replay test, commit `c33754f506365979c3c48a546591e1a6b6b3ed1b`. Local migrations applied successfully and TEST smoke passed; no deployment (email workflow skipped). Next CI must validate both corrections. No further SQL change until results.
+
+
+### CI #53138275044 — task/review lock order and concurrent receipt validated (01-Jan-2027)
+
+Run `53138275044` completed `static-checks`, `deployed-test-smoke` and `resend-postgres-isolated` SUCCESS. Migration contract passed with effective task -> review lock order; concurrent receipt PostgreSQL test and the full 26-file/535-test SQL suite completed `Result: PASS`. All migrations were applied only to ephemeral local Supabase. Optional OIDC/Sigstore jobs were skipped and email-to-TEST workflow was skipped; no deployment occurred. The fix removes the review->task path that could conflict with task->review and deadlock. Remaining unimplemented work: session FK to authorization_id, separate handoff nonce ledger, and atomic claim/start/heartbeat/revoke RPC with global pause and max concurrency 1. Do not enable worker or model.
