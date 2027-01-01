@@ -195,6 +195,9 @@ begin
      or v_review.repository <> v_snapshot.repository
      or v_review.branch <> v_snapshot.branch
      or v_review.base_sha <> v_snapshot.base_sha
+     or v_review.path <> v_authorization.path
+     or v_review.proposal_sha256 <> v_authorization.proposal_sha256
+     or v_review.record_sha256 <> v_authorization.review_record_sha256
      or exists(select 1 from public.platform_development_proposal_review_decisions d
        where d.review_id=v_review.review_id) then return false; end if;
 
