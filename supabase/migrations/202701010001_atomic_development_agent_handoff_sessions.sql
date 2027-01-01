@@ -331,32 +331,7 @@ declare v_count integer;
 begin
   if coalesce(auth.role(),'') <> 'service_role' or p_owner_user_id is null
      or p_reason is null or length(btrim(p_reason)) not between 8 and 200
-     or p_correlation_id is null or p_correlation_id !~ '^[A-Za-z0-9._:-]{8,128}(uuid,uuid,text,text,text)
- from public,anon,authenticated;
-revoke all on function public.validate_platform_development_agent_session(uuid,text,text,text) from public,anon,authenticated;
-grant execute on function public.validate_platform_development_agent_session(uuid,text,text,text) to service_role;
-revoke all on function public.start_platform_development_agent_session(uuid,text,text,text)
- from public,anon,authenticated;
-revoke all on function public.heartbeat_platform_development_agent_session(uuid,text,text,text)
- from public,anon,authenticated;
-revoke all on function public.revoke_platform_development_agent_session(uuid,uuid,text,text)
- from public,anon,authenticated;
-grant execute on function public.claim_platform_development_agent_session(uuid,uuid,text,text,text) to service_role;
-grant execute on function public.start_platform_development_agent_session(uuid,text,text,text) to service_role;
-grant execute on function public.heartbeat_platform_development_agent_session(uuid,text,text,text) to service_role;
-grant execute on function public.revoke_platform_development_agent_session(uuid,uuid,text,text) to service_role;
-revoke all on function public.emergency_stop_platform_development_agent(uuid,text,text) from public,anon,authenticated;
-grant execute on function public.emergency_stop_platform_development_agent(uuid,text,text) to service_role;
-
-comment on function public.claim_platform_development_agent_session(uuid,uuid,text,text,text) is
- 'Atomic fail-closed claim. Requires explicit owner-bound active authorization and enabled queue; returns one short-lived random handoff nonce once and stores only SHA-256 digest.';
-comment on function public.start_platform_development_agent_session(uuid,text,text,text) is
- 'Starts a claimed session once using worker-bound one-time secret and current global gate.';
-comment on function public.heartbeat_platform_development_agent_session(uuid,text,text,text) is
- 'Refreshes a running session for at most two minutes per heartbeat and 30 minutes total; checks emergency gate.';
-comment on function public.revoke_platform_development_agent_session(uuid,uuid,text,text) is
- 'Owner-only stop operation for claimed/running sessions; terminal state is immutable.';
-
+     or p_correlation_id is null or p_correlation_id !~ '^[A-Za-z0-9._:-]{8,128}$'
   then return 0; end if;
   perform 1 from public.platform_memberships
    where user_id=p_owner_user_id and role='platform_owner'
@@ -398,6 +373,10 @@ grant execute on function public.claim_platform_development_agent_session(uuid,u
 grant execute on function public.start_platform_development_agent_session(uuid,text,text,text) to service_role;
 grant execute on function public.heartbeat_platform_development_agent_session(uuid,text,text,text) to service_role;
 grant execute on function public.revoke_platform_development_agent_session(uuid,uuid,text,text) to service_role;
+revoke all on function public.validate_platform_development_agent_session(uuid,text,text,text) from public,anon,authenticated;
+grant execute on function public.validate_platform_development_agent_session(uuid,text,text,text) to service_role;
+revoke all on function public.emergency_stop_platform_development_agent(uuid,text,text) from public,anon,authenticated;
+grant execute on function public.emergency_stop_platform_development_agent(uuid,text,text) to service_role;
 
 comment on function public.claim_platform_development_agent_session(uuid,uuid,text,text,text) is
  'Atomic fail-closed claim. Requires explicit owner-bound active authorization and enabled queue; returns one short-lived random handoff nonce once and stores only SHA-256 digest.';
@@ -410,3 +389,6 @@ comment on function public.revoke_platform_development_agent_session(uuid,uuid,t
 
 comment on function public.emergency_stop_platform_development_agent(uuid,text,text) is
  'Owner-authorized kill switch: disables queue, sets emergency pause and revokes every active handoff session atomically.';
+
+comment on function public.emergency_stop_platform_development_agent(uuid,text,text) is
+ 'Owner-authorized kill switch: disables queue, sets emergency pause and revokes every active handoff session.';
