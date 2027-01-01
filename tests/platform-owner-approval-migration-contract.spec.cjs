@@ -141,4 +141,54 @@ assert.ok(atomicReceipt.includes("grant execute on function public.consume_recei
 assert.ok(atomicReceipt.includes("revoke all on function public.consume_receipt_and_issue_execution_authorization(") &&
   atomicReceipt.includes(") from public,anon,authenticated;"));
 
+
+const handoffLifecycle = read("202701010001_atomic_development_agent_handoff_sessions.sql");
+assert.ok(handoffLifecycle.includes("authorization_id uuid") &&
+  handoffLifecycle.includes("references public.platform_development_agent_execution_authorizations(authorization_id)") &&
+  handoffLifecycle.includes("heartbeat_at timestamptz"),
+  "handoff sessions must reference the exact authorization and persist heartbeat time");
+const claimStart = handoffLifecycle.indexOf("create or replace function public.claim_platform_development_agent_session(");
+const claimEnd = handoffLifecycle.indexOf("create or replace function public.start_platform_development_agent_session(", claimStart);
+assert.ok(claimStart >= 0 && claimEnd > claimStart, "atomic claim RPC must exist");
+const claimBody = handoffLifecycle.slice(claimStart, claimEnd);
+assert.ok(claimBody.includes("queue_enabled") && claimBody.includes("emergency_paused") &&
+  claimBody.includes("for update") && claimBody.includes("v_authorization.status <> 'active'") &&
+  claimBody.includes("v_authorization.expires_at <= v_now"),
+  "claim must require enabled queue, no emergency pause, and active unexpired authorization");
+assert.ok(claimBody.indexOf("select * into v_task from public.platform_development_tasks") <
+  claimBody.indexOf("select * into v_review from public.platform_development_proposal_reviews") &&
+  claimBody.indexOf("select * into v_review from public.platform_development_proposal_reviews") <
+  claimBody.lastIndexOf("select * into v_authorization"),
+  "claim must follow task -> review -> authorization lock order");
+assert.ok(claimBody.includes("gen_random_bytes(32)") &&
+  claimBody.includes("digest(v_nonce,'sha256')") &&
+  claimBody.includes("return query select v_session_id,v_nonce,v_expires_at"),
+  "claim must generate a fresh nonce and persist only its digest");
+assert.ok(claimBody.includes("from public.platform_memberships") &&
+  claimBody.includes("role='platform_owner'") &&
+  claimBody.includes("status='active'") &&
+  claimBody.includes("from public.platform_autonomy_policies") &&
+  claimBody.includes("from public.platform_autonomy_runner_attestations"),
+  "claim must revalidate owner, policy and attestation in the database");
+const startBody = handoffLifecycle.slice(claimEnd,
+  handoffLifecycle.indexOf("create or replace function public.heartbeat_platform_development_agent_session(",claimEnd));
+const heartbeatBody = handoffLifecycle.slice(
+  handoffLifecycle.indexOf("create or replace function public.heartbeat_platform_development_agent_session(",claimEnd),
+  handoffLifecycle.indexOf("create or replace function public.revoke_platform_development_agent_session(",claimEnd));
+assert.ok(startBody.includes("digest(p_handoff_nonce,'sha256')") &&
+  startBody.includes("status='claimed'") && startBody.includes("status='running'"),
+  "start must be one-time and nonce-bound");
+assert.ok(heartbeatBody.includes("status='running'") &&
+  heartbeatBody.includes("created_at+interval '30 minutes'") &&
+  heartbeatBody.includes("emergency_paused"),
+  "heartbeat must require running state, honor emergency pause and cap total runtime");
+assert.ok(handoffLifecycle.includes("create or replace function public.emergency_stop_platform_development_agent(") &&
+  handoffLifecycle.includes("queue_enabled=false,emergency_paused=true") &&
+  handoffLifecycle.includes("where status in ('claimed','running')"),
+  "owner emergency stop must disable queue and revoke every active session");
+assert.ok(handoffLifecycle.includes("grant execute on function public.claim_platform_development_agent_session") &&
+  handoffLifecycle.includes("to service_role") &&
+  handoffLifecycle.includes("revoke all on function public.claim_platform_development_agent_session"),
+  "claim RPC must be service-role-only");
+
 console.log("Platform owner approval, RPC-only nonce ledger, and proposal review migration contract passed");
