@@ -112,11 +112,11 @@ assert.ok(decisions.includes("revoke all on function public.decide_platform_deve
 
 const receiptConsumption = read("202612310006_platform_review_receipt_consumption_ledger.sql");
 assert.ok(receiptConsumption.includes("select task_id into v_task_id") &&
-  receiptConsumption.indexOf("from public.platform_development_tasks") <
-  receiptConsumption.indexOf("from public.platform_development_proposal_reviews") &&
+  receiptConsumption.indexOf("select * into v_task from public.platform_development_tasks") <
+  receiptConsumption.indexOf("select * into v_review from public.platform_development_proposal_reviews") &&
   receiptConsumption.includes("where task_id=v_task_id") &&
-  receiptConsumption.includes("for update") &&
-  receiptConsumption.includes("where review_id=p_review_id and task_id=v_task_id"),
+  receiptConsumption.includes("where review_id=p_review_id and task_id=v_task_id") &&
+  receiptConsumption.includes("for update"),
   "receipt consumption must lock task before review to match the global lock order and avoid task/review deadlocks");
 assert.ok(receiptConsumption.includes("v_task.status <> 'pending'") &&
   receiptConsumption.includes("v_task.repository <> 'ikerato/autonomiq'") &&
