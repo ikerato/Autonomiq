@@ -161,7 +161,7 @@ assert.ok(claimBody.indexOf("select * into v_task from public.platform_developme
   claimBody.lastIndexOf("select * into v_authorization"),
   "claim must follow task -> review -> authorization lock order");
 assert.ok(claimBody.includes("gen_random_uuid()::text") &&
-  claimBody.includes("sha256(convert_to(v_nonce,'UTF8'))") &&
+  claimBody.includes("sha256(convert_to(v_nonce,'utf8'))") &&
   claimBody.includes("return query select v_session_id,v_nonce,v_expires_at"),
   "claim must generate a fresh 256-bit nonce and persist only its SHA-256 digest");
 assert.ok(claimBody.includes("from public.platform_memberships") &&
@@ -196,7 +196,7 @@ const validatorStart = handoffLifecycle.indexOf("create or replace function publ
 const validatorEnd = handoffLifecycle.indexOf("create or replace function public.start_platform_development_agent_session(",validatorStart);
 assert.ok(validatorStart >= 0 && validatorEnd > validatorStart,"session validator must exist");
 const validatorBody = handoffLifecycle.slice(validatorStart,validatorEnd);
-assert.ok(validatorBody.includes("sha256(convert_to(p_handoff_nonce,'UTF8'))") &&
+assert.ok(validatorBody.includes("sha256(convert_to(p_handoff_nonce,'utf8'))") &&
   validatorBody.includes("emergency_paused") &&
   validatorBody.includes("v_authorization.expires_at <= clock_timestamp()"),
   "every worker lifecycle operation must revalidate nonce, emergency gate and live authorization");
