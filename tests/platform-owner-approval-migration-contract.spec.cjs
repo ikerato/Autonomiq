@@ -191,4 +191,32 @@ assert.ok(handoffLifecycle.includes("grant execute on function public.claim_plat
   handoffLifecycle.includes("revoke all on function public.claim_platform_development_agent_session"),
   "claim RPC must be service-role-only");
 
+
+const validatorStart = handoffLifecycle.indexOf("create or replace function public.validate_platform_development_agent_session(");
+const validatorEnd = handoffLifecycle.indexOf("create or replace function public.start_platform_development_agent_session(",validatorStart);
+assert.ok(validatorStart >= 0 && validatorEnd > validatorStart,"session validator must exist");
+const validatorBody = handoffLifecycle.slice(validatorStart,validatorEnd);
+const lockOrder = [
+  "from public.platform_memberships",
+  "from public.platform_development_agent_control",
+  "from public.platform_development_tasks",
+  "from public.platform_development_proposal_reviews",
+  "from public.platform_autonomy_policies",
+  "from public.platform_autonomy_runner_attestations",
+  "from public.platform_development_agent_execution_authorizations",
+  "from public.platform_development_agent_handoff_sessions"
+].map(fragment => validatorBody.indexOf(fragment));
+assert.ok(lockOrder.every((position,index) => position >= 0 && (index===0 || position>lockOrder[index-1])),
+  "session revalidation must acquire all locks in deterministic membership/control/task/review/policy/attestation/authorization/session order");
+assert.ok(validatorBody.includes("v_review.path <> v_authorization.path") &&
+  validatorBody.includes("v_review.proposal_sha256 <> v_authorization.proposal_sha256") &&
+  validatorBody.includes("v_review.record_sha256 <> v_authorization.review_record_sha256") &&
+  validatorBody.includes("v_authorization.status <> 'active'") &&
+  validatorBody.includes("v_task.status <> 'pending'"),
+  "each start/heartbeat must revalidate exact task, review and active authorization");
+assert.ok(handoffLifecycle.includes("create or replace function public.emergency_stop_platform_development_agent(") &&
+  handoffLifecycle.includes("set queue_enabled=false,emergency_paused=true") &&
+  handoffLifecycle.includes("set status='revoked',finished_at=clock_timestamp(),terminal_reason=btrim(p_reason)"),
+  "emergency stop must atomically disable the queue and revoke active sessions");
+
 console.log("Platform owner approval, RPC-only nonce ledger, and proposal review migration contract passed");
