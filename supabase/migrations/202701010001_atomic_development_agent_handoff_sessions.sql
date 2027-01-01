@@ -256,6 +256,68 @@ begin
 end;
 $function$;
 
+create or replace function public.emergency_stop_platform_development_agent(
+  p_owner_user_id uuid,p_reason text,p_correlation_id text
+) returns integer
+language plpgsql security definer set search_path=public,pg_temp
+as $function$
+declare v_count integer;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' or p_owner_user_id is null
+     or p_reason is null or length(btrim(p_reason)) not between 8 and 200
+     or p_correlation_id is null or p_correlation_id !~ '^[A-Za-z0-9._:-]{8,128}(uuid,uuid,text,text,text)
+ from public,anon,authenticated;
+revoke all on function public.start_platform_development_agent_session(uuid,text,text,text)
+ from public,anon,authenticated;
+revoke all on function public.heartbeat_platform_development_agent_session(uuid,text,text,text)
+ from public,anon,authenticated;
+revoke all on function public.revoke_platform_development_agent_session(uuid,uuid,text,text)
+ from public,anon,authenticated;
+grant execute on function public.claim_platform_development_agent_session(uuid,uuid,text,text,text) to service_role;
+grant execute on function public.start_platform_development_agent_session(uuid,text,text,text) to service_role;
+grant execute on function public.heartbeat_platform_development_agent_session(uuid,text,text,text) to service_role;
+grant execute on function public.revoke_platform_development_agent_session(uuid,uuid,text,text) to service_role;
+revoke all on function public.emergency_stop_platform_development_agent(uuid,text,text) from public,anon,authenticated;
+grant execute on function public.emergency_stop_platform_development_agent(uuid,text,text) to service_role;
+
+comment on function public.claim_platform_development_agent_session(uuid,uuid,text,text,text) is
+ 'Atomic fail-closed claim. Requires explicit owner-bound active authorization and enabled queue; returns one short-lived random handoff nonce once and stores only SHA-256 digest.';
+comment on function public.start_platform_development_agent_session(uuid,text,text,text) is
+ 'Starts a claimed session once using worker-bound one-time secret and current global gate.';
+comment on function public.heartbeat_platform_development_agent_session(uuid,text,text,text) is
+ 'Refreshes a running session for at most two minutes per heartbeat and 30 minutes total; checks emergency gate.';
+comment on function public.revoke_platform_development_agent_session(uuid,uuid,text,text) is
+ 'Owner-only stop operation for claimed/running sessions; terminal state is immutable.';
+
+  then return 0; end if;
+  perform 1 from public.platform_memberships
+   where user_id=p_owner_user_id and role='platform_owner'
+     and status='active' and revoked_at is null for share;
+  if not found then return 0; end if;
+
+  -- Same control -> session lock order as start/heartbeat/claim.
+  update public.platform_development_agent_control
+   set queue_enabled=false,emergency_paused=true,
+       updated_at=clock_timestamp(),updated_by=p_owner_user_id,
+       reason=btrim(p_reason)
+   where control_key='global';
+  with stopped as (
+    update public.platform_development_agent_handoff_sessions
+     set status='revoked',finished_at=clock_timestamp(),terminal_reason=btrim(p_reason)
+     where status in ('claimed','running')
+     returning session_id,owner_user_id,correlation_id
+  )
+  insert into public.platform_development_agent_handoff_events(
+    session_id,event_type,actor_user_id,reason_code,details,correlation_id
+  )
+  select session_id,'revoked',p_owner_user_id,'emergency_stop',
+         jsonb_build_object('reason',btrim(p_reason)),correlation_id
+    from stopped;
+  get diagnostics v_count=row_count;
+  return v_count;
+end;
+$function$;
+
 revoke all on function public.claim_platform_development_agent_session(uuid,uuid,text,text,text)
  from public,anon,authenticated;
 revoke all on function public.start_platform_development_agent_session(uuid,text,text,text)
@@ -277,3 +339,6 @@ comment on function public.heartbeat_platform_development_agent_session(uuid,tex
  'Refreshes a running session for at most two minutes per heartbeat and 30 minutes total; checks emergency gate.';
 comment on function public.revoke_platform_development_agent_session(uuid,uuid,text,text) is
  'Owner-only stop operation for claimed/running sessions; terminal state is immutable.';
+
+comment on function public.emergency_stop_platform_development_agent(uuid,text,text) is
+ 'Owner-authorized kill switch: disables queue, sets emergency pause and revokes every active handoff session atomically.';
