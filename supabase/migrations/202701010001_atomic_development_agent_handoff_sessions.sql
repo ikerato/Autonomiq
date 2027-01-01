@@ -147,30 +147,107 @@ exception when unique_violation or check_violation then
 end;
 $function$;
 
+create or replace function public.validate_platform_development_agent_session(
+  p_session_id uuid,p_worker_id text,p_handoff_nonce text,p_expected_status text
+) returns boolean
+language plpgsql security definer set search_path=public,pg_temp
+as $function$
+declare
+  v_snapshot public.platform_development_agent_handoff_sessions%rowtype;
+  v_session public.platform_development_agent_handoff_sessions%rowtype;
+  v_control public.platform_development_agent_control%rowtype;
+  v_task public.platform_development_tasks%rowtype;
+  v_review public.platform_development_proposal_reviews%rowtype;
+  v_policy public.platform_autonomy_policies%rowtype;
+  v_attestation public.platform_autonomy_runner_attestations%rowtype;
+  v_authorization public.platform_development_agent_execution_authorizations%rowtype;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' or p_session_id is null
+     or p_worker_id is null or p_handoff_nonce is null
+     or p_handoff_nonce !~ '^[a-f0-9]{64}$'
+     or p_expected_status not in ('claimed','running') then return false; end if;
+
+  -- Unlocked lookup only discovers IDs. All authoritative rows are then locked
+  -- in the same order as claim: membership -> control -> task -> review ->
+  -- policy -> attestation -> authorization -> session.
+  select * into v_snapshot from public.platform_development_agent_handoff_sessions
+   where session_id=p_session_id;
+  if not found then return false; end if;
+
+  perform 1 from public.platform_memberships
+   where user_id=v_snapshot.owner_user_id and role='platform_owner'
+     and status='active' and revoked_at is null for share;
+  if not found then return false; end if;
+
+  select * into v_control from public.platform_development_agent_control
+   where control_key='global' for update;
+  if not found or not v_control.queue_enabled or v_control.emergency_paused then return false; end if;
+
+  select * into v_task from public.platform_development_tasks
+   where task_id=v_snapshot.task_id for update;
+  if not found or v_task.status <> 'pending'
+     or v_task.repository <> v_snapshot.repository
+     or v_task.branch <> v_snapshot.branch then return false; end if;
+
+  select * into v_review from public.platform_development_proposal_reviews
+   where review_id=v_snapshot.review_id and task_id=v_snapshot.task_id for update;
+  if not found or v_review.status <> 'awaiting_owner_review'
+     or v_review.repository <> v_snapshot.repository
+     or v_review.branch <> v_snapshot.branch
+     or v_review.base_sha <> v_snapshot.base_sha
+     or exists(select 1 from public.platform_development_proposal_review_decisions d
+       where d.review_id=v_review.review_id) then return false; end if;
+
+  select * into v_policy from public.platform_autonomy_policies
+   where policy_id=v_snapshot.policy_id and owner_user_id=v_snapshot.owner_user_id
+     and status='active' and revoked_at is null and expires_at>clock_timestamp()
+   for share;
+  if not found or v_policy.policy_payload is distinct from v_snapshot.scope_snapshot then return false; end if;
+
+  select * into v_attestation from public.platform_autonomy_runner_attestations
+   where attestation_id=v_snapshot.attestation_id and policy_id=v_snapshot.policy_id
+     and owner_user_id=v_snapshot.owner_user_id and repository=v_snapshot.repository
+     and ref='refs/heads/feature/auth-recovery-test'
+     and commit_sha=v_snapshot.base_sha and token_expires_at>clock_timestamp()
+   for update;
+  if not found then return false; end if;
+
+  select * into v_authorization
+   from public.platform_development_agent_execution_authorizations
+   where authorization_id=v_snapshot.authorization_id
+     and owner_user_id=v_snapshot.owner_user_id for update;
+  if not found or v_authorization.status <> 'active'
+     or v_authorization.expires_at <= clock_timestamp()
+     or v_authorization.task_id <> v_snapshot.task_id
+     or v_authorization.review_id <> v_snapshot.review_id
+     or v_authorization.policy_id <> v_snapshot.policy_id
+     or v_authorization.attestation_id <> v_snapshot.attestation_id
+     or v_authorization.base_sha <> v_snapshot.base_sha
+     or v_authorization.scope_snapshot is distinct from v_snapshot.scope_snapshot
+  then return false; end if;
+
+  select * into v_session from public.platform_development_agent_handoff_sessions
+   where session_id=p_session_id for update;
+  if not found or v_session.status <> p_expected_status
+     or v_session.worker_id <> p_worker_id
+     or v_session.nonce_sha256 <> digest(p_handoff_nonce,'sha256')
+     or v_session.expires_at <= clock_timestamp()
+     or v_session.authorization_id <> v_snapshot.authorization_id
+  then return false; end if;
+  return true;
+end;
+$function$;
+
 create or replace function public.start_platform_development_agent_session(
   p_session_id uuid,p_worker_id text,p_handoff_nonce text,p_correlation_id text
 ) returns boolean
 language plpgsql security definer set search_path=public,pg_temp
 as $function$
-declare v_session public.platform_development_agent_handoff_sessions%rowtype;
-        v_control public.platform_development_agent_control%rowtype;
-        v_count integer;
+declare v_count integer;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' or p_session_id is null
-     or p_worker_id is null or p_handoff_nonce is null
-     or p_handoff_nonce !~ '^[a-f0-9]{64}$'
-     or p_correlation_id is null or p_correlation_id !~ '^[A-Za-z0-9._:-]{8,128}$'
-  then return false; end if;
-  select * into v_control from public.platform_development_agent_control
-   where control_key='global' for update;
-  select * into v_session from public.platform_development_agent_handoff_sessions
-   where session_id=p_session_id for update;
-  if not found or v_session.status <> 'claimed'
-     or v_session.worker_id <> p_worker_id
-     or v_session.nonce_sha256 <> digest(p_handoff_nonce,'sha256')
-     or v_session.expires_at <= clock_timestamp()
-     or not coalesce(v_control.queue_enabled,false)
-     or coalesce(v_control.emergency_paused,true)
+  if p_correlation_id is null or p_correlation_id !~ '^[A-Za-z0-9._:-]{8,128}$'
+     or not public.validate_platform_development_agent_session(
+       p_session_id,p_worker_id,p_handoff_nonce,'claimed')
   then return false; end if;
   update public.platform_development_agent_handoff_sessions
    set status='running',started_at=clock_timestamp(),heartbeat_at=clock_timestamp()
@@ -189,25 +266,11 @@ create or replace function public.heartbeat_platform_development_agent_session(
 ) returns boolean
 language plpgsql security definer set search_path=public,pg_temp
 as $function$
-declare v_session public.platform_development_agent_handoff_sessions%rowtype;
-        v_control public.platform_development_agent_control%rowtype;
-        v_count integer;
+declare v_count integer;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' or p_session_id is null
-     or p_worker_id is null or p_handoff_nonce is null
-     or p_handoff_nonce !~ '^[a-f0-9]{64}$'
-     or p_correlation_id is null or p_correlation_id !~ '^[A-Za-z0-9._:-]{8,128}$'
-  then return false; end if;
-  select * into v_control from public.platform_development_agent_control
-   where control_key='global' for update;
-  select * into v_session from public.platform_development_agent_handoff_sessions
-   where session_id=p_session_id for update;
-  if not found or v_session.status <> 'running'
-     or v_session.worker_id <> p_worker_id
-     or v_session.nonce_sha256 <> digest(p_handoff_nonce,'sha256')
-     or v_session.expires_at <= clock_timestamp()
-     or not coalesce(v_control.queue_enabled,false)
-     or coalesce(v_control.emergency_paused,true)
+  if p_correlation_id is null or p_correlation_id !~ '^[A-Za-z0-9._:-]{8,128}$'
+     or not public.validate_platform_development_agent_session(
+       p_session_id,p_worker_id,p_handoff_nonce,'running')
   then return false; end if;
   update public.platform_development_agent_handoff_sessions
    set heartbeat_at=clock_timestamp(),
@@ -267,6 +330,8 @@ begin
      or p_reason is null or length(btrim(p_reason)) not between 8 and 200
      or p_correlation_id is null or p_correlation_id !~ '^[A-Za-z0-9._:-]{8,128}(uuid,uuid,text,text,text)
  from public,anon,authenticated;
+revoke all on function public.validate_platform_development_agent_session(uuid,text,text,text) from public,anon,authenticated;
+grant execute on function public.validate_platform_development_agent_session(uuid,text,text,text) to service_role;
 revoke all on function public.start_platform_development_agent_session(uuid,text,text,text)
  from public,anon,authenticated;
 revoke all on function public.heartbeat_platform_development_agent_session(uuid,text,text,text)
