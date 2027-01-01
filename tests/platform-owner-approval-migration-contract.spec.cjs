@@ -110,6 +110,19 @@ assert.ok(decisions.includes("revoke all on function public.decide_platform_deve
   "decision RPC must be service-role-only");
 
 
+const receiptConsumption = read("202612310006_platform_review_receipt_consumption_ledger.sql");
+assert.ok(receiptConsumption.includes("select task_id into v_task_id") &&
+  receiptConsumption.indexOf("from public.platform_development_tasks") <
+  receiptConsumption.indexOf("from public.platform_development_proposal_reviews") &&
+  receiptConsumption.includes("where task_id=v_task_id") &&
+  receiptConsumption.includes("for update") &&
+  receiptConsumption.includes("where review_id=p_review_id and task_id=v_task_id"),
+  "receipt consumption must lock task before review to match the global lock order and avoid task/review deadlocks");
+assert.ok(receiptConsumption.includes("v_task.status <> 'pending'") &&
+  receiptConsumption.includes("v_task.repository <> 'ikerato/autonomiq'") &&
+  receiptConsumption.includes("v_task.branch <> 'feature/auth-recovery-test'"),
+  "receipt consumption must reject blocked or out-of-scope tasks before consuming the receipt");
+
 const atomicReceipt = read("202612310007_atomic_receipt_and_execution_authorization.sql");
 assert.ok(atomicReceipt.includes("create or replace function public.consume_receipt_and_issue_execution_authorization("),
   "combined RPC must be present");
