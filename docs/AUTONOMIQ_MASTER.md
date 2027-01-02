@@ -17249,3 +17249,13 @@ Revisión de logs de `53195301274` y `53199201175`: el test PostgreSQL de handof
 ### Última ejecución CI del ciclo handoff (01-01-2027)
 
 Run `53199545072` sobre commit `795ce56432032dc604070f66f9e1bc1fae328d6e`: `static-checks=SUCCESS` (incluye 61 tests Deno y contrato estático corregido); `deployed-test-smoke=SUCCESS`; `resend-postgres-isolated=FAILURE`. En PostgreSQL, la suite nueva `platform_development_agent_handoff_ledger.test.sql` y la suite de autorizaciones pasaron; la suite de reviews también dejó de fallar tras limitar el recuento al review sintético. Sigue fallando `platform_autonomy_runner_attestations.test.sql`: la emisión de policy devuelve false (test 10), por lo que caen en cascada attestation y OIDC ingestion (tests 11,12,21,23-25,27). Se ha aislado el origen en la precondición de `issue_platform_autonomy_policy` / fixture de policy, pero aún no se ha identificado cuál de sus predicados rechaza el payload; no se cambia a ciegas. El worker permanece apagado, queue cerrada por defecto, sin deploy ni migraciones remotas. CI global NO PASS.
+
+
+## Actualización de continuidad — 2027-01-02
+
+- Se inspeccionó el CI #53315921541 (commit anterior `c0c1f74...`): `static-checks` y `deployed-test-smoke` SUCCESS; `resend-postgres-isolated` FAILURE.
+- La causa inmediata observada en los logs fue un bloque SQL de diagnóstico mal formado en `supabase/tests/platform_autonomy_runner_attestations.test.sql` (error de sintaxis cerca de `95000000`, línea 183); el test se detuvo tras 9 de 27 comprobaciones. Esto no confirmó todavía la causa original del rechazo de emisión de política.
+- Se corrigió el bloque y se restauró la llamada de prueba a `issue_platform_autonomy_policy`. Commit de corrección: `b23f06f91dceb18f5e6831a9dc5a9e74635de9f4`, rama `feature/auth-recovery-test`. El contenido corregido se volvió a leer desde GitHub.
+- **Verificación pendiente:** la consulta de runs para el commit corregido no devolvió el workflow principal `AUTONOMIQ branch checks`; por tanto, la corrección SQL aún no está validada por CI. No declarar verde ni resuelta la emisión de política hasta ejecutar y revisar los 27 tests.
+- No se ha hecho merge, despliegue ni llamada a Supabase remoto. Los workflows de despliegue de Resend aparecieron omitidos.
+- **Estado del agente:** continúa siendo infraestructura y contratos de desarrollo con observación, planificación, propuestas y validación aislada. La cola, scheduler persistente, writer y workers siguen desactivados; no existe todavía un ciclo autónomo continuo operativo ni una consola desplegada. El siguiente objetivo es cerrar la verificación SQL y después implementar el coordinador/scheduler/worker real bajo los límites documentados.
