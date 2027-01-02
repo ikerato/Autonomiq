@@ -48,7 +48,21 @@ select
   f.owner_id,
   exists(select 1 from auth.users u where u.id=f.owner_id) as owner_user_exists,
   exists(select 1 from public.platform_memberships m where m.user_id=f.owner_id and m.role='platform_owner' and m.status='active' and m.revoked_at is null) as active_owner_membership,
-  f.policy_id ~ '^AUP-[A-F0-9]{32}
+  f.policy_id ~ '^AUP-[A-F0-9]{32}$' as policy_id_valid,
+  f.policy_hash ~ '^[a-f0-9]{64}$' as policy_hash_valid,
+  jsonb_typeof(f.payload) = 'object' as payload_is_object,
+  f.expiry > clock_timestamp() as expiry_is_future,
+  f.expiry <= clock_timestamp()+interval '30 days' as expiry_within_30_days,
+  f.payload->>'policyId' = f.policy_id as payload_policy_id_matches,
+  f.payload->>'ownerSubject' = f.owner_id::text as payload_owner_matches,
+  f.payload->>'repository' = 'ikerato/Autonomiq' as payload_repository_matches,
+  f.payload->>'branch' = 'feature/auth-recovery-test' as payload_branch_matches,
+  f.payload->>'sourceCommitSha' ~ '^[a-f0-9]{40}$' as payload_commit_sha_valid,
+  exists(select 1 from public.platform_autonomy_policies p where p.policy_id=f.policy_id) as policy_id_already_exists,
+  exists(select 1 from public.platform_autonomy_policies p where p.owner_user_id=f.owner_id and p.status='active') as owner_already_has_active_policy
+from fixture f;
+
+select is(public.issue_platform_autonomy_policy(
   '95000000-0000-4000-8000-000000000001',
   'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
   repeat('a',64),
@@ -60,13 +74,13 @@ select
     'sourceCommitSha',repeat('a',40),
     'ownerSubject','95000000-0000-4000-8000-000000000001',
     'issuedAt',(extract(epoch from date_trunc('milliseconds',now()))*1000)::bigint,
-    'expiresAt',(extract(epoch from expiry.ts)*1000)::bigint,
+    'expiresAt',(extract(epoch from date_trunc('milliseconds',now()+interval '1 day'))*1000)::bigint,
     'maxTasksPerRun',1,'maxFilesPerTask',1,'maxChangedLines',40,'maxRetries',1,
     'allowedPathPrefixes',jsonb_build_array('docs/','tests/','scripts/development-agent/'),
     'allowedOperations',jsonb_build_array('isolated_patch','run_tests','generate_report')
   ),
-  expiry.ts
-),true,'active owner can issue a bounded policy for runner attestation') from expiry;
+  date_trunc('milliseconds',now()+interval '1 day')
+),true,'active owner can issue a bounded policy for runner attestation');
 
 select is(public.record_platform_autonomy_runner_attestation(
   'AUP-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','95000000-0000-4000-8000-000000000001',
