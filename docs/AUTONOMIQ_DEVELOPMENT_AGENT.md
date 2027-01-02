@@ -750,3 +750,11 @@ Revisión de logs de `53195301274` y `53199201175`: el test PostgreSQL de handof
 ### Última ejecución CI del ciclo handoff (01-01-2027)
 
 Run `53199545072` sobre commit `795ce56432032dc604070f66f9e1bc1fae328d6e`: `static-checks=SUCCESS` (incluye 61 tests Deno y contrato estático corregido); `deployed-test-smoke=SUCCESS`; `resend-postgres-isolated=FAILURE`. En PostgreSQL, la suite nueva `platform_development_agent_handoff_ledger.test.sql` y la suite de autorizaciones pasaron; la suite de reviews también dejó de fallar tras limitar el recuento al review sintético. Sigue fallando `platform_autonomy_runner_attestations.test.sql`: la emisión de policy devuelve false (test 10), por lo que caen en cascada attestation y OIDC ingestion (tests 11,12,21,23-25,27). Se ha aislado el origen en la precondición de `issue_platform_autonomy_policy` / fixture de policy, pero aún no se ha identificado cuál de sus predicados rechaza el payload; no se cambia a ciegas. El worker permanece apagado, queue cerrada por defecto, sin deploy ni migraciones remotas. CI global NO PASS.
+
+
+## Continuidad técnica — 2027-01-02
+
+- La emisión de política y las attestations siguen sin validación completa: el CI anterior #53315921541 falló por sintaxis del bloque SQL de diagnóstico añadido al test PostgreSQL, no por una causa ya identificada en la RPC.
+- Corrección del test registrada en `b23f06f91dceb18f5e6831a9dc5a9e74635de9f4`. El contenido se verificó en la rama, pero la búsqueda de runs para ese commit no devolvió el workflow principal. Requiere ejecución verificable antes de cerrar el defecto.
+- Se actualizó el documento maestro con esta situación. No se modificó `main`, no se desplegó el agente ni se activó ejecución remota.
+- Mantener la cola, scheduler, writer y workers apagados. El trabajo siguiente es conseguir CI verde y resolver la causa real de la emisión de política; después se implementará el coordinador autónomo operativo.
