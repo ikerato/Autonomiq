@@ -758,3 +758,8 @@ Run `53199545072` sobre commit `795ce56432032dc604070f66f9e1bc1fae328d6e`: `stat
 - Corrección del test registrada en `b23f06f91dceb18f5e6831a9dc5a9e74635de9f4`. El contenido se verificó en la rama, pero la búsqueda de runs para ese commit no devolvió el workflow principal. Requiere ejecución verificable antes de cerrar el defecto.
 - Se actualizó el documento maestro con esta situación. No se modificó `main`, no se desplegó el agente ni se activó ejecución remota.
 - Mantener la cola, scheduler, writer y workers apagados. El trabajo siguiente es conseguir CI verde y resolver la causa real de la emisión de política; después se implementará el coordinador autónomo operativo.
+
+
+### Continuidad — corrección del test PostgreSQL (2027-01-02)
+
+El CI #53317042632, sobre `b23f06f91dceb18f5e6831a9dc5a9e74635de9f4`, falló en el test de attestations porque una consulta diagnóstica intentaba leer `auth.users` bajo `service_role` y recibió `permission denied for table users`. Se eliminó solo esa lectura de diagnóstico (sin conceder permisos ni cambiar la RPC) y se saneó el archivo retirando los fragmentos duplicados que seguían después del primer `rollback;`. Commit `f41bcca250a5fb9ddac81f6e697e57db56911ebb`. Archivo releído: 253 líneas y cierre único. CI del commit nuevo pendiente; mantener cola, scheduler, writer y workers apagados hasta validar.
