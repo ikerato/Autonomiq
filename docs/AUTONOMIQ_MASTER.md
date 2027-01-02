@@ -17259,3 +17259,11 @@ Run `53199545072` sobre commit `795ce56432032dc604070f66f9e1bc1fae328d6e`: `stat
 - **Verificación pendiente:** la consulta de runs para el commit corregido no devolvió el workflow principal `AUTONOMIQ branch checks`; por tanto, la corrección SQL aún no está validada por CI. No declarar verde ni resuelta la emisión de política hasta ejecutar y revisar los 27 tests.
 - No se ha hecho merge, despliegue ni llamada a Supabase remoto. Los workflows de despliegue de Resend aparecieron omitidos.
 - **Estado del agente:** continúa siendo infraestructura y contratos de desarrollo con observación, planificación, propuestas y validación aislada. La cola, scheduler persistente, writer y workers siguen desactivados; no existe todavía un ciclo autónomo continuo operativo ni una consola desplegada. El siguiente objetivo es cerrar la verificación SQL y después implementar el coordinador/scheduler/worker real bajo los límites documentados.
+
+
+### Diagnóstico y limpieza del test de attestations (2027-01-02)
+
+- Se recuperó el job PostgreSQL del CI #53317042632, ejecutado sobre `b23f06f91dceb18f5e6831a9dc5a9e74635de9f4`. El fallo real fue `permission denied for table users` en la consulta diagnóstica `auth.users` bajo `service_role` (línea 63); no era un fallo de la RPC ni evidencia de que la política estuviera mal formada. El job había ejecutado correctamente las migraciones locales y las pruebas de concurrencia anteriores.
+- Se eliminó esa lectura diagnóstica de `auth.users` sin ampliar privilegios ni alterar la RPC. También se retiró el contenido SQL duplicado y truncado que aparecía después del primer `rollback;` en el mismo archivo. El test queda en 253 líneas, con su bloque de 27 assertions y cierre único.
+- Commit: `f41bcca250a5fb9ddac81f6e697e57db56911ebb` en `feature/auth-recovery-test`. El archivo se releyó desde GitHub y se comprobó el final limpio. **CI para este nuevo commit aún pendiente**; no declarar los 27 tests aprobados.
+- No se concedieron permisos nuevos, no se tocó `main`, no se aplicaron migraciones remotas y no se desplegó ni activó el agente.
